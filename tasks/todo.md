@@ -134,6 +134,14 @@ tools (`crowd_and_snow` is now `snow_conditions`) and specs.
 - [ ] MCP eval: 12 more questions dropped (41 left; `nodata-happo-crowd` replaces `crowd-happo-jan-weekday`);
   compare runs only paired on kept ids
 
+## Official 2026–27 shuttle data
+
+- [x] Register the official timetable and route-map PDF hashes and detect the new season's filenames.
+- [ ] Visually review the new tables and commit the dated timetable records. The source manifest's
+  season stays at 2025–26 until the new records are ready.
+- [ ] Generate bus-road estimates for verified blanks and carry their provenance through the API,
+  map, MCP tool, and current-season evaluation.
+
 ## Debt (known gaps no task owns yet; from the 2026-11-18 review and the 2026-11-21 doc check)
 Promote a row to a task when it's worth doing. The daily retro (`.claude/skills/daily-retro`) reads this list.
 - D1 `place-search`: lodging and Overture snapshots aren't pinned (no Overpass `[date:]`; `latest_release` in

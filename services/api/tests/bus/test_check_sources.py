@@ -30,6 +30,15 @@ def test_finds_every_timetable_asset_on_the_page() -> None:
     assert page.season == "2025-26"
 
 
+def test_prefers_new_season_pdfs_alongside_old_assets() -> None:
+    base = "https://www.hakubavalley.com/cms/wp-content/uploads/2026/11/"
+    names = ["26-27-New-Timetable.pdf", "26-27-New-Route-Map.pdf"]
+    page = parse_page(PAGE_HTML + "".join(f'<a href="{base}{name}"></a>' for name in names))
+
+    assert page.season == "2026-27"
+    assert all(base + name in page.asset_urls for name in names)
+
+
 def test_reads_which_lines_serve_each_resort() -> None:
     page = parse_page(PAGE_HTML)
 
