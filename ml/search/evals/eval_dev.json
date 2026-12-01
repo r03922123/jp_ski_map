@@ -1,0 +1,860 @@
+{
+  "about": "Consolidated dev/calibration set (hard_queries + heldout_v2 + booking_eval + extra absent negatives). Use ONLY for Stage-2 reranker CV and abstention threshold calibration; never report as final test score.",
+  "toleranceM": 150,
+  "cases": [
+    {
+      "q": "八方尾根滑雪場",
+      "group": "resort-zh",
+      "id_prefix": [
+        "happo-one"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "白馬五龍滑雪場",
+      "group": "resort-zh",
+      "id_prefix": [
+        "goryu"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "栂池高原滑雪場",
+      "group": "resort-zh",
+      "id_prefix": [
+        "tsugaike"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "白馬乘鞍溫泉滑雪場",
+      "group": "resort-zh",
+      "id_prefix": [
+        "norikura"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "白馬岩岳滑雪場",
+      "group": "resort-zh",
+      "id_prefix": [
+        "iwatake"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "科爾蒂納滑雪場",
+      "group": "resort-zh",
+      "id_prefix": [
+        "cortina"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "鹿島槍滑雪場",
+      "group": "resort-zh",
+      "id_prefix": [
+        "kashimayari"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Happo ski area",
+      "group": "resort-en",
+      "id_prefix": [
+        "happo-one"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Goryu ski resort",
+      "group": "resort-en",
+      "id_prefix": [
+        "goryu"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Tsugaike Kogen",
+      "group": "resort-en",
+      "id_prefix": [
+        "tsugaike"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Sanosaka ski",
+      "group": "resort-en",
+      "id_prefix": [
+        "sanosaka"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Iwatake ski area",
+      "group": "resort-en",
+      "id_prefix": [
+        "iwatake"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "白馬東急酒店",
+      "group": "hotel",
+      "name_any": [
+        "Tokyu",
+        "東急"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "樅之木飯店",
+      "group": "hotel",
+      "name_any": [
+        "Mominoki",
+        "樅の木"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "白馬高地飯店",
+      "group": "hotel",
+      "name_any": [
+        "Highland",
+        "ハイランド"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Hakuba Tokyo Hotel",
+      "group": "hotel",
+      "name_any": [
+        "Tokyu",
+        "東急"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Hakuba Momiinoki Hotle",
+      "group": "hotel",
+      "name_any": [
+        "Mominoki",
+        "樅の木"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Happo bus terminal",
+      "group": "hotel",
+      "id_prefix": [
+        "stop-happo-bus-terminal"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "八方巴士總站",
+      "group": "hotel",
+      "id_prefix": [
+        "stop-happo-bus-terminal"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "Phoenix hotel",
+      "group": "hotel",
+      "name_any": [
+        "Phoenix",
+        "フェニックス"
+      ],
+      "source": "hard_queries"
+    },
+    {
+      "q": "白马八方",
+      "group": "resort",
+      "id_prefix": [
+        "happo-one"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "五龙",
+      "group": "resort",
+      "id_prefix": [
+        "goryu"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "岩岳雪场",
+      "group": "resort",
+      "id_prefix": [
+        "iwatake"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "栂池滑雪场",
+      "group": "resort",
+      "id_prefix": [
+        "tsugaike"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "47滑雪場",
+      "group": "resort",
+      "id_prefix": [
+        "hakuba47"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "爺岳",
+      "group": "resort",
+      "id_prefix": [
+        "jigatake"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Cortina ski",
+      "group": "resort",
+      "id_prefix": [
+        "cortina"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Norikura snow",
+      "group": "resort",
+      "id_prefix": [
+        "norikura"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Kashima Yari",
+      "group": "resort",
+      "id_prefix": [
+        "kashimayari"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Forty seven hakuba",
+      "group": "resort",
+      "id_prefix": [
+        "hakuba47"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Jiigatake",
+      "group": "resort",
+      "id_prefix": [
+        "jigatake"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Goryuu",
+      "group": "resort",
+      "id_prefix": [
+        "goryu"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Sano saka",
+      "group": "resort",
+      "id_prefix": [
+        "sanosaka"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Hakuba train station",
+      "group": "stop",
+      "id_prefix": [
+        "stop-jr-hakuba"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "白馬車站",
+      "group": "stop",
+      "id_prefix": [
+        "stop-jr-hakuba"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "白马站",
+      "group": "stop",
+      "id_prefix": [
+        "stop-jr-hakuba"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "神城車站",
+      "group": "stop",
+      "id_prefix": [
+        "stop-jr-kamishiro-station"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Omachi train station",
+      "group": "stop",
+      "id_prefix": [
+        "stop-jr-shinano-omachi-station"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "八方纜車",
+      "group": "stop",
+      "id_prefix": [
+        "stop-happo-gondola"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Misorano roundabout",
+      "group": "stop",
+      "id_prefix": [
+        "stop-misorano-rotary"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "十郎溫泉",
+      "group": "stop",
+      "id_prefix": [
+        "stop-juro-onsen"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Courtyard Marriot Hakuba",
+      "group": "lodging",
+      "name_any": [
+        "Courtyard",
+        "コートヤード"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "萬豪酒店 白馬",
+      "group": "lodging",
+      "name_any": [
+        "Courtyard",
+        "Marriott",
+        "コートヤード"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Hotel Ougiya",
+      "group": "lodging",
+      "name_any": [
+        "Ogiya",
+        "扇屋"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "扇屋飯店",
+      "group": "lodging",
+      "name_any": [
+        "Ogiya",
+        "扇屋"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Sunvally hotel",
+      "group": "lodging",
+      "name_any": [
+        "Sunvalley",
+        "Sun Valley",
+        "サンバレー"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "白馬白朗峰酒店",
+      "group": "lodging",
+      "name_any": [
+        "Mont Blanc",
+        "モンブラン"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "橡樹林酒店",
+      "group": "lodging",
+      "name_any": [
+        "Oak Forest",
+        "オークフォレスト"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Pension Southern Cross",
+      "group": "lodging",
+      "name_any": [
+        "Minamijujisei",
+        "南十字星"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "界阿爾卑斯",
+      "group": "lodging",
+      "name_any": [
+        "Kai Alps",
+        "界アルプス",
+        "界 アルプス"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Rozenheim hakuba",
+      "group": "lodging",
+      "name_any": [
+        "Rosenheim",
+        "ローゼンハイム"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Pals Inn Ptarmigan",
+      "group": "lodging",
+      "name_any": [
+        "Raicho",
+        "雷鳥"
+      ],
+      "source": "heldout_v2"
+    },
+    {
+      "q": "Hakuba Tokyu Hotel",
+      "expect": [
+        [
+          36.70625,
+          137.83965
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Mominoki Hotel",
+      "expect": [
+        [
+          36.70701,
+          137.83665
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hotel Hakuba",
+      "expect": [
+        [
+          36.69711,
+          137.85393
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Courtyard by Marriott Hakuba",
+      "expect": [
+        [
+          36.68853,
+          137.83817
+        ],
+        [
+          36.69149,
+          137.83796
+        ]
+      ],
+      "note": "Overture pin and the operator's pickup pin are 330 m apart",
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "The Ridge Hotel & Apartments Hakuba",
+      "expect": [
+        [
+          36.70575,
+          137.83721
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hotel Green Plaza Hakuba",
+      "expect": [
+        [
+          36.77543,
+          137.88776
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Highland Hotel",
+      "expect": [
+        [
+          36.6906,
+          137.8668
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Phoenix Hotel",
+      "expect": [
+        [
+          36.7058,
+          137.8406
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hotel 24sweets Hakuba",
+      "absent": true,
+      "group": "absent",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hotel Grace Hakuba",
+      "expect": [
+        [
+          36.70033,
+          137.84103
+        ]
+      ],
+      "note": "ホテルグレース白馬 (Japanese only); not Hakuba Grace Inn",
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Pals Inn Raicho",
+      "expect": [
+        [
+          36.66154,
+          137.84415
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba MAHOROBA",
+      "expect": [
+        [
+          36.69167,
+          137.84525
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Cottage hotel fenice hakuba",
+      "absent": true,
+      "group": "absent",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hotel Granjam Tsugaike",
+      "expect": [
+        [
+          36.75105,
+          137.8745
+        ]
+      ],
+      "note": "グランジャム栂池 (Japanese only)",
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Resort Inn Marion Shinano",
+      "expect": [
+        [
+          36.75022,
+          137.8716
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Pension Meteor",
+      "expect": [
+        [
+          36.6833,
+          137.851
+        ]
+      ],
+      "note": "Pension Meteor Garden, not the Meteor bus stop",
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Lift Inn Hakuba Goryu",
+      "expect": [
+        [
+          36.66202,
+          137.83678
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Canadian Lodge",
+      "expect": [
+        [
+          36.70717,
+          137.83935
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Nakaoyama Onsen Shosenkaku",
+      "absent": true,
+      "group": "absent",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Restaurant & Hotel Traumerei",
+      "expect": [
+        [
+          36.68719,
+          137.8467
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Märchen House",
+      "expect": [
+        [
+          36.70537,
+          137.83433
+        ],
+        [
+          36.70598,
+          137.83437
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Le Bocage - Hakuba Echoland Chalets",
+      "expect": [
+        [
+          36.6919,
+          137.84388
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Park Hotel",
+      "expect": [
+        [
+          36.65788,
+          137.83956
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Sierra Resort Hakuba",
+      "expect": [
+        [
+          36.7345,
+          137.8621
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Alpine Hotel",
+      "expect": [
+        [
+          36.69981,
+          137.84603
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Wadano Onsen Hotel",
+      "absent": true,
+      "group": "absent",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Tokyu Hotel, Hakuba (Japan) Deals",
+      "expect": [
+        [
+          36.70625,
+          137.83965
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "https://www.booking.com/hotel/jp/hakuba-tokyu.html",
+      "expect": [
+        [
+          36.70625,
+          137.83965
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "https://www.agoda.com/hakuba-mominoki-hotel/hotel/nagano-jp.html",
+      "expect": [
+        [
+          36.70701,
+          137.83665
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Hakuba Highland Hotel, Hakuba: Hotel Reviews & Prices | Expedia",
+      "expect": [
+        [
+          36.6906,
+          137.8668
+        ]
+      ],
+      "group": "booking",
+      "source": "booking_eval"
+    },
+    {
+      "q": "Niseko Grand Hirafu",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Nozawa Onsen Ski Resort",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Shiga Kogen Prince Hotel",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Zao Onsen Hotel",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Myoko Kogen Lodge",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Hakuba Secret Villa",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Hakuba Imaginary Chalet",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Wadano Glacier Hotel",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Echoland Midnight Hostel",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Happo Emerald Ryokan",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "白馬夢幻溫泉飯店",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "八方翡翠民宿",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "二世谷比羅夫滑雪場",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "野澤溫泉飯店",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "志賀高原王子大飯店",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    },
+    {
+      "q": "Hakuba Nonexistent Inn",
+      "group": "absent",
+      "absent": true,
+      "source": "extra_absent"
+    }
+  ]
+}

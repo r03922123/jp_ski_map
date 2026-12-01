@@ -93,9 +93,8 @@ def test_no_hard_query_is_a_training_or_dev_query() -> None:
 
     pairs = make_pairs(load_index())
     seen = {normalize(p.query) for split in pairs.values() for p in split}
-    # both hand-written sets, less their food and konbini cases (ADR-0010): the v1.4 hard
-    # set (20 of 40) and the 2026-11-21 held-out set (32 of 55)
-    assert len(held_out()) == 52 and not seen & held_out()
+    # all hand-written eval sets (hard_queries, heldout_v2, eval_dev, eval_test_v3) stay unseen
+    assert len(held_out()) >= 52 and not seen & held_out()
 
 
 def test_rebalance_caps_the_largest_kind_and_keeps_the_rest() -> None:
