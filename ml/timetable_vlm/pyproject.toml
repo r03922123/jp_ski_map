@@ -1,19 +1,20 @@
 [project]
 name = "timetable-vlm"
 version = "0.1.0"
-description = "Experiment: draft bus-timetable JSON with a local LoRA-tuned VLM (never served)"
+description = "Offline local 2-VLM timetable compiler with tri-state IR and consensus validation"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "hakuba-api",
-    "mlx-vlm",
+    "mlx-vlm>=0.8.0",
     "pillow",
+    "pymupdf>=1.25",
 ]
 
 [tool.uv.sources]
 hakuba-api = { path = "../../services/api", editable = true }
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pyright>=1.1.414", "pytest>=8", "ruff>=0.6"]
 
 [tool.uv]
 package = false
@@ -24,6 +25,19 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pyright]
+include = [
+    "timetable_vlm/pdf_crop.py",
+    "timetable_vlm/ir.py",
+    "timetable_vlm/extractors.py",
+    "timetable_vlm/consensus.py",
+    "timetable_vlm/cli.py",
+    "tests/test_workflow_slices.py",
+]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

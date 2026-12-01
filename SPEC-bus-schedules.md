@@ -195,3 +195,25 @@ The owner approved a local vision-language model as a draft generator, replacing
 - **Data split:** by line, not by image. Test lines E, N, R, T are never seen in training (no real crop, no synthetic render). Train uses the other reviewed routes' real crops plus synthetic renders of their JSON. The split is `ml/timetable_vlm/split.json` (file names only).
 - **Metric:** per test route: parsed JSON, schema-valid against `Timetable`, `validate_bus` error count, cell accuracy of departure times (direction × trip × stop, by position, over all gold cells), and stop-name accuracy. Malformed output scores 0 and is counted.
 - **Boundaries:** draft only, written to a gitignored folder, never served and never `reviewed: true`. Local models only (MLX on the Mac); never the Claude API or paid OCR. Raw posters, crops, renders and weights stay gitignored because the posters are third-party.
+
+
+## 2026–27 PDF import and road-time estimates
+
+The reviewed 2026–27 records preserve a printed time, an empty served cell, and a
+dash as separate states. Dashes go in `skips`. The new records set
+`blankTimesAreServed` after review. The older snapshots retain their original
+interpretation. A trip's boarding restrictions still apply to served stops.
+
+Use the official timetable for times, restrictions and date marks, and its companion
+map to check names and routes. Some dashes are vector strokes in the PDF, so compare
+the rendered cells with the extracted grid. Keep the PDFs' hashes in the source manifest.
+For local $0 PDF drafting and consensus verification, run `python -m timetable_vlm.cli`
+from `ml/timetable_vlm` (cropping on `Bus Stop/バス停` + contiguous vector grid lines,
+ignoring continuous shuttle `HAS`, and gating `PaddleOCR-VL-4bit` vs `Qwen3-VL-4B-Instruct-4bit`
+with an HTML diff report).
+
+To precompute a fixed-order direction, run
+`python -m hakuba_api.bus.estimates TIMETABLE_JSON VALHALLA_TILES --fixed-order-direction ID`
+from the API environment. Save the JSON output under `data/bus/estimates/<season>/`
+using the timetable filename. The loader checks the three input hashes before use.
+Estimates use cumulative bus-road travel time and do not include dwell or live traffic.

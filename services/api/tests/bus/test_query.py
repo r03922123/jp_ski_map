@@ -32,6 +32,33 @@ def options(walks: dict[str, int], tables: list[Timetable], at: datetime = AT) -
     return bus_options(walks, at, tables, STOPS, ALIAS)
 
 
+def test_reviewed_blank_stop_uses_routed_departure_and_arrival() -> None:
+    timetable = table("line-v-v2")
+    timetable.blank_times_are_served = True
+    direction = timetable.directions[0]
+    trip = direction.trips[0]
+    board, alight = 1, 2
+    direction.trips = [trip]
+    timetable.directions = [direction]
+    direction.stops = direction.stops[:3]
+    trip.times = ["08:00", None, None]
+    trip.skips = []
+    timetable.estimated_offsets = {direction.id: {trip.n: {board: 240, alight: 600}}}
+    origin, destination = (ALIAS[direction.stops[i]] for i in (board, alight))
+    stops = STOPS | {
+        destination: STOPS[destination].model_copy(update={"serves_resort_id": "test"})
+    }
+
+    resort = bus_options({origin: 0}, AT, [timetable], stops, ALIAS).resorts[0].options[0]
+    place = bus_options_to_place(
+        {origin: 0}, {destination: 0}, AT, [timetable], stops, ALIAS
+    ).options[0]
+    for option in (resort, place):
+        assert hhmm(option.departs_at) == "08:04"
+        assert hhmm(option.arrives_at) == "08:10"
+        assert option.departure_time_source == option.arrival_time_source == "estimated"
+
+
 def test_spec_example_happo_bus_terminal_to_hakuba47_on_v2() -> None:
     result = options({"stop-happo-bus-terminal": 0}, [table("line-v-v2")])
 

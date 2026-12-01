@@ -26,6 +26,7 @@ _UPLOAD_LINK = re.compile(
 )
 # the season's main PDFs only: "Low-season"/"Shoulder-season" PDFs are posted months earlier
 _SEASON = re.compile(r"/(\d{4})-(\d{4})-Shuttle-Bus-(?:Timetable|Map)[^/]*\.pdf$")
+_NEW_SEASON = re.compile(r"/(20\d{2})/\d{2}/(\d{2})-(\d{2})-New-(?:Timetable|Route-Map)[^/]*\.pdf$")
 _LINE_ANCHOR = re.compile(r'href="#line-([a-z0-9-]+)"')
 # Each timetable image is followed by the operator's My Maps layer of that line's stops
 # (embedded lazily, so the URL is in data-src rather than src).
@@ -42,6 +43,7 @@ class SourceAsset(ApiModel):
     url: str
     file: str
     sha256: str
+    season: str | None = None
 
 
 class MyMapSource(ApiModel):
@@ -98,6 +100,13 @@ def _line_resorts(page: str) -> dict[str, list[str]]:
 def parse_page(page: str) -> ShuttlePage:
     urls = sorted(set(_UPLOAD_LINK.findall(page)))
     seasons = [f"{m.group(1)}-{m.group(2)[2:]}" for u in urls if (m := _SEASON.search(u))]
+    seasons.extend(
+        f"{m[1]}-{m[3]}"
+        for u in urls
+        if (m := _NEW_SEASON.search(u))
+        and m[1].endswith(m[2])
+        and (int(m[1]) + 1) % 100 == int(m[3])
+    )
     if not seasons:
         raise UpstreamError("hakubavalley", "no season PDF found on the shuttle page")
     return ShuttlePage(
