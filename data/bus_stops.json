@@ -11,7 +11,8 @@
   },
   "servesResortId": null,
   "aliases": [
-   "#3 Parking"
+   "#3 Parking",
+   "Happo No.3 Parking"
   ],
   "coordSource": "osm:way/630138001 (八方Ｐ / 八方第3駐車場) (approximate) — OpenStreetMap"
  },
@@ -324,7 +325,8 @@
   },
   "servesResortId": null,
   "aliases": [
-   "Hakuba 47 Ent."
+   "Hakuba 47 Ent.",
+   "Hakuba47 Ent."
   ],
   "coordSource": "operator My Maps pin (Hakuba 47 Ent./Hakuba47入口) — https://www.google.com/maps/d/viewer?mid=1l0L1JCykPT9AGMFB8gXc31vUkIBlzVg"
  },
@@ -437,7 +439,8 @@
   },
   "servesResortId": "hakuba47",
   "aliases": [
-   "Hakuba 47 Winter Sports Park"
+   "Hakuba 47 Winter Sports Park",
+   "Hakuba47 Mountain Resort"
   ],
   "coordSource": "access-point:hakuba47-base"
  },
@@ -649,7 +652,8 @@
   "servesResortId": null,
   "aliases": [
    "JR Hakuba Station",
-   "JRHakuba Station"
+   "JRHakuba Station",
+   "JR Hakuba Sta."
   ],
   "coordSource": "osm:node/2524974929"
  },
@@ -665,7 +669,8 @@
   },
   "servesResortId": null,
   "aliases": [
-   "JR Kamishiro Station"
+   "JR Kamishiro Station",
+   "JR Kamishiro Sta."
   ],
   "coordSource": "osm:node/10942947058 (神城 station) — OpenStreetMap"
  },
@@ -678,7 +683,8 @@
   "coord": null,
   "servesResortId": null,
   "aliases": [
-   "JR Minami-Otari Station"
+   "JR Minami-Otari Station",
+   "JR Minami Otari Sta."
   ],
   "coordSource": "not located yet — stop printed only in the season PDF (Konayuki night bus), added 2026-10-30"
  },
@@ -694,7 +700,8 @@
   },
   "servesResortId": null,
   "aliases": [
-   "JR Shinano-Omachi Station"
+   "JR Shinano-Omachi Station",
+   "JR Shinano Omachi Sta."
   ],
   "coordSource": "osm:node/10142977437 (信濃大町駅 bus stop) — OpenStreetMap"
  },
@@ -774,7 +781,8 @@
   },
   "servesResortId": "kashimayari",
   "aliases": [
-   "Kashimayari Ski Resort Family Park(Central Slope)"
+   "Kashimayari Ski Resort Family Park(Central Slope)",
+   "Kashimayari Ski Resort Family Park (Central Slope)"
   ],
   "coordSource": "overture:e4b20f79-ba7f-48af-88cf-bbcf5dc36cb6 (鹿島槍スキー場 ファミリーパーク) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
  },
@@ -920,7 +928,8 @@
   },
   "servesResortId": null,
   "aliases": [
-   "La Vigne Hakuba North Parking"
+   "La Vigne Hakuba North Parking",
+   "Hotel La Vigne Hakuba"
   ],
   "coordSource": "overture:865d2690-8307-4a0b-8455-780ed044134e (HOTEL LA VIGNE HAKUBA by Onko Chishin) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
  },
@@ -1149,7 +1158,9 @@
   },
   "servesResortId": null,
   "aliases": [
-   "Omachi Onsen Yakushinoyu"
+   "Omachi Onsen Yakushinoyu",
+   "Kurobeji",
+   "Yakushinoyu"
   ],
   "coordSource": "osm:way/162565438 (薬師の湯) (approximate) — OpenStreetMap"
  },
@@ -1182,7 +1193,10 @@
   "servesResortId": null,
   "aliases": [
    "Omachi Onsenkyo Ent.",
-   "Omachionsenkyo Ent."
+   "Omachionsenkyo Ent.",
+   "Omachi Onsenkyo Ent.(Cafe Hinoki)",
+   "Omachi Onsenkyo Ent. (Cafe Hinoki)",
+   "Omachi Onsenkyo Ent.(Kurobeji)"
   ],
   "coordSource": "photon:N2427505752 (大町温泉郷) — approximate: matched the 大町温泉郷 area node, not the entrance itself"
  },
@@ -1439,7 +1453,8 @@
   },
   "servesResortId": null,
   "aliases": [
-   "Spicy Rental Wadano"
+   "Spicy Rental Wadano",
+   "SPICY Rentals Wadano,upper side"
   ],
   "coordSource": "operator My Maps pin (Spicy Rental Wadano / スパイシーレンタル（和田野点）) — https://www.google.com/maps/d/viewer?mid=1LKLOnrZghy-dyKSJpoI6UKpzqwfh2oc"
  },
@@ -1521,7 +1536,8 @@
   },
   "servesResortId": null,
   "aliases": [
-   "Traumerai"
+   "Traumerai",
+   "Traumerei"
   ],
   "coordSource": "overture:09b0678c-44c8-4fc0-821c-dff0410d10c4 (トロイメライ) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
  },
@@ -1550,7 +1566,8 @@
   },
   "servesResortId": "tsugaike",
   "aliases": [
-   "Tsugaike Mountain Resort (Gondola)"
+   "Tsugaike Mountain Resort (Gondola)",
+   "Tsugaike Gondola Lift"
   ],
   "coordSource": "access-point:tsugaike-gondola"
  },
@@ -1566,7 +1583,8 @@
   },
   "servesResortId": "tsugaike",
   "aliases": [
-   "Tsugaike Mountain Resort (Kanenonaruoka)"
+   "Tsugaike Mountain Resort (Kanenonaruoka)",
+   "Kanenonaruoka Slope"
   ],
   "coordSource": "osm:node/2168156496 (鐘の丘第一駐車場) (approximate) — OpenStreetMap"
  },
@@ -1617,5 +1635,64 @@
    "Yupuru Kizakiko"
   ],
   "coordSource": "photon:N13734686516 (ゆーぷる木崎湖)"
+ },
+ {
+  "id": "stop-hakuba-amber-resort-by-jade-villa",
+  "name": {
+   "en": "Hakuba Amber Resort by Jade Villa",
+   "ja": "アンバーリゾート ジェイド ヴィラ"
+  },
+  "coord": {
+   "lat": 36.68661,
+   "lng": 137.83872
+  },
+  "servesResortId": null,
+  "aliases": [
+   "Hakuba Amber Resort by Jade Villa"
+  ],
+  "coordSource": "overture:73e7a323-8d8b-48d9-9d37-eeee2b4c985c (Hakuba Amber Resort) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+ },
+ {
+  "id": "stop-jade-chalet",
+  "name": {
+   "en": "Jade Chalet",
+   "ja": "ジェイド シャレー"
+  },
+  "coord": {
+   "lat": 36.68516,
+   "lng": 137.84617
+  },
+  "servesResortId": null,
+  "aliases": [
+   "Jade Chalet"
+  ],
+  "coordSource": "overture:91ed12f4-d5ca-4dfb-b948-941ffcdd4993 (Hakuba Jade Chalet) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+ },
+ {
+  "id": "stop-high-village-hakuba",
+  "name": {
+   "en": "High Village Hakuba",
+   "ja": "ハイビレッジ白馬"
+  },
+  "coord": null,
+  "servesResortId": null,
+  "aliases": [
+   "High Village Hakuba"
+  ],
+  "coordSource": "not located yet: no OSM or Overture record for 北城新田11031 (former 油屋旅館)"
+ },
+ {
+  "id": "stop-rakuten-stay-villa-hakuba",
+  "name": {
+   "en": "Rakuten STAY VILLA Hakuba",
+   "ja": "Rakuten STAY VILLA 白馬"
+  },
+  "coord": null,
+  "servesResortId": null,
+  "aliases": [
+   "Rakuten STAY VILLA Hakuba",
+   "Rakuten STAY VILLA Hakuba ＊"
+  ],
+  "coordSource": "not located yet: Dec 2026 opening at 北城9342-285, not in OSM or Overture yet"
  }
 ]

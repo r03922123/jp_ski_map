@@ -54,14 +54,16 @@
   },
   "assets": [
     {
-      "url": "https://www.hakubavalley.com/cms/wp-content/uploads/2026/11/26-27-New-Timetable.pdf",
-      "file": "26-27-New-Timetable.pdf",
-      "sha256": "01db4ed04ba2f193b3aa961fc35cf01f17157fdd625201fee47bd16da1198b76"
+      "url": "https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/26-27-New-Timetable_v2.pdf",
+      "file": "26-27-New-Timetable_v2.pdf",
+      "season": "2026-27",
+      "sha256": "0808cdb1726cc82171d9420f2b43389927bd59fe28457c3e88e996333cf09cae"
     },
     {
-      "url": "https://www.hakubavalley.com/cms/wp-content/uploads/2026/11/26-27-New-Route-Map.pdf",
-      "file": "26-27-New-Route-Map.pdf",
-      "sha256": "f1cdaabbd7b4748df914430f34c179131c0557d6ffb66b6ef8075219408d17ef"
+      "url": "https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/26-27-New-Route-Map_v2.pdf",
+      "file": "26-27-New-Route-Map_v2.pdf",
+      "season": "2026-27",
+      "sha256": "0762b3224a3f9adf63f40aa26e9ca0bf52e5d4c231ea78216fb08324c0c31dfe"
     },
     {
       "url": "https://www.hakubavalley.com/cms/wp-content/uploads/2025/11/2025-2026-Low-season.pdf",
