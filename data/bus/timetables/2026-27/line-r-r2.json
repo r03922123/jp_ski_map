@@ -1,0 +1,128 @@
+{
+ "lineId": "line-r",
+ "routeId": "r2",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Happo-guchi·Warabidaira via Goryu",
+  "ja": "八方口発 蕨平、五竜経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-22",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Hakuba Highland Hotel",
+    "Hotel Hakuba",
+    "Minamiya",
+    "Hotel La Vigne Hakuba",
+    "Traumerei",
+    "Jade Chalet",
+    "White Resort Hakuba Sanosaka",
+    "Kashimayari Ski Resort Family Park (Nakatsuna Slope)"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "07:50",
+      "08:05",
+      "08:10",
+      "08:14",
+      "08:18",
+      "08:21",
+      "08:40",
+      "08:50"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:40",
+      "09:55",
+      "10:00",
+      "10:04",
+      "10:08",
+      "10:11",
+      "10:30",
+      "10:50"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Kashimayari Ski Resort Family Park (Nakatsuna Slope)",
+    "White Resort Hakuba Sanosaka",
+    "Jade Chalet",
+    "Traumerei",
+    "Hotel La Vigne Hakuba",
+    "Minamiya",
+    "Hotel Hakuba",
+    "Hakuba Highland Hotel"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "14:30",
+      "14:45",
+      "15:05",
+      "15:07",
+      "15:10",
+      "15:15",
+      "15:20",
+      "15:35"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "16:20",
+      "16:40",
+      "17:00",
+      "17:02",
+      "17:05",
+      "17:10",
+      "17:15",
+      "17:30"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": false
+}

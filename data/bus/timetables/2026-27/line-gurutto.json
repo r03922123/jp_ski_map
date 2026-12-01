@@ -1,0 +1,109 @@
+{
+ "lineId": "line-gurutto",
+ "routeId": "gurutto",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "Omachi ↔ Hakuba Gurutto Bus",
+  "ja": "冬期宿泊シャトルバス「ぐるっとBus」"
+ },
+ "validFrom": "2026-12-26",
+ "validTo": "2027-02-21",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "to-hakuba",
+   "stops": [
+    "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+    "Omachi Onsenkyo (Tateyama Prince Hotel Intersection)",
+    "Omachi Onsenkyo",
+    "White Resort Hakuba Sanosaka",
+    "Able Hakuba Goryu Escal Plaza",
+    "Happo Nakiyama Slope",
+    "Hakuba Iwatake Snow Field"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:30",
+      "08:40",
+      "08:45",
+      "09:15",
+      "09:30",
+      "09:50",
+      "10:05"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2
+   ],
+   "alightOnly": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "to-omachi",
+   "stops": [
+    "Hakuba Iwatake Snow Field",
+    "Happo Nakiyama Slope",
+    "Able Hakuba Goryu Escal Plaza",
+    "White Resort Hakuba Sanosaka",
+    "Omachi Onsenkyo",
+    "Omachi Onsenkyo (Tateyama Prince Hotel Intersection)",
+    "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+    "JR Shinano Omachi Sta."
+   ],
+   "trips": [
+    {
+     "n": 2,
+     "times": [
+      "16:30",
+      "16:45",
+      "17:05",
+      "17:20",
+      "17:50",
+      "17:55",
+      "18:05",
+      "18:30"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "alightOnly": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "notes": "1 SNOW-GO runs Omachi Onsenkyo → Hakuba; 2 ONSEN-GO runs Hakuba → JR Shinano-Omachi.",
+ "blankTimesAreServed": false
+}

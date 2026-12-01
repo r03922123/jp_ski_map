@@ -1,0 +1,81 @@
+{
+ "lineId": "line-i",
+ "routeId": "i1",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Wadano",
+  "ja": "和田野発"
+ },
+ "validFrom": "2026-12-18",
+ "validTo": "2027-03-28",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Happo Sakka Slope",
+    "La Naige",
+    "Gakuto Villas",
+    "Hakuba Iwatake Snow Field"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:55",
+      "08:57",
+      "08:58",
+      "09:05"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Hakuba Iwatake Snow Field",
+    "Gakuto Villas",
+    "La Naige",
+    "Happo Sakka Slope"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "15:00",
+      "15:07",
+      "15:08",
+      "15:10"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": false
+}

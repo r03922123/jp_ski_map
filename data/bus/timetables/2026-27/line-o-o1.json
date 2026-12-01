@@ -1,0 +1,245 @@
+{
+ "lineId": "line-o",
+ "routeId": "o1",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From JR Shinano Omachi Sta. via Omachi Onsenkyo",
+  "ja": "JR信濃大町駅発 大町温泉郷経由"
+ },
+ "validFrom": "2026-12-12",
+ "validTo": "2027-03-22",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "to-resorts",
+   "stops": [
+    "JR Shinano Omachi Sta.",
+    "Yupuru Kizakiko",
+    "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+    "Kurobeji",
+    "Yakushinoyu",
+    "Kai Alps Hotel",
+    "Jigatake Snow Resort",
+    "Kashimayari Ski Resort Family Park (Central Slope)"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "07:15",
+      "07:25",
+      null,
+      "07:30",
+      "07:32",
+      null,
+      "07:45",
+      "08:00"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "08:30",
+      "08:40",
+      "08:55",
+      "09:00",
+      "09:02",
+      null,
+      "09:15",
+      "09:30"
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "09:30",
+      null,
+      "09:50",
+      null,
+      "09:55",
+      "09:57",
+      "10:05",
+      "10:20"
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      null,
+      null,
+      null,
+      null,
+      "10:48",
+      null,
+      "11:00",
+      "11:15"
+     ],
+     "skips": []
+    },
+    {
+     "n": 5,
+     "times": [
+      "11:30",
+      null,
+      null,
+      null,
+      "11:48",
+      null,
+      "12:00",
+      "12:15"
+     ],
+     "skips": []
+    },
+    {
+     "n": 6,
+     "times": [
+      null,
+      null,
+      null,
+      null,
+      "12:48",
+      null,
+      "13:00",
+      "13:15"
+     ],
+     "skips": []
+    },
+    {
+     "n": 7,
+     "times": [
+      "15:30",
+      null,
+      null,
+      null,
+      "15:48",
+      null,
+      "16:00",
+      "16:15"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "to-omachi",
+   "stops": [
+    "Kashimayari Ski Resort Family Park (Central Slope)",
+    "Jigatake Snow Resort",
+    "Kai Alps Hotel",
+    "Yakushinoyu",
+    "Kurobeji",
+    "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+    "Yupuru Kizakiko",
+    "JR Shinano Omachi Sta."
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:30",
+      null,
+      null,
+      "08:57",
+      null,
+      null,
+      null,
+      "09:10"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "10:20",
+      "10:35",
+      null,
+      "10:47",
+      null,
+      null,
+      null,
+      "11:00"
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "13:00",
+      "13:15",
+      null,
+      "13:27",
+      null,
+      "13:35",
+      null,
+      "13:55"
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "14:40",
+      "14:55",
+      "15:05",
+      "15:12",
+      null,
+      null,
+      null,
+      "15:30"
+     ],
+     "skips": []
+    },
+    {
+     "n": 5,
+     "times": [
+      "15:45",
+      "16:00",
+      null,
+      "16:12",
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 6,
+     "times": [
+      "16:45",
+      "17:00",
+      null,
+      "17:12",
+      null,
+      "17:20",
+      "17:30",
+      "17:40"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": false
+}

@@ -1,0 +1,91 @@
+{
+ "lineId": "line-n",
+ "routeId": "n1",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Echoland via Happo",
+  "ja": "エコーランド発 八方経由"
+ },
+ "validFrom": "2026-12-26",
+ "validTo": "2027-02-28",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "La Vigne Hakuba North Parking",
+    "Misorano Rotary",
+    "Hakuba Happo Bus Terminal",
+    "Hakuba Norikura Onsen Snow Resort"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:15",
+      "08:20",
+      "08:25",
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:15",
+      "09:20",
+      "09:25",
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Hakuba Norikura Onsen Snow Resort",
+    "Hakuba Happo Bus Terminal",
+    "Misorano Rotary",
+    "La Vigne Hakuba North Parking"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "15:30",
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": true
+}

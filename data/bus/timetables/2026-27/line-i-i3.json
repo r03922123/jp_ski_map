@@ -1,0 +1,192 @@
+{
+ "lineId": "line-i",
+ "routeId": "i3",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Wadano via Iwatake Area",
+  "ja": "和田野発 岩岳エリア経由"
+ },
+ "validFrom": "2026-12-18",
+ "validTo": "2027-03-28",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Hakuba Iwatake Snow Field",
+    "Hotel Keyakino-ki",
+    "The Gakusui",
+    "Suisha Goya",
+    "Shinden Kouminkan",
+    "High Village Hakuba",
+    "Hakuba Iwatake Snow Field"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      null,
+      null,
+      "08:10",
+      "08:11",
+      "08:12",
+      "08:13",
+      "08:16"
+     ],
+     "skips": [
+      0,
+      1
+     ]
+    },
+    {
+     "n": 2,
+     "times": [
+      null,
+      "09:00",
+      "09:08",
+      "09:09",
+      "09:10",
+      "09:11",
+      "09:14"
+     ],
+     "skips": [
+      0
+     ]
+    },
+    {
+     "n": 3,
+     "times": [
+      null,
+      "10:00",
+      "10:08",
+      "10:09",
+      "10:10",
+      "10:11",
+      "10:14"
+     ],
+     "skips": [
+      0
+     ]
+    }
+   ],
+   "boardOnly": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "alightOnly": [
+    6
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Hakuba Iwatake Snow Field",
+    "High Village Hakuba",
+    "Shinden Kouminkan",
+    "Suisha Goya",
+    "The Gakusui",
+    "Hotel Keyakino-ki",
+    "Hakuba Iwatake Snow Field"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "13:30",
+      "13:33",
+      "13:34",
+      "13:35",
+      "13:36",
+      "13:43",
+      "13:51"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "14:30",
+      "14:33",
+      "14:34",
+      "14:35",
+      "14:36",
+      "14:43",
+      null
+     ],
+     "skips": [
+      6
+     ]
+    },
+    {
+     "n": 3,
+     "times": [
+      "15:05",
+      "15:08",
+      "15:09",
+      "15:10",
+      "15:11",
+      "15:18",
+      null
+     ],
+     "skips": [
+      6
+     ]
+    },
+    {
+     "n": 4,
+     "times": [
+      "15:40",
+      "15:43",
+      "15:44",
+      "15:45",
+      "15:46",
+      "15:53",
+      null
+     ],
+     "skips": [
+      6
+     ]
+    },
+    {
+     "n": 5,
+     "times": [
+      "16:15",
+      "16:18",
+      "16:19",
+      "16:20",
+      "16:21",
+      "16:28",
+      null
+     ],
+     "skips": [
+      6
+     ]
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    6
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": false
+}

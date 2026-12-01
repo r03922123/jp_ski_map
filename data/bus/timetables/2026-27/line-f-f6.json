@@ -1,0 +1,121 @@
+{
+ "lineId": "line-f",
+ "routeId": "f6",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Warabidaira via JR Hakuba Sta.·Wadano",
+  "ja": "蕨平発・JR白馬駅・和田野経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-31",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Hakuba Highland Hotel",
+    "JR Hakuba Sta.",
+    "Hotel Keyakino-ki",
+    "Double Black Hotel",
+    "Hakuba47 Mountain Resort"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:15",
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:15",
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      null,
+      "12:00",
+      null,
+      null,
+      null
+     ],
+     "skips": [
+      0
+     ]
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Hakuba47 Mountain Resort",
+    "Double Black Hotel",
+    "Hotel Keyakino-ki",
+    "JR Hakuba Sta.",
+    "Hakuba Highland Hotel"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "14:50",
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "15:50",
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": true
+}

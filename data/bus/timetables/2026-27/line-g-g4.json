@@ -1,0 +1,157 @@
+{
+ "lineId": "line-g",
+ "routeId": "g4",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Happo via Wadano·Mizuho·Misorano",
+  "ja": "八方発 和田野・瑞穂・みそら野経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-31",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Hotel Keyakino-ki",
+    "Rakuten STAY VILLA Hakuba",
+    "Lion Café",
+    "Alpine Chalets Hakuba",
+    "ABLE Hakuba GORYU IIMORI",
+    "Able Hakuba Goryu Escal Plaza"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "10:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "alightOnly": [
+    5
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Able Hakuba Goryu Escal Plaza",
+    "ABLE Hakuba GORYU IIMORI",
+    "Alpine Chalets Hakuba",
+    "Lion Café",
+    "Rakuten STAY VILLA Hakuba",
+    "Hotel Keyakino-ki"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "13:45",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "15:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "16:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "17:10",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": true
+}

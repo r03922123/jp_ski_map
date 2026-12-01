@@ -1,0 +1,96 @@
+{
+ "lineId": "line-t",
+ "routeId": "t2",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Sanroku via Wadano",
+  "ja": "山麓発 和田野経由"
+ },
+ "validFrom": "2026-12-18",
+ "validTo": "2027-03-28",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Happo Gondola Lift",
+    "Hakuba Mominoki Hotel",
+    "Hakuba Tokyu Hotel",
+    "Hakuba Happo Bus Terminal",
+    "Sierra Resort Hotel Hakuba",
+    "Tsugaike Gondola Lift",
+    "Kanenonaruoka Slope"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "09:00",
+      "09:03",
+      "09:05",
+      "09:10",
+      "09:20",
+      "09:30",
+      "09:35"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Kanenonaruoka Slope",
+    "Tsugaike Gondola Lift",
+    "Sierra Resort Hotel Hakuba",
+    "Hakuba Happo Bus Terminal",
+    "Hakuba Tokyu Hotel",
+    "Hakuba Mominoki Hotel",
+    "Happo Gondola Lift"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "15:00",
+      "15:05",
+      "15:15",
+      "15:25",
+      "15:30",
+      "15:32",
+      "15:35"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1
+   ],
+   "alightOnly": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": false
+}
