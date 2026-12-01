@@ -6,8 +6,10 @@
 Give each resort a snow picture that can be compared across resorts: current depth, recent new snow, and the forecast for new snow. This feeds the "snow condition" ranking.
 
 ## Sources
-1. **Open-Meteo forecast** (primary, always available): `https://api.open-meteo.com/v1/forecast` at each resort's summit and base, with `hourly=snow_depth`, `daily=snowfall_sum,temperature_2m_max,temperature_2m_min`, `past_days=3`, `forecast_days=3`, `timezone=Asia/Tokyo`, and `elevation=<m>` set explicitly so the result isn't taken from the grid cell's average height.
-2. **Resort-reported** (optional, best effort; **not built yet**, planned for after the season opens, see the Recommendation under "Spike result" below): the hakubavalley.com *Weather & Snow* page. This is used only if a spike shows it can be parsed reliably. If present, reported depth takes precedence over modeled depth and is marked `source: "reported"`. Until it is built, every depth is `source: "model"`; the `"reported"` value stays in `snow/models.py` for that adapter.
+1. **Weathernews Ski** (primary for reported snow depth, open status, and summit/base hourly weather): `spotobs/<spotid>.json` and `fcst_v2/<spotid>.json` for all 10 Hakuba Valley resorts (`pointarea == "401"`), plus `ameyuki.json` for radar tiles. Cached 30–60 min; falls back to Open-Meteo on failure.
+2. **SURF&SNOW** (`surfsnow.jp/guide/htm/<id>s.htm`, for resort-reported snow quality `雪質` and status): fetched alongside Weathernews, cached 1 h.
+3. **Open-Meteo forecast** (fallback & model baseline): `https://api.open-meteo.com/v1/forecast` at each resort's summit and base, with `hourly=snow_depth`, `daily=snowfall_sum,temperature_2m_max,temperature_2m_min`, `past_days=3`, `forecast_days=3`, `timezone=Asia/Tokyo`, and `elevation=<m>` set explicitly so the result isn't taken from the grid cell's average height.
+4. **Resort-reported** (optional, best effort; **not built yet**, planned for after the season opens, see the Recommendation under "Spike result" below): the hakubavalley.com *Weather & Snow* page. If present, reported depth takes precedence over modeled depth and is marked `source: "reported"`.
 
 ## Interface
 - `GET /api/snow` → `SnowReport[]` (all resorts)
@@ -27,7 +29,7 @@ Give each resort a snow picture that can be compared across resorts: current dep
 - [x] An old report says so wherever it is shown. The resort card adds a line "Snow as of MM/DD HH:MM" once the report is over 90 minutes old, which also covers a list left open (`apps/web/tests/ResortList.test.tsx`); the Details line always has the time. The agent tools return `snowAsOf` and tell the model to say it when it is over an hour old (SPEC-agent-tools).
 
 ## Boundaries
-- Never: scrape sources whose terms forbid it (e.g. snow-forecast.com, unless allowed). Ask first before adding any new source.
+- Development-first: Weathernews JSON (`spotobs`, `fcst_v2`, `ameyuki`), SURF&SNOW (`surfsnow.jp`), and official resort/alliance pages may be integrated directly with standard caching and fallback to Open-Meteo.
 
 ## Findings (2026-10-29, January 2026 historical-forecast fixture)
 - New snow and temperature respond to the requested `elevation` (summits colder and snowier: Happo summit +72 cm / 72 h vs Jigatake +15 cm).

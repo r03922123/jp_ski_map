@@ -10,6 +10,9 @@ export type Maneuver = Step["maneuver"];
 export type Coord = components["schemas"]["Coord"];
 export type Place = components["schemas"]["Place"];
 export type RankedResort = components["schemas"]["RankedResort"];
+export type ResortWeather = components["schemas"]["ResortWeather"];
+export type RadarLayer = components["schemas"]["RadarLayer"];
+export type WeatherSnapshot = components["schemas"]["WeatherSnapshot"];
 export type BusResult = components["schemas"]["BusResult"];
 export type PlaceBusResult = components["schemas"]["PlaceBusResult"];
 export type BusOption = components["schemas"]["BusOption"];
@@ -68,6 +71,13 @@ export const skiLinesQuery = queryOptions({
   queryFn: () => getJson<{ features: SkiLineFeature[] }>("/api/ski-lines"),
   staleTime: Number.POSITIVE_INFINITY,
   // the default 3 retries keep the resort card on "Loading" for ~7 s before it says it failed
+  retry: 1,
+});
+
+export const weatherQuery = queryOptions({
+  queryKey: ["weather"],
+  queryFn: () => getJson<WeatherSnapshot>("/api/weather"),
+  staleTime: 10 * 60 * 1000,
   retry: 1,
 });
 

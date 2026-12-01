@@ -354,3 +354,73 @@ export function worldBadge(n: number): Sprite {
   });
   return { ...ICONS.world, frames: [plate] };
 }
+
+const WEATHER_PALETTE = {
+  y: "#f6d55c", // sun
+  o: "#f08a24", // sun ray
+  w: "#ffffff", // cloud / snow
+  s: "#cbd5e1", // cloud shade
+  c: "#38bdf8", // ice / rain
+  k: "#334155", // outline
+} as const;
+
+const wIcon = (rows: string[]): Sprite => ({
+  w: 8,
+  h: 8,
+  palette: WEATHER_PALETTE,
+  frames: [rows],
+});
+
+/** 8×8 pixel-art weather sprites for resort HUD chips. */
+export const WEATHER_SPRITES = {
+  clear: wIcon([
+    "...oo...",
+    ".o.yy.o.",
+    "..yyyy..",
+    "oyyyyyyo",
+    "oyyyyyyo",
+    "..yyyy..",
+    ".o.yy.o.",
+    "...oo...",
+  ]),
+  "partly-cloudy": wIcon([
+    ".o.yy...",
+    "..yyyy..",
+    ".yywww..",
+    "..wwwww.",
+    ".wwwwwww",
+    "wssssssw",
+    ".kkkkkk.",
+    "........",
+  ]),
+  cloudy: wIcon([
+    "........",
+    "..wwww..",
+    ".wwwwww.",
+    "wwwwwwww",
+    "wssssssw",
+    ".kkkkkk.",
+    "........",
+    "........",
+  ]),
+  rain: wIcon([
+    "..wwww..",
+    ".wwwwww.",
+    "wssssssw",
+    ".kkkkkk.",
+    ".c...c..",
+    "c...c...",
+    "..c...c.",
+    ".c...c..",
+  ]),
+  snow: wIcon([
+    ".w....w.",
+    "..w..w..",
+    "w.cccc.w",
+    ".cccccc.",
+    "w.cccc.w",
+    "..w..w..",
+    ".w....w.",
+    "........",
+  ]),
+} satisfies Record<string, Sprite>;
