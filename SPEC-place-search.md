@@ -236,3 +236,18 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 **Verdict: not worth trying a hosted bge-m3 yet.** Calibration is the first blocker. On the production path (hybrid, calibrated) it adds nothing over lexical on the new set and is 2 to 10 queries worse than fine-tune A. It would become worth trying if a calibration that transfers to hand-written queries (for example a dev split with real query phrasings, judged on a third set) gave bge-m3's hybrid a paired gain over lexical. Until then semantic search stays off, and the Workers AI latency against the 300 ms timeout stays unmeasured.
 
 **Limits:** base bge-m3 ran in fp32 on the Mac's GPU; Workers AI may run it at lower precision, so scores can shift slightly. Both sets have now been seen several times (v1.6 caveat). Local p50 latency (bge-m3 semantic 43–56 ms, A 10–12 ms) says nothing about the hosted service.
+
+## v1.8 — Stage-2 Reranker, Abstention Gate, L1 Cache & Consolidated Evals
+
+**Quality bars & constraints:**
+- **Photon suggest latency cap:** `places/suggest.py` caps the Photon fallback at `SUGGEST_PHOTON_TIMEOUT_S = 1.5` s (`places/search` keeps `10.0` s).
+- **L1 prefix cache:** thread-safe bounded `TtlCache` (`common/cache.py`, `max_size=1024`, `ttl_s=300`) caches local-complete or non-Photon `suggest()` responses.
+- **Stage-2 reranker & abstention gate (`places/rerank.py`):** combines `lexical_norm`, `semantic_score`, `distinctive_iou`, `geo_decay`, and `prominence_prior`. Semantic-only hits below `MIN_RERANK_SCORE = 0.20` or lodging/stop hits lacking both word overlap and `HIGH_CONFIDENCE_SEMANTIC = 0.92` are abstained.
+- **Consolidated eval datasets (`ml/search/evals/`):** `eval_dev.json` (98 cases: `hard_queries.json` + `heldout_v2.json` + `booking_eval.json` + 16 extra `absent` negatives) for calibration/tuning only; `eval_test_v3.json` (60 fresh cases, including 12 `absent` negatives) locked as the blind test set. Both are excluded by `synth.held_out()`.
+
+## v1.9 — Query-side OOS Guard, Cross-Encoder Reranking & Readiness Probe
+
+- **Query-side NIL/OOS guard (`places/rerank.py` `is_out_of_scope`):** queries explicitly naming non-Hakuba ski regions (e.g. Niseko, Nozawa, Naeba, Rusutsu) short-circuit to `[]` before semantic or Photon calls.
+- **Cross-Encoder + Platt Scaling (`ml/search/src/hakuba_search/reranker.py`, `server.py --reranker`):** Bi-Encoder (`e5-small`) recall followed by multilingual Cross-Encoder (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) and Platt calibration (`a=0.224, b=-2.545` fit on `eval_dev.json`, `min_prob=0.3`).
+- **Blind test (`eval_test_v3.json`, `56.4 ms/query`):** Lexical `0.771 ± 0.061 (37/48)` vs Hybrid `0.792 ± 0.059 (38/48)`, paired `+0.021 ± 0.021` (`1 gained, 0 lost`), `absent_ok = 11/12`; `eval_dev.json` `absent_ok = 20/20`; `booking_eval.json` `26/26` present, `4/4` absent.
+- **Demo readiness (`main.py` `/api/readyz`, `scripts/demo_preflight.py`):** deep readiness probe checking index entries, Valhalla matrix reachability, and optional semantic server status.

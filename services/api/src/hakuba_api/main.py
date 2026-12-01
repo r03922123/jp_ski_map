@@ -1,6 +1,9 @@
+import os
 from collections.abc import Awaitable, Callable
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request, Response
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -8,11 +11,14 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from hakuba_api.bus.router import router as bus_router
 from hakuba_api.catalog.router import router as catalog_router
 from hakuba_api.common import ratelimit
+from hakuba_api.common.geo import Coord
 from hakuba_api.common.timing import ServerTiming
 from hakuba_api.common.upstream import UpstreamBusyError, UpstreamError
 from hakuba_api.places.router import router as places_router
+from hakuba_api.places.suggest import load_index
 from hakuba_api.ranking.router import router as ranking_router
-from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError
+from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError, ValhallaClient
+from hakuba_api.routing.router import get_valhalla
 from hakuba_api.routing.router import router as routing_router
 from hakuba_api.skiruns.router import router as skiruns_router
 from hakuba_api.snow.router import router as snow_router
@@ -137,3 +143,36 @@ def upstream_unavailable(_: Request, exc: UpstreamError) -> JSONResponse:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/readyz")
+def readyz(valhalla: Annotated[ValhallaClient, Depends(get_valhalla)]) -> JSONResponse:
+    """Deep readiness probe for pre-demo checks (index, Valhalla, optional semantic)."""
+    entries_count = len(load_index())
+    valhalla_status = "ok"
+    try:
+        probe = Coord(lat=36.70, lng=137.86)
+        valhalla.matrix("walk", probe, [("probe", probe)])
+    except RoutingUnavailableError:
+        valhalla_status = "unavailable"
+
+    semantic_url = os.environ.get("HAKUBA_SEMANTIC_URL")
+    if not semantic_url:
+        semantic_status = "off"
+    else:
+        try:
+            r = httpx.get(f"{semantic_url.rstrip('/')}/health", timeout=0.5)
+            semantic_status = "ok" if r.is_success else "degraded"
+        except httpx.HTTPError:
+            semantic_status = "degraded"
+
+    healthy = valhalla_status == "ok" and entries_count > 0
+    return JSONResponse(
+        {
+            "status": "ok" if healthy else "degraded",
+            "indexEntries": entries_count,
+            "valhalla": valhalla_status,
+            "semantic": semantic_status,
+        },
+        status_code=200 if healthy else 503,
+    )

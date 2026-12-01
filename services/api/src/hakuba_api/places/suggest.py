@@ -1,9 +1,10 @@
-"""Search-as-you-type: the local index first, Photon only when it comes up short."""
+"""Search-as-you-type: L1 prefix cache, local index, Photon (1.5s), and Stage-2 semantic rerank."""
 
 import logging
 import re
 from functools import cache
 
+from hakuba_api.common.cache import TtlCache
 from hakuba_api.common.geo import Coord, in_hakuba
 from hakuba_api.common.models import ApiModel
 from hakuba_api.common.upstream import UpstreamError
@@ -14,21 +15,36 @@ from hakuba_api.places.index import (
     Kind,
     build_index,
     fits_lodging_words,
-    names_a_place,
+    normalize,
     rank,
     shares_distinctive_word,
 )
 from hakuba_api.places.models import Place
 from hakuba_api.places.photon import search_photon
 from hakuba_api.places.query_clean import clean_query
+from hakuba_api.places.rerank import (
+    distinctive_iou,
+    geo_decay,
+    is_out_of_scope,
+    passes_abstention_gate,
+    prominence_prior,
+    rerank_score,
+)
 
 log = logging.getLogger(__name__)
 
 MIN_LOCAL_HITS = 3  # fewer than this → ask Photon too
 MIN_PHOTON_QUERY_LEN = 3
+SUGGEST_PHOTON_TIMEOUT_S = 1.5
 DEDUPE_M = 50
 # Chinese words for a hotel. Only a fallback: 白馬飯店 is a real restaurant here.
 _CHINESE_HOTEL = re.compile("飯店|饭店|酒店|旅馆")
+
+_suggest_cache = TtlCache[tuple[object, ...], list["Suggestion"]](ttl_s=300, max_size=1024)
+
+
+def clear_cache() -> None:
+    _suggest_cache.clear()
 
 
 class Suggestion(ApiModel):
@@ -98,6 +114,12 @@ def _close(a: Coord, b: Coord) -> bool:
     return abs(a.lat - b.lat) < DEDUPE_M / 111_000 and abs(a.lng - b.lng) < DEDUPE_M / 90_000
 
 
+def _fetch_semantic(query: str, limit: int) -> list[tuple[str, float]]:
+    if semantic.semantic_ids is semantic._DEFAULT_SEMANTIC_IDS:  # pyright: ignore[reportPrivateUsage]
+        return semantic.semantic_hits(query, limit)
+    return [(entry_id, 0.60) for entry_id in semantic.semantic_ids(query, limit)]
+
+
 def suggest(
     query: str,
     near: Coord,
@@ -106,34 +128,71 @@ def suggest(
     use_photon: bool = True,
 ) -> list[Suggestion]:
     query = clean_query(query)  # pasted hotel-site URLs and page titles → the name
+    if is_out_of_scope(query):
+        return []
+    cache_key: tuple[object, ...] | None = None
+    if entries is None:
+        cache_key = (
+            normalize(query),
+            round(near.lat, 3),
+            round(near.lng, 3),
+            limit,
+            use_photon,
+            id(semantic.semantic_ids),
+            id(semantic.semantic_hits),
+        )
+        if (cached := _suggest_cache.get(cache_key)) is not None:
+            return cached
+
     index = entries if entries is not None else load_index()
     hits = rank(index, query, near, limit)
-    # appended after lexical hits, so a full page of them leaves no room: skip the call
-    meaning = semantic.semantic_ids(query, limit) if len(hits) < limit else []
     if not hits and _CHINESE_HOTEL.search(query):
         retry = _CHINESE_HOTEL.sub("ホテル", query)
         if retry_hits := rank(index, retry, near, limit):
             query, hits = retry, retry_hits
+
+    # Appended after lexical hits, so a full page of them leaves no room: skip the call.
+    meaning = _fetch_semantic(query, limit) if len(hits) < limit else []
     local = [_from_hit(h) for h in hits]
-    # Page order: lexical, then Photon, then meaning. Semantic resort and place hits carry no name
-    # check, so they never stand in for Photon or push its name-checked hits off the page.
+    # Page order: lexical, then Photon, then Stage-2 reranked semantic hits.
     extra = _photon_extra(query, limit, local) if use_photon else []
     page = local + extra
     seen = {s.id for s in page}
     known = {e.id: e for e in index} if meaning else {}
-    # Meaning only fills in after the rest: RRF fusion put a look-alike above an exact name
-    # ("Hotel Grace Hakuba" → Hakuba Grace Inn) in the v1.4 eval.
-    for i in meaning:
-        e = known.get(i)
-        if e is None or i in seen or any(_close(e.coord, s.coord) for s in extra):
-            continue
-        names = [e.name, *filter(None, [e.name_ja])]
-        # a look-alike hotel or stop is a confidently wrong answer (same idea as Photon's)
-        named = e.kind not in ("lodging", "stop") or names_a_place(query, " ".join(names))
-        if named and fits_lodging_words(query, e.kind, names):
+
+    if meaning:
+        scored_semantic: list[tuple[float, Entry]] = []
+        for entry_id, sem_score in meaning:
+            e = known.get(entry_id)
+            if e is None or entry_id in seen or any(_close(e.coord, s.coord) for s in extra):
+                continue
+            seen.add(entry_id)
+            names = [e.name, *filter(None, [e.name_ja])]
+            score = rerank_score(
+                lexical_norm=0.0,
+                semantic_score=sem_score,
+                iou=distinctive_iou(query, names),
+                geo=geo_decay(e.coord, near),
+                prominence=prominence_prior(e.kind),
+            )
+            if passes_abstention_gate(
+                query=query,
+                kind=e.kind,
+                names=names,
+                lexical_norm=0.0,
+                semantic_score=sem_score,
+                score=score,
+            ):
+                scored_semantic.append((score, e))
+        scored_semantic.sort(key=lambda item: item[0], reverse=True)
+        for _, e in scored_semantic:
             page.append(_from_entry(e))
-            seen.add(i)
-    return page[:limit]
+
+    result = page[:limit]
+    # Cache local-complete or non-Photon pages; Photon queries already use photon._cache.
+    if cache_key is not None and (not use_photon or len(local) >= MIN_LOCAL_HITS):
+        _suggest_cache.set(cache_key, result)
+    return result
 
 
 def _photon_extra(query: str, limit: int, local: list[Suggestion]) -> list[Suggestion]:
@@ -141,7 +200,7 @@ def _photon_extra(query: str, limit: int, local: list[Suggestion]) -> list[Sugge
     if len(local) >= MIN_LOCAL_HITS or len(query.strip()) < MIN_PHOTON_QUERY_LEN:
         return []
     try:
-        remote = search_photon(query, limit)
+        remote = search_photon(query, limit, timeout_s=SUGGEST_PHOTON_TIMEOUT_S)
     except UpstreamError as e:  # Photon is optional here
         log.warning("photon fallback failed: %s", e)
         return []

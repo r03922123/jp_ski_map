@@ -1,22 +1,38 @@
+import threading
 import time
+from collections import OrderedDict
 from collections.abc import Hashable
 
 
 class TtlCache[K: Hashable, V]:
-    """Tiny in-process cache: upstream fair-use matters more than eviction here."""
+    """Thread-safe bounded TTL/LRU cache."""
 
-    def __init__(self, ttl_s: float) -> None:
+    def __init__(self, ttl_s: float, max_size: int = 2048) -> None:
         self._ttl_s = ttl_s
-        self._store: dict[K, tuple[float, V]] = {}
+        self._max_size = max_size
+        self._store: OrderedDict[K, tuple[float, V]] = OrderedDict()
+        self._lock = threading.Lock()
 
     def get(self, key: K) -> V | None:
-        hit = self._store.get(key)
-        if hit is None or time.monotonic() - hit[0] > self._ttl_s:
-            return None
-        return hit[1]
+        now = time.monotonic()
+        with self._lock:
+            hit = self._store.get(key)
+            if hit is None:
+                return None
+            if now - hit[0] > self._ttl_s:
+                del self._store[key]
+                return None
+            self._store.move_to_end(key)
+            return hit[1]
 
     def set(self, key: K, value: V) -> None:
-        self._store[key] = (time.monotonic(), value)
+        now = time.monotonic()
+        with self._lock:
+            self._store[key] = (now, value)
+            self._store.move_to_end(key)
+            while len(self._store) > self._max_size:
+                self._store.popitem(last=False)
 
     def clear(self) -> None:
-        self._store.clear()
+        with self._lock:
+            self._store.clear()

@@ -79,7 +79,7 @@ def to_place(feature: dict[str, Any]) -> Place:
     return _place(_Feature.model_validate(feature))
 
 
-def search_photon(query: str, limit: int) -> list[Place]:
+def search_photon(query: str, limit: int, timeout_s: float = 10.0) -> list[Place]:
     key = (" ".join(query.lower().split()), limit)
     if (cached := _cache.get(key)) is not None:
         return cached
@@ -90,7 +90,7 @@ def search_photon(query: str, limit: int) -> list[Place]:
                 PHOTON_URL,
                 params={"q": query.strip(), "limit": limit, **HAKUBA_BIAS},
                 headers={"User-Agent": USER_AGENT},
-                timeout=10,
+                timeout=timeout_s,
             )
         response.raise_for_status()
     except httpx.HTTPError as e:

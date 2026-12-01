@@ -16,7 +16,12 @@ from pathlib import Path
 from hakuba_api.places.index import Entry, normalize
 
 EVALS = Path(__file__).parents[2] / "evals"
-HELD_OUT = (EVALS / "hard_queries.json", EVALS / "heldout_v2.json")
+HELD_OUT = (
+    EVALS / "hard_queries.json",
+    EVALS / "heldout_v2.json",
+    EVALS / "eval_dev.json",
+    EVALS / "eval_test_v3.json",
+)
 
 # Japanese → Chinese (traditional) words and characters a Chinese-speaking visitor would type
 ZH = {"スキー場": "滑雪場", "ホテル": "酒店", "温泉": "溫泉", "竜": "龍", "乗": "乘", "館": "館"}
