@@ -1,4 +1,6 @@
+import os
 from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter
@@ -17,18 +19,33 @@ def load_stops() -> list[BusStop]:
     return _stops_adapter.validate_json((data_dir() / "bus_stops.json").read_bytes())
 
 
+def _load_table(path: Path) -> Timetable:
+    from hakuba_api.bus.estimates import EstimateArtifact, digest
+
+    table = Timetable.model_validate_json(path.read_bytes())
+    artifact = data_dir() / "bus" / "estimates" / table.season / path.name
+    tiles = os.environ.get("VALHALLA_TILES")
+    if table.reviewed and table.blank_times_are_served and artifact.is_file() and tiles:
+        estimates = EstimateArtifact.model_validate_json(artifact.read_bytes())
+        if (
+            estimates.timetable_sha256 == digest(path)
+            and estimates.stops_sha256 == digest(data_dir() / "bus_stops.json")
+            and Path(tiles).is_file()
+            and estimates.tiles_sha256 == digest(Path(tiles))
+        ):
+            table.estimated_offsets = estimates.offsets
+    return table
+
+
 @cache
 def load_timetables() -> list[Timetable]:
     folder = data_dir() / "bus" / "timetables"
-    tables = [
-        Timetable.model_validate_json(p.read_bytes()) for p in sorted(folder.glob("*/*.json"))
-    ]
+    tables = [_load_table(p) for p in sorted(folder.glob("*/*.json"))]
     manifest = load_manifest()
-    urls = {a.file: a.url for a in manifest.assets} if manifest else {}
-    for t in tables:
-        # same season only: the operator reuses image names (E.jpg) for next season's table
-        if manifest and t.season == manifest.season:
-            t.source.url = urls.get(t.source.file)
+    if manifest:
+        urls = {(a.season or manifest.season, a.file): a.url for a in manifest.assets}
+        for table in tables:
+            table.source.url = urls.get((table.season, table.source.file))
     return tables
 
 

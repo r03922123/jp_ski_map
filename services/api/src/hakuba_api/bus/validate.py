@@ -132,4 +132,7 @@ def validate_repository() -> list[str]:
         timetables,
         {a.file for a in manifest.assets},
         {r.id for r in load_resorts()},
-    ) + validate_seasons(manifest.season, [t.season for t in timetables])
+    ) + validate_seasons(
+        max([manifest.season, *(asset.season for asset in manifest.assets if asset.season)]),
+        [t.season for t in timetables],
+    )

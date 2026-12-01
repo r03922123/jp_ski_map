@@ -13,6 +13,7 @@ MAX_OPTIONS_PER_RESORT = 3
 MAX_OPTIONS_TO_PLACE = 5
 PAID_DAY_LINE = "line-v"  # named here because `fare` in the data says ¥800 on free lines too
 
+TimeSource = Literal["published", "estimated", "unknown"]
 ServiceStatus = Literal["ok", "no_service", "awaiting_review"]
 
 
@@ -43,6 +44,8 @@ class BusOption(ApiModel):
     source_file: str
     source_url: str | None  # the official timetable image or PDF
     ride_stops: list[RideStop] = []  # board → … → alight, in trip order
+    departure_time_source: TimeSource = "published"
+    arrival_time_source: TimeSource = "unknown"
     walk_to_place_s: int | None = None  # from the alighting stop (/to-place only)
     door_arrives_at: datetime | None = None  # alighting time + that walk; None when untimed
 
@@ -91,12 +94,30 @@ def _at(day: date, hhmm: str, like: datetime) -> datetime:
     return datetime(day.year, day.month, day.day, h, m, tzinfo=like.tzinfo)
 
 
+def _stop_time(
+    trip: Trip, position: int, offsets: dict[int, int], at: datetime
+) -> tuple[datetime | None, TimeSource]:
+    printed = trip.times[position]
+    if printed is not None:
+        return _at(at.date(), printed, at), "published"
+    offset = offsets.get(position)
+    anchor = next((time for time in trip.times if time is not None), None)
+    if offset is not None and anchor is not None:
+        return _at(at.date(), anchor, at) + timedelta(seconds=offset), "estimated"
+    return None, "unknown"
+
+
 def _active(t: Timetable, day: date, kind: str) -> bool:
     return t.kind == kind and t.valid_from <= day <= t.valid_to
 
 
 def _ride_stops(
-    ids: list[str], trip: Trip, stops: dict[str, BusStop], board: int, alight: int
+    ids: list[str],
+    trip: Trip,
+    stops: dict[str, BusStop],
+    board: int,
+    alight: int,
+    blanks_served: bool = True,
 ) -> list[RideStop]:
     return [
         RideStop(
@@ -106,7 +127,12 @@ def _ride_stops(
             time=trip.times[k],
         )
         for k in range(board, alight + 1)
+        if _serves(trip, k, blanks_served)
     ]
+
+
+def _serves(trip: Trip, position: int, blanks_served: bool) -> bool:
+    return position not in trip.skips and (blanks_served or trip.times[position] is not None)
 
 
 def _service_on(
@@ -155,25 +181,34 @@ def bus_options(
         for d in t.directions:
             ids = [alias[s] for s in d.stops]
             for trip in d.trips:
+                offsets = (
+                    {}
+                    if d.variable_stop_order
+                    else t.estimated_offsets.get(d.id, {}).get(trip.n, {})
+                )
                 for i, board in enumerate(ids):
-                    if board not in walks:
+                    if board not in walks or i in d.alight_only or i in trip.skips:
                         continue
                     # reference departure: the boarding stop's own time, else the last
                     # published time before it (untimed pickup routes)
                     ref = next((k for k in range(i, -1, -1) if trip.times[k] is not None), None)
                     if ref is None:
                         continue
-                    departs = _at(day, trip.times[ref], at)  # type: ignore[arg-type]
+                    board_at, board_source = _stop_time(trip, i, offsets, at)
+                    departs = board_at or _at(day, trip.times[ref], at)  # type: ignore[arg-type]
                     ready = at + timedelta(seconds=walks[board])
                     if departs < ready:
                         continue
                     for j in range(i + 1, len(ids)):
+                        if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
+                            continue
                         resort = stops[ids[j]].serves_resort_id
                         if resort is None:
                             continue
-                        arr_time = trip.times[j]
-                        timed = ref == i and arr_time is not None
-                        arrives = _at(day, arr_time, at) if timed and arr_time else None
+                        arrives, arrival_source = _stop_time(trip, j, offsets, at)
+                        if board_at is None and not t.blank_times_are_served:
+                            arrives, arrival_source = None, "unknown"
+                        timed = board_at is not None and arrives is not None
                         option = BusOption(
                             resort_id=resort,
                             line_id=t.line_id,
@@ -187,10 +222,14 @@ def bus_options(
                             walk_s=walks[board],
                             departs_at=departs,
                             arrives_at=arrives,
-                            ride_s=int((arrives - departs).total_seconds()) if arrives else None,
+                            ride_s=int((arrives - departs).total_seconds())
+                            if timed and arrives
+                            else None,
                             wait_s=int((departs - ready).total_seconds()),
                             timed=timed,
-                            first_stop_name=d.stops[ref],
+                            departure_time_source=board_source,
+                            arrival_time_source=arrival_source,
+                            first_stop_name=d.stops[i if board_at is not None else ref],
                             source_file=t.source.file,
                             source_url=t.source.url,
                             ride_stops=_ride_stops(ids, trip, stops, i, j),
@@ -247,29 +286,34 @@ def bus_options_to_place(
             for trip in d.trips:
                 # one printed time: the blanks are "not published". With more, a blank
                 # means this trip doesn't go there (V2 north trip 7 skips JR Hakuba).
-                first_stop_only = sum(time is not None for time in trip.times) == 1
+                blanks_served = (
+                    t.blank_times_are_served or sum(time is not None for time in trip.times) == 1
+                )
+                offsets = (
+                    {}
+                    if d.variable_stop_order
+                    else t.estimated_offsets.get(d.id, {}).get(trip.n, {})
+                )
                 for i, board in enumerate(ids):
-                    printed = trip.times[i]
-                    if board not in walks_from or printed is None or i in d.alight_only:
+                    departs, board_source = _stop_time(trip, i, offsets, at)
+                    if board not in walks_from or departs is None or i in d.alight_only:
                         continue
                     if t.line_id != PAID_DAY_LINE and stops[board].serves_resort_id is None:
                         continue  # free shuttles run between a resort and your lodging
-                    departs = _at(day, printed, at)
                     ready = at + timedelta(seconds=walks_from[board])
                     if departs < ready:
                         continue
                     for j in range(i + 1, len(ids)):
                         alight = ids[j]
-                        arr_time = trip.times[j]
                         if alight not in walks_to or alight == board:
                             continue
                         if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
                             continue
-                        if arr_time is None and not first_stop_only:
+                        if not _serves(trip, j, blanks_served):
                             continue
-                        arrives = _at(day, arr_time, at) if arr_time else None
+                        arrives, arrival_source = _stop_time(trip, j, offsets, at)
                         walk_to = walks_to[alight]
-                        ride = _ride_stops(ids, trip, stops, i, j)
+                        ride = _ride_stops(ids, trip, stops, i, j, blanks_served)
                         option = BusOption(
                             resort_id=None,
                             line_id=t.line_id,
@@ -286,14 +330,12 @@ def bus_options_to_place(
                             ride_s=int((arrives - departs).total_seconds()) if arrives else None,
                             wait_s=int((departs - ready).total_seconds()),
                             timed=arrives is not None,
+                            departure_time_source=board_source,
+                            arrival_time_source=arrival_source,
                             first_stop_name=d.stops[i],
                             source_file=t.source.file,
                             source_url=t.source.url,
-                            ride_stops=[
-                                s
-                                for k, s in enumerate(ride, start=i)
-                                if k not in trip.skips and (first_stop_only or s.time)
-                            ],
+                            ride_stops=ride,
                             walk_to_place_s=walk_to,
                             door_arrives_at=(
                                 arrives + timedelta(seconds=walk_to) if arrives else None

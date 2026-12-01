@@ -5,9 +5,9 @@ import sys
 from pathlib import Path
 
 from hakuba_pipeline.runner import Stage, run
-from hakuba_pipeline.stages import crawl
+from hakuba_pipeline.stages import crawl, timetables
 
-STAGES = [Stage.of(crawl)]  # in dependency order
+STAGES = [Stage.of(crawl), Stage.of(timetables)]  # in dependency order
 
 
 def main(argv: list[str] | None = None) -> int:

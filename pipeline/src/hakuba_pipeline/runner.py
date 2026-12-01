@@ -47,6 +47,20 @@ class _Fetcher:
 _fetcher: _Fetcher | None = None
 
 
+def snapshot_dir() -> Path:
+    """Active snapshot store directory while a stage is executing."""
+    if _fetcher is None:
+        raise RuntimeError("snapshot_dir() is only available while the runner runs a stage")
+    return _fetcher.store
+
+
+def offline_mode() -> bool:
+    """Whether the current stage run is in --offline mode."""
+    if _fetcher is None:
+        raise RuntimeError("offline_mode() is only available while the runner runs a stage")
+    return _fetcher.offline
+
+
 def fetch(url: str) -> bytes:
     """Bytes of `url`, from the network (online) or the snapshot store (offline)."""
     if _fetcher is None:

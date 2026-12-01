@@ -101,20 +101,11 @@ be the source of truth. Store: a **private** GitHub repo `jp_ski_map-snapshots` 
 the cropped Hakuba PBF instead of the 300+ MB Chubu extract, model outputs). Private because the
 posters are third-party (the main repo is public). CI reads it with a deploy key.
 
-**The timetable stage.**
-1. Render every JPG and the three season PDFs at 300 dpi; crop one route per image. P3 extends
-   `ml/timetable_vlm/dataset.py` to render the PDFs (5 routes today unrendered) and to detect the
-   headers of lines H and I (6 routes today skipped). Check: 42/42 routes cropped.
-2. Two independent extractors return the whole route as JSON (field table below):
-   **A** a hosted Claude vision model with structured outputs (owner OK needed, ADR-0007). Estimate
-   from the pricing page (2026-11-18), about 45 crops × (2k tokens in, 3k out): Sonnet 5.5 ≈
-   $1.50 a season run, Haiku 5.5 ≈ $0.08, Opus 5.5 ≈ $3. P3 measures all three once (≈ $5 cap) and
-   picks the cheapest that clears the gate.
-   **B** local Qwen2.5-VL-3B 4-bit + LoRA (`ml/timetable_vlm`). MLX needs Apple silicon, so B runs
-   on GitHub's `macos-14` arm64 runner (free for public repos; 7 GB RAM, so the 2.9 GB model fits,
-   measured in P3 before relying on it). The adapter is trained on **synthetic renders only** so
-   it can be a public, hash-pinned release asset; real crops stay out of training (they are both
-   third-party and the test set).
+**The timetable stage (`pipeline/src/hakuba_pipeline/stages/timetables.py`).**
+1. Render every JPG and the season PDFs at 300 dpi (`ml/timetable_vlm/timetable_vlm/pdf_crop.py`); crop one route per image by anchoring on `Bus Stop/バス停` headers and stepping down contiguous horizontal vector grid lines (so markerless night shuttles like `KN`/`GO` crop cleanly, column-bottom tables like `G9` stop above `Taxi`, and continuous-interval shuttles like `HAS` are ignored).
+2. Two independent extractors return the whole route as the tri-state canonical IR (`ml/timetable_vlm/timetable_vlm/ir.py`):
+   **A (local $0 default)** `Qwen3-VL-4B-Instruct-4bit` (`--tiebreaker-model` for `8B`) via `mlx-vlm` reading rows visually top-to-bottom (`ml/timetable_vlm/timetable_vlm/extractors.py`); hosted Claude vision remains the optional Phase-2 alternative (ADR-0007).
+   **B (local $0 default)** `PaddleOCR-VL-4bit` via `mlx-vlm` outputting OTSL table structure parsed dynamically without hardcoded column offsets or mandatory `▲`/`●` markers. Models load sequentially with unified-memory cleanup between batches and content-addressed output caching (`--offline` replays without MLX on Linux CI).
 3. **Canonical form before comparing:** stop names resolved to stop ids (unresolved = mismatch);
    directions keyed by their stop-id sequence, not their label; trips sorted by first non-null
    time and renumbered; each cell one of `HH:MM`, `null` (no time printed) or `skip` ("—", the bus

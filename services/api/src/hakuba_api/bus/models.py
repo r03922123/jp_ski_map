@@ -51,6 +51,7 @@ class Direction(ApiModel):
     board_only: list[int] = []
     alight_only: list[int] = []
     restricted: list[StopPairing] = []
+    variable_stop_order: bool = False
 
 
 class LocalizedText(ApiModel):
@@ -72,6 +73,10 @@ class Timetable(ApiModel):
     reviewed: bool  # never served unless a human checked it against the image
     directions: list[Direction]
     notes: str | None = None
+    blank_times_are_served: bool = False
+    estimated_offsets: dict[str, dict[int, dict[int, int]]] = Field(
+        default_factory=dict, exclude=True
+    )
 
     @field_validator("season")
     @classmethod

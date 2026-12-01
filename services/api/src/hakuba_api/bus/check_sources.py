@@ -26,7 +26,7 @@ _UPLOAD_LINK = re.compile(
 )
 # the season's main PDFs only: "Low-season"/"Shoulder-season" PDFs are posted months earlier
 _SEASON = re.compile(r"/(\d{4})-(\d{4})-Shuttle-Bus-(?:Timetable|Map)[^/]*\.pdf$")
-_NEW_SEASON = re.compile(r"/(20\d{2})/\d{2}/(\d{2})-(\d{2})-New-(?:Timetable|Route-Map)\.pdf$")
+_NEW_SEASON = re.compile(r"/(20\d{2})/\d{2}/(\d{2})-(\d{2})-New-(?:Timetable|Route-Map)[^/]*\.pdf$")
 _LINE_ANCHOR = re.compile(r'href="#line-([a-z0-9-]+)"')
 # Each timetable image is followed by the operator's My Maps layer of that line's stops
 # (embedded lazily, so the URL is in data-src rather than src).
@@ -43,6 +43,7 @@ class SourceAsset(ApiModel):
     url: str
     file: str
     sha256: str
+    season: str | None = None
 
 
 class MyMapSource(ApiModel):
