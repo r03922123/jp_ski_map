@@ -68,8 +68,9 @@ Every feature goes through written stages:
 
 1. **Spec:** `SPEC.md` holds the capability map. Each module has its own `SPEC-<module>.md`, with objective, rules, boundaries and acceptance criteria.
 2. **Plan and tasks:** these live in `tasks/plan.md` and `tasks/todo.md`.
-3. **Test-first implementation.**
-4. **Review.**
+3. **Changelog:** notable changes are tracked in [CHANGELOG.md](CHANGELOG.md).
+4. **Test-first implementation.**
+5. **Review.**
 
 UX work starts from evidence. `docs/ux/` holds a four-evaluator heuristic review and a goal-by-device journey matrix. It also holds *behaviour cards* that record how Google Maps behaves for the same task, so we can say what we adopt and what we don't. Those cards are observed by a person, with [REA](https://github.com/morluto/rea) capturing only accessibility trees. REA browser scenarios also give step-by-step before/after comparisons of our own app for each fix.
 
