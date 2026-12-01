@@ -139,3 +139,34 @@ def test_paddle_otsl_strips_glued_cjk_prefix_and_splits_merged_marker_cells() ->
         ["16:00", None],
         ["17:10", None],
     ]
+
+
+def test_paddle_otsl_splits_merged_times_and_aligns_markerless_rows() -> None:
+    g9_otsl = (
+        "<fcel>Bus Stop/バス停<lcel><fcel>1<fcel>2<fcel>1<fcel>2<nl>"
+        "<fcel>ANA Holiday Inn Resort Shinano Omachi Kuroyon"
+        "<fcel>▲<fcel>8:25<fcel>10:00<fcel>●<ecel><nl>"
+        "<fcel>ABLE Hakuba GORYU ESCAL PLAZA<fcel>●<ecel><ecel><fcel>▲<fcel>15:00 16:40<nl>"
+    )
+    g9 = parse_paddle_otsl("g9", g9_otsl)
+    assert [t.cells for t in g9.directions[1].trips] == [["15:00", None], ["16:40", None]]
+
+    r1_otsl = (
+        "<fcel>Bus Stop / バス停<lcel><fcel>1<fcel>2<fcel>1<fcel>2<nl>"
+        "<fcel>Seven Eleven セブンイレブン"
+        "<fcel>▲<fcel>8:20<fcel>10:05<fcel>●<fcel>15:02<fcel>16:58<nl>"
+        "<fcel>White Resort HAKUBA SANOSAKA White Resort 白馬さのさか"
+        "<fcel>8:38<fcel>10:23<fcel>14:45<fcel>16:40<ecel><nl>"
+        "<fcel>Kashimayari Ski Resort Family Park (Nakatsuna Slope)"
+        "<fcel>●<fcel>8:55<fcel>10:40<fcel>▲<fcel>14:30<fcel>16:20<nl>"
+    )
+    r1 = parse_paddle_otsl("r1", r1_otsl)
+    assert r1.directions[0].stops[1] == "White Resort HAKUBA SANOSAKA"
+    assert [t.cells for t in r1.directions[0].trips] == [
+        ["08:20", "08:38", "08:55"],
+        ["10:05", "10:23", "10:40"],
+    ]
+    assert [t.cells for t in r1.directions[1].trips] == [
+        ["14:30", "14:45", "15:02"],
+        ["16:20", "16:40", "16:58"],
+    ]

@@ -24,15 +24,20 @@ ASCII_LETTER_RE = re.compile(r"[A-Za-z]")
 STOP_HINT_IGNORE = ("bus stop", "※", "operation period", "from ")
 TIME_EXTRACT_RE = re.compile(r"\b(\d{1,2}[:：]\d{2})\b")
 CJK_START_RE = re.compile(r"\s*[A-Za-z0-9]*[\u3040-\u30ff\u4e00-\u9fff\uff00-\uffef]")
+GRID_TOKEN_RE = re.compile(r"^(?:[▲●]|[-—–ー]|\d{1,2}[:：]\d{2})$")
 
 
 def _clean_stop_name(raw: str) -> str:
-    """Keep the English stop name by dropping trailing Japanese subtitle text."""
+    """Keep the English stop name by dropping trailing Japanese subtitle and repeated prefix."""
     s = raw.strip()
     if m := CJK_START_RE.search(s):
         prefix = s[: m.start()].strip()
         if ASCII_LETTER_RE.search(prefix):
-            return prefix
+            s = prefix
+    words = s.split()
+    for k in range(len(words) // 2, 0, -1):
+        if [w.lower() for w in words[:k]] == [w.lower() for w in words[-k:]]:
+            return " ".join(words[:-k])
     return s
 
 
@@ -120,8 +125,9 @@ def parse_paddle_otsl(route_id: str, otsl: str) -> CanonicalRoute:
                 row.append("")
                 continue
             cell = text.strip()
-            if m := re.fullmatch(r"([▲●])\s+(.+)", cell):
-                row.extend([m[1], m[2]])
+            parts = cell.split()
+            if row and len(parts) > 1 and all(GRID_TOKEN_RE.match(p) for p in parts):
+                row.extend(parts)
             else:
                 row.append(cell)
         raw_rows.append(row)
@@ -147,8 +153,24 @@ def parse_paddle_otsl(route_id: str, otsl: str) -> CanonicalRoute:
     directions: list[CanonicalDirection] = []
     if len(marker_cols) >= 2:
         m0, m1 = marker_cols[0], marker_cols[1]
-        out_width = max((m1 - (m0 + 1)), len(spans[0]) if spans else 0)
-        ret_width = max((max(len(r) for r in stop_rows) - (m1 + 1)), 1)
+        aligned_rows: list[list[str]] = []
+        for r in stop_rows:
+            nr = list(r)
+            if m0 < len(nr) and nr[m0] not in ("▲", "●") and _safe_cell(nr[m0]) is not None:
+                nr.insert(m0, "")
+            if m1 < len(nr) and nr[m1] not in ("▲", "●") and _safe_cell(nr[m1]) is not None:
+                nr.insert(m1, "")
+            aligned_rows.append(nr)
+        stop_rows = aligned_rows
+
+        span_out = (spans[0][1] - spans[0][0]) if len(spans) >= 1 else 0
+        span_ret = (spans[1][1] - spans[1][0]) if len(spans) >= 2 else 0
+        out_width = max((m1 - (m0 + 1)), span_out, 1)
+        ret_data_width = max(
+            (max((i for i in range(m1 + 1, len(r)) if r[i].strip()), default=m1) - m1)
+            for r in stop_rows
+        )
+        ret_width = max(ret_data_width, span_ret, 1)
         out_trips = [
             CanonicalTrip(
                 n=t + 1,

@@ -7,6 +7,7 @@ import html
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from hakuba_api.bus.estimates import estimate_offsets
@@ -48,6 +49,10 @@ class RouteReportItem:
     route_a: CanonicalRoute | None
     route_b: CanonicalRoute | None
     consensus: ConsensusResult
+    verified_timetable: Timetable | None = None
+    verified_offsets: dict[str, dict[int, dict[int, int]]] = field(
+        default_factory=dict[str, dict[int, dict[int, int]]]
+    )
 
 
 def _default_timetable(
@@ -78,6 +83,24 @@ def _default_timetable(
     )
 
 
+def _stops_equivalent(sa_list: list[str], sb_list: list[str], alias_to_id: dict[str, str]) -> bool:
+    """True when stop lists match directly, by stop alias id, or minor OCR typo (>=0.88)."""
+    if len(sa_list) != len(sb_list):
+        return False
+    for sa, sb in zip(sa_list, sb_list, strict=True):
+        if sa == sb:
+            continue
+        ia, ib = alias_to_id.get(sa), alias_to_id.get(sb)
+        if ia is not None and ia == ib:
+            continue
+        if (ia is not None) ^ (ib is not None):
+            ratio = SequenceMatcher(None, sa.lower(), sb.lower()).ratio()
+            if ratio >= 0.88:
+                continue
+        return False
+    return True
+
+
 def compare_routes(
     route_id: str,
     a: CanonicalRoute | None,
@@ -102,6 +125,7 @@ def compare_routes(
             validator_errors=[f"{route_id}: extractor {missing} failed to parse"],
         )
 
+    alias_to_id = {alias: s.id for s in stops for alias in s.aliases}
     conflicts: list[CellConflict] = []
     stop_mismatches: list[str] = []
     b_dirs = {d.id: d for d in b.directions}
@@ -110,7 +134,7 @@ def compare_routes(
         if db is None:
             stop_mismatches.append(f"{da.id}: missing in extractor B")
             continue
-        if da.stops != db.stops:
+        if not _stops_equivalent(da.stops, db.stops, alias_to_id):
             stop_mismatches.append(f"{da.id}: stop list differs between A and B")
         n_trips = max(len(da.trips), len(db.trips))
         n_stops = max(len(da.stops), len(db.stops))
@@ -172,17 +196,71 @@ def _fmt_est(start_hhmm: str, offset_s: int) -> str:
     return f"~{tot // 60:02d}:{tot % 60:02d} (+{round(offset_s / 60)}m)"
 
 
+def _render_verified_tables(tt: Timetable, offsets: dict[str, dict[int, dict[int, int]]]) -> str:
+    out = ""
+    for d in tt.directions:
+        head = "<th>Stop</th>" + "".join(f"<th>Trip {t.n}</th>" for t in d.trips)
+        rows_html = ""
+        for si, stop in enumerate(d.stops):
+            cells_html = f"<td><b>{si}. {html.escape(stop)}</b></td>"
+            for tr in d.trips:
+                if si in tr.skips:
+                    cells_html += (
+                        "<td style='background:#e9ecef;color:#6c757d;"
+                        "text-align:center'>— (skip)</td>"
+                    )
+                elif si < len(tr.times) and tr.times[si] is not None:
+                    cells_html += (
+                        "<td style='background:#d1e7dd;color:#0f5132;text-align:center'>"
+                        f"<b>{html.escape(tr.times[si] or '')}</b></td>"
+                    )
+                else:
+                    est_s = offsets.get(d.id, {}).get(tr.n, {}).get(si)
+                    served_first = next(
+                        (
+                            tr.times[i]
+                            for i in range(len(tr.times))
+                            if i not in tr.skips and tr.times[i] is not None
+                        ),
+                        None,
+                    )
+                    if est_s is not None and served_first is not None:
+                        est_str = _fmt_est(served_first, est_s)
+                        cells_html += (
+                            "<td style='background:#cfe2ff;color:#084298;text-align:center'>"
+                            f"<b>{est_str}</b><br/><small>Valhalla estimated</small></td>"
+                        )
+                    else:
+                        cells_html += (
+                            "<td style='background:#fff3cd;color:#664d03;"
+                            "text-align:center'>blank</td>"
+                        )
+            rows_html += f"<tr>{cells_html}</tr>"
+        out += (
+            f"<h4>Verified Direction: {html.escape(d.id)} ({len(d.trips)} trips)</h4>"
+            "<table border='1' cellpadding='5' "
+            "style='border-collapse:collapse;font-size:12px'>"
+            f"<thead><tr>{head}</tr></thead><tbody>{rows_html}</tbody></table>"
+        )
+    return out
+
+
 def render_html_report(items: list[RouteReportItem], out_path: Path) -> None:
     """Write a self-contained HTML visual diff + estimation report."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sections: list[str] = []
     for item in items:
         c = item.consensus
-        badge_bg = "#d1e7dd" if c.accepted else "#f8d7da"
-        badge_fg = "#0f5132" if c.accepted else "#842029"
-        status_label = (
-            "ACCEPTED (2-VLM + validate_bus clean)" if c.accepted else "QUARANTINED / CONFLICT"
-        )
+        has_verified = item.verified_timetable is not None and item.verified_timetable.reviewed
+        if has_verified:
+            badge_bg, badge_fg = "#d1e7dd", "#0f5132"
+            status_label = "VERIFIED & COMMITTED IN REPO (2026-27)"
+        elif c.accepted:
+            badge_bg, badge_fg = "#d1e7dd", "#0f5132"
+            status_label = "ACCEPTED (2-VLM + validate_bus clean)"
+        else:
+            badge_bg, badge_fg = "#f8d7da", "#842029"
+            status_label = "QUARANTINED / CONFLICT"
 
         img_html = ""
         if item.crop_path is not None and item.crop_path.is_file():
@@ -193,7 +271,7 @@ def render_html_report(items: list[RouteReportItem], out_path: Path) -> None:
             )
 
         conflict_map = {(cf.direction_id, cf.trip_n, cf.stop_idx): cf for cf in c.conflicts}
-        tables_html = ""
+        vlm_tables_html = ""
         ref = item.route_b or item.route_a
         if ref is not None:
             for d in ref.directions:
@@ -205,22 +283,39 @@ def render_html_report(items: list[RouteReportItem], out_path: Path) -> None:
                     for tr in d.trips:
                         cf = conflict_map.get((d.id, tr.n, si))
                         val = tr.cells[si] if si < len(tr.cells) else None
+                        est_s = c.estimated_offsets.get(d.id, {}).get(tr.n, {}).get(si)
+                        first_t = next((x for x in tr.cells if x and x != "skip"), None)
+                        est_str = (
+                            _fmt_est(first_t, est_s)
+                            if (est_s is not None and first_t is not None)
+                            else None
+                        )
+
                         if cf is not None:
-                            cells_html += (
-                                "<td style='background:#f8d7da;color:#842029;text-align:center'>"
-                                f"<b>CONFLICT</b><br/>A:{html.escape(str(cf.a_value))}"
-                                f"<br/>B:{html.escape(str(cf.b_value))}</td>"
-                            )
+                            if val is None and est_str is not None:
+                                cells_html += (
+                                    "<td style='background:#e7f1ff;color:#084298;"
+                                    "text-align:center'>"
+                                    f"<b>{est_str}</b><br/><small>blank→estimated (B)</small>"
+                                    "<div style='margin-top:3px;padding:1px 4px;"
+                                    "background:#f8d7da;color:#842029;border-radius:3px;"
+                                    f"font-size:11px'>CONFLICT A:{html.escape(str(cf.a_value))} "
+                                    "vs B:blank</div></td>"
+                                )
+                            else:
+                                cells_html += (
+                                    "<td style='background:#f8d7da;color:#842029;"
+                                    "text-align:center'>"
+                                    f"<b>CONFLICT</b><br/>A:{html.escape(str(cf.a_value))}"
+                                    f"<br/>B:{html.escape(str(cf.b_value))}</td>"
+                                )
                         elif val == "skip":
                             cells_html += (
                                 "<td style='background:#e9ecef;color:#6c757d;"
                                 "text-align:center'>— (skip)</td>"
                             )
                         elif val is None:
-                            est_s = c.estimated_offsets.get(d.id, {}).get(tr.n, {}).get(si)
-                            if est_s is not None:
-                                first_t = next((x for x in tr.cells if x and x != "skip"), None)
-                                est_str = _fmt_est(first_t, est_s) if first_t else "unknown"
+                            if est_str is not None:
                                 cells_html += (
                                     "<td style='background:#cfe2ff;color:#084298;"
                                     "text-align:center'>"
@@ -237,7 +332,7 @@ def render_html_report(items: list[RouteReportItem], out_path: Path) -> None:
                                 f"<b>{html.escape(val)}</b></td>"
                             )
                     rows_html += f"<tr>{cells_html}</tr>"
-                tables_html += (
+                vlm_tables_html += (
                     f"<h4>Direction: {html.escape(d.id)} ({n_trips} trips)</h4>"
                     "<table border='1' cellpadding='5' "
                     "style='border-collapse:collapse;font-size:12px'>"
@@ -250,6 +345,20 @@ def render_html_report(items: list[RouteReportItem], out_path: Path) -> None:
             if errs
             else ""
         )
+
+        if has_verified and item.verified_timetable is not None:
+            verified_html = _render_verified_tables(item.verified_timetable, item.verified_offsets)
+            body_html = (
+                f"{verified_html}"
+                "<details style='margin-top:12px'>"
+                "<summary style='cursor:pointer;font-weight:600;color:#495057'>"
+                f"Raw 2-VLM Consensus Comparison ({len(c.conflicts)} cell diffs resolved)"
+                "</summary>"
+                f"{err_html}{vlm_tables_html}</details>"
+            )
+        else:
+            body_html = f"{err_html}{vlm_tables_html}"
+
         sections.append(
             "<section style='border:1px solid #ddd;padding:16px;"
             "margin-bottom:20px;border-radius:8px'>"
@@ -257,7 +366,7 @@ def render_html_report(items: list[RouteReportItem], out_path: Path) -> None:
             f"<span style='background:{badge_bg};color:{badge_fg};"
             "padding:3px 8px;border-radius:4px;font-size:13px'>"
             f"{status_label}</span></h2>"
-            f"{img_html}{err_html}{tables_html}</section>"
+            f"{img_html}{body_html}</section>"
         )
 
     doc = (

@@ -8,7 +8,9 @@ from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
-from hakuba_api.bus.store import load_stops, stop_by_alias
+from hakuba_api.bus.estimates import estimate_offsets
+from hakuba_api.bus.models import Timetable
+from hakuba_api.bus.store import load_stops, load_timetables, stop_by_alias
 from hakuba_api.catalog.store import load_resorts
 
 from timetable_vlm.consensus import RouteReportItem, compare_routes, render_html_report
@@ -90,6 +92,9 @@ def main() -> None:
     stops = load_stops()
     resort_ids = {r.id for r in load_resorts()}
     leg_fn = _valhalla_leg_fn(args.tiles)
+    verified_by_route: dict[str, Timetable] = {
+        t.route_id: t for t in load_timetables() if t.season == "2026-27" and t.reviewed
+    }
     report_items: list[RouteReportItem] = []
     summary: list[dict[str, object]] = []
 
@@ -106,11 +111,30 @@ def main() -> None:
             source_file=args.pdf.name,
             leg_seconds=leg_fn,
         )
-        report_items.append(RouteReportItem(c.route_id, c.image_path, ra, rb, cons))
+        v_tt = verified_by_route.get(c.route_id)
+        v_offsets: dict[str, dict[int, dict[int, int]]] = {}
+        if v_tt is not None and leg_fn is not None and v_tt.blank_times_are_served:
+            for d in v_tt.directions:
+                v_offsets[d.id] = {
+                    tr.n: estimate_offsets(tr, lambda i, j, st=d.stops, fn=leg_fn: fn(st[i], st[j]))
+                    for tr in d.trips
+                }
+        report_items.append(
+            RouteReportItem(
+                c.route_id,
+                c.image_path,
+                ra,
+                rb,
+                cons,
+                verified_timetable=v_tt,
+                verified_offsets=v_offsets,
+            )
+        )
         summary.append(
             {
                 "route_id": c.route_id,
                 "accepted": cons.accepted,
+                "verified_in_repo": v_tt is not None,
                 "conflicts": len(cons.conflicts),
                 "validator_errors": len(cons.validator_errors),
                 "estimated_directions": list(cons.estimated_offsets.keys()),
