@@ -1,0 +1,143 @@
+{
+ "lineId": "line-konayuki",
+ "routeId": "konayuki",
+ "season": "2026-27",
+ "kind": "night",
+ "name": {
+  "en": "Otari ↔ Hakuba “Konayuki” Night Bus",
+  "ja": "小谷 ↔ 白馬 “こなゆき号” ナイトバス"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-02-21",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 500,
+  "childJpy": 250,
+  "hvPassFree": false
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "notes": "Inter-village night shuttle. Scheduled operation period.",
+ "directions": [
+  {
+   "id": "to-otari",
+   "stops": [
+    "Hakuba Happo Bus Terminal",
+    "Ochikura Jizo-mae",
+    "Tsugaike Ent. (Uchikawa Sports)",
+    "Tsugaike Gondola Lift",
+    "Hakuba Norikura Onsen Snow Resort",
+    "Satomi",
+    "Hakuba Cortina Snow Resort",
+    "JR Minami Otari Sta."
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "17:35",
+      "17:45",
+      "17:47",
+      "17:49",
+      "17:55",
+      "17:57",
+      "18:05",
+      "18:21"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "19:32",
+      "19:42",
+      "19:44",
+      "19:46",
+      "19:52",
+      "19:54",
+      "20:02",
+      "20:18"
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "21:30",
+      "21:40",
+      "21:42",
+      "21:44",
+      "21:50",
+      "21:52",
+      "22:00",
+      null
+     ],
+     "skips": [
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "id": "to-hakuba",
+   "stops": [
+    "JR Minami Otari Sta.",
+    "Hakuba Cortina Snow Resort",
+    "Satomi",
+    "Hakuba Norikura Onsen Snow Resort",
+    "Tsugaike Gondola Lift",
+    "Tsugaike Ent. (Uchikawa Sports)",
+    "Ochikura Jizo-mae",
+    "Hakuba Happo Bus Terminal"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "18:36",
+      "18:52",
+      "19:00",
+      "19:02",
+      "19:08",
+      "19:10",
+      "19:12",
+      "19:22"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "20:30",
+      "20:46",
+      "20:54",
+      "20:56",
+      "21:02",
+      "21:04",
+      "21:06",
+      "21:16"
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      null,
+      "22:10",
+      "22:18",
+      "22:20",
+      "22:26",
+      "22:28",
+      "22:30",
+      "22:40"
+     ],
+     "skips": [
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

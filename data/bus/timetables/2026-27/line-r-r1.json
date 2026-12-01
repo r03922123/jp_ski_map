@@ -1,0 +1,129 @@
+{
+ "lineId": "line-r",
+ "routeId": "r1",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Misorano via Echoland·Sanosaka",
+  "ja": "みそら野発 エコーランド・さのさか経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-22",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "notes": "Return trips serve the Misorano loop clockwise (Pension Minamijujisei → Misorano Rotary).",
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Pension Minamijujisei",
+    "Hakuba Amber Resort by Jade Villa",
+    "Hotel Oak Forest",
+    "Courtyard By Marriott Hakuba",
+    "Misorano Rotary",
+    "Seven Eleven",
+    "White Resort HAKUBA SANOSAKA",
+    "Kashimayari Ski Resort Family Park (Nakatsuna Slope)"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "07:55",
+      "07:57",
+      "08:05",
+      "08:07",
+      "08:10",
+      "08:20",
+      "08:38",
+      "08:55"
+     ]
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:40",
+      "09:42",
+      "09:50",
+      "09:52",
+      "09:55",
+      "10:05",
+      "10:23",
+      "10:40"
+     ]
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "alightOnly": [
+    7
+   ]
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Kashimayari Ski Resort Family Park (Nakatsuna Slope)",
+    "White Resort HAKUBA SANOSAKA",
+    "Seven Eleven",
+    "Pension Minamijujisei",
+    "Hakuba Amber Resort by Jade Villa",
+    "Hotel Oak Forest",
+    "Courtyard By Marriott Hakuba",
+    "Misorano Rotary"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "14:30",
+      "14:45",
+      "15:02",
+      "15:08",
+      "15:11",
+      "15:16",
+      "15:24",
+      "15:27"
+     ]
+    },
+    {
+     "n": 2,
+     "times": [
+      "16:20",
+      "16:40",
+      "16:58",
+      "17:04",
+      "17:07",
+      "17:12",
+      "17:17",
+      "17:20"
+     ]
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  }
+ ]
+}

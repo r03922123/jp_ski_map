@@ -18,7 +18,7 @@ from hakuba_api.main import app
 JST = ZoneInfo("Asia/Tokyo")
 STOPS = {s.id: s for s in load_stops()}
 ALIAS = {a: s.id for s in STOPS.values() for a in s.aliases}
-ALL = load_timetables()  # the real 2025-26 data, all reviewed
+ALL = [table for table in load_timetables() if table.season == "2025-26"]
 DAY = [t for t in ALL if t.kind == "day"]
 
 
@@ -40,6 +40,15 @@ def test_next_season_is_projected_from_the_latest_transcribed_one() -> None:
     assert [t.route_id for t in expected.tables] == [t.route_id for t in published.tables]
     assert [t.directions for t in expected.tables] == [t.directions for t in published.tables]
     assert all(t.valid_from.year == 2026 and t.valid_to.year == 2027 for t in expected.tables)
+
+
+def test_new_g1_uses_the_official_schedule_on_the_first_service_day() -> None:
+    projection = effective_timetables(date(2026, 12, 19), load_timetables())
+    g1 = next(t for t in projection.tables if t.route_id == "g1")
+
+    assert g1.season == "2026-27"
+    assert g1.valid_from == date(2026, 12, 19)
+    assert g1.source.file == "26-27-New-Timetable_v2.pdf"
 
 
 def test_summer_has_no_service_and_names_the_projected_start() -> None:

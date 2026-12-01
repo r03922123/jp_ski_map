@@ -561,6 +561,24 @@
     "ref": "operator My Maps pin (Goryu Hakubanomori/五竜 白馬の森入口)"
    },
    "source": "https://www.google.com/maps/d/viewer?mid=1LHPZpjIUkbonvbey3lR1nlnFQqElmbQ"
+  },
+  "stop-hakuba-amber-resort-by-jade-villa": {
+   "osm": {
+    "lat": 36.68661,
+    "lng": 137.83872,
+    "ref": "overture:73e7a323-8d8b-48d9-9d37-eeee2b4c985c (Hakuba Amber Resort)"
+   },
+   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+   "note": "Matches Hakuba Amber Resort by Jade Villa at 北城830-90 in Misorano"
+  },
+  "stop-jade-chalet": {
+   "osm": {
+    "lat": 36.68516,
+    "lng": 137.84617,
+    "ref": "overture:91ed12f4-d5ca-4dfb-b948-941ffcdd4993 (Hakuba Jade Chalet)"
+   },
+   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+   "note": "Matches Jade Chalet by Jade Villa at 北城828-330"
   }
  }
 }

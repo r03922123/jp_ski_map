@@ -1,0 +1,139 @@
+{
+ "lineId": "line-g",
+ "routeId": "g9",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Omachi Onsenkyo",
+  "ja": "大町温泉郷発"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-31",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "blankTimesAreServed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+    "Omachi Onsenkyo Ent.(Cafe Hinoki)",
+    "Omachi Onsenkyo (Tateyama Prince Hotel Intersection)",
+    "Alpine Route Hotel / Kanouya",
+    "Kurobe View Hotel",
+    "Kai Alps Hotel",
+    "Ryokusuitei Keisui",
+    "Kurobe Kanko Hotel",
+    "ABLE Hakuba GORYU ESCAL PLAZA"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:25",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "n": 2,
+     "times": [
+      "10:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "alightOnly": [
+    8
+   ]
+  },
+  {
+   "id": "return",
+   "stops": [
+    "ABLE Hakuba GORYU ESCAL PLAZA",
+    "Kurobe Kanko Hotel",
+    "Ryokusuitei Keisui",
+    "Kai Alps Hotel",
+    "Kurobe View Hotel",
+    "Alpine Route Hotel / Kanouya",
+    "Omachi Onsenkyo (Tateyama Prince Hotel Intersection)",
+    "Omachi Onsenkyo Ent.(Cafe Hinoki)",
+    "ANA Holiday Inn Resort Shinano Omachi Kuroyon"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "15:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "n": 2,
+     "times": [
+      "16:40",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  }
+ ]
+}

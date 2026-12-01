@@ -1,0 +1,181 @@
+{
+ "lineId": "line-g",
+ "routeId": "g1",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Warabidaira via Happo-guchi·Goryu Area",
+  "ja": "蕨平発 八方口・五竜エリア経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-31",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "blankTimesAreServed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Hakuba Highland Hotel",
+    "Hotel Hakuba",
+    "Kanemaru",
+    "Kitaharakan",
+    "JR Kamishiro Sta.",
+    "Hakuba Goryu Bus Stop",
+    "Goryu No.7 Parking",
+    "Hakuba Forest Ent.",
+    "ABLE Hakuba GORYU ESCAL PLAZA"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "n": 3,
+     "times": [
+      "10:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "alightOnly": [
+    8
+   ]
+  },
+  {
+   "id": "return",
+   "stops": [
+    "ABLE Hakuba GORYU ESCAL PLAZA",
+    "Hakuba Forest Ent.",
+    "Goryu No.7 Parking",
+    "Hakuba Goryu Bus Stop",
+    "JR Kamishiro Sta.",
+    "Kitaharakan",
+    "Kanemaru",
+    "Hotel Hakuba",
+    "Hakuba Highland Hotel"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "13:45",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "n": 2,
+     "times": [
+      "15:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "n": 3,
+     "times": [
+      "16:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "n": 4,
+     "times": [
+      "17:10",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  }
+ ]
+}
