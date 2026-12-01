@@ -16,6 +16,7 @@ from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError
 from hakuba_api.routing.router import router as routing_router
 from hakuba_api.skiruns.router import router as skiruns_router
 from hakuba_api.snow.router import router as snow_router
+from hakuba_api.snow.weather_router import router as weather_router
 
 # The app's biggest request is a 25-point path (~2 KB); anything far over it is refused
 # before it is read, parsed or echoed back
@@ -74,6 +75,7 @@ app.include_router(catalog_router)
 app.include_router(routing_router)
 app.include_router(places_router)
 app.include_router(snow_router)
+app.include_router(weather_router)
 app.include_router(ranking_router)
 app.include_router(bus_router)
 app.include_router(skiruns_router)

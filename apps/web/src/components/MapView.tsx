@@ -33,8 +33,17 @@ import {
 } from "@/components/map/SkiLinesLayer";
 import { TrailLayers } from "@/components/map/TrailLayers";
 import { TripStopMarkers } from "@/components/map/TripStopMarkers";
+import { WeatherOverlay } from "@/components/map/WeatherOverlay";
+import { WeatherParticles } from "@/components/map/WeatherParticles";
 import { PixelSprite } from "@/components/PixelSprite";
-import type { Bbox, Coord, Place, Resort, Route } from "@/lib/api";
+import type {
+  Bbox,
+  Coord,
+  Place,
+  Resort,
+  Route,
+  WeatherSnapshot,
+} from "@/lib/api";
 import { ICONS, type Pose } from "@/lib/game/sprites";
 import {
   HAKUBA_VIEW,
@@ -105,6 +114,8 @@ export type MapViewProps = {
   card?: CardOnMap | null;
   /** The sheet is a slim ETA + Start bar on a landscape phone (BottomSheet `slim`). */
   slimSheet?: boolean;
+  /** Live resort weather, snow quality, and radar tiles (/api/weather). */
+  weather?: WeatherSnapshot | null;
   /** Turn-by-turn mode (SPEC-pilot): follow camera, position puck, covered part grey. */
   pilot?: {
     camera: Camera | null;
@@ -180,6 +191,7 @@ export default function MapView({
   onSelectSkiLine,
   card = null,
   slimSheet = false,
+  weather = null,
   pilot = null,
 }: MapViewProps) {
   const mapRef = useRef<MapRef>(null);
@@ -348,6 +360,10 @@ export default function MapView({
     });
   }
 
+  const weatherByResort = weather
+    ? new Map(weather.resorts.map((w) => [w.resortId, w]))
+    : undefined;
+
   return (
     <MapGL
       ref={mapRef}
@@ -396,6 +412,12 @@ export default function MapView({
       onDblClick={() => gestures.cancelPick()}
     >
       <NavigationControl position="bottom-right" />
+      <WeatherParticles
+        mapRef={mapRef}
+        mapReady={mapReady}
+        resorts={resorts}
+        weather={weather}
+      />
       {pin && (
         <Marker
           longitude={pin.lng}
@@ -440,6 +462,7 @@ export default function MapView({
         />
       </Source>
       <LodgingLayer lodging={lodging} />
+      <WeatherOverlay resorts={resorts} weather={weather} />
       <SkiLinesLayer
         selectedId={card?.kind === "line" ? card.id : null}
         selectedResortId={card?.kind === "resort" ? card.id : null}
@@ -461,6 +484,7 @@ export default function MapView({
         shownResortIds={shownResortIds}
         selectedResortId={selectedResortId}
         piloting={piloting}
+        weatherByResort={weatherByResort}
         onSelectResort={onSelectResort}
       />
       {pilot?.puck && (

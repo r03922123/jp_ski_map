@@ -23,7 +23,7 @@ import {
   TripCard,
 } from "@/components/TripCard";
 import { DestinationBox, TripPanel } from "@/components/TripPanel";
-import { type Bbox, type Coord, resortsQuery } from "@/lib/api";
+import { type Bbox, type Coord, resortsQuery, weatherQuery } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
@@ -74,6 +74,7 @@ export function MapShell() {
   });
 
   const resorts = useQuery(resortsQuery);
+  const weather = useQuery(weatherQuery);
   const lodgingPins = useLodging(view);
   const { ranking, rankingState } = useRanking(mode, origin, rankOptions);
 
@@ -465,6 +466,7 @@ export function MapShell() {
           ~20 markers and links (T78); it paints below everything (z-index 0) */}
       <MapView
         slimSheet={slimSheet}
+        weather={weather.data ?? null}
         resorts={resorts.data ?? []}
         // an open stop box is choosing again, and a resort can be tapped as the stop
         shownResortIds={placingStop ? undefined : shownResortIds}

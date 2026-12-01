@@ -152,7 +152,9 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
           height="16"
           width="16"
         />
-        Hakuba Happo-One
+        <span>
+          Hakuba Happo-One
+        </span>
       </button>
     </div>
     <div
@@ -173,7 +175,9 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
           height="16"
           width="16"
         />
-        Hakuba Goryu
+        <span>
+          Hakuba Goryu
+        </span>
       </button>
     </div>
   </div>
@@ -358,7 +362,9 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
           height="16"
           width="16"
         />
-        Hakuba Happo-One
+        <span>
+          Hakuba Happo-One
+        </span>
       </button>
     </div>
     <div
@@ -379,7 +385,9 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
           height="16"
           width="16"
         />
-        Hakuba Goryu
+        <span>
+          Hakuba Goryu
+        </span>
       </button>
     </div>
     <div
@@ -654,7 +662,9 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
           height="16"
           width="16"
         />
-        Hakuba Happo-One
+        <span>
+          Hakuba Happo-One
+        </span>
       </button>
     </div>
     <div
@@ -675,7 +685,9 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
           height="16"
           width="16"
         />
-        Hakuba Goryu
+        <span>
+          Hakuba Goryu
+        </span>
       </button>
     </div>
     <div
@@ -950,7 +962,9 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
           height="16"
           width="16"
         />
-        Hakuba Happo-One
+        <span>
+          Hakuba Happo-One
+        </span>
       </button>
     </div>
     <div
@@ -971,7 +985,9 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
           height="16"
           width="16"
         />
-        Hakuba Goryu
+        <span>
+          Hakuba Goryu
+        </span>
       </button>
     </div>
     <div

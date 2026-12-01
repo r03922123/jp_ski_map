@@ -170,6 +170,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Weather */
+        get: operations["get_weather_api_weather_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rank": {
         parameters: {
             query?: never;
@@ -336,6 +353,18 @@ export interface components {
              * @default []
              */
             rideStops: components["schemas"]["RideStop"][];
+            /**
+             * Departuretimesource
+             * @default published
+             * @enum {string}
+             */
+            departureTimeSource: "published" | "estimated" | "unknown";
+            /**
+             * Arrivaltimesource
+             * @default unknown
+             * @enum {string}
+             */
+            arrivalTimeSource: "published" | "estimated" | "unknown";
             /** Walktoplaces */
             walkToPlaceS?: number | null;
             /** Doorarrivesat */
@@ -567,6 +596,18 @@ export interface components {
             /** Resolutionm */
             resolutionM: number;
         };
+        /** RadarLayer */
+        RadarLayer: {
+            /** Tileurltemplate */
+            tileUrlTemplate: string;
+            /** Maxzoom */
+            maxZoom: number;
+            /**
+             * Observedat
+             * Format: date-time
+             */
+            observedAt: string;
+        };
         /** RankedResort */
         RankedResort: {
             /** Resortid */
@@ -642,6 +683,38 @@ export interface components {
             nightSkiing: boolean | null;
             /** Dayticketjpy */
             dayTicketJpy: number | null;
+        };
+        /** ResortWeather */
+        ResortWeather: {
+            /** Resortid */
+            resortId: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Isopen */
+            isOpen: boolean | null;
+            /** Statustext */
+            statusText: string | null;
+            /** Snowdepthcm */
+            snowDepthCm: number | null;
+            /** Snowquality */
+            snowQuality: string | null;
+            /** Headline */
+            headline: string | null;
+            /** Summittempc */
+            summitTempC: number | null;
+            /** Basetempc */
+            baseTempC: number | null;
+            /** Windspeedms */
+            windSpeedMs: number | null;
+            /** Winddirdeg */
+            windDirDeg: number | null;
+            /** Snowfallnext24Hcm */
+            snowfallNext24HCm: number | null;
+            /** Weathercode */
+            weatherCode: number | null;
         };
         /** RideStop */
         RideStop: {
@@ -844,6 +917,17 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WeatherSnapshot */
+        WeatherSnapshot: {
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            radar: components["schemas"]["RadarLayer"] | null;
+            /** Resorts */
+            resorts: components["schemas"]["ResortWeather"][];
         };
         /** LineString */
         hakuba_api__routing__models__LineString: {
@@ -1143,6 +1227,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnowReport"][];
+                };
+            };
+        };
+    };
+    get_weather_api_weather_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherSnapshot"];
                 };
             };
         };
