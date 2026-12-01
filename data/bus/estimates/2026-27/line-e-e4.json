@@ -1,0 +1,17 @@
+{
+  "timetableSha256": "30249a018df3b1aac604ec6f9d47acb52c18346d1fe9c989064c48c6969aba11",
+  "stopsSha256": "e3da3737ac446bc88b6b7e0343d29c04d324075c8dd3b2f332a16297bf5dca41",
+  "tilesSha256": "3ecc1a50b85c8eb6b5374652846dfbe179ed1ba888a5b571b1e60c63829df5de",
+  "offsets": {
+    "outward": {
+      "1": {},
+      "2": {},
+      "3": {}
+    },
+    "return": {
+      "1": {},
+      "2": {},
+      "3": {}
+    }
+  }
+}

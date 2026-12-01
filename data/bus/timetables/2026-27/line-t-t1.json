@@ -1,0 +1,136 @@
+{
+ "lineId": "line-t",
+ "routeId": "t1",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Echoland via Happo",
+  "ja": "エコーランド発 八方経由"
+ },
+ "validFrom": "2026-12-18",
+ "validTo": "2027-03-28",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Ryusei Kaen",
+    "Alpine Chalets Hakuba",
+    "La Vigne Hakuba North Parking",
+    "Misorano Rotary",
+    "Echoland Main Str.",
+    "Hakuba Happo Bus Terminal",
+    "Sierra Resort Hotel Hakuba",
+    "Tsugaike Gondola Lift",
+    "Kanenonaruoka Slope"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "07:45",
+      "07:48",
+      "07:55",
+      "08:00",
+      "08:03",
+      "08:08",
+      "08:20",
+      "08:30",
+      "08:35"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "10:03",
+      "10:10",
+      "10:15",
+      "10:18",
+      "10:20",
+      "10:25",
+      "10:37",
+      "10:47",
+      "10:52"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Kanenonaruoka Slope",
+    "Tsugaike Gondola Lift",
+    "Sierra Resort Hotel Hakuba",
+    "Hakuba Happo Bus Terminal",
+    "Echoland Main Str.",
+    "Misorano Rotary",
+    "La Vigne Hakuba North Parking",
+    "Alpine Chalets Hakuba",
+    "Ryusei Kaen"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "14:00",
+      "14:05",
+      "14:15",
+      "14:25",
+      "14:30",
+      "14:32",
+      "14:35",
+      "14:40",
+      "14:43"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "16:00",
+      "16:05",
+      "16:15",
+      "16:25",
+      "16:30",
+      "16:32",
+      "16:35",
+      "16:40",
+      "16:43"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1
+   ],
+   "alightOnly": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": false
+}

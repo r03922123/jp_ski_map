@@ -1,0 +1,183 @@
+{
+ "lineId": "line-f",
+ "routeId": "f3",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Happo-Guchi via Misorano·Iimori",
+  "ja": "八方口発 みそら野・いいもり経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-31",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Shirouma Pal House",
+    "Hotel Hakuba",
+    "Minamiya",
+    "La Vigne Hakuba North Parking",
+    "Traumerei",
+    "Cultured",
+    "Hakuba47 Mountain Resort"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "10:30",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "13:30",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "alightOnly": [
+    6
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Hakuba47 Mountain Resort",
+    "Cultured",
+    "Traumerei",
+    "La Vigne Hakuba North Parking",
+    "Minamiya",
+    "Hotel Hakuba",
+    "Shirouma Pal House"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "13:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "14:50",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "15:50",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "16:50",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": true
+}

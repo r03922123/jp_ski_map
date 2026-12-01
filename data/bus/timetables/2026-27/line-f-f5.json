@@ -1,0 +1,195 @@
+{
+ "lineId": "line-f",
+ "routeId": "f5",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Wadano via Happo",
+  "ja": "和田野発 八方経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-31",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Koharu Resort Hotel & Suites",
+    "La Naige",
+    "Gakuto Villas",
+    "Hakuba Mominoki Hotel",
+    "Hakuba Tokyu Hotel",
+    "Wadano Gateway",
+    "Hotel Ogiya",
+    "Hakuba47 Mountain Resort"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:15",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:15",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "10:45",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "13:30",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "alightOnly": [
+    7
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Hakuba47 Mountain Resort",
+    "Hotel Ogiya",
+    "Wadano Gateway",
+    "Hakuba Tokyu Hotel",
+    "Hakuba Mominoki Hotel",
+    "Gakuto Villas",
+    "La Naige",
+    "Koharu Resort Hotel & Suites"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "13:00",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "14:50",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "15:50",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "16:50",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": true
+}

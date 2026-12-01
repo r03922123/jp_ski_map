@@ -1,0 +1,171 @@
+{
+ "lineId": "line-f",
+ "routeId": "f2",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Misorano via Echoland·Mizuho",
+  "ja": "みそら野発 エコーランド・瑞穂経由"
+ },
+ "validFrom": "2026-12-19",
+ "validTo": "2027-03-31",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Skala Inn",
+    "Courtyard By Marriott Hakuba",
+    "Misorano Rotary",
+    "Seven Eleven",
+    "Hakuba47 Ent.",
+    "Hakuba47 Mountain Resort"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "10:30",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "13:30",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "alightOnly": [
+    5
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Hakuba47 Mountain Resort",
+    "Hakuba47 Ent.",
+    "Seven Eleven",
+    "Misorano Rotary",
+    "Courtyard By Marriott Hakuba",
+    "Skala Inn"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "13:00",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "14:50",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 3,
+     "times": [
+      "15:50",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    },
+    {
+     "n": 4,
+     "times": [
+      "16:50",
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0
+   ],
+   "alightOnly": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": true
+}

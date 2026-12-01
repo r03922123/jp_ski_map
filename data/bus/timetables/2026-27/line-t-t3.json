@@ -1,0 +1,129 @@
+{
+ "lineId": "line-t",
+ "routeId": "t3",
+ "season": "2026-27",
+ "kind": "day",
+ "name": {
+  "en": "From Wadano via Happo·Ochikura",
+  "ja": "和田野発 八方・落倉経由"
+ },
+ "validFrom": "2026-12-18",
+ "validTo": "2027-03-28",
+ "serviceDays": "daily",
+ "fare": {
+  "adultJpy": 0,
+  "childJpy": 0,
+  "hvPassFree": true
+ },
+ "source": {
+  "file": "26-27-New-Timetable_v2.pdf"
+ },
+ "reviewed": true,
+ "directions": [
+  {
+   "id": "outward",
+   "stops": [
+    "Happo Sakka Slope",
+    "La Naige",
+    "Hakuba Mominoki Hotel",
+    "Hakuba Tokyu Hotel",
+    "Hakuba Happo Bus Terminal",
+    "Sierra Resort Hotel Hakuba",
+    "Tsugaike Gondola Lift",
+    "Kanenonaruoka Slope"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "08:00",
+      "08:05",
+      "08:10",
+      "08:15",
+      "08:25",
+      "08:40",
+      "08:45",
+      "08:47"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "09:30",
+      "09:35",
+      "09:40",
+      "09:45",
+      "10:00",
+      "10:15",
+      "10:20",
+      "10:22"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [],
+   "alightOnly": [],
+   "restricted": [],
+   "variableStopOrder": false
+  },
+  {
+   "id": "return",
+   "stops": [
+    "Kanenonaruoka Slope",
+    "Tsugaike Gondola Lift",
+    "Sierra Resort Hotel Hakuba",
+    "Hakuba Happo Bus Terminal",
+    "Hakuba Tokyu Hotel",
+    "Hakuba Mominoki Hotel",
+    "La Naige",
+    "Happo Sakka Slope"
+   ],
+   "trips": [
+    {
+     "n": 1,
+     "times": [
+      "14:45",
+      "14:50",
+      "15:05",
+      "15:20",
+      "15:30",
+      "15:35",
+      "15:40",
+      "15:45"
+     ],
+     "skips": []
+    },
+    {
+     "n": 2,
+     "times": [
+      "16:15",
+      "16:20",
+      "16:25",
+      "16:40",
+      "16:50",
+      "16:55",
+      "17:00",
+      "17:05"
+     ],
+     "skips": []
+    }
+   ],
+   "boardOnly": [
+    0,
+    1
+   ],
+   "alightOnly": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "restricted": [],
+   "variableStopOrder": false
+  }
+ ],
+ "blankTimesAreServed": false
+}
