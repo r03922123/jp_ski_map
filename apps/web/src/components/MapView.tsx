@@ -22,6 +22,7 @@ import {
   RideLine,
   RideStops,
 } from "@/components/map/BusRide";
+import { LiveCamMarkers } from "@/components/map/LiveCamMarkers";
 import { LODGING_LAYER, LodgingLayer } from "@/components/map/LodgingLayer";
 import { ResortMarkers } from "@/components/map/ResortMarkers";
 import { RouteLabels } from "@/components/map/RouteLabels";
@@ -105,6 +106,8 @@ export type MapViewProps = {
   onMapTap?: () => void;
   /** A tap or click on a run or lift (SPEC-ski-runs v1.1). */
   onSelectSkiLine?: (line: SkiLine) => void;
+  /** Tap on a live camera pin. */
+  onSelectCam?: (resortId: string) => void;
   /**
    * What the open card puts on the map (the card is MapShell's): a dropped pin, drawn as
    * Google's red pin; or a run, lift or resort outlined (SPEC-ski-runs v1.4), with a ring
@@ -189,6 +192,7 @@ export default function MapView({
   onDropPin,
   onMapTap,
   onSelectSkiLine,
+  onSelectCam,
   card = null,
   slimSheet = false,
   weather = null,
@@ -197,6 +201,7 @@ export default function MapView({
   const mapRef = useRef<MapRef>(null);
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
+  const [showCams, setShowCams] = useState(false);
   const gestures = useMapGestures({
     piloting: pilot !== null,
     placingStop,
@@ -412,6 +417,27 @@ export default function MapView({
       onDblClick={() => gestures.cancelPick()}
     >
       <NavigationControl position="bottom-right" />
+      {pilot === null && onSelectCam && (
+        <button
+          type="button"
+          aria-pressed={showCams}
+          data-cams-toggle
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowCams((v) => !v);
+          }}
+          className={`absolute top-[72px] right-2.5 z-10 flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors md:top-4 md:right-4 ${
+            showCams
+              ? "border-white bg-slate-900 text-white"
+              : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
+          }`}
+        >
+          <span aria-hidden="true">📹</span>
+          <span>Cams</span>
+        </button>
+      )}
       <WeatherParticles
         mapRef={mapRef}
         mapReady={mapReady}
@@ -483,9 +509,17 @@ export default function MapView({
         resorts={resorts}
         shownResortIds={shownResortIds}
         selectedResortId={selectedResortId}
+        openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
         weatherByResort={weatherByResort}
         onSelectResort={onSelectResort}
+      />
+      <LiveCamMarkers
+        resorts={resorts}
+        visible={showCams}
+        selectedResortId={selectedResortId}
+        piloting={piloting}
+        onSelectCam={(id) => onSelectCam?.(id)}
       />
       {pilot?.puck && (
         <Marker

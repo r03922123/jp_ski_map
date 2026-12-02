@@ -292,6 +292,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/readyz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readyz
+         * @description Deep readiness probe for pre-demo checks (index, Valhalla, optional semantic).
+         */
+        get: operations["readyz_api_readyz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -428,6 +448,23 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LiveCamera
+         * @description Official or aggregator live camera link for checking slope/lift crowdness.
+         */
+        LiveCamera: {
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "youtube" | "webpage";
+            /** Source */
+            source: string;
         };
         /** LocalizedName */
         LocalizedName: {
@@ -647,6 +684,11 @@ export interface components {
             hakubaValleyPass: boolean;
             /** Statssource */
             statsSource: string;
+            /**
+             * Livecameras
+             * @default []
+             */
+            liveCameras: components["schemas"]["LiveCamera"][];
         };
         /** ResortBusOptions */
         ResortBusOptions: {
@@ -1427,6 +1469,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    readyz_api_readyz_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

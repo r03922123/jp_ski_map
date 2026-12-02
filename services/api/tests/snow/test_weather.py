@@ -8,7 +8,11 @@ from fastapi.testclient import TestClient
 
 from hakuba_api.main import app
 from hakuba_api.snow.sources import HAKUBA_SOURCES
-from hakuba_api.snow.surfsnow import fetch_snow_quality, parse_snow_quality
+from hakuba_api.snow.surfsnow import (
+    fetch_snow_quality,
+    parse_snow_quality,
+    parse_snow_quality_en,
+)
 from hakuba_api.snow.weather_models import RadarLayer, ResortWeather, WeatherSnapshot
 from hakuba_api.snow.weather_router import clear_weather_cache, get_weather_fetcher, get_weather_now
 from hakuba_api.snow.weathernews import (
@@ -30,9 +34,30 @@ NOW = datetime(2026, 12, 2, 10, 0, tzinfo=JST)
 def test_parse_snow_quality_open_and_closed() -> None:
     open_html = '<tr><td class="bottom">パウダー<br>スノー<h3>雪質</h3></td></tr>'
     closed_html = '<tr><td class="bottom">--<h3>雪質</h3></td></tr>'
-    assert parse_snow_quality(open_html) == "パウダースノー"
+    assert parse_snow_quality(open_html) == "Powder"
     assert parse_snow_quality(closed_html) is None
     assert parse_snow_quality("<html>no table</html>") is None
+
+    en_html = "<tr><td>Dry Snow<h3>Snow Quality</h3></td></tr>"
+    en_closed = "<tr><td>--<h3>Snow Quality</h3></td></tr>"
+    assert parse_snow_quality_en(en_html) == "Dry Snow"
+    assert parse_snow_quality_en(en_closed) is None
+
+
+def test_fetch_snow_quality_prefers_jsg_en_and_falls_back() -> None:
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://japan-skiguide.com/guide/htm/r0142ens.htm").respond(
+            text="<td>Dry Snow<h3>Snow Quality</h3></td>"
+        )
+        mock.get("https://japan-skiguide.com/guide/htm/r0041ens.htm").respond(
+            text="<td>--<h3>Snow Quality</h3></td>"
+        )
+        mock.get("https://surfsnow.jp/guide/htm/r0041s.htm").respond(
+            text='<td class="bottom">圧雪<h3>雪質</h3></td>'
+        )
+        with httpx.Client() as client:
+            assert fetch_snow_quality("r0142", client, has_jsg_en=True) == "Dry Snow"
+            assert fetch_snow_quality("r0041", client, has_jsg_en=True) == "Groomed"
 
 
 def test_parse_spot_obs_open_and_sentinel() -> None:
@@ -115,7 +140,7 @@ def test_respx_fetchers_handle_success_and_http_error() -> None:
     assert obs is not None and obs.snow_depth_cm == 120
     assert fcst is None
     assert radar is not None
-    assert quality == "新雪"
+    assert quality == "New Snow"
 
 
 def test_weather_endpoint_caches_snapshot() -> None:

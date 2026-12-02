@@ -36,7 +36,7 @@ def _fetch_one(src: ResortSourceIds, now: datetime) -> ResortWeather:
     with httpx.Client() as client:
         obs = fetch_spot_obs(src.weathernews_spot_id, client)
         fcst = fetch_spot_fcst(src.weathernews_spot_id, client)
-        quality = fetch_snow_quality(src.surfsnow_id, client)
+        quality = fetch_snow_quality(src.surfsnow_id, client, has_jsg_en=src.has_jsg_en)
     return ResortWeather(
         resort_id=src.resort_id,
         as_of=now,

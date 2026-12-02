@@ -1,8 +1,13 @@
 "use client";
 
+import { CornerUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { MapCard } from "@/components/MapCard";
+import { PixelSprite } from "@/components/PixelSprite";
+import type { ResortWeather } from "@/lib/api";
+import { WEATHER_SPRITES } from "@/lib/game/sprites";
 import { liftsText, type ResortSummary } from "@/lib/ski-stats";
+import { snowQualityLabel, weatherKindOf } from "@/lib/weather-ui";
 
 /**
  * A resort as OpenSkiMap's ski-area panel shows it (SPEC-ski-runs v1.4): its vertical,
@@ -14,6 +19,10 @@ export function ResortCard({
   website,
   summary,
   failed,
+  weather = null,
+  liveCamerasCount = 0,
+  onOpenCam,
+  onDirections,
   onClose,
   focusOnOpen,
 }: {
@@ -23,10 +32,33 @@ export function ResortCard({
   summary: ResortSummary | null;
   /** the lines could not be loaded */
   failed: boolean;
+  weather?: ResortWeather | null;
+  liveCamerasCount?: number;
+  onOpenCam?: () => void;
+  onDirections?: () => void;
   onClose: () => void;
   focusOnOpen?: boolean;
 }) {
   const host = new URL(website).hostname.replace(/^www\./, "");
+  const wxKind = weather ? weatherKindOf(weather.weatherCode) : null;
+  const quality = snowQualityLabel(weather?.snowQuality);
+  const temps = [
+    weather?.summitTempC != null
+      ? `Summit ${Math.round(weather.summitTempC)}°C`
+      : null,
+    weather?.baseTempC != null
+      ? `Base ${Math.round(weather.baseTempC)}°C`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const snowParts = [
+    weather?.snowDepthCm != null ? `${weather.snowDepthCm} cm` : null,
+    quality,
+    weather?.snowfallNext24HCm != null && weather.snowfallNext24HCm > 0
+      ? `+${weather.snowfallNext24HCm} cm / 24h`
+      : null,
+  ].filter(Boolean);
   return (
     <MapCard
       title={name.en}
@@ -34,6 +66,45 @@ export function ResortCard({
       onClose={onClose}
       focusOnOpen={focusOnOpen}
     >
+      {weather && (
+        <div
+          data-resort-weather
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/60 px-3 py-2 text-xs"
+        >
+          {wxKind && (
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+              <PixelSprite
+                id={`card-wx-${wxKind}`}
+                sprite={WEATHER_SPRITES[wxKind]}
+                scale={1.5}
+                alt={wxKind}
+              />
+              <span>{temps || "Weather"}</span>
+            </span>
+          )}
+          {snowParts.length > 0 && (
+            <span className="text-foreground tabular-nums">
+              {snowParts.join(" · ")}
+            </span>
+          )}
+          {weather.windSpeedMs != null && (
+            <span className="text-muted-foreground tabular-nums">
+              Wind {Math.round(weather.windSpeedMs)} m/s
+            </span>
+          )}
+          {weather.isOpen !== null && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                weather.isOpen
+                  ? "bg-sky-100 text-sky-900"
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {weather.isOpen ? "Open" : "Closed"}
+            </span>
+          )}
+        </div>
+      )}
       {summary ? (
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
           {summary.verticalM !== null && (
@@ -74,7 +145,31 @@ export function ResortCard({
             : "Loading runs and lifts…"}
         </p>
       )}
-      <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground">
+      {(onDirections || (liveCamerasCount > 0 && onOpenCam)) && (
+        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5">
+          {onDirections && (
+            <button
+              type="button"
+              onClick={onDirections}
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+            >
+              <CornerUpRight aria-hidden="true" className="size-4" />
+              Directions
+            </button>
+          )}
+          {liveCamerasCount > 0 && onOpenCam && (
+            <button
+              type="button"
+              onClick={onOpenCam}
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border bg-background px-4 text-sm font-medium text-primary hover:bg-muted"
+            >
+              <span aria-hidden="true">📹</span>
+              <span>Live Cams ({liveCamerasCount})</span>
+            </button>
+          )}
+        </div>
+      )}
+      <p className="m-0 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <a
           href={website}
           target="_blank"
@@ -83,7 +178,7 @@ export function ResortCard({
         >
           {host}
         </a>
-        {summary && <span>Measured from OpenSkiMap's runs and lifts</span>}
+        {summary && <span>Measured from OpenSkiMap&apos;s runs and lifts</span>}
       </p>
     </MapCard>
   );

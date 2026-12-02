@@ -1,9 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { LiveCamCard } from "@/components/LiveCamCard";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import { ResortCard } from "@/components/ResortCard";
 import { SkiLineCard } from "@/components/SkiLineCard";
-import { type Coord, type Resort, skiLinesQuery } from "@/lib/api";
+import {
+  type Coord,
+  type Resort,
+  type ResortWeather,
+  skiLinesQuery,
+  type WeatherSnapshot,
+} from "@/lib/api";
 import type { CameraWishes } from "@/lib/map-camera";
 import { routeBounds } from "@/lib/route-geo";
 import { resortSummary } from "@/lib/ski-stats";
@@ -19,7 +26,8 @@ export type Picked =
   | { kind: "pin"; pin: TripPoint }
   | { kind: "line"; line: SkiLine; ring: Coord | null }
   // fromCard: opened from the run or lift card's resort name, which unmounts with it
-  | { kind: "resort"; resortId: string; fromCard: boolean };
+  | { kind: "resort"; resortId: string; fromCard: boolean }
+  | { kind: "cam"; resortId: string };
 
 /**
  * What the open card puts on the map (MapView's `card`): Google's red pin, or the run, lift
@@ -87,13 +95,20 @@ export function shownCard(
  */
 export function useMapCard({
   resorts,
+  weather,
   piloting,
   pinCard,
+  onResortDirections,
 }: {
   resorts: Resort[] | undefined;
+  weather?: WeatherSnapshot | null;
   piloting: boolean;
   pinCard: (pin: TripPoint, close: () => void) => ReactNode;
+  onResortDirections?: (resortId: string) => void;
 }) {
+  const weatherByResort = new Map<string, ResortWeather>(
+    weather?.resorts.map((w) => [w.resortId, w]) ?? [],
+  );
   const [picked, setPicked] = useState<Picked | null>(null);
   // the whole lines, for the ski cards' profile, resort sums and frame (v1.4, v1.5); asked
   // for when the first one opens, then kept (a disabled query still hands back what it has)
@@ -152,7 +167,31 @@ export function useMapCard({
                   : null
               }
               failed={skiLines.isError}
+              weather={weatherByResort.get(resort.id) ?? null}
+              liveCamerasCount={resort.liveCameras?.length ?? 0}
+              onOpenCam={() => setPicked({ kind: "cam", resortId: resort.id })}
+              onDirections={
+                onResortDirections
+                  ? () => {
+                      onResortDirections(resort.id);
+                      close();
+                    }
+                  : undefined
+              }
               focusOnOpen={card.fromCard}
+              onClose={close}
+            />
+          )
+        );
+      }
+      case "cam": {
+        const resort = resortOf(card.resortId);
+        return (
+          resort && (
+            <LiveCamCard
+              key={resort.id}
+              resort={resort}
+              focusOnOpen
               onClose={close}
             />
           )
@@ -173,6 +212,7 @@ export function useMapCard({
     /** a tapped resort chip's card, which the trip's rules open */
     openResort: (resortId: string) =>
       setPicked({ kind: "resort", resortId, fromCard: false }),
+    openCam: (resortId: string) => setPicked({ kind: "cam", resortId }),
     close,
   };
 }

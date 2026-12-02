@@ -32,6 +32,7 @@ const happo: Resort = {
   },
   hakubaValleyPass: true,
   statsSource: "test",
+  liveCameras: [],
 };
 
 function route(overrides: Partial<Route> = {}): Route {
