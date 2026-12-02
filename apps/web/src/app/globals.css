@@ -218,12 +218,12 @@
    corner free. */
 @media (width < 48rem) {
   :has(> [data-sheet][data-state="collapsed"]:not([data-phone-hidden]))
-    .maplibregl-ctrl-bottom-right {
+    :is(.maplibregl-ctrl-bottom-right, [data-cams-toggle]) {
     transform: translateY(calc(-40dvh - 32px));
   }
   /* the low sheet (v1.17) is 84 px on any phone */
   :has(> [data-sheet][data-state="low"]:not([data-phone-hidden]))
-    .maplibregl-ctrl-bottom-right {
+    :is(.maplibregl-ctrl-bottom-right, [data-cams-toggle]) {
     transform: translateY(calc(-84px - 32px));
   }
   /* T6: a short landscape phone has no room for both the zoom buttons and the risen credits
@@ -251,7 +251,7 @@
             [data-phone-hidden]
           )
       )
-      .maplibregl-ctrl-bottom-right {
+      :is(.maplibregl-ctrl-bottom-right, [data-cams-toggle]) {
       transform: translateY(calc(-84px - 32px));
     }
   }

@@ -525,7 +525,7 @@ export function MapShell() {
         />
       )}
       {!piloting && (
-        <div className="pointer-events-auto fixed right-2.5 bottom-[calc(var(--safe-bottom)+12rem)] z-10 md:top-16 md:right-4 md:bottom-auto">
+        <div className="pointer-events-auto fixed top-[72px] right-2.5 z-10 md:top-4 md:right-4">
           <AvatarScanButton />
         </div>
       )}
