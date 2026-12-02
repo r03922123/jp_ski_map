@@ -40,8 +40,9 @@ def main() -> None:
         prompt = apply_chat_template(processor, model.config, prompt_for(gold), num_images=1)
         t0 = time.time()
         try:
-            r = generate(model, processor, prompt, image=[image], max_tokens=args.max_tokens,
-                         temperature=0.0)
+            r = generate(
+                model, processor, prompt, image=[image], max_tokens=args.max_tokens, temperature=0.0
+            )
             text, err = r.text, None
         except Exception as e:  # an OOM or library error is a result too; keep going
             text, err = "", repr(e)
@@ -53,7 +54,9 @@ def main() -> None:
 
     n = len(rows)
     summary = {
-        "tag": args.tag, "adapter": args.adapter, "n": n,
+        "tag": args.tag,
+        "adapter": args.adapter,
+        "n": n,
         "parsed": sum(r["parsed"] for r in rows),
         "schema_valid": sum(r["schema_valid"] for r in rows),
         "validator_clean": sum(r["validator_errors"] == 0 for r in rows),
@@ -61,8 +64,9 @@ def main() -> None:
         "stop_acc_mean": round(sum(r["stop_acc"] for r in rows) / n, 3) if n else 0,
     }
     print("SUMMARY", json.dumps(summary))
-    (OUT / f"results-{args.tag}.json").write_text(json.dumps({"summary": summary, "rows": rows},
-                                                            indent=1))
+    (OUT / f"results-{args.tag}.json").write_text(
+        json.dumps({"summary": summary, "rows": rows}, indent=1)
+    )
 
 
 if __name__ == "__main__":

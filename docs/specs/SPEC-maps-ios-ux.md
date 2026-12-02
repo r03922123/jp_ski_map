@@ -1,6 +1,6 @@
 # Spec: maps-ios-ux (a layout study of the Google Maps iOS app)
 
-> A study, not an app module. It extends [docs/ux/rea-benchmark-workflow.md](docs/ux/rea-benchmark-workflow.md)
+> A study, not an app module. It extends [docs/ux/rea-benchmark-workflow.md](../ux/rea-benchmark-workflow.md)
 > (same loop, same boundaries) from interaction behaviour to **screen layout** on the iPhone. Drafted 2026-11-20.
 
 ## Objective
@@ -39,7 +39,7 @@ measures the same state in our app at the same screen size.
 - Transition time between states, in ms (frames at 10 fps).
 - What collapses or hides when the user drags the map or scrolls the sheet.
 
-**Prior evidence.** [BC-L1](docs/ux/behaviour-cards.md) (2026-11-04) already measured Google's map share from the
+**Prior evidence.** [BC-L1](../ux/behaviour-cards.md) (2026-11-04) already measured Google's map share from the
 BC-A1 recording: about 54% with a place card and about 38% in route preview, ±10 px, full screen at 390×844.
 This study reuses those numbers for L3 and L4 and extends BC-L1, so it adds no parallel card series. New
 observations (L1, sheet detents, timing) go into BC-L1 or a BC-L2 card in the same file, in the existing format: Setup / Observed / Inferred / Unknown / What we take / What we don't take. It also gets
@@ -134,7 +134,7 @@ Ranked by how much map area the fix gains, then by size.
     touch it.
   - Script or automate the Google Maps app or google.com (no test scripts, scenarios or bulk requests). Owner-approved
     exception (2026-11-20): the agent may drive it by hand at a person's pace, one action at a time, keeping only
-    element boxes, sizes and screen dimensions ([rea-benchmark-workflow](docs/ux/rea-benchmark-workflow.md)).
+    element boxes, sizes and screen dimensions ([rea-benchmark-workflow](../ux/rea-benchmark-workflow.md)).
   - Commit Google screenshots, recordings, icons, colours, copy or exact layouts. The repo gets our own words
     and numbers only (the repo is public).
 - **Always:**

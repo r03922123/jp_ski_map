@@ -9,7 +9,7 @@ Accepted (2026-11-06).
 2026-11-06: [PR #20](https://github.com/r03922123/jp_ski_map/pull/20) settles three cases this
 definition left open (regular or peak rate, joint tickets, which notes name the period) and
 restates two it decided (通常 prices, the online fallback), without changing a value;
-[SPEC-resort-catalog.md](../../SPEC-resort-catalog.md), under Data, holds all five.
+[SPEC-resort-catalog.md](../specs/SPEC-resort-catalog.md), under Data, holds all five.
 
 ## Date
 
@@ -58,7 +58,7 @@ The owner approved doing all of the takeover work, including the owner decisions
   "online" in `statsSource`.
 - **Source:** the same rule as `nightSkiing` in PR #15. A value goes in only when the resort's or
   its operator's own page states it; otherwise it stays `null`
-  ([SPEC-resort-catalog.md](../../SPEC-resort-catalog.md), Acceptance Criteria and Boundaries).
+  ([SPEC-resort-catalog.md](../specs/SPEC-resort-catalog.md), Acceptance Criteria and Boundaries).
   Each value is recorded in `statsSource` as `dayTicketJpy: <URL> (<basis, if not plain>; checked
   <date>)`.
 - **The price sort** stays hidden until all 10 resorts have a value. `rank.py:106` puts unknown
@@ -90,7 +90,7 @@ a day of skiing costs.
 ### Hide the price sort for good
 
 - No yearly re-check, but the cards already show a "Ticket price" row, the API still accepts
-  `sort=price`, and [SPEC-resort-ranking.md](../../SPEC-resort-ranking.md) lists price as a ranking
+  `sort=price`, and [SPEC-resort-ranking.md](../specs/SPEC-resort-ranking.md) lists price as a ranking
   factor. With one meaning, all three are right instead of empty.
 
 ## Consequences

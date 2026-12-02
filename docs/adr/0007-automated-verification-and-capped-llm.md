@@ -3,7 +3,7 @@
 - Status: **Accepted** (2026-11-18, owner: "yes" to the paid steps within the ~$100 credit and the
   $5/month cap). Decision 1 takes effect only when P4's gate passes and P7 lands; until then the
   reviewed timetables are served as before.
-- Specs: [SPEC-pipeline.md](../../SPEC-pipeline.md), [SPEC-ask-maps.md](../../SPEC-ask-maps.md)
+- Specs: [SPEC-pipeline.md](../specs/SPEC-pipeline.md), [SPEC-ask-maps.md](../specs/SPEC-ask-maps.md)
 
 ## Context
 The owner asked for every stage to be rebuilt from the shuttle-bus URL with no human step, and for

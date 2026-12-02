@@ -1,7 +1,7 @@
 # hakuba-pipeline
 
 Rebuilds the app's data from the Hakuba Valley shuttle page and a fixed list of open data sources, so a new season
-is a re-run instead of hand work. Spec: [SPEC-pipeline.md](../SPEC-pipeline.md) (tasks P1–P7). Open tasks:
+is a re-run instead of hand work. Spec: [SPEC-pipeline.md](../docs/specs/SPEC-pipeline.md) (tasks P1–P7). Open tasks:
 [tasks/todo.md](../tasks/todo.md), section "Rebuild from the URL".
 
 **Status:** experiment, P1 only. One stage exists, `crawl`. It fetches the shuttle page and every timetable, season PDF

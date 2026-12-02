@@ -95,7 +95,7 @@ ARCHITECTURE.md, and to `services/api/` for the api tests.
 ## Consequences
 
 - Follow-ups 3 and 5 are done in words only, in
-  [SPEC-crowd-level.md](../../SPEC-crowd-level.md). The code and the API are unchanged.
+  [SPEC-crowd-level.md](../specs/SPEC-crowd-level.md). The code and the API are unchanged.
 - Follow-ups 1 and 2 are decided but **not done**. Until follow-up 1 lands, the licensing risk stays
   in a public repo. The takeover stays in "tidy" until both are done.
 - If real crowd data ever shows holidays are busier than Saturdays, revisit decision 3 with a new

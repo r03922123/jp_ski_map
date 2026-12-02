@@ -108,7 +108,7 @@ Look and sound: [SPEC-game-theme.md](SPEC-game-theme.md). Stamps, quests, stats:
 
 
 ## v1.7: On touch, a tap looks and a long-press drops a pin (2026-11-03)
-From the [2026-11-03 UX review](docs/ux/2026-11-03-ux-review.md), cluster A: on phones, one tap on the map replaced the start with "Dropped pin", with no undo. Three of four evaluators reported it, and it was verified by script and by REA (`ev_ad3d13…`). It also contradicted "long-pressing on mobile" in Screens & flow 2.
+From the [2026-11-03 UX review](../ux/2026-11-03-ux-review.md), cluster A: on phones, one tap on the map replaced the start with "Dropped pin", with no undo. Three of four evaluators reported it, and it was verified by script and by REA (`ev_ad3d13…`). It also contradicted "long-pressing on mobile" in Screens & flow 2.
 
 **Behaviour evidence (REA method: claim → source → what we take)**
 | Google Maps behaviour | Evidence | Ours |
@@ -607,7 +607,7 @@ the pixels behind the clock change with the canvas and the search stays at its o
 position. Verify native blur, clock readability and the bottom edge on a cold iPhone launch.
 
 ## v1.30: The Maps look, deletion first (2026-11-23, the owner's call after the 2026-11-23 UX review)
-The UX review found game pieces that break [docs/ux/google-maps-workflows.md](docs/ux/google-maps-workflows.md)
+The UX review found game pieces that break [docs/ux/google-maps-workflows.md](../ux/google-maps-workflows.md)
 (the "Immediate map" rule) or fight the map. Google Maps stays the interaction model. Three small PRs, in this
 order, so the ski-runs layer (SPEC-ski-runs) is tuned once on the final basemap and route colours:
 1. **No title screen.** A bare visit opens on the map: no dialog, no cookie (`hakuba_title` and `?skip-title`
@@ -691,7 +691,7 @@ the changed e2e specs pass, and the API rejects `mode=drive` with 422.
 ## v1.34: Resorts only (2026-11-25, ADR-0010)
 
 **Objective.** The app focuses on resorts, so the restaurant and konbini destinations go
-([ADR-0010](docs/adr/0010-drop-restaurants-and-konbini.md)). Resorts, lodging, free points, stops, Bus and Walk keep
+([ADR-0010](../adr/0010-drop-restaurants-and-konbini.md)). Resorts, lodging, free points, stops, Bus and Walk keep
 working as before.
 
 1. Walk shows the ranked resort list, or the plain resort picker when the ranking fails, with no picker above it.

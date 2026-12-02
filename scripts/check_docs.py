@@ -60,7 +60,9 @@ def _allowed() -> dict[str, str]:
 
 def missing_paths() -> list[str]:
     allow, used, bad = _allowed(), set(), []
-    for doc in sorted(ROOT.glob("SPEC*.md")) + [ROOT / "docs" / f for f in ("ARCHITECTURE.md", "ml-tour.md")]:
+    for doc in sorted((ROOT / "docs" / "specs").glob("SPEC*.md")) + [
+        ROOT / "docs" / f for f in ("ARCHITECTURE.md", "ml-tour.md")
+    ]:
         for p in sorted(set(PATH_RE.findall(doc.read_text()))):
             if any(c in p for c in "*<{"):
                 continue

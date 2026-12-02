@@ -40,7 +40,7 @@ include = ["src", "tests"]
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
-extraPaths = ["../ml/timetable_vlm"]
+extraPaths = ["../ml/timetable_vlm/src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

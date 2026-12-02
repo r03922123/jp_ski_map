@@ -1,6 +1,6 @@
 # hakuba-mcp
 
-An MCP server that lets an AI agent plan a Hakuba ski day with tools: find a place, check snow, rank resorts, get the next shuttle bus and a walking ETA. Each tool is a thin, read-only wrapper over the Hakuba Ski Map HTTP API that trims the response to ids, names, minutes and cm. Spec: [SPEC-agent-tools.md](../../SPEC-agent-tools.md).
+An MCP server that lets an AI agent plan a Hakuba ski day with tools: find a place, check snow, rank resorts, get the next shuttle bus and a walking ETA. Each tool is a thin, read-only wrapper over the Hakuba Ski Map HTTP API that trims the response to ids, names, minutes and cm. Spec: [SPEC-agent-tools.md](../../docs/specs/SPEC-agent-tools.md).
 
 Tools: `search_place`, `rank_resorts`, `next_buses`, `route`, `snow_conditions`. Prompt: `plan_ski_day`.
 

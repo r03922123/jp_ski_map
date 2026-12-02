@@ -54,7 +54,7 @@ Map tiles come straight from OpenFreeMap to the browser, so they never touch our
   rewrite*, and only then, with `--funnel`, turns Funnel on. `--stop` turns Funnel off first.
 
 ### Phase B: Vercel Hobby (v1.6, after Phase A is live)
-Decision and alternatives: [ADR-0006](docs/adr/0006-vercel-phase-b.md).
+Decision and alternatives: [ADR-0006](../adr/0006-vercel-phase-b.md).
 
 #### Objective
 Keep the planner up while the owner's MacBook is closed, for **$0**, for the owner and friends
@@ -312,7 +312,7 @@ kept below, then AWS Lightsail at $7 a month, which needs the owner's OK (CLAUDE
   stays far under the 2 OCPU / 12 GB free limit, so the trial-end rule (A1 over the limit → disabled)
   can't apply.
 - Never upgrade to Pay As You Go. A free-tier account is never upgraded automatically.
-- To be detailed in v1.5.1 once Phase A has run for a while (image build path depends on repo visibility; see [ADR-0005](docs/adr/0005-repo-visibility.md)).
+- To be detailed in v1.5.1 once Phase A has run for a while (image build path depends on repo visibility; see [ADR-0005](../adr/0005-repo-visibility.md)).
 
 #### Evidence (checked 2026-11-09)
 | Claim | Source |
@@ -458,7 +458,7 @@ alternated by round. 12 of 12 first requests landed on a new instance, and every
 
 ### Phase C: deploy from CI (accepted 2026-11-23, ADR-0009)
 
-The owner accepted [ADR-0009](docs/adr/0009-deploy-from-ci.md) on 2026-11-23, and the changes below
+The owner accepted [ADR-0009](../adr/0009-deploy-from-ci.md) on 2026-11-23, and the changes below
 are built. The owner steps were done on 2026-11-24 and `DEPLOY_PAUSED` was deleted, so the job runs on
 every push to main; set the variable to `true` to pause it.
 
@@ -617,6 +617,6 @@ tailscale down && tailscale up --hostname=hakuba-map   # rebuilds every path; th
 | OpenFreeMap: no request limits, attribution in the style | openfreemap.org FAQ |
 
 ## Open questions
-1. **GitHub repo visibility.** See [ADR-0005](docs/adr/0005-repo-visibility.md): friends only this
+1. **GitHub repo visibility.** See [ADR-0005](../adr/0005-repo-visibility.md): friends only this
    season, and the repo stays public for now.
 2. **Branch name.** Local is `master`, but `ci.yml` triggers on `main`, so CI would never run. Rename to `main` before the first push.

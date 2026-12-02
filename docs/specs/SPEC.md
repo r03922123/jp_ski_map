@@ -2,7 +2,7 @@
 
 > Root spec. Holds the approved capability map and everything shared across modules.
 > Each module has its own spec: `SPEC-<module-id>.md`. The map below is the index.
-> Build status lives in [tasks/todo.md](tasks/todo.md). The checkboxes in the SPECs are not kept
+> Build status lives in [tasks/todo.md](../../tasks/todo.md). The checkboxes in the SPECs are not kept
 > up to date as work lands (some are ticked, most are not), so read them as the bar to meet, not
 > as progress.
 
@@ -29,7 +29,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `place-search` | Search hotels/places → origin coordinate | — |
 | `routing` | Valhalla wrapper: walk and bus-road route, ETA, one-to-many matrix | — |
 | `snow-conditions` | Snow depth + new-snow forecast per resort (Open-Meteo; resort reports if parseable) | `resort-catalog` |
-| ~~`crowd-level`~~ | Removed 2026-11-26 ([ADR-0011](docs/adr/0011-remove-crowd-estimate.md)): a hand-weighted crowd score with no grounded source or ground truth | — |
+| ~~`crowd-level`~~ | Removed 2026-11-26 ([ADR-0011](../adr/0011-remove-crowd-estimate.md)): a hand-weighted crowd score with no grounded source or ground truth | — |
 | `bus-schedules` | Timetable ingestion (detect → transcribe → validate → git) + "next bus to resorts" query | `resort-catalog`, `routing` |
 | `resort-ranking` | Single-criterion ranking of resorts from an origin | `resort-catalog`, `routing`, `snow-conditions` |
 | `saved-places` | Starred/saved places and lists in browser storage, "My hotel" label, share links *(added v1.3, 2026-10-30)* | — (browser only) |
@@ -218,11 +218,11 @@ Coverage target: ≥ 90% lines on pure-logic packages (`ranking`, `bus/query`, `
 3. 🚶 Walk draws a walking route and ETA to any resort or stop.
 4. 🚌 Bus shows the walk to the nearest stop plus the next 3 departures and arrival time at each reachable resort. When this season's timetable isn't published yet, times are projected from the last one and labeled **Expected**. Outside the season it says clearly that no service runs. No years are shown in the UI.
 6. *(v1.1)* Routes look and behave like Google Maps directions: fitted map, ETA pills, alternates, turn-by-turn with icons, and a bus journey drawn walk → ride → resort.
-7. ~~*(v1.1)* Restaurants and convenience stores can be chosen as destinations in 🚶.~~ *Removed 2026-11-25 ([ADR-0010](docs/adr/0010-drop-restaurants-and-konbini.md)).*
+7. ~~*(v1.1)* Restaurants and convenience stores can be chosen as destinations in 🚶.~~ *Removed 2026-11-25 ([ADR-0010](../adr/0010-drop-restaurants-and-konbini.md)).*
 5. All quality gates pass. The Playwright E2E test covers all three modes.
 
 ## Open Questions
 
 - ~~Hosting target for later~~ Answered by `SPEC-deploy.md`: Phase A this Mac + Tailscale Funnel, Phase B Vercel Hobby (ADR-0006; Oracle is the fallback).
-- ~~Real crowd data source~~ The crowd estimate was removed instead ([ADR-0011](docs/adr/0011-remove-crowd-estimate.md), which says what would bring it back).
+- ~~Real crowd data source~~ The crowd estimate was removed instead ([ADR-0011](../adr/0011-remove-crowd-estimate.md), which says what would bring it back).
 - Whether the hakubavalley.com Weather & Snow / Lift Status pages can be parsed reliably (see `SPEC-snow-conditions.md`).

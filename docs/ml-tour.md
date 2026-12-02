@@ -24,11 +24,11 @@ flowchart LR
     val --> rank
   end
   lex -. "fewer than 3 hits" .-> photon["Photon geocoder"]
-  lex -. "only if HAKUBA_SEMANTIC_URL<br/>300 ms, else lexical only" .-> sem["Fine-tuned e5-small<br/>exact cosine over 1,100 entries"]
-  snow["Open-Meteo snow"] --> rank
+  lex -. "only if HAKUBA_SEMANTIC_URL<br/>300 ms, else lexical only" .-> sem["Fine-tuned e5-small +<br/>CrossEncoder reranker (Stage 2)"]
+  snow["Open-Meteo + Weathernews"] --> rank
   poster["Bus poster"] -- "transcribed, human-reviewed" --> tt["Timetable JSON<br/>validator in CI"]
-  poster --> vlm["Qwen2.5-VL-3B<br/>experiment"]
-  vlm -. "drafts for a reviewer, unused" .-> tt
+  poster --> vlm["2-VLM consensus<br/>PaddleOCR-VL + Qwen3-VL-4B"]
+  vlm -. "tri-state IR + validator<br/>drafts for human review" .-> tt
   tt --> bus
 
   classDef served fill:#d7f0dd,stroke:#2e7d32,color:#000
@@ -48,12 +48,12 @@ judged on, and whether it ships. ± is one standard error.
 
 | Component | Approach | Judged on | Result | Status | Source |
 |---|---|---|---|---|---|
-| Place search | Lexical index: normalisation, kana→romaji, sound keys | `booking_eval.json`, 26 present + 4 absent hotels | 26/26 found, 4/4 absent left empty, 0 wrong | Served | [SPEC-place-search.md](../SPEC-place-search.md) |
-| Semantic search | `multilingual-e5-small`, contrastive fine-tune on synthetic pairs, per-model threshold | `heldout_v2.json`, n=55, written before any result on it | hybrid − lexical hit@5 +0.036 ± 0.025, paired: not established | Off | [SPEC-place-search.md](../SPEC-place-search.md) v1.6, v1.7 |
+| Place search | Lexical index: normalisation, kana→romaji, sound keys | `booking_eval.json`, 26 present + 4 absent hotels | 26/26 found, 4/4 absent left empty, 0 wrong | Served | [SPEC-place-search.md](specs/SPEC-place-search.md) |
+| Semantic search | `multilingual-e5-small` + CrossEncoder Stage-2 reranker + Platt calibration & OOS gate (`ml/search/src/hakuba_search/reranker.py`) | `heldout_v2.json` (n=55), `eval_dev.json`, `eval_test_v3.json` | hybrid − lexical hit@5 +0.036 ± 0.025 on `heldout_v2` (paired: not established); Stage-2 reranker adds logit-calibrated OOS/abstention gates | Off | [SPEC-place-search.md](specs/SPEC-place-search.md) v1.6–v1.8 |
 | ~~Crowd level~~ | Hand-weighted heuristic (calendar, holidays, snow, resort size) | No labelled crowd data exists; unit tests pinned named cases | Never validated | Removed 2026-11-26 | [ADR-0011](adr/0011-remove-crowd-estimate.md) |
-| ETA | Valhalla, in process on Vercel | 100 mixed + 20 path + 5 error requests against the Valhalla server (a local `live` test, not in CI) | Identical, except matrix `cost` within 0.01 | Served | [SPEC-deploy.md](../SPEC-deploy.md) |
-| Trip agent | Claude + MCP tools over the HTTP API (6 in that run, 5 now) | 100 questions (en, zh, ja) in that run, 41 since the drive, POI and crowd questions went; regex graders tested against wrong answers | 97/100 (0.97 ± 0.02, 95% interval 0.92–0.99), $0.047 per question | Tools served; eval offline | [last_run.md](../services/mcp/evals/last_run.md), [SPEC-agent-tools.md](../SPEC-agent-tools.md) |
-| Timetable drafts | Qwen2.5-VL-3B 4-bit, zero-shot, local MLX | 4 real poster crops from unseen lines | Cell accuracy 0.771; 2 of 4 pass the validator; LoRA run never finished | Never served | [ml/timetable_vlm](../ml/timetable_vlm/README.md) |
+| ETA | Valhalla, in process on Vercel | 100 mixed + 20 path + 5 error requests against the Valhalla server (a local `live` test, not in CI) | Identical, except matrix `cost` within 0.01 | Served | [SPEC-deploy.md](specs/SPEC-deploy.md) |
+| Trip agent | Claude + MCP tools over the HTTP API (6 in that run, 5 now) | 100 questions (en, zh, ja) in that run, 41 since the drive, POI and crowd questions went; regex graders tested against wrong answers | 97/100 (0.97 ± 0.02, 95% interval 0.92–0.99), $0.047 per question | Tools served; eval offline | [last_run.md](../services/mcp/evals/last_run.md), [SPEC-agent-tools.md](specs/SPEC-agent-tools.md) |
+| Timetable compiler | Local 2-VLM consensus (`PaddleOCR-VL-4bit` + `Qwen3-VL-4B-Instruct-4bit`, optional `Qwen3-VL-8B` tiebreaker) with tri-state IR (`ml/timetable_vlm/src/timetable_vlm/consensus.py`) | 5 deterministic hard-slice tests + 2026–27 `26-27-New-Timetable_v2.pdf` 37-route transcription | All 37 active 2026–27 routes transcribed and validated by `validate_bus` | Offline pipeline stage | [ml/timetable_vlm](../ml/timetable_vlm/README.md), [SPEC-pipeline.md](specs/SPEC-pipeline.md) |
 
 ## 3. Six decisions worth checking
 
@@ -132,7 +132,7 @@ The MCP tools follow Anthropic's [Writing effective tools for agents](https://ww
 - A description change was reverted: 21/22 against 22/22 is noise, but the one failing trace showed it sending the
   agent to `rank_resorts` for a drive time.
 
-The eval is built so it can fail ([SPEC-agent-tools.md](../SPEC-agent-tools.md)):
+The eval is built so it can fail ([SPEC-agent-tools.md](specs/SPEC-agent-tools.md)):
 
 - Every answer regex is unit-tested against a right answer, 2 or more wrong ones, the question echoed back and a
   no-data reply.
@@ -159,4 +159,4 @@ The eval is built so it can fail ([SPEC-agent-tools.md](../SPEC-agent-tools.md))
 - Both search eval sets have now been seen during tuning; the next semantic change needs a third set.
 - The VLM fine-tune was stopped after step 1 of 40 (106.6 s per step while the 16 GB Mac swapped), so there is no
   fine-tuned number.
-- `ml/` is not in CI, so the toy outputs in 3.2 and 3.3 hold at `361cb08` and are not re-checked on each PR.
+- `ml/search` and `ml/timetable_vlm` run `ruff`, `pyright` (where configured), and pure-logic `pytest` in CI (`ubuntu-latest`); model weights, MLX inference, and GPU training remain offline-only.

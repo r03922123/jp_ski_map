@@ -51,8 +51,8 @@ To try it on a phone on the same network, run `pnpm --dir apps/web dev:https` in
 ## Tests and quality gates
 
 ```bash
-uv run --project services/api ruff check && uv run --project services/api pyright && uv run --project services/api pytest -q
-pnpm --dir apps/web lint && pnpm --dir apps/web typecheck && pnpm --dir apps/web test
+make check   # lint, typecheck, and docs check across all projects
+make test    # unit/contract tests and data validation
 pnpm --dir apps/web e2e   # Playwright; needs the API and Valhalla running
 ```
 
@@ -64,10 +64,10 @@ pnpm --dir apps/web e2e   # Playwright; needs the API and Valhalla running
 
 ## How it's built
 
-Every feature goes through written stages:
+Every feature goes through written stages (see [CONTRIBUTING.md](CONTRIBUTING.md)):
 
-1. **Spec:** `SPEC.md` holds the capability map. Each module has its own `SPEC-<module>.md`, with objective, rules, boundaries and acceptance criteria.
-2. **Plan and tasks:** these live in `tasks/plan.md` and `tasks/todo.md`.
+1. **Spec:** [docs/specs/SPEC.md](docs/specs/SPEC.md) holds the capability map. Each module has its own `docs/specs/SPEC-<module>.md`, with objective, rules, boundaries and acceptance criteria.
+2. **Plan and tasks:** these live in [tasks/plan.md](tasks/plan.md) and [tasks/todo.md](tasks/todo.md).
 3. **Changelog:** notable changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 4. **Test-first implementation.**
 5. **Review.**
@@ -76,14 +76,19 @@ UX work starts from evidence. `docs/ux/` holds a four-evaluator heuristic review
 
 ## Project layout
 
-```
-apps/web/          Next.js app (src/components, src/lib, tests/, e2e/, e2e-iphone/)
+```text
+apps/web/          Next.js 16 frontend (src/components, src/lib, tests/, e2e/, e2e-iphone/)
 services/api/      FastAPI service (src/hakuba_api, tests/)
-data/              resorts, bus stops and timetables, lodging and POI snapshots (JSON)
-infra/             docker-compose and the Valhalla tile build
-docs/              UX review, behaviour cards, REA scenarios, data reviews
-scripts/           serve and deploy helpers
-SPEC*.md, tasks/   specs, plan and task list
+services/mcp/      Read-only MCP server & /ask endpoint (src/hakuba_mcp, evals/, tests/)
+ml/search/         Offline semantic search & Stage-2 reranker (src/hakuba_search, evals/, tests/)
+ml/timetable_vlm/  Offline 2-VLM shuttle timetable compiler (src/timetable_vlm, tests/)
+pipeline/          Offline data-rebuild stage DAG (src/hakuba_pipeline, seeds/, tests/)
+data/              Resorts, bus stops, timetables, estimates, and lodging snapshots (JSON)
+infra/             Docker Compose and the Valhalla tile build
+docs/              Architecture, specs/ (SPEC*.md), ADRs, ml-tour, UX evidence
+scripts/           CI, deploy, retro, and doc-check helpers
+tasks/             Plan and active task backlog
+Makefile           Uniform check, test, docs, and dev targets
 ```
 
 ## Licence and data
