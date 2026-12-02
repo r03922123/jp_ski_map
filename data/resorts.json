@@ -40,7 +40,8 @@
       "dayTicketJpy": 5500
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://jiigatake.com/price/ (checked 2026-11-06); dayTicketJpy: https://jiigatake.com/price/ (checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://jiigatake.com/price/ (checked 2026-11-06); dayTicketJpy: https://jiigatake.com/price/ (checked 2026-11-06)",
+    "liveCameras": []
   },
   {
     "id": "kashimayari",
@@ -83,7 +84,21 @@
       "dayTicketJpy": 6200
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.kashimayari.net/snow/tickets/ (checked 2026-11-06); dayTicketJpy: https://www.kashimayari.net/snow/tickets/ (checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.kashimayari.net/snow/tickets/ (checked 2026-11-06); dayTicketJpy: https://www.kashimayari.net/snow/tickets/ (checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "Central Slope",
+        "url": "https://www.youtube.com/watch?v=4F0Y_9SO3-0",
+        "kind": "youtube",
+        "source": "https://www.kashimayari.net/snow/fields/#cams"
+      },
+      {
+        "label": "Kurosawa Slope",
+        "url": "https://www.youtube.com/watch?v=EiBf3-qoA8I",
+        "kind": "youtube",
+        "source": "https://www.kashimayari.net/snow/fields/#cams"
+      }
+    ]
   },
   {
     "id": "sanosaka",
@@ -126,7 +141,15 @@
       "dayTicketJpy": 5700
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://sanosaka.jp/nightski/ (checked 2026-11-06); dayTicketJpy: https://sanosaka.jp/lift/ (checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://sanosaka.jp/nightski/ (checked 2026-11-06); dayTicketJpy: https://sanosaka.jp/lift/ (checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "Sanosaka Live Camera",
+        "url": "https://www.youtube.com/watch?v=XuxdWTzEn8s",
+        "kind": "youtube",
+        "source": "https://www.japow-now.com/en/livecams?r=nagano"
+      }
+    ]
   },
   {
     "id": "goryu",
@@ -181,7 +204,27 @@
       "dayTicketJpy": 9500
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (checked 2026-11-06); dayTicketJpy: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (joint with Hakuba47; main period 12/16–3/14; window ¥10,000 incl. ¥500 IC deposit; checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (checked 2026-11-06); dayTicketJpy: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (joint with Hakuba47; main period 12/16–3/14; window ¥10,000 incl. ¥500 IC deposit; checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "Alps Daira West",
+        "url": "https://www.youtube.com/watch?v=AiUwJwGAXn4",
+        "kind": "youtube",
+        "source": "https://www.japow-now.com/en/livecams/nagano"
+      },
+      {
+        "label": "Alps Daira North",
+        "url": "https://www.youtube.com/watch?v=X0hOceaDpyQ",
+        "kind": "youtube",
+        "source": "https://www.japow-now.com/en/livecams/nagano"
+      },
+      {
+        "label": "Official Live Camera",
+        "url": "https://www.hakubagoryu.jp/en/live-camera/",
+        "kind": "webpage",
+        "source": "https://www.hakubagoryu.jp/en/live-camera/"
+      }
+    ]
   },
   {
     "id": "hakuba47",
@@ -224,7 +267,21 @@
       "dayTicketJpy": 9500
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://hakuba47.co.jp/ja/lift-tickets/ (joint with Goryu; main period 12/16–3/14; window ¥10,000 incl. ¥500 IC deposit; checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://hakuba47.co.jp/ja/lift-tickets/ (joint with Goryu; main period 12/16–3/14; window ¥10,000 incl. ¥500 IC deposit; checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "Hakuba47 Live Camera",
+        "url": "https://www.youtube.com/watch?v=nzJj0EZxMqg",
+        "kind": "youtube",
+        "source": "https://www.japow-now.com/en/livecams?r=nagano"
+      },
+      {
+        "label": "SkiResort Webcams",
+        "url": "https://www.skiresort.com/en/ski-resort/hakuba-47-goryu/webcams/",
+        "kind": "webpage",
+        "source": "https://www.skiresort.com/en/ski-resort/hakuba-47-goryu/webcams/"
+      }
+    ]
   },
   {
     "id": "happo-one",
@@ -279,7 +336,39 @@
       "dayTicketJpy": 9800
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.happo-one.jp/ticket/ (high season 12/19–3/22; checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.happo-one.jp/ticket/ (high season 12/19–3/22; checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "Usagidaira",
+        "url": "https://www.youtube.com/watch?v=9ej1bDX8Kd8",
+        "kind": "youtube",
+        "source": "https://www.happo-one.jp/gelande/livecamera/"
+      },
+      {
+        "label": "Panorama / Kurobishi",
+        "url": "https://www.youtube.com/watch?v=8xqRaPJX_N4",
+        "kind": "youtube",
+        "source": "https://www.happo-one.jp/gelande/livecamera/"
+      },
+      {
+        "label": "Gondola",
+        "url": "https://www.youtube.com/watch?v=hMY3VnL4Pyk",
+        "kind": "youtube",
+        "source": "https://www.happo-one.jp/gelande/livecamera/"
+      },
+      {
+        "label": "Parking 3",
+        "url": "https://www.youtube.com/watch?v=BHo4tHKIDow",
+        "kind": "youtube",
+        "source": "https://www.happo-one.jp/gelande/livecamera/"
+      },
+      {
+        "label": "Alpen Quad",
+        "url": "https://www.youtube.com/watch?v=21HCv58C99o",
+        "kind": "youtube",
+        "source": "https://www.happo-one.jp/gelande/livecamera/"
+      }
+    ]
   },
   {
     "id": "iwatake",
@@ -322,7 +411,27 @@
       "dayTicketJpy": 7500
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://iwatake-mountain-resort.com/2026/10/25/2026-2027%e6%97%a9%e5%89%b2%e3%83%aa%e3%83%95%e3%83%88%e5%88%b8%e3%80%80%e8%b2%a9%e5%a3%b2%e4%b8%ad%ef%bc%81 (the 通常 price in the 2026-27 early-bird news; checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://iwatake-mountain-resort.com/2026/10/25/2026-2027%e6%97%a9%e5%89%b2%e3%83%aa%e3%83%95%e3%83%88%e5%88%b8%e3%80%80%e8%b2%a9%e5%a3%b2%e4%b8%ad%ef%bc%81 (the 通常 price in the 2026-27 early-bird news; checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "Iwatake Live Camera",
+        "url": "https://www.youtube.com/watch?v=e3EliJKC6z8",
+        "kind": "youtube",
+        "source": "https://www.japow-now.com/en/livecams?r=nagano"
+      },
+      {
+        "label": "Panomax",
+        "url": "https://iwatake.panomax.com/?cu=ja-JP#",
+        "kind": "webpage",
+        "source": "https://japan-skiguide.com/guide/htm/r0143ens.htm"
+      },
+      {
+        "label": "Hakuba Village",
+        "url": "http://vill.hakuba.nagano.jp/livecam/list.php?id=2",
+        "kind": "webpage",
+        "source": "https://japan-skiguide.com/guide/htm/r0143ens.htm"
+      }
+    ]
   },
   {
     "id": "tsugaike",
@@ -365,7 +474,21 @@
       "dayTicketJpy": 9800
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.tsugaike.gr.jp/snow/price (checked 2026-11-06); dayTicketJpy: https://www.tsugaike.gr.jp/snow/price (main period 12/12–3/22; checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.tsugaike.gr.jp/snow/price (checked 2026-11-06); dayTicketJpy: https://www.tsugaike.gr.jp/snow/price (main period 12/12–3/22; checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "Live Camera",
+        "url": "https://www.youtube.com/watch?v=2yuXHxRIBBY",
+        "kind": "youtube",
+        "source": "https://www.tsugaike.gr.jp/livecamera"
+      },
+      {
+        "label": "Official Live Camera",
+        "url": "https://www.tsugaike.gr.jp/livecamera",
+        "kind": "webpage",
+        "source": "https://www.tsugaike.gr.jp/livecamera"
+      }
+    ]
   },
   {
     "id": "norikura",
@@ -408,7 +531,15 @@
       "dayTicketJpy": 6500
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.hakunori.com/ticket/?id=lift (joint with Cortina; main period 12/19–3/14; checked 2026-11-06)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.hakunori.com/ticket/?id=lift (joint with Cortina; main period 12/19–3/14; checked 2026-11-06)",
+    "liveCameras": [
+      {
+        "label": "SkiResort Webcams",
+        "url": "https://www.skiresort.com/en/ski-resort/norikura/webcams/",
+        "kind": "webpage",
+        "source": "https://www.skiresort.com/en/ski-resort/norikura/webcams/"
+      }
+    ]
   },
   {
     "id": "cortina",
@@ -451,6 +582,20 @@
       "dayTicketJpy": null
     },
     "hakubaValleyPass": true,
-    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29)"
+    "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29)",
+    "liveCameras": [
+      {
+        "label": "Live Camera 1",
+        "url": "https://www.hgp.co.jp/cortina/ski/livecamera/index.html",
+        "kind": "webpage",
+        "source": "https://japan-skiguide.com/guide/htm/r0033ens.htm"
+      },
+      {
+        "label": "SkiResort Webcams",
+        "url": "https://www.skiresort.com/en/ski-resort/hakuba-cortina/webcams/",
+        "kind": "webpage",
+        "source": "https://www.skiresort.com/en/ski-resort/hakuba-cortina/webcams/"
+      }
+    ]
   }
 ]

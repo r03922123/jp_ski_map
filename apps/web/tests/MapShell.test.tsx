@@ -84,6 +84,7 @@ const happo: Resort = {
   },
   hakubaValleyPass: true,
   statsSource: "test",
+  liveCameras: [],
 };
 // a Happo-One run as /api/ski-lines serves it: 3 heights 50 m apart, due north (v1.4)
 const skyline: SkiLine = {
@@ -289,6 +290,10 @@ describe("MapShell destination", () => {
     renderShell("?from=36.69736,137.85393&mode=walk");
     await waitFor(() => expect(map().resorts).toHaveLength(1));
     act(() => map().onSelectResort("happo-one"));
+    const card = screen.getByRole("group", {
+      name: "Hakuba Happo-One Snow Resort",
+    });
+    fireEvent.click(within(card).getByRole("button", { name: "Directions" }));
     expect(map().destination).toEqual(happo.accessPoints[0].coord);
     await waitFor(() => expect(query().get("resort")).toBe("happo-one"));
     await waitFor(() => expect(map().routes).toEqual([walk]));
@@ -880,7 +885,7 @@ describe("MapShell keyboard focus", () => {
     renderShell(`?from=${from}&mode=walk`);
     await waitFor(() => expect(map().resorts).toHaveLength(1));
     act(() => map().onSelectResort("happo-one"));
-    await eta();
+    await screen.findByRole("group", { name: "Hakuba Happo-One Snow Resort" });
     expect(document.body).toHaveFocus();
   });
 
@@ -929,11 +934,11 @@ describe("MapShell ski cards", () => {
   const resortCard = () =>
     screen.queryByRole("group", { name: "Hakuba Happo-One Snow Resort" });
 
-  it("a tapped resort chip opens the resort card and still picks the resort", async () => {
+  it("a tapped resort chip opens the resort card without setting the destination", async () => {
     renderShell(`?from=${from}&mode=walk`);
     await waitFor(() => expect(map().resorts).toHaveLength(1));
     act(() => map().onSelectResort("happo-one"));
-    expect(map().destination).toEqual(gondola);
+    expect(map().destination).toBeNull();
     expect(resortCard()).not.toBeNull();
     // the numbers come from the resort's own lines, once they load
     expect(await screen.findByText("Downhill runs")).toBeInTheDocument();
@@ -1358,7 +1363,7 @@ describe("MapShell trip rules", () => {
     expect(screen.queryByRole("region", { name: "Saved" })).toBeNull();
   });
 
-  it("a resort tapped on the map keeps a bus tapped to it and drops a bus to another", async () => {
+  it("a resort tapped on the map keeps a bus tapped to it and drops a bus when a new destination is chosen", async () => {
     happoBuses();
     renderShell(`?from=${from}&mode=bus`);
     fireEvent.click(
@@ -1367,9 +1372,15 @@ describe("MapShell trip rules", () => {
     await waitFor(() => expect(anyBusPressed()).toBe(true));
     act(() => map().onSelectResort(happo.id));
     expect(boards()[0]).toHaveAttribute("aria-pressed", "true");
-    act(() => map().onSelectResort("goryu"));
-    await waitFor(() => expect(query().get("resort")).toBe("goryu"));
-    expect(anyBusPressed()).toBe(false);
+    toTab(/walk/i);
+    act(() => map().onDropPin?.({ lat: 36.68, lng: 137.86 }, null));
+    fireEvent.click(screen.getByRole("button", { name: /go here/i }));
+    await waitFor(() =>
+      expect(query().get("dest")).toBe("pt:36.68000,137.86000"),
+    );
+    toTab(/bus/i);
+    await waitFor(() => expect(query().get("mode")).toBe("bus"));
+    expect(screen.queryAllByRole("button", { name: /Board/ })).toHaveLength(0);
   });
 
   it("switching to Bus with a point destination drops the tapped bus", async () => {
@@ -1388,8 +1399,12 @@ describe("MapShell trip rules", () => {
     toTab(/bus/i);
     await waitFor(() => expect(query().get("mode")).toBe("bus"));
     toTab(/walk/i);
-    // a resort tap keeps a bus to it (the test above), so only the switch can drop it
+    // choosing a resort via Directions drops the point destination
     act(() => map().onSelectResort(happo.id));
+    const happoCard = screen.getByRole("group", { name: happo.name.en });
+    fireEvent.click(
+      within(happoCard).getByRole("button", { name: "Directions" }),
+    );
     await waitFor(() => expect(query().get("dest")).toBeNull());
     toTab(/bus/i);
     await waitFor(() => expect(boards().length).toBeGreaterThan(0));

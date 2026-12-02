@@ -398,7 +398,7 @@ export function editTrip(
         };
       }
       return {
-        trip: selectResort(trip, event.id),
+        trip,
         opens: { panel: "resortCard", id: event.id },
       };
     }

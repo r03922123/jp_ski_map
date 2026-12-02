@@ -376,7 +376,7 @@ describe("stops and map taps", () => {
     expect(edit(placing, { type: "mapTapped", coord })).toBe(placing);
   });
 
-  it("a resort tap fills an open stop box, else picks the resort and opens its card", () => {
+  it("a resort tap fills an open stop box, else opens its card without picking the resort", () => {
     const filled = send(
       placing,
       { type: "resortTapped", id: happo.id },
@@ -388,7 +388,7 @@ describe("stops and map taps", () => {
       type: "resortTapped",
       id: happo.id,
     });
-    expect(picked.trip.chosenResortId).toBe(happo.id);
+    expect(picked.trip.chosenResortId).toBeNull();
     expect(picked.opens).toEqual({ panel: "resortCard", id: happo.id });
   });
 

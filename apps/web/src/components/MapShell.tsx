@@ -224,7 +224,9 @@ export function MapShell() {
   useBackToClose(piloting, session.exitPilot);
   const card = useMapCard({
     resorts: resorts.data,
+    weather: weather.data,
     piloting,
+    onResortDirections: chooseResort,
     pinCard: (pin, close) => {
       // the pin card's buttons edit the trip and close the card
       const pinEdit = (event: TripEvent) => () => {
@@ -503,6 +505,7 @@ export function MapShell() {
         onDropPin={card.dropPin}
         onMapTap={card.close}
         onSelectSkiLine={card.selectLine}
+        onSelectCam={card.openCam}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
         saved={savedMarkers}
         onSelectSaved={(id) => edit({ type: "savedTapped", id })}
