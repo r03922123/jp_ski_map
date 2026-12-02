@@ -428,7 +428,7 @@ export default function MapView({
             e.stopPropagation();
             setShowCams((v) => !v);
           }}
-          className={`absolute top-[72px] right-2.5 z-10 flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors md:top-4 md:right-4 ${
+          className={`absolute right-[calc(var(--safe-right)+10px)] bottom-[calc(var(--safe-bottom)+9.75rem)] z-10 flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
             showCams
               ? "border-white bg-slate-900 text-white"
               : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
