@@ -50,6 +50,19 @@ describe("Hero (SPEC-game-theme)", () => {
     act(() => vi.advanceTimersByTime(2000));
     expect(screen.getByRole("img")).toHaveAttribute("data-frame", "0");
   });
+
+  it("renders custom avatar badge when avatarDataUrl is set and flips when facing left", () => {
+    reducedMotion(false);
+    const dataUrl = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4";
+    render(
+      <Hero pose="walk" left alt="Your position" avatarDataUrl={dataUrl} />,
+    );
+    const img = screen.getByRole("img", { name: "Your position" });
+    expect(img).toHaveAttribute("src", dataUrl);
+    expect(img).toHaveAttribute("data-custom-avatar", "true");
+    expect(Number(img.getAttribute("height"))).toBe(MARKER_PX);
+    expect(img).toHaveStyle({ transform: "scaleX(-1)" });
+  });
 });
 
 describe("heroPose", () => {

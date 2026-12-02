@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AvatarScanButton } from "@/components/AvatarScanButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
 import { heroPose } from "@/components/HeroMarker";
@@ -519,6 +520,11 @@ export function MapShell() {
             }
           }}
         />
+      )}
+      {!piloting && (
+        <div className="pointer-events-auto fixed right-2.5 bottom-[calc(var(--safe-bottom)+12rem)] z-10 md:top-3 md:right-3 md:bottom-auto">
+          <AvatarScanButton />
+        </div>
       )}
       {card.view}
       <StampMoment />
