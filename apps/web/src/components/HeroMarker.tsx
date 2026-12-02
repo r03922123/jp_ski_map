@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PixelSprite } from "@/components/PixelSprite";
+import { useRider } from "@/lib/game/rider";
 import { HERO, type Pose } from "@/lib/game/sprites";
 import type { BusPhase } from "@/lib/nav/bus-journey";
 
@@ -61,14 +62,36 @@ export function Hero({
   left = false,
   alt,
   scale = 2,
+  avatarDataUrl,
 }: {
   pose: Pose;
   left?: boolean;
   alt: string;
   scale?: number;
+  avatarDataUrl?: string;
 }) {
+  const rider = useRider();
+  const customAvatar = avatarDataUrl ?? rider.avatarDataUrl;
+  const [erroredUrl, setErroredUrl] = useState<string | null>(null);
   const sprite = HERO[pose];
   const frame = useFrame(sprite.frames.length) % sprite.frames.length;
+
+  if (customAvatar && erroredUrl !== customAvatar) {
+    return (
+      // biome-ignore lint/performance/noImgElement: local data URL avatar badge
+      <img
+        src={customAvatar}
+        alt={alt}
+        width={sprite.w * scale}
+        height={sprite.h * scale}
+        data-custom-avatar="true"
+        onError={() => setErroredUrl(customAvatar)}
+        style={{ transform: left ? "scaleX(-1)" : undefined }}
+        className="object-contain drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
+      />
+    );
+  }
+
   return (
     <PixelSprite
       id={`hero-${pose}`}
