@@ -20,8 +20,10 @@ MAX_SIDE = 1024  # bounds image tokens so a 3B model fits in 16 GB
 
 
 def load_gold() -> dict[str, Timetable]:
-    return {p.name: Timetable.model_validate_json(p.read_bytes())
-            for p in sorted(GOLD_DIR.glob("*.json"))}
+    return {
+        p.name: Timetable.model_validate_json(p.read_bytes())
+        for p in sorted(GOLD_DIR.glob("*.json"))
+    }
 
 
 def _route_key(t: Timetable) -> tuple:
@@ -110,8 +112,7 @@ def main() -> None:
     used = set(by_file)
     print("\nunpaired raw files:", sorted(raw - used))
     print("unpaired manifest assets:", sorted(manifest - used - raw))
-    print(f"train={len(split['train'])} test={len(split['test'])} "
-          f"skipped={len(split['skipped'])}")
+    print(f"train={len(split['train'])} test={len(split['test'])} skipped={len(split['skipped'])}")
     SPLIT.write_text(json.dumps(split, indent=1) + "\n")
 
 

@@ -1524,12 +1524,16 @@ wheels = [
 [[package]]
 name = "timetable-vlm"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "hakuba-api" },
-    { name = "mlx-vlm" },
     { name = "pillow" },
     { name = "pymupdf" },
+]
+
+[package.optional-dependencies]
+mlx = [
+    { name = "mlx-vlm" },
 ]
 
 [package.dev-dependencies]
@@ -1542,10 +1546,11 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "hakuba-api", editable = "../../services/api" },
-    { name = "mlx-vlm", specifier = ">=0.8.0" },
+    { name = "mlx-vlm", marker = "extra == 'mlx'", specifier = ">=0.8.0" },
     { name = "pillow" },
     { name = "pymupdf", specifier = ">=1.25" },
 ]
+provides-extras = ["mlx"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -22,7 +22,7 @@ What a public link can cost, read on 2026-11-23:
   uptime, not money. Hobby is for personal, non-commercial use, which a portfolio demo is.
 - **Abuse bound.** A firewall rule allows 300 requests per 60 s per IP on `/api/`, and a deny rule
   on `/` takes the site down in about 8 s. Both were tested at Checkpoint S
-  ([SPEC-deploy.md](../../SPEC-deploy.md)). `/ask` and `/mcp/` are outside the rate rule.
+  ([SPEC-deploy.md](../specs/SPEC-deploy.md)). `/ask` and `/mcp/` are outside the rate rule.
 - **Upstreams.** Map tiles come from OpenFreeMap, with no key. Open-Meteo is free for
   non-commercial use under 10,000 calls a day ([terms](https://open-meteo.com/en/terms)), and the
   snow lookup is cached for an hour. Photon's public instance is for light use: suggestions try our

@@ -63,6 +63,40 @@ jobs:
       - name: Tests (respx, no network)
         run: uv run pytest -q
 
+  ml-search:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml/search
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check && uv run ruff format --check
+      - name: Tests (pure logic, no model downloads)
+        run: uv run pytest -q
+
+  ml-timetable-vlm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml/timetable_vlm
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check && uv run ruff format --check
+      - name: Type check
+        run: uv run pyright
+      - name: Tests (pure logic, no MLX)
+        run: uv run pytest -q
+
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -127,7 +161,7 @@ jobs:
     if: >-
       github.repository == 'r03922123/jp_ski_map' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && vars.DEPLOY_PAUSED != 'true'
-    needs: [api, mcp, pipeline, web, deploy-script, claude-hooks, docs]
+    needs: [api, mcp, pipeline, ml-search, ml-timetable-vlm, web, deploy-script, claude-hooks, docs]
     runs-on: ubuntu-latest
     environment: production
     concurrency:

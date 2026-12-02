@@ -16,9 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Added `Hakuba Amber Resort by Jade Villa` and `Jade Chalet` with Overture Maps Places (`CDLA-Permissive-2.0`) coordinates, and registered `High Village Hakuba` and `Rakuten STAY VILLA Hakuba` as `not located yet` per [ADR-0004](docs/adr/0004-open-coordinate-sources.md) and [DATA-LICENSES.md](DATA-LICENSES.md).
   - Updated 2026–27 stop aliases (`Traumerei`, `Hotel La Vigne Hakuba`, `Omachi Onsenkyo Ent.(Cafe Hinoki)`, `JR Hakuba Sta.`, `JR Kamishiro Sta.`, `JR Minami Otari Sta.`, etc.).
 - **Local 2-VLM consensus & Valhalla timetable pipeline** ([#183](https://github.com/r03922123/jp_ski_map/pull/183)):
-  - Added vector-text-aware PyMuPDF route cropping (`ml/timetable_vlm/timetable_vlm/pdf_crop.py`) with dynamic bottom-bound detection (`G9`, markerless `KN`) and `Line-HAS` exclusion.
+  - Added vector-text-aware PyMuPDF route cropping (`ml/timetable_vlm/src/timetable_vlm/pdf_crop.py`) with dynamic bottom-bound detection (`G9`, markerless `KN`) and `Line-HAS` exclusion.
   - Added sequential MLX extraction (`PaddleOCR-VL-4bit` + `Qwen3-VL-4B-Instruct-4bit`, optional `Qwen3-VL-8B` tiebreaker), tri-state canonical IR (`HH:MM`, blank served vs explicit `-` skip), `validate_bus` consensus gating, and self-contained HTML diff/estimation reports.
-  - Registered the `timetables` stage (`--offline` replay support) in `pipeline/` and documented it in [SPEC-pipeline.md](SPEC-pipeline.md) and [SPEC-bus-schedules.md](SPEC-bus-schedules.md).
+  - Registered the `timetables` stage (`--offline` replay support) in `pipeline/` and documented it in [SPEC-pipeline.md](docs/specs/SPEC-pipeline.md) and [SPEC-bus-schedules.md](docs/specs/SPEC-bus-schedules.md).
 
 ### Changed
 - **Source manifest**: Updated `data/bus/sources.json` to `"season": "2026-27"` pointing to `26-27-New-Timetable_v2.pdf` and `26-27-New-Route-Map_v2.pdf`, with explicit `"season": "2025-26"` tags on legacy assets ([#186](https://github.com/r03922123/jp_ski_map/pull/186)).
@@ -36,4 +36,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - **CI runtime**: Migrated GitHub Actions `pyvalhalla` job to `setup-uv` v7 and Node 24 actions ([#173](https://github.com/r03922123/jp_ski_map/pull/173)).
 - **Frontend state & map shell refactoring**: Consolidated map card handling ([#180](https://github.com/r03922123/jp_ski_map/pull/180)), trip destination state ([#179](https://github.com/r03922123/jp_ski_map/pull/179)), map camera controls ([#178](https://github.com/r03922123/jp_ski_map/pull/178)), and trip reducer ([#177](https://github.com/r03922123/jp_ski_map/pull/177)); removed unused crowd-v2 code ([#176](https://github.com/r03922123/jp_ski_map/pull/176)).
-- **Docs**: Updated [SPEC-agent-tools.md](SPEC-agent-tools.md) for drive/MCP tool behaviour ([#174](https://github.com/r03922123/jp_ski_map/pull/174)).
+- **Docs**: Updated [SPEC-agent-tools.md](docs/specs/SPEC-agent-tools.md) for drive/MCP tool behaviour ([#174](https://github.com/r03922123/jp_ski_map/pull/174)).

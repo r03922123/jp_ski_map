@@ -48,8 +48,13 @@ def _repo_refs():
 
 
 def score(text: str, gold: Timetable) -> dict:
-    out = {"parsed": False, "schema_valid": False, "validator_errors": None,
-           "cell_acc": 0.0, "stop_acc": 0.0}
+    out = {
+        "parsed": False,
+        "schema_valid": False,
+        "validator_errors": None,
+        "cell_acc": 0.0,
+        "stop_acc": 0.0,
+    }
     pred = parse_output(text)
     if pred is None:
         return out

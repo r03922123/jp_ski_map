@@ -2,8 +2,8 @@
 
 Read against `main` at 72c3b35. Purpose: decide what it takes to (1) rebuild everything from the
 shuttle-bus URL with no human step, (2) add an Ask Maps feature, (3) use the AI-engineering stack
-where it fits, following Anthropic's agent guidance. The plans are [SPEC-pipeline.md](../../SPEC-pipeline.md)
-and [SPEC-ask-maps.md](../../SPEC-ask-maps.md).
+where it fits, following Anthropic's agent guidance. The plans are [SPEC-pipeline.md](../specs/SPEC-pipeline.md)
+and [SPEC-ask-maps.md](../specs/SPEC-ask-maps.md).
 
 ## Verdict
 

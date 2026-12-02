@@ -33,22 +33,22 @@ ROLES: dict[str, dict] = {
     "mle": {
         "pattern": r"^(ml/(search|timetable_vlm)/|pipeline/|infra/|data/|\.github/|vercel\.json"
         r"|api/|scripts/(?!daily)|services/api/src/hakuba_api/ranking/"
-        r"|SPEC-(pipeline|deploy|routing|bus-schedules|resort-ranking|place-search)\.md)",
+        r"|docs/specs/SPEC-(pipeline|deploy|routing|bus-schedules|resort-ranking|place-search)\.md)",
         "specs": [
-            "SPEC-pipeline.md",
-            "SPEC-deploy.md",
-            "SPEC-routing.md",
-            "SPEC-bus-schedules.md",
-            "SPEC-resort-ranking.md",
-            "SPEC-place-search.md",
+            "docs/specs/SPEC-pipeline.md",
+            "docs/specs/SPEC-deploy.md",
+            "docs/specs/SPEC-routing.md",
+            "docs/specs/SPEC-bus-schedules.md",
+            "docs/specs/SPEC-resort-ranking.md",
+            "docs/specs/SPEC-place-search.md",
         ],
     },
     "ai-engineer": {
         "pattern": r"^(services/mcp/|\.claude/|docs/harness\.md|scripts/daily|"
-        r"SPEC-(agent-tools|ask-maps)\.md|docs/adr/0007)",
+        r"docs/specs/SPEC-(agent-tools|ask-maps)\.md|docs/adr/0007)",
         "specs": [
-            "SPEC-agent-tools.md",
-            "SPEC-ask-maps.md",
+            "docs/specs/SPEC-agent-tools.md",
+            "docs/specs/SPEC-ask-maps.md",
             "docs/harness.md",
             "docs/adr/0007-automated-verification-and-capped-llm.md",
         ],
@@ -56,29 +56,29 @@ ROLES: dict[str, dict] = {
     "fullstack": {
         "pattern": r"^(apps/web/src/(lib|app)/|apps/web/tests/"
         r"|apps/web/(package\.json|next\.config\.ts|tsconfig\.json)|services/api/(src/hakuba_api/(?!ranking)|tests/|pyproject\.toml|uv\.lock)"
-        r"|SPEC-(snow-conditions|resort-catalog)\.md)",
+        r"|docs/specs/SPEC-(snow-conditions|resort-catalog)\.md)",
         "specs": [
-            "SPEC-web-app.md",
-            "SPEC-saved-places.md",
-            "SPEC-pilot.md",
-            "SPEC-progression.md",
-            "SPEC-snow-conditions.md",
-            "SPEC-resort-catalog.md",
+            "docs/specs/SPEC-web-app.md",
+            "docs/specs/SPEC-saved-places.md",
+            "docs/specs/SPEC-pilot.md",
+            "docs/specs/SPEC-progression.md",
+            "docs/specs/SPEC-snow-conditions.md",
+            "docs/specs/SPEC-resort-catalog.md",
         ],
     },
     "ux": {
         "pattern": r"^(apps/web/src/components/|apps/web/e2e/|apps/web/src/app/globals\.css"
-        r"|docs/ux/|SPEC-(web-app|maps-ios-ux|game-theme|pilot|saved-places|progression)\.md)",
+        r"|docs/ux/|docs/specs/SPEC-(web-app|maps-ios-ux|game-theme|pilot|saved-places|progression)\.md)",
         "specs": [
-            "SPEC-web-app.md",
-            "SPEC-maps-ios-ux.md",
-            "SPEC-game-theme.md",
+            "docs/specs/SPEC-web-app.md",
+            "docs/specs/SPEC-maps-ios-ux.md",
+            "docs/specs/SPEC-game-theme.md",
             "docs/ux/google-maps-workflows.md",
         ],
     },
 }
 WRITER_SOURCES = (
-    r"^(docs/adr/|docs/learning-log\.md|docs/harness\.md|SPEC.*\.md|.*evals?/|ml/.*README)"
+    r"^(docs/adr/|docs/learning-log\.md|docs/harness\.md|docs/specs/SPEC.*\.md|.*evals?/|ml/.*README)"
 )
 WRITER_BACKLOG = [
     "docs/adr/",

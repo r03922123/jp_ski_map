@@ -83,13 +83,18 @@ def render(route: str, target: dict, rng: random.Random) -> Image.Image:
         dr.rectangle((x0, y0, x0 + stop_w + col_w * len(d["trips"]), y0 + row_h), fill=accent)
         dr.text((x0 + 6, y0 + 6), f"{d['id'].title()} / Bus Stop", font=font, fill=(255,) * 3)
         for ti, t in enumerate(d["trips"]):
-            dr.text((x0 + stop_w + ti * col_w + col_w // 3, y0 + 6), str(t["n"]), font=font,
-                    fill=(255,) * 3)
+            dr.text(
+                (x0 + stop_w + ti * col_w + col_w // 3, y0 + 6),
+                str(t["n"]),
+                font=font,
+                fill=(255,) * 3,
+            )
         for si, stop in enumerate(d["stops"]):
             y = y0 + (si + 1) * row_h
             if si % 2:
-                dr.rectangle((x0, y, x0 + stop_w + col_w * len(d["trips"]), y + row_h),
-                             fill=(238, 240, 244))
+                dr.rectangle(
+                    (x0, y, x0 + stop_w + col_w * len(d["trips"]), y + row_h), fill=(238, 240, 244)
+                )
             dr.text((x0 + 6, y + 6), stop, font=font, fill=(10, 10, 10))
             for ti, t in enumerate(d["trips"]):
                 x = t["times"][si]
@@ -106,11 +111,16 @@ def render(route: str, target: dict, rng: random.Random) -> Image.Image:
 
 
 def row(image, gold: Timetable, target: dict) -> dict:
-    return {"images": [str(image)],
-            "messages": [{"role": "user", "content": prompt_for(gold)},
-                         {"role": "assistant",
-                          "content": json.dumps(target, ensure_ascii=False,
-                                                separators=(",", ":"))}]}
+    return {
+        "images": [str(image)],
+        "messages": [
+            {"role": "user", "content": prompt_for(gold)},
+            {
+                "role": "assistant",
+                "content": json.dumps(target, ensure_ascii=False, separators=(",", ":")),
+            },
+        ],
+    }
 
 
 def main() -> None:
@@ -136,8 +146,10 @@ def main() -> None:
     n_val = max(2, len(rows) // 20)
     (DATA / "valid.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows[:n_val]))
     (DATA / "train.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows[n_val:]))
-    print(f"train rows={len(rows) - n_val} valid rows={n_val} "
-          f"(real crops={len(split['train'])}, synthetic={len(split['train']) * args.per_route})")
+    print(
+        f"train rows={len(rows) - n_val} valid rows={n_val} "
+        f"(real crops={len(split['train'])}, synthetic={len(split['train']) * args.per_route})"
+    )
 
 
 if __name__ == "__main__":

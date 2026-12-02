@@ -59,7 +59,7 @@ Limits, read on 2026-11-23:
 
 A `deploy` job in `.github/workflows/ci.yml` deploys each push to main after every other CI job
 passes. It stages a production build, runs the smoke suite against it, and promotes it only when
-the suite passes. Details are in [SPEC-deploy.md](../../SPEC-deploy.md), "Phase C".
+the suite passes. Details are in [SPEC-deploy.md](../specs/SPEC-deploy.md), "Phase C".
 
 1. **Trigger.** Push to main only, with `needs:` on every other job. Pull requests never deploy.
 2. **Tiles.** The job downloads `valhalla_tiles.tar` from the GitHub release `tiles-<first 12 hex

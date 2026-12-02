@@ -1,7 +1,7 @@
 # ml/search: semantic place search
 
 Embedding retrieval beside the API's lexical index, its fine-tuning, and its evals.
-Design and acceptance: [SPEC-place-search.md v1.4](../../SPEC-place-search.md).
+Design and acceptance: [SPEC-place-search.md v1.4](../../docs/specs/SPEC-place-search.md).
 
 | File | What it does |
 |---|---|
@@ -29,7 +29,7 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs
 
 ## Results
 
-Numbers and caveats: [SPEC-place-search.md v1.4](../../SPEC-place-search.md); MLflow (`mlflow.db`, gitignored) has every run.
+Numbers and caveats: [SPEC-place-search.md v1.4](../../docs/specs/SPEC-place-search.md); MLflow (`mlflow.db`, gitignored) has every run.
 
 ## Caveats
 

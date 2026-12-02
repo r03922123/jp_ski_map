@@ -1,7 +1,7 @@
 # Implementation Plan: Hakuba Ski Map
 
 ## Overview
-A Google-Maps-style web app for Hakuba Valley. Search for a hotel, then get 🚌 shuttle bus options, 🚗 resorts ranked by one chosen factor with a drive route, or a 🚶 walking route. Specs: [SPEC.md](../SPEC.md) and the `SPEC-<module>.md` files. The detailed tasks are in [todo.md](todo.md).
+A Google-Maps-style web app for Hakuba Valley. Search for a hotel, then get 🚌 shuttle bus options, 🚗 resorts ranked by one chosen factor with a drive route, or a 🚶 walking route. Specs: [SPEC.md](../docs/specs/SPEC.md) and the `SPEC-<module>.md` files. The detailed tasks are in [todo.md](todo.md).
 
 ## Architecture Decisions
 - **Monorepo, two apps.** `apps/web` (Next.js + MapLibre) and `services/api` (FastAPI). The web app only talks to `/api`, and its types are generated from OpenAPI, so neither side can drift silently.
@@ -93,7 +93,7 @@ scaffold(api, web) ─┬─ valhalla infra ── routing ──┬── web m
 
 # v1.1 plan (2026-10-30)
 
-Specs: v1.1 sections of [SPEC-routing](../SPEC-routing.md), [SPEC-bus-schedules](../SPEC-bus-schedules.md), [SPEC-web-app](../SPEC-web-app.md), and the new SPEC-poi-destinations (deleted 2026-11-25 with ADR-0010).
+Specs: v1.1 sections of [SPEC-routing](../docs/specs/SPEC-routing.md), [SPEC-bus-schedules](../docs/specs/SPEC-bus-schedules.md), [SPEC-web-app](../docs/specs/SPEC-web-app.md), and the new SPEC-poi-destinations (deleted 2026-11-25 with ADR-0010).
 
 ## Architecture decisions
 - **Additive API.** `/api/routes` (alternates) and `POST /api/route/path` are new endpoints; `/api/route` is unchanged. New `Step` and `BusResult` fields are optional for old callers.

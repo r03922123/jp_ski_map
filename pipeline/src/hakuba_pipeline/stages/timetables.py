@@ -19,7 +19,7 @@ VERSION = "1"
 INPUTS = ("crawl", "seeds/hakuba.toml")
 NETWORK = False
 
-_VLM_ROOT = Path(__file__).resolve().parents[4] / "ml" / "timetable_vlm"
+_VLM_ROOT = Path(__file__).resolve().parents[4] / "ml" / "timetable_vlm" / "src"
 if str(_VLM_ROOT) not in sys.path:
     sys.path.insert(0, str(_VLM_ROOT))
 

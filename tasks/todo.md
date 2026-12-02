@@ -49,7 +49,7 @@ Seen 2026-11-04 only under load (15–22): `setting-the-start.spec.ts` "clear th
 - [ ] Eval v4 follow-ups: still near the ceiling, so it shows a regression, not an improvement (needs harder questions or a weaker model); re-pin bus times when the 2026-27 timetable is published; ~~crowd heuristic ranks Jigatake quietest on every date (its prior is 0 and every date term applies to all resorts alike, so only snow changes the crowd ranking)~~ (crowd removed 2026-11-26, ADR-0011)
 
 ## Rebuild from the URL, and Ask Maps (2026-11-18; status at main 8485c47)
-Specs: [SPEC-pipeline.md](../SPEC-pipeline.md) (P1–P7), [SPEC-ask-maps.md](../SPEC-ask-maps.md) (A0–A4),
+Specs: [SPEC-pipeline.md](../docs/specs/SPEC-pipeline.md) (P1–P7), [SPEC-ask-maps.md](../docs/specs/SPEC-ask-maps.md) (A0–A4),
 [ADR-0007](../docs/adr/0007-automated-verification-and-capped-llm.md) (Accepted: paid steps within the ~$100
 credit and a $5/month cap), [review](../docs/review/2026-11-18-codebase-review.md). Each task is one PR,
 built in a fresh session from its spec.
@@ -67,7 +67,7 @@ built in a fresh session from its spec.
   for stops and `KNOWN_SOURCES` doesn't list; P2d drops GSI.
 
 ## Phone screen split, Google Maps iOS benchmark (2026-11-20, PRs #93, #96–#100)
-Spec: [SPEC-maps-ios-ux.md](../SPEC-maps-ios-ux.md); measured from the owner's two iPhone recordings (BC-L1 update).
+Spec: [SPEC-maps-ios-ux.md](../docs/specs/SPEC-maps-ios-ux.md); measured from the owner's two iPhone recordings (BC-L1 update).
 - [ ] Owner: try both on the real iPhone (Safari tab and home-screen app); our numbers so far are Chromium emulation (v1.19: insets simulated; check the clock is readable and nothing sits under the notch or home bar)
 - Open: the camera doesn't refit when the sheet goes low (the route stays where the 40% fit put it)
 
@@ -93,7 +93,7 @@ Basemap and route colours land before the ski-runs layer (SPEC-ski-runs), so run
   hero sprite, the destination flag, world badges and other sprites; lucide icons in their place; a new app icon
 
 ## Task J17: Ski runs and lifts on the map (SPEC-ski-runs, owner's first pick 2026-11-23)
-Build [SPEC-ski-runs.md](../SPEC-ski-runs.md): refresh module and snapshot, validator, `GET /api/ski-lines`, the map
+Build [SPEC-ski-runs.md](../docs/specs/SPEC-ski-runs.md): refresh module and snapshot, validator, `GET /api/ski-lines`, the map
 layer and the credit. Acceptance criteria are in the spec. **Scope:** M (API slice, then web slice: two PRs)
 - [ ] Freeride and extreme runs draw solid orange, not dashed (none in the 2026-11-23 snapshot)
 - [x] v1.1 (owner's request, 2026-11-23): a tap on a run or lift opens its card (name, difficulty or lift type,
@@ -109,7 +109,7 @@ layer and the credit. Acceptance criteria are in the spec. **Scope:** M (API sli
   measured from the card (and the phone's sheet); not yet tried on the iPhone
 
 ## Task J18: Deploy every green merge from CI (ADR-0009, accepted 2026-11-23)
-Build [SPEC-deploy.md](../SPEC-deploy.md) Phase C of
+Build [SPEC-deploy.md](../docs/specs/SPEC-deploy.md) Phase C of
 [ADR-0009](../docs/adr/0009-deploy-from-ci.md); the job runs once the owner does its owner steps (Vercel token, `production` environment
 secrets, tiles release). Until then, deploy by hand: J17's API slice merged 2026-11-23 but production still
 answers 404 on `/api/ski-lines`. **Scope:** S (one PR: `--staged`, the `deploy` job, docs)

@@ -10,7 +10,7 @@
 
 *2026-11-25, last: `terrain_size` is gone. `runs`, `area` and `run_length` are each a sort key of their own, all with the lift tiebreak, and the web offers all three beside walk time. A card's Details lists only these sizes: walk time is in its header, ~~the crowd score and reasons are in Sources & weights,~~ and the snow time moved into the snow source there.*
 
-*2026-11-26: the crowd estimate is removed ([ADR-0011](docs/adr/0011-remove-crowd-estimate.md)). The `crowd` sort key, the `crowd` factor and field, and the `date` parameter (it only chose the crowd estimate's day) are gone; `sort=crowd` is a 422. "Sources & weights" is now "Sources".*
+*2026-11-26: the crowd estimate is removed ([ADR-0011](../adr/0011-remove-crowd-estimate.md)). The `crowd` sort key, the `crowd` factor and field, and the `date` parameter (it only chose the crowd estimate's day) are gone; `sort=crowd` is a 422. "Sources & weights" is now "Sources".*
 
 ## Objective
 From the user's origin, rank all resorts by **one criterion the user chooses**, and show every factor's value so the user can compare resorts themselves.
@@ -70,7 +70,7 @@ Filters: `nightSkiing`, `hakubaValleyPass`, `maxWalkMin`.
 ## v1.1: Sources and weights, one tap away (2026-11-19, draft)
 
 > ~~Its crowd parts (contributions, weights, the Crowd row)~~ were removed on 2026-11-26 with the crowd estimate
-> ([ADR-0011](docs/adr/0011-remove-crowd-estimate.md)). The disclosure is now called "Sources" and lists the sources only. The rest of this section is the
+> ([ADR-0011](../adr/0011-remove-crowd-estimate.md)). The disclosure is now called "Sources" and lists the sources only. The rest of this section is the
 > record of the original change.
 
 **Objective.** A skier who doubts a number in the ranked list can see where it came from and, for the crowd

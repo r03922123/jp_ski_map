@@ -1,12 +1,12 @@
 # Spec: agent-tools
 
-> Module of [SPEC.md](SPEC.md). Depends on: the HTTP API (place-search, resort-ranking, bus-schedules, routing, snow-conditions). Consumed by: any MCP client (Claude Code, Claude Desktop). Code: [services/mcp/](services/mcp/README.md).
+> Module of [SPEC.md](SPEC.md). Depends on: the HTTP API (place-search, resort-ranking, bus-schedules, routing, snow-conditions). Consumed by: any MCP client (Claude Code, Claude Desktop). Code: [services/mcp/](../../services/mcp/README.md).
 
 ## Objective
 Let an LLM agent plan a Hakuba ski day by calling the existing API as tools. An MCP server (`hakuba-mcp`, the official `mcp` Python SDK, `MCPServer`, formerly FastMCP) wraps read-only GETs, trims each response to what a planner needs, and ships an eval that measures whether the agent picks the right tools.
 
 ## Tools
-All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is cm. No tool has crowd data since 2026-11-26 ([ADR-0011](docs/adr/0011-remove-crowd-estimate.md)). Every tool is `readOnlyHint`.
+All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is cm. No tool has crowd data since 2026-11-26 ([ADR-0011](../adr/0011-remove-crowd-estimate.md)). Every tool is `readOnlyHint`.
 
 | Tool | Wraps | Inputs | Output (trimmed) |
 |---|---|---|---|
@@ -22,7 +22,7 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 - Base URL: env `HAKUBA_API_URL`, default `http://127.0.0.1:8010` (the dev API; set the production URL to use the deployed API).
 
 ## Eval
-`services/mcp/evals/trip_questions.json`: 41 trip questions in English, Chinese and Japanese (12 until v4, below; 53 until the crowd estimate went on 2026-11-26, when the 12 questions whose answer was a crowd level were dropped and one became `nodata-happo-crowd`, [ADR-0011](docs/adr/0011-remove-crowd-estimate.md)). Each lists `required` tools, `optional` tools that are fine to call, and an `answer_regex`; an `any_of` group counts as one required tool met by any member, for facts two tools both give (snow comes from `snow_conditions` or from `rank_resorts`). `run_eval.py` runs each through headless Claude Code (`claude -p … --mcp-config … --strict-mcp-config --tools "" --allowedTools "mcp__hakuba__*" --output-format stream-json`), reads the `tool_use` events, and prints:
+`services/mcp/evals/trip_questions.json`: 41 trip questions in English, Chinese and Japanese (12 until v4, below; 53 until the crowd estimate went on 2026-11-26, when the 12 questions whose answer was a crowd level were dropped and one became `nodata-happo-crowd`, [ADR-0011](../adr/0011-remove-crowd-estimate.md)). Each lists `required` tools, `optional` tools that are fine to call, and an `answer_regex`; an `any_of` group counts as one required tool met by any member, for facts two tools both give (snow comes from `snow_conditions` or from `rank_resorts`). `run_eval.py` runs each through headless Claude Code (`claude -p … --mcp-config … --strict-mcp-config --tools "" --allowedTools "mcp__hakuba__*" --output-format stream-json`), reads the `tool_use` events, and prints:
 - pass = every required tool called and the answer matches the regex;
 - recall = required tools called / required tools; precision = distinct calls that were required or optional / distinct calls.
 - the pass rate with its standard error (sample sd / √n, as in the search eval) and a 95% Wilson interval, which is the one to read with 12 questions: at 12 of 12 the standard error is 0, but the interval is 0.76–1.00; the cost per question in USD as the CLI reports it (`total_cost_usd`: what the API would have charged; the subscription is not billed per run), averaged over the runs that reported one, because a timed-out or crashed run reports none; and the median seconds per question.

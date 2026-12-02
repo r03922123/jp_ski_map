@@ -52,7 +52,7 @@ now visible and tested), not a fetched source.~~ The file went with the crowd es
 
 ## What is hand-made today
 
-From the code on 2026-11-18 ([review](docs/review/2026-11-18-codebase-review.md) has file:line).
+From the code on 2026-11-18 ([review](../review/2026-11-18-codebase-review.md) has file:line).
 
 | Artifact | Today | Hand step to remove |
 |---|---|---|
@@ -102,9 +102,9 @@ the cropped Hakuba PBF instead of the 300+ MB Chubu extract, model outputs). Pri
 posters are third-party (the main repo is public). CI reads it with a deploy key.
 
 **The timetable stage (`pipeline/src/hakuba_pipeline/stages/timetables.py`).**
-1. Render every JPG and the season PDFs at 300 dpi (`ml/timetable_vlm/timetable_vlm/pdf_crop.py`); crop one route per image by anchoring on `Bus Stop/バス停` headers and stepping down contiguous horizontal vector grid lines (so markerless night shuttles like `KN`/`GO` crop cleanly, column-bottom tables like `G9` stop above `Taxi`, and continuous-interval shuttles like `HAS` are ignored).
-2. Two independent extractors return the whole route as the tri-state canonical IR (`ml/timetable_vlm/timetable_vlm/ir.py`):
-   **A (local $0 default)** `Qwen3-VL-4B-Instruct-4bit` (`--tiebreaker-model` for `8B`) via `mlx-vlm` reading rows visually top-to-bottom (`ml/timetable_vlm/timetable_vlm/extractors.py`); hosted Claude vision remains the optional Phase-2 alternative (ADR-0007).
+1. Render every JPG and the season PDFs at 300 dpi (`ml/timetable_vlm/src/timetable_vlm/pdf_crop.py`); crop one route per image by anchoring on `Bus Stop/バス停` headers and stepping down contiguous horizontal vector grid lines (so markerless night shuttles like `KN`/`GO` crop cleanly, column-bottom tables like `G9` stop above `Taxi`, and continuous-interval shuttles like `HAS` are ignored).
+2. Two independent extractors return the whole route as the tri-state canonical IR (`ml/timetable_vlm/src/timetable_vlm/ir.py`):
+   **A (local $0 default)** `Qwen3-VL-4B-Instruct-4bit` (`--tiebreaker-model` for `8B`) via `mlx-vlm` reading rows visually top-to-bottom (`ml/timetable_vlm/src/timetable_vlm/extractors.py`); hosted Claude vision remains the optional Phase-2 alternative (ADR-0007).
    **B (local $0 default)** `PaddleOCR-VL-4bit` via `mlx-vlm` outputting OTSL table structure parsed dynamically without hardcoded column offsets or mandatory `▲`/`●` markers. Models load sequentially with unified-memory cleanup between batches and content-addressed output caching (`--offline` replays without MLX on Linux CI).
 3. **Canonical form before comparing:** stop names resolved to stop ids (unresolved = mismatch);
    directions keyed by their stop-id sequence, not their label; trips sorted by first non-null

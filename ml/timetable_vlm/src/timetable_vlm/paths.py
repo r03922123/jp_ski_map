@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-PKG = Path(__file__).resolve().parent.parent  # ml/timetable_vlm
+PKG = Path(__file__).resolve().parents[2]  # ml/timetable_vlm
 REPO = PKG.parents[1]
 GOLD_DIR = REPO / "data" / "bus" / "timetables" / "2025-26"
 SOURCES = REPO / "data" / "bus" / "sources.json"

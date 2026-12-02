@@ -38,19 +38,22 @@ Paths are relative to `apps/web/src/` (web) and `services/api/src/hakuba_api/` (
 
 | Module (SPEC) | What it does for the user | Web code | API code | Status |
 |---|---|---|---|---|
-| [resort-catalog](../SPEC-resort-catalog.md) | The 10 resorts, their lift bases and 100 bus stops on the map | `components/MapView.tsx` | `catalog/`, `GET /api/resorts` | Shipped |
-| [place-search](../SPEC-place-search.md) | Find a hotel or place, or paste a Google Maps link, to set the start | `components/SearchBox.tsx`, `lib/recent-searches.ts` | `places/` (`index.py` local index, `photon.py` fallback, `gmaps_link.py`), `/api/places/suggest`, `/search`, `/lodging` | Shipped |
-| [routing](../SPEC-routing.md) | Walk routes, ETAs, turn list; the bus's road path | `components/DirectionsPanel.tsx`, `lib/route-geo.ts` | `routing/` (Valhalla client), `/api/route`, `/routes`, `/route/path`, `/matrix` | Shipped |
-| [snow-conditions](../SPEC-snow-conditions.md) | Snow depth and new snow per resort | shown in `components/ResortList.tsx` | `snow/` (Open-Meteo, 1 h cache), `GET /api/snow` | Partly built: model only, the "reported" source isn't built |
-| [crowd-level](../SPEC-crowd-level.md) | — | — | — | Removed 2026-11-26 ([ADR-0011](adr/0011-remove-crowd-estimate.md)): no grounded data source or ground truth |
-| [bus-schedules](../SPEC-bus-schedules.md) | Next shuttle from the nearest stop, way back to a place, night bus | `components/BusPanel.tsx`, `StopList.tsx` | `bus/` (`query.py`, `season.py`, `check_sources.py`), `/api/bus/options`, `/to-place`, `/night` | Shipped |
-| [resort-ranking](../SPEC-resort-ranking.md) | Resorts sorted by one chosen factor | `components/RankingPanel.tsx`, `SortControls.tsx`, `ResortList.tsx` | `ranking/`, `GET /api/rank` | Partly built: prices known for 9 of 10 resorts, so the web still hides the price sort; night skiing known for 5 of 10 |
-| [saved-places](../SPEC-saved-places.md) | Star places, lists, "My hotel", share link | `components/SavedPanel.tsx`, `SaveButton.tsx`, `lib/saved-places.ts`, `lib/saved-share.ts` | — (browser only) | Shipped |
-| [pilot](../SPEC-pilot.md) | Turn-by-turn navigation from GPS, bus guidance | `components/PilotView.tsx`, `BusPilotView.tsx`, `lib/nav/` | uses `/api/route/path` for reroutes | Shipped; the real-phone walk test is still open |
-| [game-theme](../SPEC-game-theme.md) | Pixel snowboarder (no sound since web-app v1.14; plain basemap since v1.30) | `lib/game/` (`sprites.ts`), `components/HeroMarker.tsx` | — (browser only) | Shipped |
-| [progression](../SPEC-progression.md) | Resort stamps and trip stats (quests and the rider card removed in web-app v1.14) | `lib/game/` (`rider.ts`, `stamps.ts`, `stamp-moment.ts`), `components/StampMoment.tsx`, `CheckInButton.tsx` | — (browser only) | Shipped |
-| [web-app](../SPEC-web-app.md) | The map page that ties it all together; state in the URL | `app/page.tsx`, `components/MapShell.tsx`, `BottomSheet.tsx`, `TripPanel.tsx`, `lib/url-state.ts` | — | Shipped; phone layout fixes ongoing (Tasks 86–88) |
-| [deploy](../SPEC-deploy.md) | Friends open it on their phones over HTTPS for $0 | `next.config.ts` (rewrite, headers) | `scripts/serve-public.sh`, `scripts/deploy-vercel.sh`, `vercel.json`, `infra/` | Phase A shipped; Phase B on Vercel live 2026-11-10 (ADR-0006), Funnel kept on as the standby |
+| [resort-catalog](specs/SPEC-resort-catalog.md) | The 10 resorts, their lift bases and 100 bus stops on the map | `components/MapView.tsx` | `catalog/`, `GET /api/resorts` | Shipped |
+| [place-search](specs/SPEC-place-search.md) | Find a hotel or place, or paste a Google Maps link, to set the start | `components/SearchBox.tsx`, `lib/recent-searches.ts` | `places/` (`index.py` local index, `photon.py` fallback, `gmaps_link.py`), `/api/places/suggest`, `/search`, `/lodging` | Shipped |
+| [routing](specs/SPEC-routing.md) | Walk routes, ETAs, turn list; the bus's road path | `components/DirectionsPanel.tsx`, `lib/route-geo.ts` | `routing/` (Valhalla client), `/api/route`, `/routes`, `/route/path`, `/matrix` | Shipped |
+| [snow-conditions](specs/SPEC-snow-conditions.md) | Snow depth and new snow per resort | shown in `components/ResortList.tsx` | `snow/` (Open-Meteo, 1 h cache), `GET /api/snow` | Partly built: model only, the "reported" source isn't built |
+| [crowd-level](specs/SPEC-crowd-level.md) | — | — | — | Removed 2026-11-26 ([ADR-0011](adr/0011-remove-crowd-estimate.md)): no grounded data source or ground truth |
+| [bus-schedules](specs/SPEC-bus-schedules.md) | Next shuttle from the nearest stop, way back to a place, night bus | `components/BusPanel.tsx`, `StopList.tsx` | `bus/` (`query.py`, `season.py`, `check_sources.py`), `/api/bus/options`, `/to-place`, `/night` | Shipped |
+| [resort-ranking](specs/SPEC-resort-ranking.md) | Resorts sorted by one chosen factor | `components/RankingPanel.tsx`, `SortControls.tsx`, `ResortList.tsx` | `ranking/`, `GET /api/rank` | Partly built: prices known for 9 of 10 resorts, so the web still hides the price sort; night skiing known for 5 of 10 |
+| [saved-places](specs/SPEC-saved-places.md) | Star places, lists, "My hotel", share link | `components/SavedPanel.tsx`, `SaveButton.tsx`, `lib/saved-places.ts`, `lib/saved-share.ts` | — (browser only) | Shipped |
+| [pilot](specs/SPEC-pilot.md) | Turn-by-turn navigation from GPS, bus guidance | `components/PilotView.tsx`, `BusPilotView.tsx`, `lib/nav/` | uses `/api/route/path` for reroutes | Shipped; the real-phone walk test is still open |
+| [game-theme](specs/SPEC-game-theme.md) | Pixel snowboarder (no sound since web-app v1.14; plain basemap since v1.30) | `lib/game/` (`sprites.ts`), `components/HeroMarker.tsx` | — (browser only) | Shipped |
+| [progression](specs/SPEC-progression.md) | Resort stamps and trip stats (quests and the rider card removed in web-app v1.14) | `lib/game/` (`rider.ts`, `stamps.ts`, `stamp-moment.ts`), `components/StampMoment.tsx`, `CheckInButton.tsx` | — (browser only) | Shipped |
+| [web-app](specs/SPEC-web-app.md) | The map page that ties it all together; state in the URL | `app/page.tsx`, `components/MapShell.tsx`, `BottomSheet.tsx`, `TripPanel.tsx`, `lib/url-state.ts` | — | Shipped; phone layout fixes ongoing (Tasks 86–88) |
+| [deploy](specs/SPEC-deploy.md) | Friends open it on their phones over HTTPS for $0 | `next.config.ts` (rewrite, headers) | `scripts/serve-public.sh`, `scripts/deploy-vercel.sh`, `vercel.json`, `infra/` | Phase A shipped; Phase B on Vercel live 2026-11-10 (ADR-0006), Funnel kept on as the standby |
+| [agent-tools](specs/SPEC-agent-tools.md) | Read-only MCP server and `/ask` endpoint for trip planning | — | `services/mcp/` (separate Vercel service) | Shipped |
+| [pipeline](specs/SPEC-pipeline.md) | Offline data-rebuild DAG (`crawl`, `timetables`) with snapshot replay | — | `pipeline/` + `ml/timetable_vlm/` (offline) | Active (`crawl`, `timetables`) |
+| `ml/search` | Offline semantic search + Stage-2 CrossEncoder reranker & evals | — | `ml/search/` (offline; optional `HAKUBA_SEMANTIC_URL`) | Offline / optional |
 
 **Where the SPECs and the code disagree** (each one is a [follow-up](#follow-ups)):
 

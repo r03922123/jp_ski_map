@@ -3,7 +3,7 @@
 > Cross-cutting work item of [SPEC.md](SPEC.md), not a new capability: it changes no module
 > boundary and adds no feature. Drafted 2026-11-18 from the request "refactor the whole codebase
 > as an Anthropic AI engineer would, with the best agent-development practice", on top of
-> [docs/review/2026-11-18-codebase-review.md](docs/review/2026-11-18-codebase-review.md).
+> [docs/review/2026-11-18-codebase-review.md](../review/2026-11-18-codebase-review.md).
 
 ## Objective
 

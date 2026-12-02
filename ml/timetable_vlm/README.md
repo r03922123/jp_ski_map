@@ -1,9 +1,11 @@
 # timetable_vlm: draft timetable JSON with a local VLM (experiment)
 
 Reads one cropped shuttle-bus poster table and drafts the `directions` (stops, trips, times) of a
-`Timetable` (see `SPEC-bus-schedules.md`, section "v1.x Draft transcription"). Output is a draft
-for a human reviewer. It is never served and never marked `reviewed: true`. Everything runs
+`Timetable` (see [SPEC-bus-schedules.md](../../docs/specs/SPEC-bus-schedules.md)). Output is a draft
+for a human reviewer or consensus validator. It is never served and never marked `reviewed: true` without validation. Everything runs
 locally on an M1 16 GB with Apple MLX ($0).
+
+Now packaged under `src/timetable_vlm/` with `mlx-vlm` isolated in the `mlx` optional extra so pure-logic tests and `pyright` run on Linux CI without Apple Silicon wheels.
 
 Model: `mlx-community/Qwen2.5-VL-3B-Instruct-4bit` (2.9 GB in `~/.cache/huggingface`).
 
@@ -24,10 +26,11 @@ Gitignored (third-party posters, public repo): `out/` (crops, renders, predictio
 
 ```sh
 cd ml/timetable_vlm
-uvx --from 'uv==0.9.30' uv sync --python 3.12      # the Mac's uv 0.5.9 is too old
+uvx --from 'uv==0.9.30' uv sync --python 3.12             # pure-logic + CI dependencies
+uvx --from 'uv==0.9.30' uv sync --python 3.12 --extra mlx # add Apple Silicon MLX inference/training
 export TIMETABLE_RAW_DIR=<main checkout>/data/bus/raw/2025-26   # only in a worktree (raw posters are gitignored)
-uvx --from 'uv==0.9.30' uv run pytest -q             # metric, target, synth tests
-uvx --from 'uv==0.9.30' uv run ruff check .
+uvx --from 'uv==0.9.30' uv run pytest -q             # metric, target, synth, workflow slice tests
+uvx --from 'uv==0.9.30' uv run ruff check && uvx --from 'uv==0.9.30' uv run pyright
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.dataset          # pairing table + split.json + crops
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.synth --per-route 6
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.evaluate --tag baseline --only e1,n1,r1,t1

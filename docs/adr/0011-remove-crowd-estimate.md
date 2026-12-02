@@ -3,7 +3,7 @@
 ## Status
 
 Accepted by the owner on 2026-11-24; carried out on 2026-11-26. Replaces
-[SPEC-crowd-level.md](../../SPEC-crowd-level.md) and
+[SPEC-crowd-level.md](../specs/SPEC-crowd-level.md) and
 the parts of [ADR-0001](0001-follow-ups-1-2-3-5.md) that set crowd weights.
 
 ## Date

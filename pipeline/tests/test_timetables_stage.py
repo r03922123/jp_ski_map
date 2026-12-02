@@ -15,7 +15,7 @@ import pytest
 from hakuba_pipeline.runner import Stage, run
 from hakuba_pipeline.stages import timetables
 
-VLM_ROOT = Path(__file__).resolve().parents[2] / "ml" / "timetable_vlm"
+VLM_ROOT = Path(__file__).resolve().parents[2] / "ml" / "timetable_vlm" / "src"
 if str(VLM_ROOT) not in sys.path:
     sys.path.insert(0, str(VLM_ROOT))
 

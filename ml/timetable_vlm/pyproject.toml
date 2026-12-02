@@ -5,19 +5,22 @@ description = "Offline local 2-VLM timetable compiler with tri-state IR and cons
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "hakuba-api",
-    "mlx-vlm>=0.8.0",
     "pillow",
     "pymupdf>=1.25",
 ]
 
+[project.optional-dependencies]
+mlx = ["mlx-vlm>=0.8.0"]
+
 [tool.uv.sources]
 hakuba-api = { path = "../../services/api", editable = true }
 
+[build-system]
+requires = ["uv_build>=0.8.9,<0.9.0"]
+build-backend = "uv_build"
+
 [dependency-groups]
 dev = ["pyright>=1.1.414", "pytest>=8", "ruff>=0.6"]
-
-[tool.uv]
-package = false
 
 [tool.ruff]
 line-length = 100
@@ -28,11 +31,11 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pyright]
 include = [
-    "timetable_vlm/pdf_crop.py",
-    "timetable_vlm/ir.py",
-    "timetable_vlm/extractors.py",
-    "timetable_vlm/consensus.py",
-    "timetable_vlm/cli.py",
+    "src/timetable_vlm/pdf_crop.py",
+    "src/timetable_vlm/ir.py",
+    "src/timetable_vlm/extractors.py",
+    "src/timetable_vlm/consensus.py",
+    "src/timetable_vlm/cli.py",
     "tests/test_workflow_slices.py",
 ]
 typeCheckingMode = "strict"
@@ -41,4 +44,3 @@ venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]

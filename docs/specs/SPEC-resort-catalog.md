@@ -28,7 +28,7 @@ The static reference data that every other module joins on: the resorts, the acc
 ```
 No summit coordinate: snow-conditions queries Open-Meteo at the primary access point with `elevation` = base / top elevation (decided 2026-10-29).
 
-`dayTicketJpy` is the adult 1-day lift ticket for the current season's main period, bought at the ticket window, in yen, without any refundable IC-card deposit; if a resort publishes only an online price for that ticket, it is that price, marked "online" in `statsSource` ([ADR-0003](docs/adr/0003-day-ticket-price.md), decided 2026-11-06).
+`dayTicketJpy` is the adult 1-day lift ticket for the current season's main period, bought at the ticket window, in yen, without any refundable IC-card deposit; if a resort publishes only an online price for that ticket, it is that price, marked "online" in `statsSource` ([ADR-0003](../adr/0003-day-ticket-price.md), decided 2026-11-06).
 
 How ADR-0003 applies in five cases (settled 2026-11-06). Rules 1–3 settle cases it left open; rules 4–5 restate what it decided, so this SPEC alone has them. Each keeps the values comparable and makes any choice visible in `statsSource`.
 
@@ -65,5 +65,5 @@ How ADR-0003 applies in five cases (settled 2026-11-06). Rules 1–3 settle case
 
 ## Open Questions
 - Which stats can be found reliably for the small resorts (Jigatake, Sanosaka)? Missing values are left `null`. The ranking module must handle `null`.
-- Do Hakuba47, Happo-One, Iwatake, Norikura and Cortina run night skiing in 2026–27? Their own pages still don't say (re-checked 2026-11-06), so `nightSkiing` stays `null` and the night-skiing filter leaves them out. Re-check in December ([follow-up 2](docs/ARCHITECTURE.md#follow-ups)).
-- What is Cortina's 2026–27 day-ticket price? What `dayTicketJpy` means is settled in [ADR-0003](docs/adr/0003-day-ticket-price.md), and the other 9 resorts have a value. Cortina's own site shows a maintenance page (checked 2026-11-06), so its `dayTicketJpy` stays `null`, and the web keeps the price sort hidden until it has one. Re-check in December.
+- Do Hakuba47, Happo-One, Iwatake, Norikura and Cortina run night skiing in 2026–27? Their own pages still don't say (re-checked 2026-11-06), so `nightSkiing` stays `null` and the night-skiing filter leaves them out. Re-check in December ([follow-up 2](../ARCHITECTURE.md#follow-ups)).
+- What is Cortina's 2026–27 day-ticket price? What `dayTicketJpy` means is settled in [ADR-0003](../adr/0003-day-ticket-price.md), and the other 9 resorts have a value. Cortina's own site shows a maintenance page (checked 2026-11-06), so its `dayTicketJpy` stays `null`, and the web keeps the price sort hidden until it has one. Re-check in December.
