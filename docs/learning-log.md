@@ -1118,3 +1118,9 @@ with the supplier before the dish goes on the public menu.
 - The solid strip hid the map. The revised design asks iOS for a translucent status bar and leaves the canvas visible to the top edge.
 - The owner wants the search box in its original position. It keeps its 8 px margin below the hardware inset. iOS controls how far the native blur reaches over the map and controls.
 - An invisible-to-touch cover can still hide a map, like glass painted on one side. The regression check changes the canvas colour and compares the pixels behind the clock. Native blur and status-icon legibility still need a screenshot from the installed version.
+
+## 2026-12-04 · tidy: Restore avatar generation and separate phone controls
+
+- Google Cloud checks who a Vercel token is for, like checking the venue printed on a ticket. The provider now accepts the team's audience and checks that the token comes from this project's production environment.
+- The avatar and Cams follow the actual search panel height. A fixed offset worked for one row, like a shelf fitted to one box, but the Directions row made the panel taller. Measuring the panel keeps an 8 px gap as the rows change.
+- A mocked scan cannot catch a broken production sign-in. A synthetic image verified the real request, and reloading the page confirmed the browser reused the saved image after one avatar request.

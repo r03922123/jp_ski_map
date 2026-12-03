@@ -59,6 +59,7 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
   - `rider.ts` migration test: v1 `hakuba:rider` JSON (stamps, quests, stats) migrates to v2 intact; corrupt or oversized `avatarDataUrl` is rejected safely.
   - `HeroMarker.tsx` test: renders custom `<img>` when `avatarDataUrl` is provided, mirrors with `facesLeft()`, and falls back to `HERO` `PixelSprite` when unset.
 - **Manual / E2E:** Verify camera/file picker flow on mobile viewport (`dev:https` for real camera) and confirm `Hero` renders on MapLibre after reload.
+- **Phone layout:** Keep 8 px below the search panel and 8 px between the avatar and Cams. On short screens, show the controls side by side to the left of the compass. Check the empty search box, a selected place with Directions, and the two-box directions panel in Chromium and WebKit.
 
 ## Boundaries
 
@@ -97,3 +98,4 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
 2. **Quota protection:** **Per-IP rate limit** (3 scans/hour) by default for zero-friction onboarding, plus an optional `AVATAR_ACCESS_CODE` env var (disabled unless set) if you ever want to gate a public Vercel deploy.
 3. **Background & framing:** **Transparent WebP cutout** (`#00FF00` background stripped via 4-corner flood-fill in Pillow, 256×256 RGBA WebP ≤ 150 KB) so the character stands directly on the map without a circular badge or heavy ML background-removal dependencies.
 4. **Authentication (org-policy compliant):** Use **Vertex AI** (`GOOGLE_CLOUD_PROJECT` + `GOOGLE_CLOUD_LOCATION`) with ADC locally and **Vercel OIDC + Google Cloud WIF** on Vercel (since org policy disables API keys and SA key creation); keep `GEMINI_API_KEY` as a fallback.
+   The Google Cloud provider accepts the default Vercel team audience and restricts the token subject to this project's production environment. `GOOGLE_CLOUD_WIF_AUDIENCE` identifies the Google Cloud provider for the exchange. After an identity change, use a synthetic image to verify a successful scan and reload the page to check that the browser reuses the result.

@@ -2,7 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AvatarScanButton } from "@/components/AvatarScanButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
@@ -83,6 +89,7 @@ export function MapShell() {
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
   const [showCams, setShowCams] = useState(false);
+  const [tripHeaderHeight, setTripHeaderHeight] = useState(56);
   const {
     selectedResortId,
     routeMode,
@@ -286,6 +293,7 @@ export function MapShell() {
       {!pilotRoute && (
         <BottomSheet
           label="Directions"
+          onHeaderResize={setTripHeaderHeight}
           header={
             <TripCard
               twoBars={showToBox}
@@ -531,7 +539,12 @@ export function MapShell() {
         />
       )}
       {!piloting && (
-        <div className="pointer-events-auto fixed top-[72px] right-2.5 z-10 flex flex-col items-end gap-2 md:top-4 md:right-4">
+        <div
+          className="pointer-events-auto fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] right-[max(0.625rem,var(--safe-right))] z-10 flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:479px)]:flex-row max-md:[@media(max-height:479px)]:items-center md:top-4 md:right-4"
+          style={
+            { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
+          }
+        >
           <AvatarScanButton />
           <button
             type="button"

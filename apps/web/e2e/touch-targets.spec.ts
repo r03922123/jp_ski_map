@@ -64,6 +64,100 @@ async function expandSheet(page: Page) {
     .toBeGreaterThan(844 * 0.7);
 }
 
+test("avatar and Cams clear the trip header as its rows change", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  // Geometry and interaction of the controls are independent of live map tiles.
+  await page.route("https://tiles.openfreemap.org/styles/liberty", (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        // The app inserts terrain and weather layers before this map layer.
+        layers: [{ id: "waterway_tunnel", type: "background" }],
+      },
+    }),
+  );
+  await page.route("https://tiles.mapterhorn.com/**", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route("**/api/places/suggest?*", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "hotel-hakuba",
+          name: "Hotel Hakuba",
+          kind: "lodging",
+          coord: { lat: 36.69711, lng: 137.85393 },
+        },
+      ],
+    }),
+  );
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const header = page.locator("[data-trip-header]");
+  const search = page.getByRole("combobox", { name: "Search hotel or place" });
+  const avatar = page.getByRole("button", { name: "Rider avatar" });
+  const cams = page.getByRole("button", { name: "Cams" });
+
+  async function checkControls() {
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const top = document.querySelector("[data-trip-header]");
+            const rider = document.querySelector('[aria-label="Rider avatar"]');
+            const camera = document.querySelector("[data-cams-toggle]");
+            if (!top || !rider || !camera) return null;
+            const riderBox = rider.getBoundingClientRect();
+            return [
+              riderBox.top - top.getBoundingClientRect().bottom,
+              camera.getBoundingClientRect().top - riderBox.bottom,
+            ].map(Math.round);
+          }),
+        { timeout: 15_000 },
+      )
+      .toEqual([8, 8]);
+  }
+
+  await checkControls();
+  await search.fill("Hotel Hakuba");
+  await page
+    .getByRole("option", { name: /Hotel Hakuba/ })
+    .first()
+    .click();
+  const directions = page.getByRole("button", {
+    name: "Directions",
+    exact: true,
+  });
+  await expect(directions).toBeVisible();
+  await checkControls();
+
+  await directions.click();
+  await expect(header.getByRole("combobox")).toHaveCount(2);
+  await checkControls();
+
+  await avatar.click();
+  await expect(
+    page.getByRole("dialog", { name: "Customize rider avatar" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close avatar dialog" }).click();
+  await cams.click();
+  await expect(cams).toHaveAttribute("aria-pressed", "true");
+
+  await page.setViewportSize({ width: 740, height: 360 });
+  const compass = page.locator(".maplibregl-ctrl-compass");
+  await expect
+    .poll(async () => {
+      const camera = await cams.boundingBox();
+      const corner = await compass.boundingBox();
+      return Boolean(camera && corner && camera.x + camera.width < corner.x);
+    })
+    .toBe(true);
+  await cams.click();
+  await expect(cams).toHaveAttribute("aria-pressed", "false");
+});
+
 test("walk: the resort list, tabs and map controls are big enough", async ({
   page,
 }) => {
