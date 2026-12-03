@@ -14,7 +14,6 @@ LICENSES = Path(__file__).resolve().parents[3] / "DATA-LICENSES.md"
 
 # (coordSource prefix in data/bus_stops.json, the bold label of its bullet in DATA-LICENSES.md)
 COUNTED = [
-    ("operator My Maps pin", r"Google My Maps pins?"),
     ("overture:", r"Overture Maps Places points?"),
 ]
 
@@ -32,7 +31,6 @@ KNOWN_SOURCES = (
     "lodging-snapshot:osm:",
     "resort access point ",
     "overture:",
-    "operator My Maps pin",
     NOT_LOCATED,
 )
 
