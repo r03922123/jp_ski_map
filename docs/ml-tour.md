@@ -14,11 +14,11 @@ them has a simpler fallback that is served.
 flowchart LR
   q["Search box"] --> lex
   origin["Start point"] --> val
-  agent["Claude (chat or Code)"] --> mcp["6 MCP tools<br/>trimmed responses"]
+  agent["Claude (chat or Code)"] --> mcp["5 MCP tools<br/>trimmed responses"]
   mcp -- "same HTTP API" --> api
   subgraph api["HTTP API on Vercel"]
     lex["Lexical index<br/>kana→romaji, sound keys"]
-    val["Valhalla routing<br/>drive / walk ETA, matrix"]
+    val["Valhalla routing<br/>walk ETA, matrix"]
     rank["Rank 10 resorts<br/>by one factor"]
     bus["Bus options"]
     val --> rank
@@ -49,10 +49,10 @@ judged on, and whether it ships. ± is one standard error.
 | Component | Approach | Judged on | Result | Status | Source |
 |---|---|---|---|---|---|
 | Place search | Lexical index: normalisation, kana→romaji, sound keys | `booking_eval.json`, 26 present + 4 absent hotels | 26/26 found, 4/4 absent left empty, 0 wrong | Served | [SPEC-place-search.md](specs/SPEC-place-search.md) |
-| Semantic search | `multilingual-e5-small` + CrossEncoder Stage-2 reranker + Platt calibration & OOS gate (`ml/search/src/hakuba_search/reranker.py`) | `heldout_v2.json` (n=55), `eval_dev.json`, `eval_test_v3.json` | hybrid − lexical hit@5 +0.036 ± 0.025 on `heldout_v2` (paired: not established); Stage-2 reranker adds logit-calibrated OOS/abstention gates | Off | [SPEC-place-search.md](specs/SPEC-place-search.md) v1.6–v1.8 |
+| Semantic search | `multilingual-e5-small` + CrossEncoder Stage-2 reranker + Platt calibration & OOS gate (`ml/search/src/hakuba_search/reranker.py`) | `heldout_v2.json` (n=55), `eval_dev.json`, blind `eval_test_v3.json` (n=48 present + 12 absent) | `eval_test_v3`: lexical 37/48 (0.771 ± 0.061) vs hybrid 38/48 (0.792 ± 0.059), paired +0.021 ± 0.021 (`Echoland Main Street` gained, 0 lost); `absent_ok` 11/12 (8/12 via explicit region-name OOS rule) | Off | [SPEC-place-search.md](specs/SPEC-place-search.md) v1.6–v1.9 |
 | ~~Crowd level~~ | Hand-weighted heuristic (calendar, holidays, snow, resort size) | No labelled crowd data exists; unit tests pinned named cases | Never validated | Removed 2026-11-26 | [ADR-0011](adr/0011-remove-crowd-estimate.md) |
 | ETA | Valhalla, in process on Vercel | 100 mixed + 20 path + 5 error requests against the Valhalla server (a local `live` test, not in CI) | Identical, except matrix `cost` within 0.01 | Served | [SPEC-deploy.md](specs/SPEC-deploy.md) |
-| Trip agent | Claude + MCP tools over the HTTP API (6 in that run, 5 now) | 100 questions (en, zh, ja) in that run, 41 since the drive, POI and crowd questions went; regex graders tested against wrong answers | 97/100 (0.97 ± 0.02, 95% interval 0.92–0.99), $0.047 per question | Tools served; eval offline | [last_run.md](../services/mcp/evals/last_run.md), [SPEC-agent-tools.md](specs/SPEC-agent-tools.md) |
+| Trip agent | Claude + 5 MCP tools over the HTTP API | 41 questions (en, zh, ja) after removing drive, POI, and crowd questions; regex graders tested against wrong answers | 40/41 (0.98 ± 0.02, 95% interval 0.87–1.00), $0.049 per question | Tools served; eval offline | [last_run.md](../services/mcp/evals/last_run.md), [SPEC-agent-tools.md](specs/SPEC-agent-tools.md) |
 | Timetable compiler | Local 2-VLM consensus (`PaddleOCR-VL-4bit` + `Qwen3-VL-4B-Instruct-4bit`, optional `Qwen3-VL-8B` tiebreaker) with tri-state IR (`ml/timetable_vlm/src/timetable_vlm/consensus.py`) | 5 deterministic hard-slice tests + 2026–27 `26-27-New-Timetable_v2.pdf` 37-route transcription | All 37 active 2026–27 routes transcribed and validated by `validate_bus` | Offline pipeline stage | [ml/timetable_vlm](../ml/timetable_vlm/README.md), [SPEC-pipeline.md](specs/SPEC-pipeline.md) |
 
 ## 3. Six decisions worth checking
@@ -153,10 +153,13 @@ The eval is built so it can fail ([SPEC-agent-tools.md](specs/SPEC-agent-tools.m
 
 ## 5. What is not shown yet
 
-- The agent eval is near its ceiling (97/100; the same answers rescore 100/100 after fixing 3 labels and widening
-  41 regexes), so it can show a regression but
+- The agent eval is near its ceiling (40/41 on the trimmed 41-question set), so it can show a regression but
   hardly an improvement.
-- Both search eval sets have now been seen during tuning; the next semantic change needs a third set.
+- The third blind search test (`eval_test_v3.json`, n=60: 48 present + 12 absent) is complete: the Stage-2
+  Cross-Encoder hybrid gained one query (`Echoland Main Street`, 38/48 vs 37/48, paired +0.021 ± 0.021), and both
+  systems returned nothing for 11/12 absent places (with 8/12 handled by the explicit region-name rule
+  `is_out_of_scope`). That measured gain is too small to justify enabling semantic search in production. Reproduce
+  with `uv run --directory ml/search --frozen python -m hakuba_search.evaluate --modes lexical,hybrid --cases eval_test_v3.json`.
 - The VLM fine-tune was stopped after step 1 of 40 (106.6 s per step while the 16 GB Mac swapped), so there is no
   fine-tuned number.
 - `ml/search` and `ml/timetable_vlm` run `ruff`, `pyright` (where configured), and pure-logic `pytest` in CI (`ubuntu-latest`); model weights, MLX inference, and GPU training remain offline-only.

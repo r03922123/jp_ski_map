@@ -1,584 +1,584 @@
 {
- "_doc": "Hand-researched evidence for bus stop coordinates; consumed by `python -m hakuba_api.bus.locate_stops`. Each entry has a point under the key `osm`, or an address for GSI to geocode, plus the source it came from. The `osm` key holds a point from any source; its ref prefix (osm:, overture:, resort access point, operator My Maps pin) names the source. No address entries are left: ADR-0004 accepts no GSI result. Licence: ODbL 1.0 for the whole file, © OpenStreetMap contributors; Overture points also keep their own licence; this project modified them (reshaped into this schema, rounded to 5 decimal places). Entries whose ref starts with 'operator My Maps pin' are named exceptions. See DATA-LICENSES.md.",
- "stops": {
-  "stop-airmail": {
-   "osm": {
-    "lat": 36.684454,
-    "lng": 137.8473137,
-    "ref": "operator My Maps pin (Airmail / エアメイル)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
-  },
-  "stop-alpine-chalets": {
-   "osm": {
-    "lat": 36.69121,
-    "lng": 137.84947,
-    "ref": "osm:way/509704935 (Alpine Chalets Hakuba)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-alpine-route-hotel-kanouya": {
-   "osm": {
-    "lat": 36.52911,
-    "lng": 137.80694,
-    "ref": "overture:ee602538-cfb2-4af6-8506-b85e43442818 (アルペンルートホテル)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "The stop serves two hotels, so the first-named one is used (ADR-0004): アルペンルートホテル, whose lot 平2861 matches the permit list's 平2861-4. The other, Meta's 旅館叶家 (平2870-4), is 101 m away"
-  },
-  "stop-ana-kuroyon": {
-   "osm": {
-    "lat": 36.52966,
-    "lng": 137.79619,
-    "ref": "osm:node/10142969632 (日向山高原 bus stop)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-central-snowsports-happo": {
-   "osm": {
-    "lat": 36.7017,
-    "lng": 137.8379,
-    "ref": "osm:node/5846809371 (Central Snowsports)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-cook": {
-   "osm": {
-    "lat": 36.66146,
-    "lng": 137.84047,
-    "ref": "overture:e41e885d-b8f6-4bf9-bcb5-78e8cf4b09f1 (ペンション クック)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-courtyard-by-marriott-hakuba": {
-   "osm": {
-    "lat": 36.6914884,
-    "lng": 137.8379646,
-    "ref": "operator My Maps pin (Courtyard by Mariott Hakuba)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
-  },
-  "stop-cultured": {
-   "osm": {
-    "lat": 36.68413,
-    "lng": 137.8474,
-    "ref": "osm:node/2701936141 (Hotel Cultured)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-double-black-hotel": {
-   "osm": {
-    "lat": 36.70542,
-    "lng": 137.8422,
-    "ref": "osm:way/329615167 (Double Black)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-echoland-spicy": {
-   "osm": {
-    "lat": 36.69214,
-    "lng": 137.84506,
-    "ref": "overture:8c380645-9559-4476-8925-70ef0553c7f0 (Spicy Rentals Echoland スパイシーレンタルサービス エコランド店)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-gakuto-villas": {
-   "osm": {
-    "lat": 36.70867,
-    "lng": 137.83766,
-    "ref": "overture:c40a4f25-aacd-4115-861b-7d9d58328592 (Gakuto Villas)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-hakuba-goryu-bus-stop": {
-   "osm": {
-    "lat": 36.65675,
-    "lng": 137.84817,
-    "ref": "osm:node/2518207022 (白馬五竜 bus stop)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-hakuba-inn-bloom-parking": {
-   "osm": {
-    "lat": 36.6905029,
-    "lng": 137.8478853,
-    "ref": "operator My Maps pin (Hakuba Inn Bloom Parking)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1Os0l98DaldhLrlz2doPvccGukN6qgaU"
-  },
-  "stop-hakuba-sunvalley-hotel": {
-   "osm": {
-    "lat": 36.66907,
-    "lng": 137.8392,
-    "ref": "overture:042276bb-fb3e-43f0-b24e-6036cb89554c (白馬サンバレーホテル)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Picked by its exact name; the annex's record, 白馬サンバレーホテルアネックス (26031), is 32 m away"
-  },
-  "stop-happo-sakka": {
-   "osm": {
-    "lat": 36.71091,
-    "lng": 137.83063,
-    "ref": "osm:way/312064757 (スノープラザ咲花)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-hotel-ogiya": {
-   "osm": {
-    "lat": 36.70365,
-    "lng": 137.84467,
-    "ref": "overture:6705166d-f6b1-485f-b627-ae286d55a374 (白馬ホテル扇屋)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
-  },
-  "stop-hotel-st-malte": {
-   "osm": {
-    "lat": 36.65954,
-    "lng": 137.84063,
-    "ref": "overture:99a830a9-d016-42a2-b2c1-1a907247b57d (ホテルサンマルテ)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "The only record; its lot 22201-33 is the permit list's. Meta's point is 1.6 m from the old pin, so a shared origin can't be ruled out; the Address Base Registry point for lot 22201-33 is 25 m away and confirms the address only (ADR-0004)"
-  },
-  "stop-jr-shinano-omachi-station": {
-   "osm": {
-    "lat": 36.49984,
-    "lng": 137.86116,
-    "ref": "osm:node/10142977437 (信濃大町駅 bus stop)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-kai-alps-hotel": {
-   "osm": {
-    "lat": 36.53155,
-    "lng": 137.80767,
-    "ref": "osm:node/6421073785 (星野リゾート 界 アルプス)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-keyakino-ki": {
-   "osm": {
-    "lat": 36.70907,
-    "lng": 137.83903,
-    "ref": "overture:5718301b-6742-4e72-b87c-055d6fbe040d (けやきの樹)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Meta has 3 records for this hotel within 38 m. Two match by name and both give the lot 北城4721: this one equals the stop's name.ja けやきの樹, and Hotel Keyaki no Ki matches the timetable alias Hotel Keyakino-ki. The tie-break rule: the stop's own name.ja beats an alias. The third, モアリゾートホテルけやきの樹, has no address"
-  },
-  "stop-kirikubo-ent": {
-   "osm": {
-    "lat": 36.71953,
-    "lng": 137.8618,
-    "ref": "osm:node/7503197369 (切久保 bus stop)"
-   },
-   "source": "OpenStreetMap",
-   "approx": true
-  },
-  "stop-koharu-resort-hotel-suites": {
-   "osm": {
-    "lat": 36.7121628,
-    "lng": 137.8311758,
-    "ref": "operator My Maps pin (Koharu Resort Hotel & Suites / コハルリゾート＆スイート)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1Os0l98DaldhLrlz2doPvccGukN6qgaU"
-  },
-  "stop-kurobe-kanko-hotel": {
-   "osm": {
-    "lat": 36.52804,
-    "lng": 137.81125,
-    "ref": "overture:cfbb748e-1ee3-41b0-97f2-8af3b5cdfdba (黒部観光ホテル)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-kurobe-view-hotel": {
-   "osm": {
-    "lat": 36.53045,
-    "lng": 137.80595,
-    "ref": "overture:6b4f07f0-6e21-4281-9b3d-2005efa0f9f4 (大町温泉郷黒部ビューホテル)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-la-naige": {
-   "osm": {
-    "lat": 36.71112,
-    "lng": 137.83471,
-    "ref": "overture:536cb629-3c7e-4cc8-b765-34b440090cdb (白馬リゾートホテルラネージュ)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "The hotel has two buildings about 130 m apart, and the boarding point is probably on the road between them. This record is named for the whole hotel and gives 和田野4744, the permit list's lot (4744-1); Meta's east-building record, Hotel La Neige Higashikan (0db10da3, 4744), is 6 m away. The main building's records are 132-134 m away: Meta's Hotel La Neige Honkan (4b97ec54, lot 4748) and Foursquare's ラ・ネージュ本館 (bcb0e324, no lot, only 和田野). Foursquare's ラ・ネージュ東館 (aac113a6, 4744) is 1.2 km away, rejected: 12 unrelated places share its point, so it marks the area, not the hotel",
-   "approx": true
-  },
-  "stop-la-vigne-hakuba-north-parking": {
-   "osm": {
-    "lat": 36.69251,
-    "lng": 137.84503,
-    "ref": "overture:865d2690-8307-4a0b-8455-780ed044134e (HOTEL LA VIGNE HAKUBA by Onko Chishin)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "The north car park is not mapped separately, so the point is the hotel's (lot 3020-1116, as on the permit list). A second clean record, Microsoft's ホテル ラ ヴィーニュ 白馬 by 温故知新 (4ca48801), is 505 m away; rejected: its category is automotive_service and its address gives only the district (北城3)",
-   "approx": true
-  },
-  "stop-lion-cafe": {
-   "osm": {
-    "lat": 36.70132,
-    "lng": 137.84664,
-    "ref": "overture:5c325ad9-878c-4bc6-ba1c-38a65b5aa023 (ライオンカフェ)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Meta has 2 café records at lot 北城5746-3, 3 m apart; this one equals the stop's name.ja ライオンカフェ, the other is named Lion (6f8d3af9). The food permit list has a second LION CAFE, エコーランドベース, at 北城3020-567. Overture has 3 records giving that lot, none named LION CAFE: 白馬ライオンインドア体験センター (313c3b06) and Rainbow Rental (aa101e8f), both 1.2 km away, and Meta's café Japow Center & Cafe Hakuba (53e6d3a9), whose point is 37 m from this one. Meta's Lion Adventure (d8b3d94c, 5746-3) is 1.6 km away, rejected: 5 unrelated places share its point"
-  },
-  "stop-meteor": {
-   "osm": {
-    "lat": 36.68936,
-    "lng": 137.84353,
-    "ref": "overture:d818c25d-38de-4cb4-96bf-847aa3988a5f (ミーティア)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)",
-   "note": "Picked by name and type: this record equals the stop's name.ja ミーティア and is listed as lodging, at lot 北城みそら野2937-730, the permit list's ペンション ミーティア. Meta's Meteor Hakubaミーティア白馬 (f35e3450), a restaurant at the same lot, is 12 m away. Meta's ペンションミーティア (54291d71, same lot) is 220 m away, rejected: 3 unrelated places share its point, so it marks the みそら野 area. Hakuba Valley Pension Meteor Garden (0c0ea809, 917 m) is another property, stop-misorano-ryusei-kaen's"
-  },
-  "stop-minamiya": {
-   "osm": {
-    "lat": 36.69521,
-    "lng": 137.8461,
-    "ref": "overture:772d1396-09c6-417c-8aed-2bbf9ff7b825 (Minamiya)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Picked by name and type: an inn at lot 北城3020-26, the permit list's 山とねこと遊ぶ宿 みなみ家. Foursquare's 別邸 ねこ処 みなみ家 (85ef2105), the cat café at the same lot, is 27 m away"
-  },
-  "stop-misorano-ryusei-kaen": {
-   "osm": {
-    "lat": 36.68319,
-    "lng": 137.85121,
-    "ref": "osm:node/4424692394 (Hakuba Valley Pension Meteor Garden)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-misorano-seven-eleven": {
-   "osm": {
-    "lat": 36.68327,
-    "lng": 137.85197,
-    "ref": "osm:node/2518221449 (セブン-イレブン)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-nakiyama-snowland": {
-   "osm": {
-    "lat": 36.69824,
-    "lng": 137.83881,
-    "ref": "resort access point happo-one-nakiyama"
-   },
-   "source": "https://sp.jorudan.co.jp/ski/news/jrd_201215_2/",
-   "note": "Snowland is at the foot of the Nakiyama area",
-   "approx": true
-  },
-  "stop-nonnel": {
-   "osm": {
-    "lat": 36.66,
-    "lng": 137.83927,
-    "ref": "overture:29586459-1d1f-4cf3-b945-9d71324392f7 (ペンションノンネル)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-omachi-onsen-yakushinoyu": {
-   "osm": {
-    "lat": 36.52698,
-    "lng": 137.80991,
-    "ref": "osm:way/162565438 (薬師の湯)"
-   },
-   "source": "OpenStreetMap",
-   "approx": true
-  },
-  "stop-pals-inn-raicho": {
-   "osm": {
-    "lat": 36.66154,
-    "lng": 137.84416,
-    "ref": "overture:42162f67-cb1e-40cb-9fe2-37c57c95d4fb (パルズイン雷鳥)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
-  },
-  "stop-panorama-hotel": {
-   "osm": {
-    "lat": 36.69904,
-    "lng": 137.84534,
-    "ref": "overture:a5056304-acd9-43cb-9dac-4340f8b5573f (白馬パノラマホテル)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-pension-minamijujisei": {
-   "osm": {
-    "lat": 36.68585,
-    "lng": 137.84237,
-    "ref": "overture:a2f32d90-18b0-4dfd-9385-e06a653c50df (ペンション南十字星)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-rantanrirun": {
-   "osm": {
-    "lat": 36.6612,
-    "lng": 137.84256,
-    "ref": "overture:ed2692a1-09da-4a84-9b94-5df47b3d8718 (Pension Rantanrirun)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-rosenheim-hakuba": {
-   "osm": {
-    "lat": 36.69845,
-    "lng": 137.84221,
-    "ref": "overture:660fa379-62a0-48ac-beef-14ddbcbf985e (ローゼンハイム白馬)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Meta has 2 records of this hotel at lot 3750, 23 m apart; this one equals the stop's name.ja, the other is named Rosenheim Hotel (c24539d4)"
-  },
-  "stop-ryokusuitei-keisui": {
-   "osm": {
-    "lat": 36.5314,
-    "lng": 137.80848,
-    "ref": "overture:026644bf-debf-450a-9fae-b86c56c43876 (緑翠亭 景水)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Picked by the stop's name; its lot 平2884-13 is the permit list's. Meta's 黒部サンバレーホテル (d2132240, 平2884-7) is 87 m away"
-  },
-  "stop-shinden-kouminkan": {
-   "osm": {
-    "lat": 36.71384,
-    "lng": 137.86742,
-    "ref": "osm:node/7503042771 (新田 bus stop)"
-   },
-   "source": "OpenStreetMap",
-   "approx": true
-  },
-  "stop-shoya-maruhachi": {
-   "osm": {
-    "lat": 36.71426,
-    "lng": 137.87007,
-    "ref": "overture:609b0af2-cc76-459d-b9f2-b4f0dba8a484 (庄屋丸八)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Picked by its exact name; its lot 北城11032-1 matches the food permit list's 北城11032. Meta's 白馬村歴史的古民家 庄屋まるはち (ca169d9b, no address) is 8 m away and Foursquare's 庄屋丸八 肴七味屋 le pain Boule CAFE (10355767, 11032) 52 m. Meta's 旅籠丸八 (ecb0cdf4, lot 10816) and 白馬旅籠丸八弐番館 (7a5cd2f1, lot 10833) are inns on the lodging permit list, not the restaurant"
-  },
-  "stop-snowlines-lodge": {
-   "osm": {
-    "lat": 36.69489,
-    "lng": 137.84578,
-    "ref": "osm:node/2192075165 (Snow line lodge)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-tateyama-prince": {
-   "osm": {
-    "lat": 36.5301,
-    "lng": 137.80778,
-    "ref": "overture:91105e87-ba7b-484d-889b-ede86070ab2c (Tateyama Prince Hotel)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Picked by its exact name; its lot 平2884-10 is the permit list's 立山プリンスホテル. The annex's record, 別館立山プリンスホテル (36fb6d37, 平2860-8), is 116 m away. One of the stop's timetable names is Omachi Onsenkyo (Tateyama Prince Hotel Intersection), so boarding is probably at a junction, not at either building",
-   "approx": true
-  },
-  "stop-traumerai": {
-   "osm": {
-    "lat": 36.68717,
-    "lng": 137.84661,
-    "ref": "overture:09b0678c-44c8-4fc0-821c-dff0410d10c4 (トロイメライ)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Meta has 2 records at lot 860-13, 17 m apart; this one equals the stop's name.ja and is listed as lodging, the other, Traumerei (77e30228), as a restaurant"
-  },
-  "stop-tsugaike-kanenonaruoka": {
-   "osm": {
-    "lat": 36.74495,
-    "lng": 137.87182,
-    "ref": "osm:node/2168156496 (鐘の丘第一駐車場)"
-   },
-   "source": "OpenStreetMap",
-   "approx": true
-  },
-  "stop-yamano-hotel": {
-   "osm": {
-    "lat": 36.69416,
-    "lng": 137.83825,
-    "ref": "overture:3e9a9ac3-2b82-431d-b033-a91a3738b09d (Hakuba Yamano Hotel)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "The only record of this hotel; its lot 北城3477 is the food permit list's 白馬山のホテル (2026-08-31). The National Tax Agency's corporate number registry shows the operating company, 白馬山のホテル株式会社 at the same lot, closed on 2023-05-24, but the permit list still lists the hotel"
-  },
-  "stop-3-parking": {
-   "osm": {
-    "lat": 36.69998,
-    "lng": 137.8436,
-    "ref": "osm:way/630138001 (八方Ｐ / 八方第3駐車場)"
-   },
-   "source": "OpenStreetMap",
-   "note": "Lot No. 3: the Overture/Meta point 白馬八方尾根スキー場第三駐車場 lies inside this lot; the point is the lot centre",
-   "approx": true
-  },
-  "stop-bosco": {
-   "osm": {
-    "lat": 36.66339,
-    "lng": 137.84222,
-    "ref": "overture:cb87d32c-f2db-484e-9d72-1920dfc7a991 (Il Bosco)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-echoland-main-st": {
-   "osm": {
-    "lat": 36.6913717,
-    "lng": 137.8437949,
-    "ref": "operator My Maps pin (Echoland Main Str. / エコーランドメイン通り)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
-  },
-  "stop-goryu-hon-dorinishi": {
-   "osm": {
-    "lat": 36.688934,
-    "lng": 137.8343364,
-    "ref": "operator My Maps pin (Goryu Hondori West / 五竜本通り西)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1emBV1AbmmRF1Jwr4jaN5A4CovUT7H84"
-  },
-  "stop-goryu-no-7-parking": {
-   "osm": {
-    "lat": 36.6568192,
-    "lng": 137.8437457,
-    "ref": "operator My Maps pin (Goryu Parking No7 / 五竜第7駐車場)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1emBV1AbmmRF1Jwr4jaN5A4CovUT7H84"
-  },
-  "stop-hakuba-forest-ent": {
-   "osm": {
-    "lat": 36.6575498,
-    "lng": 137.8403901,
-    "ref": "operator My Maps pin (Goryu Hakubanomori/五竜 白馬の森入口)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1LHPZpjIUkbonvbey3lR1nlnFQqElmbQ"
-  },
-  "stop-happo-kokusai": {
-   "osm": {
-    "lat": 36.70653,
-    "lng": 137.83428,
-    "ref": "osm:node/3152413749 (国際第１ペア valley station)"
-   },
-   "source": "OpenStreetMap",
-   "note": "The name 八方国際ゲレンデ・エバーグリーン fits both OSM candidates. The stop serves the Happo-one resort (servesResortId), so the slope base riders are going to wins: the valley station of 国際第１ペア, the Kokusai slope's lift. The other candidate, Evergreen's building way/1299443766 (八方4377), is 111 m away in the same base area (144 m from the old pin)",
-   "approx": true
-  },
-  "stop-happo-no-3-parking-b": {
-   "osm": {
-    "lat": 36.6994423,
-    "lng": 137.8432371,
-    "ref": "operator My Maps pin (Happo No3 Parking B/八方第3駐車場B)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1Os0l98DaldhLrlz2doPvccGukN6qgaU"
-  },
-  "stop-jr-kamishiro-station": {
-   "osm": {
-    "lat": 36.65788,
-    "lng": 137.84653,
-    "ref": "osm:node/10942947058 (神城 station)"
-   },
-   "source": "OpenStreetMap"
-  },
-  "stop-kanemaru": {
-   "osm": {
-    "lat": 36.6635343,
-    "lng": 137.8487243,
-    "ref": "operator My Maps pin (Kanemaru / かねまる)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1emBV1AbmmRF1Jwr4jaN5A4CovUT7H84"
-  },
-  "stop-kashimayari-central": {
-   "osm": {
-    "lat": 36.5971,
-    "lng": 137.82533,
-    "ref": "overture:e4b20f79-ba7f-48af-88cf-bbcf5dc36cb6 (鹿島槍スキー場 ファミリーパーク)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Named for the Family Park, as the stop is; the point marks the resort area. OpenStreetMap's node/14286755272, 25 m away, is a camp site (tourism=camp_site) named 鹿島槍スポーツヴィレッジ, added in one 2026 changeset of 18 camp sites spread over 340 km (source: local knowledge). Meta's 鹿島槍運動渡假中心 - 滑雪場 ('Kashimayari Sports Resort - Ski Area', 13377e6c, lot 20490-1) is 8 km away, rejected: 6 unrelated places, 扇沢駅 among them, share its point",
-   "approx": true
-  },
-  "stop-misorano-rotary": {
-   "osm": {
-    "lat": 36.69027,
-    "lng": 137.83875,
-    "ref": "osm:way/1174341396 (roundabout)"
-   },
-   "source": "OpenStreetMap",
-   "note": "The only roundabout in OSM in the Hakuba search box; the point is its centre, and boarding is on the ring or an approach",
-   "approx": true
-  },
-  "stop-shirouma-pal-house": {
-   "osm": {
-    "lat": 36.6953619,
-    "lng": 137.8506287,
-    "ref": "operator My Maps pin (Shirouma Pal House / しろうま Pal House)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
-  },
-  "stop-skala-inn": {
-   "osm": {
-    "lat": 36.69106,
-    "lng": 137.83548,
-    "ref": "overture:cc166eb6-23c5-43ee-a275-ac842e59e82f (Hakuba Skala Inn)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
-  },
-  "stop-spicy-rental-wadano": {
-   "osm": {
-    "lat": 36.7094385,
-    "lng": 137.8362778,
-    "ref": "operator My Maps pin (Spicy Rental Wadano / スパイシーレンタル（和田野点）)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1LKLOnrZghy-dyKSJpoI6UKpzqwfh2oc"
-  },
-  "stop-suisha-goya": {
-   "osm": {
-    "lat": 36.7137403,
-    "lng": 137.8673677,
-    "ref": "operator My Maps pin (Suisha-Goya / 水車小屋)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1azoPm13yPOO8rDWiTCvGPMacLBp4tMc"
-  },
-  "stop-the-gakusui": {
-   "osm": {
-    "lat": 36.71319,
-    "lng": 137.86739,
-    "ref": "overture:767b5afa-e845-4c53-9d0b-77b2001f267c (フェルゼイン岳水)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "The only record. Its name differs from the stop's, but its lot 北城新田10899 is where the permit list names THE GAKUSUI"
-  },
-  "stop-hakuba-47-ent": {
-   "osm": {
-    "lat": 36.6808689,
-    "lng": 137.837364,
-    "ref": "operator My Maps pin (Hakuba 47 Ent./Hakuba47入口)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1l0L1JCykPT9AGMFB8gXc31vUkIBlzVg"
-  },
-  "stop-kamishiro-hakubanomori-ent": {
-   "osm": {
-    "lat": 36.6576642,
-    "lng": 137.840411,
-    "ref": "operator My Maps pin (Goryu Hakubanomori/五竜 白馬の森入口)"
-   },
-   "source": "https://www.google.com/maps/d/viewer?mid=1LHPZpjIUkbonvbey3lR1nlnFQqElmbQ"
-  },
-  "stop-hakuba-amber-resort-by-jade-villa": {
-   "osm": {
-    "lat": 36.68661,
-    "lng": 137.83872,
-    "ref": "overture:73e7a323-8d8b-48d9-9d37-eeee2b4c985c (Hakuba Amber Resort)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Matches Hakuba Amber Resort by Jade Villa at 北城830-90 in Misorano"
-  },
-  "stop-jade-chalet": {
-   "osm": {
-    "lat": 36.68516,
-    "lng": 137.84617,
-    "ref": "overture:91ed12f4-d5ca-4dfb-b948-941ffcdd4993 (Hakuba Jade Chalet)"
-   },
-   "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
-   "note": "Matches Jade Chalet by Jade Villa at 北城828-330"
+  "_doc": "Hand-researched evidence for bus stop coordinates; consumed by `python -m hakuba_api.bus.locate_stops`. Each entry has a point under the key `osm`, or an address for GSI to geocode, plus the source it came from. The `osm` key holds a point from any source; its ref prefix (osm:, overture:, resort access point, operator My Maps pin) names the source. No address entries are left: ADR-0004 accepts no GSI result. Licence: ODbL 1.0 for the whole file, © OpenStreetMap contributors; Overture points also keep their own licence; this project modified them (reshaped into this schema, rounded to 5 decimal places). Entries whose ref starts with 'operator My Maps pin' are named exceptions. See DATA-LICENSES.md.",
+  "stops": {
+    "stop-airmail": {
+      "osm": {
+        "lat": 36.684428,
+        "lng": 137.847573,
+        "ref": "node/6763960416 (Powder Temple, adjacent)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-alpine-chalets": {
+      "osm": {
+        "lat": 36.69121,
+        "lng": 137.84947,
+        "ref": "osm:way/509704935 (Alpine Chalets Hakuba)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-alpine-route-hotel-kanouya": {
+      "osm": {
+        "lat": 36.52911,
+        "lng": 137.80694,
+        "ref": "overture:ee602538-cfb2-4af6-8506-b85e43442818 (アルペンルートホテル)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "The stop serves two hotels, so the first-named one is used (ADR-0004): アルペンルートホテル, whose lot 平2861 matches the permit list's 平2861-4. The other, Meta's 旅館叶家 (平2870-4), is 101 m away"
+    },
+    "stop-ana-kuroyon": {
+      "osm": {
+        "lat": 36.52966,
+        "lng": 137.79619,
+        "ref": "osm:node/10142969632 (日向山高原 bus stop)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-central-snowsports-happo": {
+      "osm": {
+        "lat": 36.7017,
+        "lng": 137.8379,
+        "ref": "osm:node/5846809371 (Central Snowsports)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-cook": {
+      "osm": {
+        "lat": 36.66146,
+        "lng": 137.84047,
+        "ref": "overture:e41e885d-b8f6-4bf9-bcb5-78e8cf4b09f1 (ペンション クック)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-courtyard-by-marriott-hakuba": {
+      "osm": {
+        "lat": 36.691361,
+        "lng": 137.837502,
+        "ref": "node/6217933285 (adjacent cafe)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-cultured": {
+      "osm": {
+        "lat": 36.68413,
+        "lng": 137.8474,
+        "ref": "osm:node/2701936141 (Hotel Cultured)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-double-black-hotel": {
+      "osm": {
+        "lat": 36.70542,
+        "lng": 137.8422,
+        "ref": "osm:way/329615167 (Double Black)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-echoland-spicy": {
+      "osm": {
+        "lat": 36.69214,
+        "lng": 137.84506,
+        "ref": "overture:8c380645-9559-4476-8925-70ef0553c7f0 (Spicy Rentals Echoland スパイシーレンタルサービス エコランド店)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-gakuto-villas": {
+      "osm": {
+        "lat": 36.70867,
+        "lng": 137.83766,
+        "ref": "overture:c40a4f25-aacd-4115-861b-7d9d58328592 (Gakuto Villas)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-hakuba-goryu-bus-stop": {
+      "osm": {
+        "lat": 36.65675,
+        "lng": 137.84817,
+        "ref": "osm:node/2518207022 (白馬五竜 bus stop)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-hakuba-inn-bloom-parking": {
+      "osm": {
+        "lat": 36.690915,
+        "lng": 137.8472,
+        "ref": "node/6764025236 (Chalet Hinata, nearby)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-hakuba-sunvalley-hotel": {
+      "osm": {
+        "lat": 36.66907,
+        "lng": 137.8392,
+        "ref": "overture:042276bb-fb3e-43f0-b24e-6036cb89554c (白馬サンバレーホテル)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Picked by its exact name; the annex's record, 白馬サンバレーホテルアネックス (26031), is 32 m away"
+    },
+    "stop-happo-sakka": {
+      "osm": {
+        "lat": 36.71091,
+        "lng": 137.83063,
+        "ref": "osm:way/312064757 (スノープラザ咲花)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-hotel-ogiya": {
+      "osm": {
+        "lat": 36.70365,
+        "lng": 137.84467,
+        "ref": "overture:6705166d-f6b1-485f-b627-ae286d55a374 (白馬ホテル扇屋)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
+    },
+    "stop-hotel-st-malte": {
+      "osm": {
+        "lat": 36.65954,
+        "lng": 137.84063,
+        "ref": "overture:99a830a9-d016-42a2-b2c1-1a907247b57d (ホテルサンマルテ)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "The only record; its lot 22201-33 is the permit list's. Meta's point is 1.6 m from the old pin, so a shared origin can't be ruled out; the Address Base Registry point for lot 22201-33 is 25 m away and confirms the address only (ADR-0004)"
+    },
+    "stop-jr-shinano-omachi-station": {
+      "osm": {
+        "lat": 36.49984,
+        "lng": 137.86116,
+        "ref": "osm:node/10142977437 (信濃大町駅 bus stop)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-kai-alps-hotel": {
+      "osm": {
+        "lat": 36.53155,
+        "lng": 137.80767,
+        "ref": "osm:node/6421073785 (星野リゾート 界 アルプス)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-keyakino-ki": {
+      "osm": {
+        "lat": 36.70907,
+        "lng": 137.83903,
+        "ref": "overture:5718301b-6742-4e72-b87c-055d6fbe040d (けやきの樹)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Meta has 3 records for this hotel within 38 m. Two match by name and both give the lot 北城4721: this one equals the stop's name.ja けやきの樹, and Hotel Keyaki no Ki matches the timetable alias Hotel Keyakino-ki. The tie-break rule: the stop's own name.ja beats an alias. The third, モアリゾートホテルけやきの樹, has no address"
+    },
+    "stop-kirikubo-ent": {
+      "osm": {
+        "lat": 36.71953,
+        "lng": 137.8618,
+        "ref": "osm:node/7503197369 (切久保 bus stop)"
+      },
+      "source": "OpenStreetMap",
+      "approx": true
+    },
+    "stop-koharu-resort-hotel-suites": {
+      "osm": {
+        "lat": 36.712235,
+        "lng": 137.831109,
+        "ref": "node/6718442687 (adjacent)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-kurobe-kanko-hotel": {
+      "osm": {
+        "lat": 36.52804,
+        "lng": 137.81125,
+        "ref": "overture:cfbb748e-1ee3-41b0-97f2-8af3b5cdfdba (黒部観光ホテル)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-kurobe-view-hotel": {
+      "osm": {
+        "lat": 36.53045,
+        "lng": 137.80595,
+        "ref": "overture:6b4f07f0-6e21-4281-9b3d-2005efa0f9f4 (大町温泉郷黒部ビューホテル)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-la-naige": {
+      "osm": {
+        "lat": 36.71112,
+        "lng": 137.83471,
+        "ref": "overture:536cb629-3c7e-4cc8-b765-34b440090cdb (白馬リゾートホテルラネージュ)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "The hotel has two buildings about 130 m apart, and the boarding point is probably on the road between them. This record is named for the whole hotel and gives 和田野4744, the permit list's lot (4744-1); Meta's east-building record, Hotel La Neige Higashikan (0db10da3, 4744), is 6 m away. The main building's records are 132-134 m away: Meta's Hotel La Neige Honkan (4b97ec54, lot 4748) and Foursquare's ラ・ネージュ本館 (bcb0e324, no lot, only 和田野). Foursquare's ラ・ネージュ東館 (aac113a6, 4744) is 1.2 km away, rejected: 12 unrelated places share its point, so it marks the area, not the hotel",
+      "approx": true
+    },
+    "stop-la-vigne-hakuba-north-parking": {
+      "osm": {
+        "lat": 36.69251,
+        "lng": 137.84503,
+        "ref": "overture:865d2690-8307-4a0b-8455-780ed044134e (HOTEL LA VIGNE HAKUBA by Onko Chishin)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "The north car park is not mapped separately, so the point is the hotel's (lot 3020-1116, as on the permit list). A second clean record, Microsoft's ホテル ラ ヴィーニュ 白馬 by 温故知新 (4ca48801), is 505 m away; rejected: its category is automotive_service and its address gives only the district (北城3)",
+      "approx": true
+    },
+    "stop-lion-cafe": {
+      "osm": {
+        "lat": 36.70132,
+        "lng": 137.84664,
+        "ref": "overture:5c325ad9-878c-4bc6-ba1c-38a65b5aa023 (ライオンカフェ)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Meta has 2 café records at lot 北城5746-3, 3 m apart; this one equals the stop's name.ja ライオンカフェ, the other is named Lion (6f8d3af9). The food permit list has a second LION CAFE, エコーランドベース, at 北城3020-567. Overture has 3 records giving that lot, none named LION CAFE: 白馬ライオンインドア体験センター (313c3b06) and Rainbow Rental (aa101e8f), both 1.2 km away, and Meta's café Japow Center & Cafe Hakuba (53e6d3a9), whose point is 37 m from this one. Meta's Lion Adventure (d8b3d94c, 5746-3) is 1.6 km away, rejected: 5 unrelated places share its point"
+    },
+    "stop-meteor": {
+      "osm": {
+        "lat": 36.68936,
+        "lng": 137.84353,
+        "ref": "overture:d818c25d-38de-4cb4-96bf-847aa3988a5f (ミーティア)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)",
+      "note": "Picked by name and type: this record equals the stop's name.ja ミーティア and is listed as lodging, at lot 北城みそら野2937-730, the permit list's ペンション ミーティア. Meta's Meteor Hakubaミーティア白馬 (f35e3450), a restaurant at the same lot, is 12 m away. Meta's ペンションミーティア (54291d71, same lot) is 220 m away, rejected: 3 unrelated places share its point, so it marks the みそら野 area. Hakuba Valley Pension Meteor Garden (0c0ea809, 917 m) is another property, stop-misorano-ryusei-kaen's"
+    },
+    "stop-minamiya": {
+      "osm": {
+        "lat": 36.69521,
+        "lng": 137.8461,
+        "ref": "overture:772d1396-09c6-417c-8aed-2bbf9ff7b825 (Minamiya)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Picked by name and type: an inn at lot 北城3020-26, the permit list's 山とねこと遊ぶ宿 みなみ家. Foursquare's 別邸 ねこ処 みなみ家 (85ef2105), the cat café at the same lot, is 27 m away"
+    },
+    "stop-misorano-ryusei-kaen": {
+      "osm": {
+        "lat": 36.68319,
+        "lng": 137.85121,
+        "ref": "osm:node/4424692394 (Hakuba Valley Pension Meteor Garden)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-misorano-seven-eleven": {
+      "osm": {
+        "lat": 36.68327,
+        "lng": 137.85197,
+        "ref": "osm:node/2518221449 (セブン-イレブン)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-nakiyama-snowland": {
+      "osm": {
+        "lat": 36.69824,
+        "lng": 137.83881,
+        "ref": "resort access point happo-one-nakiyama"
+      },
+      "source": "https://sp.jorudan.co.jp/ski/news/jrd_201215_2/",
+      "note": "Snowland is at the foot of the Nakiyama area",
+      "approx": true
+    },
+    "stop-nonnel": {
+      "osm": {
+        "lat": 36.66,
+        "lng": 137.83927,
+        "ref": "overture:29586459-1d1f-4cf3-b945-9d71324392f7 (ペンションノンネル)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-omachi-onsen-yakushinoyu": {
+      "osm": {
+        "lat": 36.52698,
+        "lng": 137.80991,
+        "ref": "osm:way/162565438 (薬師の湯)"
+      },
+      "source": "OpenStreetMap",
+      "approx": true
+    },
+    "stop-pals-inn-raicho": {
+      "osm": {
+        "lat": 36.66154,
+        "lng": 137.84416,
+        "ref": "overture:42162f67-cb1e-40cb-9fe2-37c57c95d4fb (パルズイン雷鳥)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
+    },
+    "stop-panorama-hotel": {
+      "osm": {
+        "lat": 36.69904,
+        "lng": 137.84534,
+        "ref": "overture:a5056304-acd9-43cb-9dac-4340f8b5573f (白馬パノラマホテル)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-pension-minamijujisei": {
+      "osm": {
+        "lat": 36.68585,
+        "lng": 137.84237,
+        "ref": "overture:a2f32d90-18b0-4dfd-9385-e06a653c50df (ペンション南十字星)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-rantanrirun": {
+      "osm": {
+        "lat": 36.6612,
+        "lng": 137.84256,
+        "ref": "overture:ed2692a1-09da-4a84-9b94-5df47b3d8718 (Pension Rantanrirun)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-rosenheim-hakuba": {
+      "osm": {
+        "lat": 36.69845,
+        "lng": 137.84221,
+        "ref": "overture:660fa379-62a0-48ac-beef-14ddbcbf985e (ローゼンハイム白馬)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Meta has 2 records of this hotel at lot 3750, 23 m apart; this one equals the stop's name.ja, the other is named Rosenheim Hotel (c24539d4)"
+    },
+    "stop-ryokusuitei-keisui": {
+      "osm": {
+        "lat": 36.5314,
+        "lng": 137.80848,
+        "ref": "overture:026644bf-debf-450a-9fae-b86c56c43876 (緑翠亭 景水)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Picked by the stop's name; its lot 平2884-13 is the permit list's. Meta's 黒部サンバレーホテル (d2132240, 平2884-7) is 87 m away"
+    },
+    "stop-shinden-kouminkan": {
+      "osm": {
+        "lat": 36.71384,
+        "lng": 137.86742,
+        "ref": "osm:node/7503042771 (新田 bus stop)"
+      },
+      "source": "OpenStreetMap",
+      "approx": true
+    },
+    "stop-shoya-maruhachi": {
+      "osm": {
+        "lat": 36.71426,
+        "lng": 137.87007,
+        "ref": "overture:609b0af2-cc76-459d-b9f2-b4f0dba8a484 (庄屋丸八)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Picked by its exact name; its lot 北城11032-1 matches the food permit list's 北城11032. Meta's 白馬村歴史的古民家 庄屋まるはち (ca169d9b, no address) is 8 m away and Foursquare's 庄屋丸八 肴七味屋 le pain Boule CAFE (10355767, 11032) 52 m. Meta's 旅籠丸八 (ecb0cdf4, lot 10816) and 白馬旅籠丸八弐番館 (7a5cd2f1, lot 10833) are inns on the lodging permit list, not the restaurant"
+    },
+    "stop-snowlines-lodge": {
+      "osm": {
+        "lat": 36.69489,
+        "lng": 137.84578,
+        "ref": "osm:node/2192075165 (Snow line lodge)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-tateyama-prince": {
+      "osm": {
+        "lat": 36.5301,
+        "lng": 137.80778,
+        "ref": "overture:91105e87-ba7b-484d-889b-ede86070ab2c (Tateyama Prince Hotel)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Picked by its exact name; its lot 平2884-10 is the permit list's 立山プリンスホテル. The annex's record, 別館立山プリンスホテル (36fb6d37, 平2860-8), is 116 m away. One of the stop's timetable names is Omachi Onsenkyo (Tateyama Prince Hotel Intersection), so boarding is probably at a junction, not at either building",
+      "approx": true
+    },
+    "stop-traumerai": {
+      "osm": {
+        "lat": 36.68717,
+        "lng": 137.84661,
+        "ref": "overture:09b0678c-44c8-4fc0-821c-dff0410d10c4 (トロイメライ)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Meta has 2 records at lot 860-13, 17 m apart; this one equals the stop's name.ja and is listed as lodging, the other, Traumerei (77e30228), as a restaurant"
+    },
+    "stop-tsugaike-kanenonaruoka": {
+      "osm": {
+        "lat": 36.74495,
+        "lng": 137.87182,
+        "ref": "osm:node/2168156496 (鐘の丘第一駐車場)"
+      },
+      "source": "OpenStreetMap",
+      "approx": true
+    },
+    "stop-yamano-hotel": {
+      "osm": {
+        "lat": 36.69416,
+        "lng": 137.83825,
+        "ref": "overture:3e9a9ac3-2b82-431d-b033-a91a3738b09d (Hakuba Yamano Hotel)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "The only record of this hotel; its lot 北城3477 is the food permit list's 白馬山のホテル (2026-08-31). The National Tax Agency's corporate number registry shows the operating company, 白馬山のホテル株式会社 at the same lot, closed on 2023-05-24, but the permit list still lists the hotel"
+    },
+    "stop-3-parking": {
+      "osm": {
+        "lat": 36.69998,
+        "lng": 137.8436,
+        "ref": "osm:way/630138001 (八方Ｐ / 八方第3駐車場)"
+      },
+      "source": "OpenStreetMap",
+      "note": "Lot No. 3: the Overture/Meta point 白馬八方尾根スキー場第三駐車場 lies inside this lot; the point is the lot centre",
+      "approx": true
+    },
+    "stop-bosco": {
+      "osm": {
+        "lat": 36.66339,
+        "lng": 137.84222,
+        "ref": "overture:cb87d32c-f2db-484e-9d72-1920dfc7a991 (Il Bosco)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-echoland-main-st": {
+      "osm": {
+        "lat": 36.691445,
+        "lng": 137.843964,
+        "ref": "node/6312876244 (SARUGAKU, adjacent)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-goryu-hon-dorinishi": {
+      "osm": {
+        "lat": 36.68775,
+        "lng": 137.835016,
+        "ref": "way/771617336 (フルハウス, nearby)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-goryu-no-7-parking": {
+      "osm": {
+        "lat": 36.656322,
+        "lng": 137.845418,
+        "ref": "node/4938669189 (Hakuba Alps Backpackers, nearby)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-hakuba-forest-ent": {
+      "osm": {
+        "lat": 36.657469,
+        "lng": 137.840619,
+        "ref": "way/60248306 (犬川 bridge, adjacent)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-happo-kokusai": {
+      "osm": {
+        "lat": 36.70653,
+        "lng": 137.83428,
+        "ref": "osm:node/3152413749 (国際第１ペア valley station)"
+      },
+      "source": "OpenStreetMap",
+      "note": "The name 八方国際ゲレンデ・エバーグリーン fits both OSM candidates. The stop serves the Happo-one resort (servesResortId), so the slope base riders are going to wins: the valley station of 国際第１ペア, the Kokusai slope's lift. The other candidate, Evergreen's building way/1299443766 (八方4377), is 111 m away in the same base area (144 m from the old pin)",
+      "approx": true
+    },
+    "stop-happo-no-3-parking-b": {
+      "osm": {
+        "lat": 36.699961,
+        "lng": 137.843653,
+        "ref": "way/630138001 (八方Ｐ)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-jr-kamishiro-station": {
+      "osm": {
+        "lat": 36.65788,
+        "lng": 137.84653,
+        "ref": "osm:node/10942947058 (神城 station)"
+      },
+      "source": "OpenStreetMap"
+    },
+    "stop-kanemaru": {
+      "osm": {
+        "lat": 36.663459,
+        "lng": 137.848934,
+        "ref": "way/154240306 (国道148号, adjacent)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-kashimayari-central": {
+      "osm": {
+        "lat": 36.5971,
+        "lng": 137.82533,
+        "ref": "overture:e4b20f79-ba7f-48af-88cf-bbcf5dc36cb6 (鹿島槍スキー場 ファミリーパーク)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Named for the Family Park, as the stop is; the point marks the resort area. OpenStreetMap's node/14286755272, 25 m away, is a camp site (tourism=camp_site) named 鹿島槍スポーツヴィレッジ, added in one 2026 changeset of 18 camp sites spread over 340 km (source: local knowledge). Meta's 鹿島槍運動渡假中心 - 滑雪場 ('Kashimayari Sports Resort - Ski Area', 13377e6c, lot 20490-1) is 8 km away, rejected: 6 unrelated places, 扇沢駅 among them, share its point",
+      "approx": true
+    },
+    "stop-misorano-rotary": {
+      "osm": {
+        "lat": 36.69027,
+        "lng": 137.83875,
+        "ref": "osm:way/1174341396 (roundabout)"
+      },
+      "source": "OpenStreetMap",
+      "note": "The only roundabout in OSM in the Hakuba search box; the point is its centre, and boarding is on the ring or an approach",
+      "approx": true
+    },
+    "stop-shirouma-pal-house": {
+      "osm": {
+        "lat": 36.695225,
+        "lng": 137.849077,
+        "ref": "node/14286796370 (From P, nearby)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-skala-inn": {
+      "osm": {
+        "lat": 36.69106,
+        "lng": 137.83548,
+        "ref": "overture:cc166eb6-23c5-43ee-a275-ac842e59e82f (Hakuba Skala Inn)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+    },
+    "stop-spicy-rental-wadano": {
+      "osm": {
+        "lat": 36.707413,
+        "lng": 137.837281,
+        "ref": "way/749296492 (Mominoki Resort, nearby)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-suisha-goya": {
+      "osm": {
+        "lat": 36.713839,
+        "lng": 137.867419,
+        "ref": "node/7503042771 (新田 bus stop)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-the-gakusui": {
+      "osm": {
+        "lat": 36.71319,
+        "lng": 137.86739,
+        "ref": "overture:767b5afa-e845-4c53-9d0b-77b2001f267c (フェルゼイン岳水)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "The only record. Its name differs from the stop's, but its lot 北城新田10899 is where the permit list names THE GAKUSUI"
+    },
+    "stop-hakuba-47-ent": {
+      "osm": {
+        "lat": 36.680902,
+        "lng": 137.840373,
+        "ref": "way/771633952 (Inaka Hakuba, nearby)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-kamishiro-hakubanomori-ent": {
+      "osm": {
+        "lat": 36.657469,
+        "lng": 137.840619,
+        "ref": "way/60248306 (犬川 bridge, adjacent)"
+      },
+      "source": "https://www.openstreetmap.org"
+    },
+    "stop-hakuba-amber-resort-by-jade-villa": {
+      "osm": {
+        "lat": 36.68661,
+        "lng": 137.83872,
+        "ref": "overture:73e7a323-8d8b-48d9-9d37-eeee2b4c985c (Hakuba Amber Resort)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Matches Hakuba Amber Resort by Jade Villa at 北城830-90 in Misorano"
+    },
+    "stop-jade-chalet": {
+      "osm": {
+        "lat": 36.68516,
+        "lng": 137.84617,
+        "ref": "overture:91ed12f4-d5ca-4dfb-b948-941ffcdd4993 (Hakuba Jade Chalet)"
+      },
+      "source": "Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)",
+      "note": "Matches Jade Chalet by Jade Villa at 北城828-330"
+    }
   }
- }
 }

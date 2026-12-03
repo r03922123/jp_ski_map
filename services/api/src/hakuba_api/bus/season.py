@@ -56,11 +56,14 @@ def _by_route(tables: list[Timetable]) -> dict[str, list[Timetable]]:
 
 
 def _projectable(tables: list[Timetable], newest: str) -> list[Timetable]:
-    """A route's latest season, unless it is too far behind the newest season overall."""
+    """A route's latest season, unless discontinued or too far behind the newest season."""
     season = max(t.season for t in tables)
     if season_year(newest) - season_year(season) > MAX_SEASONS_BACK:
         return []
-    return [t for t in tables if t.season == season]
+    latest = [t for t in tables if t.season == season]
+    if season_year(newest) > season_year(season) and any(t.discontinued for t in latest):
+        return []
+    return latest
 
 
 def _forward_shifts(day: date, tables: list[Timetable]) -> list[int]:

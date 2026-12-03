@@ -1,1698 +1,1698 @@
 [
- {
-  "id": "stop-3-parking",
-  "name": {
-   "en": "#3 Parking",
-   "ja": "八方第3駐車場"
-  },
-  "coord": {
-   "lat": 36.69998,
-   "lng": 137.8436
-  },
-  "servesResortId": null,
-  "aliases": [
-   "#3 Parking",
-   "Happo No.3 Parking"
-  ],
-  "coordSource": "osm:way/630138001 (八方Ｐ / 八方第3駐車場) (approximate) — OpenStreetMap"
- },
- {
-  "id": "stop-airmail",
-  "name": {
-   "en": "Airmail",
-   "ja": "エアメイル"
-  },
-  "coord": {
-   "lat": 36.684454,
-   "lng": 137.8473137
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Airmail"
-  ],
-  "coordSource": "operator My Maps pin (Airmail / エアメイル) — https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
- },
- {
-  "id": "stop-alpine-chalets",
-  "name": {
-   "en": "Alpine Chalets Hakuba",
-   "ja": "アルパインシャレー白馬"
-  },
-  "coord": {
-   "lat": 36.69121,
-   "lng": 137.84947
-  },
-  "servesResortId": null,
-  "aliases": [
-   "ALPINE CHALETS HAKUBA",
-   "Alpine Chalet Hakuba",
-   "Alpine Chalets",
-   "Alpine Chalets Hakuba"
-  ],
-  "coordSource": "osm:way/509704935 (Alpine Chalets Hakuba) — OpenStreetMap"
- },
- {
-  "id": "stop-alpine-route-hotel-kanouya",
-  "name": {
-   "en": "Alpine Route Hotel / Kanouya",
-   "ja": "アルペンルートホテル／叶家"
-  },
-  "coord": {
-   "lat": 36.52911,
-   "lng": 137.80694
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Alpine Route Hotel / Kanouya"
-  ],
-  "coordSource": "overture:ee602538-cfb2-4af6-8506-b85e43442818 (アルペンルートホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-ana-kuroyon",
-  "name": {
-   "en": "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
-   "ja": "ANAホリデイ・インリゾート信濃大町くろよん"
-  },
-  "coord": {
-   "lat": 36.52966,
-   "lng": 137.79619
-  },
-  "servesResortId": null,
-  "aliases": [
-   "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
-   "ANA Holiday Inn Resort Shinano-Omachi Kuroyon"
-  ],
-  "coordSource": "osm:node/10142969632 (日向山高原 bus stop) — OpenStreetMap"
- },
- {
-  "id": "stop-bosco",
-  "name": {
-   "en": "Bosco",
-   "ja": "ボスコ"
-  },
-  "coord": {
-   "lat": 36.66339,
-   "lng": 137.84222
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Bosco"
-  ],
-  "coordSource": "overture:cb87d32c-f2db-484e-9d72-1920dfc7a991 (Il Bosco) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-central-snowsports-happo",
-  "name": {
-   "en": "Central Snowsports Happo",
-   "ja": null
-  },
-  "coord": {
-   "lat": 36.7017,
-   "lng": 137.8379
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Central Snowsports Happo"
-  ],
-  "coordSource": "osm:node/5846809371 (Central Snowsports) — OpenStreetMap"
- },
- {
-  "id": "stop-cook",
-  "name": {
-   "en": "Pension Cook",
-   "ja": "ペンションクック"
-  },
-  "coord": {
-   "lat": 36.66146,
-   "lng": 137.84047
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Cook",
-   "Pension Cook"
-  ],
-  "coordSource": "overture:e41e885d-b8f6-4bf9-bcb5-78e8cf4b09f1 (ペンション クック) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-cortina",
-  "name": {
-   "en": "Hakuba Cortina Snow Resort",
-   "ja": "白馬コルチナスキー場"
-  },
-  "coord": {
-   "lat": 36.77721,
-   "lng": 137.88832
-  },
-  "servesResortId": "cortina",
-  "aliases": [
-   "Hakuba Cortina Snow Resort",
-   "Hakuba CortinaSnow Resort"
-  ],
-  "coordSource": "access-point:cortina-base"
- },
- {
-  "id": "stop-courtyard-by-marriott-hakuba",
-  "name": {
-   "en": "Courtyard By Marriott Hakuba",
-   "ja": "コートヤード・バイ・マリオット白馬"
-  },
-  "coord": {
-   "lat": 36.6914884,
-   "lng": 137.8379646
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Courtyard By Marriott Hakuba"
-  ],
-  "coordSource": "operator My Maps pin (Courtyard by Mariott Hakuba) — https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
- },
- {
-  "id": "stop-cultured",
-  "name": {
-   "en": "Cultured",
-   "ja": "カルチャード"
-  },
-  "coord": {
-   "lat": 36.68413,
-   "lng": 137.8474
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Cultured"
-  ],
-  "coordSource": "osm:node/2701936141 (Hotel Cultured) — OpenStreetMap"
- },
- {
-  "id": "stop-double-black-hotel",
-  "name": {
-   "en": "Double Black Hotel",
-   "ja": null
-  },
-  "coord": {
-   "lat": 36.70542,
-   "lng": 137.8422
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Double Black Hotel"
-  ],
-  "coordSource": "osm:way/329615167 (Double Black) — OpenStreetMap"
- },
- {
-  "id": "stop-echoland-main-st",
-  "name": {
-   "en": "Echoland Main Str.",
-   "ja": "エコーランドメイン通り"
-  },
-  "coord": {
-   "lat": 36.6913717,
-   "lng": 137.8437949
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Echoland Main St.",
-   "Echoland Main Str."
-  ],
-  "coordSource": "operator My Maps pin (Echoland Main Str. / エコーランドメイン通り) — https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
- },
- {
-  "id": "stop-echoland-spicy",
-  "name": {
-   "en": "Echoland (Spicy)",
-   "ja": "エコーランド（スパイシー）"
-  },
-  "coord": {
-   "lat": 36.69214,
-   "lng": 137.84506
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Echoland (Spicy)",
-   "Echoland(Spicy)"
-  ],
-  "coordSource": "overture:8c380645-9559-4476-8925-70ef0553c7f0 (Spicy Rentals Echoland スパイシーレンタルサービス エコランド店) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-gakuto-villas",
-  "name": {
-   "en": "Gakuto Villas",
-   "ja": "ガクトヴィラ"
-  },
-  "coord": {
-   "lat": 36.70867,
-   "lng": 137.83766
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Gakuto Villas"
-  ],
-  "coordSource": "overture:c40a4f25-aacd-4115-861b-7d9d58328592 (Gakuto Villas) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-goryu-escal-plaza",
-  "name": {
-   "en": "ABLE Hakuba GORYU ESCAL PLAZA",
-   "ja": "エイブル白馬五竜エスカルプラザ"
-  },
-  "coord": {
-   "lat": 36.66293,
-   "lng": 137.83667
-  },
-  "servesResortId": "goryu",
-  "aliases": [
-   "ABLE Hakuba GORYU ESCAL PLAZA",
-   "Able Hakuba Goryu Escal Plaza"
-  ],
-  "coordSource": "access-point:goryu-escal-plaza"
- },
- {
-  "id": "stop-goryu-hon-dorinishi",
-  "name": {
-   "en": "Goryu Hon-dorinishi",
-   "ja": "五竜本通り西"
-  },
-  "coord": {
-   "lat": 36.688934,
-   "lng": 137.8343364
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Goryu Hon-dorinishi"
-  ],
-  "coordSource": "operator My Maps pin (Goryu Hondori West / 五竜本通り西) — https://www.google.com/maps/d/viewer?mid=1emBV1AbmmRF1Jwr4jaN5A4CovUT7H84"
- },
- {
-  "id": "stop-goryu-iimori",
-  "name": {
-   "en": "ABLE Hakuba GORYU IIMORI",
-   "ja": "エイブル白馬五竜いいもり"
-  },
-  "coord": {
-   "lat": 36.66858,
-   "lng": 137.83895
-  },
-  "servesResortId": "goryu",
-  "aliases": [
-   "ABLE Hakuba GORYU IIMORI"
-  ],
-  "coordSource": "access-point:goryu-iimori"
- },
- {
-  "id": "stop-goryu-no-7-parking",
-  "name": {
-   "en": "Goryu No.7 Parking",
-   "ja": "五竜第7駐車場"
-  },
-  "coord": {
-   "lat": 36.6568192,
-   "lng": 137.8437457
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Goryu No.7 Parking"
-  ],
-  "coordSource": "operator My Maps pin (Goryu Parking No7 / 五竜第7駐車場) — https://www.google.com/maps/d/viewer?mid=1emBV1AbmmRF1Jwr4jaN5A4CovUT7H84"
- },
- {
-  "id": "stop-hakuba-47-ent",
-  "name": {
-   "en": "Hakuba 47 Ent.",
-   "ja": "Hakuba47入口"
-  },
-  "coord": {
-   "lat": 36.6808689,
-   "lng": 137.837364
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba 47 Ent.",
-   "Hakuba47 Ent."
-  ],
-  "coordSource": "operator My Maps pin (Hakuba 47 Ent./Hakuba47入口) — https://www.google.com/maps/d/viewer?mid=1l0L1JCykPT9AGMFB8gXc31vUkIBlzVg"
- },
- {
-  "id": "stop-hakuba-forest-ent",
-  "name": {
-   "en": "Hakuba Forest Ent.",
-   "ja": "白馬の森入口"
-  },
-  "coord": {
-   "lat": 36.6575498,
-   "lng": 137.8403901
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Forest Ent.",
-   "Hakuba Forest Entrance"
-  ],
-  "coordSource": "operator My Maps pin (Goryu Hakubanomori/五竜 白馬の森入口) — https://www.google.com/maps/d/viewer?mid=1LHPZpjIUkbonvbey3lR1nlnFQqElmbQ"
- },
- {
-  "id": "stop-hakuba-goryu-bus-stop",
-  "name": {
-   "en": "Hakuba Goryu Bus Stop",
-   "ja": "白馬五竜バス停"
-  },
-  "coord": {
-   "lat": 36.65675,
-   "lng": 137.84817
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Goryu Bus Stop"
-  ],
-  "coordSource": "osm:node/2518207022 (白馬五竜 bus stop) — OpenStreetMap"
- },
- {
-  "id": "stop-hakuba-highland-hotel",
-  "name": {
-   "en": "Hakuba Highland Hotel",
-   "ja": "白馬ハイランドホテル"
-  },
-  "coord": {
-   "lat": 36.690561,
-   "lng": 137.8665591
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Highland Hotel"
-  ],
-  "coordSource": "photon:W463433046 (白馬ハイランドホテル)"
- },
- {
-  "id": "stop-hakuba-inn-bloom-parking",
-  "name": {
-   "en": "Hakuba Inn Bloom Parking",
-   "ja": "Hakuba Inn Bloom駐車場"
-  },
-  "coord": {
-   "lat": 36.6905029,
-   "lng": 137.8478853
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Inn Bloom Parking"
-  ],
-  "coordSource": "operator My Maps pin (Hakuba Inn Bloom Parking) — https://www.google.com/maps/d/viewer?mid=1Os0l98DaldhLrlz2doPvccGukN6qgaU"
- },
- {
-  "id": "stop-hakuba-sunvalley-hotel",
-  "name": {
-   "en": "Hakuba Sunvalley Hotel",
-   "ja": "白馬サンバレーホテル"
-  },
-  "coord": {
-   "lat": 36.66907,
-   "lng": 137.8392
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Sunvalley Hotel"
-  ],
-  "coordSource": "overture:042276bb-fb3e-43f0-b24e-6036cb89554c (白馬サンバレーホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-hakuba-tokyu-hotel",
-  "name": {
-   "en": "Hakuba Tokyu Hotel",
-   "ja": "白馬東急ホテル"
-  },
-  "coord": {
-   "lat": 36.7060573,
-   "lng": 137.8392606
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Tokyu Hotel"
-  ],
-  "coordSource": "photon:W312064760 (白馬東急ホテル)"
- },
- {
-  "id": "stop-hakuba47",
-  "name": {
-   "en": "Hakuba 47 Winter Sports Park",
-   "ja": "Hakuba 47 ウインタースポーツパーク"
-  },
-  "coord": {
-   "lat": 36.68456,
-   "lng": 137.82773
-  },
-  "servesResortId": "hakuba47",
-  "aliases": [
-   "Hakuba 47 Winter Sports Park",
-   "Hakuba47 Mountain Resort"
-  ],
-  "coordSource": "access-point:hakuba47-base"
- },
- {
-  "id": "stop-happo-bus-terminal",
-  "name": {
-   "en": "Hakuba Happo Bus Terminal",
-   "ja": "白馬八方バスターミナル"
-  },
-  "coord": {
-   "lat": 36.7015349,
-   "lng": 137.8456096
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Happo Bus Terminal"
-  ],
-  "coordSource": "osm:node/1986447276"
- },
- {
-  "id": "stop-happo-gondola",
-  "name": {
-   "en": "Happo Gondola Lift",
-   "ja": "八方ゴンドラリフト"
-  },
-  "coord": {
-   "lat": 36.70179,
-   "lng": 137.83683
-  },
-  "servesResortId": "happo-one",
-  "aliases": [
-   "Happo Gondola Lift"
-  ],
-  "coordSource": "access-point:happo-one-adam-gondola"
- },
- {
-  "id": "stop-happo-kokusai",
-  "name": {
-   "en": "Happo Kokusai Slope Evergreen",
-   "ja": "八方国際ゲレンデ・エバーグリーン"
-  },
-  "coord": {
-   "lat": 36.70653,
-   "lng": 137.83428
-  },
-  "servesResortId": "happo-one",
-  "aliases": [
-   "Happo Kokusai Slope Evergreen"
-  ],
-  "coordSource": "osm:node/3152413749 (国際第１ペア valley station) (approximate) — OpenStreetMap"
- },
- {
-  "id": "stop-happo-nakiyama",
-  "name": {
-   "en": "Happo Nakiyama Slope",
-   "ja": "八方名木山ゲレンデ"
-  },
-  "coord": {
-   "lat": 36.69824,
-   "lng": 137.83881
-  },
-  "servesResortId": "happo-one",
-  "aliases": [
-   "Hakuba Happo-one Snow Resort (Nakiyama Slope)",
-   "Happo Nakiyama Slope",
-   "Happo-One (Nakiyama Slope)"
-  ],
-  "coordSource": "access-point:happo-one-nakiyama"
- },
- {
-  "id": "stop-happo-no-3-parking-b",
-  "name": {
-   "en": "Happo No.3 Parking B",
-   "ja": "八方第3駐車場B"
-  },
-  "coord": {
-   "lat": 36.6994423,
-   "lng": 137.8432371
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Happo No.3 Parking B"
-  ],
-  "coordSource": "operator My Maps pin (Happo No3 Parking B/八方第3駐車場B) — https://www.google.com/maps/d/viewer?mid=1Os0l98DaldhLrlz2doPvccGukN6qgaU"
- },
- {
-  "id": "stop-happo-sakka",
-  "name": {
-   "en": "Happo Sakka Slope",
-   "ja": "八方咲花ゲレンデ"
-  },
-  "coord": {
-   "lat": 36.71091,
-   "lng": 137.83063
-  },
-  "servesResortId": "happo-one",
-  "aliases": [
-   "Happo Sakka Slope"
-  ],
-  "coordSource": "osm:way/312064757 (スノープラザ咲花) — OpenStreetMap"
- },
- {
-  "id": "stop-hotel-hakuba",
-  "name": {
-   "en": "Hotel Hakuba",
-   "ja": "ホテル白馬"
-  },
-  "coord": {
-   "lat": 36.697108,
-   "lng": 137.8539256
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hotel Hakuba"
-  ],
-  "coordSource": "lodging-snapshot:osm:node/6312753047"
- },
- {
-  "id": "stop-hotel-oak-forest",
-  "name": {
-   "en": "Hotel Oak Forest",
-   "ja": "ホテル オークフォレスト"
-  },
-  "coord": {
-   "lat": 36.6911774,
-   "lng": 137.8336599
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hotel Oak Forest"
-  ],
-  "coordSource": "lodging-snapshot:osm:node/6763838348"
- },
- {
-  "id": "stop-hotel-ogiya",
-  "name": {
-   "en": "Hotel Ogiya",
-   "ja": "ホテル扇屋"
-  },
-  "coord": {
-   "lat": 36.70365,
-   "lng": 137.84467
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hotel Ogiya"
-  ],
-  "coordSource": "overture:6705166d-f6b1-485f-b627-ae286d55a374 (白馬ホテル扇屋) — Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
- },
- {
-  "id": "stop-hotel-st-malte",
-  "name": {
-   "en": "Hotel St. Malte",
-   "ja": "サンマルテ"
-  },
-  "coord": {
-   "lat": 36.65954,
-   "lng": 137.84063
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hotel St. Malte"
-  ],
-  "coordSource": "overture:99a830a9-d016-42a2-b2c1-1a907247b57d (ホテルサンマルテ) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-iwatake",
-  "name": {
-   "en": "Hakuba Iwatake Snow Field",
-   "ja": "白馬岩岳スノーフィールド"
-  },
-  "coord": {
-   "lat": 36.71705,
-   "lng": 137.85862
-  },
-  "servesResortId": "iwatake",
-  "aliases": [
-   "Hakuba Iwatake Snow Field",
-   "Hakuba Iwatake Snow Resort"
-  ],
-  "coordSource": "access-point:iwatake-gondola"
- },
- {
-  "id": "stop-jigatake",
-  "name": {
-   "en": "Jigatake Snow Resort",
-   "ja": "爺ガ岳スキー場"
-  },
-  "coord": {
-   "lat": 36.55807,
-   "lng": 137.80286
-  },
-  "servesResortId": "jigatake",
-  "aliases": [
-   "Jigatake Snow Resort"
-  ],
-  "coordSource": "access-point:jigatake-base"
- },
- {
-  "id": "stop-jr-hakuba",
-  "name": {
-   "en": "JR Hakuba Station",
-   "ja": "JR白馬駅"
-  },
-  "coord": {
-   "lat": 36.6956821,
-   "lng": 137.8632682
-  },
-  "servesResortId": null,
-  "aliases": [
-   "JR Hakuba Station",
-   "JRHakuba Station",
-   "JR Hakuba Sta."
-  ],
-  "coordSource": "osm:node/2524974929"
- },
- {
-  "id": "stop-jr-kamishiro-station",
-  "name": {
-   "en": "JR Kamishiro Station",
-   "ja": "JR神城駅"
-  },
-  "coord": {
-   "lat": 36.65788,
-   "lng": 137.84653
-  },
-  "servesResortId": null,
-  "aliases": [
-   "JR Kamishiro Station",
-   "JR Kamishiro Sta."
-  ],
-  "coordSource": "osm:node/10942947058 (神城 station) — OpenStreetMap"
- },
- {
-  "id": "stop-jr-minami-otari",
-  "name": {
-   "en": "JR Minami-Otari Station",
-   "ja": "南小谷駅"
-  },
-  "coord": null,
-  "servesResortId": null,
-  "aliases": [
-   "JR Minami-Otari Station",
-   "JR Minami Otari Sta."
-  ],
-  "coordSource": "not located yet — stop printed only in the season PDF (Konayuki night bus), added 2026-10-30"
- },
- {
-  "id": "stop-jr-shinano-omachi-station",
-  "name": {
-   "en": "JR Shinano-Omachi Station",
-   "ja": "JR信濃大町駅"
-  },
-  "coord": {
-   "lat": 36.49984,
-   "lng": 137.86116
-  },
-  "servesResortId": null,
-  "aliases": [
-   "JR Shinano-Omachi Station",
-   "JR Shinano Omachi Sta."
-  ],
-  "coordSource": "osm:node/10142977437 (信濃大町駅 bus stop) — OpenStreetMap"
- },
- {
-  "id": "stop-juro-onsen",
-  "name": {
-   "en": "Juro Onsen",
-   "ja": "十郎の湯"
-  },
-  "coord": {
-   "lat": 36.6696697,
-   "lng": 137.8460319
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Juro Onsen"
-  ],
-  "coordSource": "photon:N6438494212 (白馬かたくり温泉;十郎の湯)"
- },
- {
-  "id": "stop-kai-alps-hotel",
-  "name": {
-   "en": "Kai Alps Hotel",
-   "ja": "界アルプスホテル"
-  },
-  "coord": {
-   "lat": 36.53155,
-   "lng": 137.80767
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Kai Alps Hotel"
-  ],
-  "coordSource": "osm:node/6421073785 (星野リゾート 界 アルプス) — OpenStreetMap"
- },
- {
-  "id": "stop-kamishiro-hakubanomori-ent",
-  "name": {
-   "en": "Kamishiro Hakubanomori Ent.",
-   "ja": "神城 白馬の森入口"
-  },
-  "coord": {
-   "lat": 36.6576642,
-   "lng": 137.840411
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Kamishiro Hakubanomori Ent."
-  ],
-  "coordSource": "operator My Maps pin (Goryu Hakubanomori/五竜 白馬の森入口) — https://www.google.com/maps/d/viewer?mid=1LHPZpjIUkbonvbey3lR1nlnFQqElmbQ"
- },
- {
-  "id": "stop-kanemaru",
-  "name": {
-   "en": "Kanemaru",
-   "ja": "かねまる"
-  },
-  "coord": {
-   "lat": 36.6635343,
-   "lng": 137.8487243
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Kanemaru"
-  ],
-  "coordSource": "operator My Maps pin (Kanemaru / かねまる) — https://www.google.com/maps/d/viewer?mid=1emBV1AbmmRF1Jwr4jaN5A4CovUT7H84"
- },
- {
-  "id": "stop-kashimayari-central",
-  "name": {
-   "en": "Kashimayari (Central Slope)",
-   "ja": "鹿島槍スキー場ファミリーパーク（中央ゲレンデ）"
-  },
-  "coord": {
-   "lat": 36.5971,
-   "lng": 137.82533
-  },
-  "servesResortId": "kashimayari",
-  "aliases": [
-   "Kashimayari Ski Resort Family Park(Central Slope)",
-   "Kashimayari Ski Resort Family Park (Central Slope)"
-  ],
-  "coordSource": "overture:e4b20f79-ba7f-48af-88cf-bbcf5dc36cb6 (鹿島槍スキー場 ファミリーパーク) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-kashimayari-nakatsuna",
-  "name": {
-   "en": "Kashimayari (Nakatsuna Slope)",
-   "ja": "鹿島槍スキー場ファミリーパーク（中綱ゲレンデ）"
-  },
-  "coord": {
-   "lat": 36.59453,
-   "lng": 137.83826
-  },
-  "servesResortId": "kashimayari",
-  "aliases": [
-   "Kashimayari Ski Resort Family Park (Nakatsuna Slope)",
-   "Kashimayari Ski Resort Family Park(Nakastuna Slope)"
-  ],
-  "coordSource": "access-point:kashimayari-base"
- },
- {
-  "id": "stop-keyakino-ki",
-  "name": {
-   "en": "Keyakino-ki",
-   "ja": "けやきの樹"
-  },
-  "coord": {
-   "lat": 36.70907,
-   "lng": 137.83903
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hotel Keyakino-ki",
-   "Keyakino-ki"
-  ],
-  "coordSource": "overture:5718301b-6742-4e72-b87c-055d6fbe040d (けやきの樹) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-kirikubo-ent",
-  "name": {
-   "en": "Kirikubo Ent.",
-   "ja": "切久保入口"
-  },
-  "coord": {
-   "lat": 36.71953,
-   "lng": 137.8618
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Kirikubo Ent."
-  ],
-  "coordSource": "osm:node/7503197369 (切久保 bus stop) (approximate) — OpenStreetMap"
- },
- {
-  "id": "stop-kitaharakan",
-  "name": {
-   "en": "Kitaharakan",
-   "ja": "北原館"
-  },
-  "coord": {
-   "lat": 36.6608894,
-   "lng": 137.8487564
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Kitaharakan"
-  ],
-  "coordSource": "lodging-snapshot:osm:node/13615928501"
- },
- {
-  "id": "stop-koharu-resort-hotel-suites",
-  "name": {
-   "en": "Koharu Resort Hotel & Suites",
-   "ja": "コハルリゾート＆スイート"
-  },
-  "coord": {
-   "lat": 36.7121628,
-   "lng": 137.8311758
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Koharu Resort Hotel & Suites"
-  ],
-  "coordSource": "operator My Maps pin (Koharu Resort Hotel & Suites / コハルリゾート＆スイート) — https://www.google.com/maps/d/viewer?mid=1Os0l98DaldhLrlz2doPvccGukN6qgaU"
- },
- {
-  "id": "stop-kurobe-kanko-hotel",
-  "name": {
-   "en": "Kurobe Kanko Hotel",
-   "ja": "黒部観光ホテル"
-  },
-  "coord": {
-   "lat": 36.52804,
-   "lng": 137.81125
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Kurobe Kanko Hotel"
-  ],
-  "coordSource": "overture:cfbb748e-1ee3-41b0-97f2-8af3b5cdfdba (黒部観光ホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-kurobe-view-hotel",
-  "name": {
-   "en": "Kurobe View Hotel",
-   "ja": "黒部ビューホテル"
-  },
-  "coord": {
-   "lat": 36.53045,
-   "lng": 137.80595
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Kurobe View Hotel"
-  ],
-  "coordSource": "overture:6b4f07f0-6e21-4281-9b3d-2005efa0f9f4 (大町温泉郷黒部ビューホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-la-naige",
-  "name": {
-   "en": "La Naige",
-   "ja": "ラ・ネージュ"
-  },
-  "coord": {
-   "lat": 36.71112,
-   "lng": 137.83471
-  },
-  "servesResortId": null,
-  "aliases": [
-   "La Naige"
-  ],
-  "coordSource": "overture:536cb629-3c7e-4cc8-b765-34b440090cdb (白馬リゾートホテルラネージュ) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-la-vigne-hakuba-north-parking",
-  "name": {
-   "en": "La Vigne Hakuba North Parking",
-   "ja": "ラ ヴィーニュ白馬 北駐車場"
-  },
-  "coord": {
-   "lat": 36.69251,
-   "lng": 137.84503
-  },
-  "servesResortId": null,
-  "aliases": [
-   "La Vigne Hakuba North Parking",
-   "Hotel La Vigne Hakuba"
-  ],
-  "coordSource": "overture:865d2690-8307-4a0b-8455-780ed044134e (HOTEL LA VIGNE HAKUBA by Onko Chishin) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-lion-cafe",
-  "name": {
-   "en": "Lion Café",
-   "ja": "ライオンカフェ"
-  },
-  "coord": {
-   "lat": 36.70132,
-   "lng": 137.84664
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Lion Café"
-  ],
-  "coordSource": "overture:5c325ad9-878c-4bc6-ba1c-38a65b5aa023 (ライオンカフェ) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-meteor",
-  "name": {
-   "en": "Meteor",
-   "ja": "ミーティア"
-  },
-  "coord": {
-   "lat": 36.68936,
-   "lng": 137.84353
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Meteor"
-  ],
-  "coordSource": "overture:d818c25d-38de-4cb4-96bf-847aa3988a5f (ミーティア) — Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
- },
- {
-  "id": "stop-minamiya",
-  "name": {
-   "en": "Minamiya",
-   "ja": "みなみ家前"
-  },
-  "coord": {
-   "lat": 36.69521,
-   "lng": 137.8461
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Minamiya"
-  ],
-  "coordSource": "overture:772d1396-09c6-417c-8aed-2bbf9ff7b825 (Minamiya) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-misorano-rotary",
-  "name": {
-   "en": "Misorano Rotary",
-   "ja": "みそら野ロータリー"
-  },
-  "coord": {
-   "lat": 36.69027,
-   "lng": 137.83875
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Misorano Rotary"
-  ],
-  "coordSource": "osm:way/1174341396 (roundabout) (approximate) — OpenStreetMap"
- },
- {
-  "id": "stop-misorano-ryusei-kaen",
-  "name": {
-   "en": "Misorano Ent. (Ryusei Kaen)",
-   "ja": "みそらの入口（流星花園）"
-  },
-  "coord": {
-   "lat": 36.68319,
-   "lng": 137.85121
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Misorano Ent. (Ryusei Kaen)",
-   "Ryusei Kaen"
-  ],
-  "coordSource": "osm:node/4424692394 (Hakuba Valley Pension Meteor Garden) — OpenStreetMap"
- },
- {
-  "id": "stop-misorano-seven-eleven",
-  "name": {
-   "en": "Misorano Ent. (Seven Eleven)",
-   "ja": "みそら野入口（セブンイレブン）"
-  },
-  "coord": {
-   "lat": 36.68327,
-   "lng": 137.85197
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Misorano Ent.(Seven Eleven)",
-   "Seven Eleven"
-  ],
-  "coordSource": "osm:node/2518221449 (セブン-イレブン) — OpenStreetMap"
- },
- {
-  "id": "stop-mominoki",
-  "name": {
-   "en": "Hakuba Mominoki Hotel",
-   "ja": "白馬樅の木ホテル"
-  },
-  "coord": {
-   "lat": 36.7070112,
-   "lng": 137.8366547
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Mominoki Hotel",
-   "Wadano(Mominoki Hotel)"
-  ],
-  "coordSource": "lodging-snapshot:osm:node/7006958860"
- },
- {
-  "id": "stop-mont-blanc",
-  "name": {
-   "en": "Hotel Mont Blanc Hakuba",
-   "ja": "ホテルモンブラン白馬"
-  },
-  "coord": {
-   "lat": 36.6587113,
-   "lng": 137.8406298
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hotel Mont Blanc Hakuba",
-   "Mont Blanc Hakuba"
-  ],
-  "coordSource": "lodging-snapshot:osm:way/1065062205"
- },
- {
-  "id": "stop-mount",
-  "name": {
-   "en": "Mount",
-   "ja": "マウント"
-  },
-  "coord": {
-   "lat": 36.7016428,
-   "lng": 137.8436327
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Mount"
-  ],
-  "coordSource": "photon:W771658636 (マウント)"
- },
- {
-  "id": "stop-nakiyama-snowland",
-  "name": {
-   "en": "Nakiyama Snowland",
-   "ja": "なきやまスノーランド"
-  },
-  "coord": {
-   "lat": 36.69824,
-   "lng": 137.83881
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Nakiyama Snowland"
-  ],
-  "coordSource": "resort access point happo-one-nakiyama (approximate) — https://sp.jorudan.co.jp/ski/news/jrd_201215_2/"
- },
- {
-  "id": "stop-nonnel",
-  "name": {
-   "en": "Nonnel",
-   "ja": "ノンネル"
-  },
-  "coord": {
-   "lat": 36.66,
-   "lng": 137.83927
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Nonnel"
-  ],
-  "coordSource": "overture:29586459-1d1f-4cf3-b945-9d71324392f7 (ペンションノンネル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-norikura",
-  "name": {
-   "en": "Hakuba Norikura Onsen Snow Resort",
-   "ja": "白馬乗鞍温泉スキー場"
-  },
-  "coord": {
-   "lat": 36.76568,
-   "lng": 137.87698
-  },
-  "servesResortId": "norikura",
-  "aliases": [
-   "Hakuba Norikura Onsen Snow Resort",
-   "Hakuba Norikura Onsen Snow Resort(Alps Hotel)"
-  ],
-  "coordSource": "access-point:norikura-base"
- },
- {
-  "id": "stop-ochikura-jizo-mae",
-  "name": {
-   "en": "Ochikura Jizo-mae",
-   "ja": "落倉 地蔵前"
-  },
-  "coord": {
-   "lat": 36.7348812,
-   "lng": 137.8659249
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Ochikura Jizo-mae"
-  ],
-  "coordSource": "osm:node/7503197378"
- },
- {
-  "id": "stop-omachi-onsen-yakushinoyu",
-  "name": {
-   "en": "Omachi Onsen Yakushinoyu",
-   "ja": "大町温泉郷（くろべ路、薬師の湯）"
-  },
-  "coord": {
-   "lat": 36.52698,
-   "lng": 137.80991
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Omachi Onsen Yakushinoyu",
-   "Kurobeji",
-   "Yakushinoyu"
-  ],
-  "coordSource": "osm:way/162565438 (薬師の湯) (approximate) — OpenStreetMap"
- },
- {
-  "id": "stop-omachi-onsenkyo",
-  "name": {
-   "en": "Omachi Onsenkyo",
-   "ja": "大町温泉郷"
-  },
-  "coord": {
-   "lat": 36.527489,
-   "lng": 137.811605
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Omachi Onsenkyo"
-  ],
-  "coordSource": "photon:N2427505752 (大町温泉郷)"
- },
- {
-  "id": "stop-omachi-onsenkyo-ent",
-  "name": {
-   "en": "Omachi Onsenkyo Ent.",
-   "ja": "大町温泉郷入口"
-  },
-  "coord": {
-   "lat": 36.527489,
-   "lng": 137.811605
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Omachi Onsenkyo Ent.",
-   "Omachionsenkyo Ent.",
-   "Omachi Onsenkyo Ent.(Cafe Hinoki)",
-   "Omachi Onsenkyo Ent. (Cafe Hinoki)",
-   "Omachi Onsenkyo Ent.(Kurobeji)"
-  ],
-  "coordSource": "photon:N2427505752 (大町温泉郷) — approximate: matched the 大町温泉郷 area node, not the entrance itself"
- },
- {
-  "id": "stop-pals-inn-raicho",
-  "name": {
-   "en": "Pals Inn Raicho",
-   "ja": "パルズイン雷鳥"
-  },
-  "coord": {
-   "lat": 36.66154,
-   "lng": 137.84416
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Pals Inn Raicho"
-  ],
-  "coordSource": "overture:42162f67-cb1e-40cb-9fe2-37c57c95d4fb (パルズイン雷鳥) — Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
- },
- {
-  "id": "stop-panorama-hotel",
-  "name": {
-   "en": "Panorama Hotel",
-   "ja": "パノラマホテル"
-  },
-  "coord": {
-   "lat": 36.69904,
-   "lng": 137.84534
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Panorama Hotel"
-  ],
-  "coordSource": "overture:a5056304-acd9-43cb-9dac-4340f8b5573f (白馬パノラマホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-pension-minamijujisei",
-  "name": {
-   "en": "Pension Minamijujisei",
-   "ja": "ペンション南十字星"
-  },
-  "coord": {
-   "lat": 36.68585,
-   "lng": 137.84237
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Pension Minamijujisei"
-  ],
-  "coordSource": "overture:a2f32d90-18b0-4dfd-9385-e06a653c50df (ペンション南十字星) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-rantanrirun",
-  "name": {
-   "en": "Rantanrirun",
-   "ja": "ランタンリルン"
-  },
-  "coord": {
-   "lat": 36.6612,
-   "lng": 137.84256
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Rantanrirun"
-  ],
-  "coordSource": "overture:ed2692a1-09da-4a84-9b94-5df47b3d8718 (Pension Rantanrirun) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-rosenheim-hakuba",
-  "name": {
-   "en": "Rosenheim Hakuba",
-   "ja": "ローゼンハイム白馬"
-  },
-  "coord": {
-   "lat": 36.69845,
-   "lng": 137.84221
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Rosenheim Hakuba"
-  ],
-  "coordSource": "overture:660fa379-62a0-48ac-beef-14ddbcbf985e (ローゼンハイム白馬) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-ryokusuitei-keisui",
-  "name": {
-   "en": "Ryokusuitei Keisui",
-   "ja": "緑翠亭・景水"
-  },
-  "coord": {
-   "lat": 36.5314,
-   "lng": 137.80848
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Ryokusuitei Keisui"
-  ],
-  "coordSource": "overture:026644bf-debf-450a-9fae-b86c56c43876 (緑翠亭 景水) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-sanosaka",
-  "name": {
-   "en": "White Resort HAKUBA SANOSAKA",
-   "ja": "White Resort 白馬さのさか"
-  },
-  "coord": {
-   "lat": 36.6282,
-   "lng": 137.84181
-  },
-  "servesResortId": "sanosaka",
-  "aliases": [
-   "White Resort HAKUBA SANOSAKA",
-   "White Resort Hakuba Sanosaka"
-  ],
-  "coordSource": "access-point:sanosaka-base"
- },
- {
-  "id": "stop-satomi",
-  "name": {
-   "en": "Satomi",
-   "ja": "里見"
-  },
-  "coord": {
-   "lat": 36.7672385,
-   "lng": 137.8834337
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Satomi"
-  ],
-  "coordSource": "osm:node/7503210352"
- },
- {
-  "id": "stop-shinden-kouminkan",
-  "name": {
-   "en": "Shinden Kouminkan",
-   "ja": "新田公民館"
-  },
-  "coord": {
-   "lat": 36.71384,
-   "lng": 137.86742
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Shinden Kouminkan"
-  ],
-  "coordSource": "osm:node/7503042771 (新田 bus stop) (approximate) — OpenStreetMap"
- },
- {
-  "id": "stop-shirouma-pal-house",
-  "name": {
-   "en": "Shirouma Pal House",
-   "ja": "しろうまパルハウス"
-  },
-  "coord": {
-   "lat": 36.6953619,
-   "lng": 137.8506287
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Shirouma Pal House"
-  ],
-  "coordSource": "operator My Maps pin (Shirouma Pal House / しろうま Pal House) — https://www.google.com/maps/d/viewer?mid=19jzQZl8XKTir1wGYB0FNQoOFMdXCMxc"
- },
- {
-  "id": "stop-shoya-maruhachi",
-  "name": {
-   "en": "Shoya Maruhachi",
-   "ja": "庄屋丸八"
-  },
-  "coord": {
-   "lat": 36.71426,
-   "lng": 137.87007
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Shoya Maruhachi"
-  ],
-  "coordSource": "overture:609b0af2-cc76-459d-b9f2-b4f0dba8a484 (庄屋丸八) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-sierra-resort-hotel-hakuba",
-  "name": {
-   "en": "Sierra Resort Hotel Hakuba",
-   "ja": "ホテルシェラリゾート白馬"
-  },
-  "coord": {
-   "lat": 36.7345432,
-   "lng": 137.8621407
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Sierra Resort Hotel Hakuba"
-  ],
-  "coordSource": "lodging-snapshot:osm:node/12434991155"
- },
- {
-  "id": "stop-skala-inn",
-  "name": {
-   "en": "Skala Inn",
-   "ja": "スカラ イン"
-  },
-  "coord": {
-   "lat": 36.69106,
-   "lng": 137.83548
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Skala Inn"
-  ],
-  "coordSource": "overture:cc166eb6-23c5-43ee-a275-ac842e59e82f (Hakuba Skala Inn) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-snow-peak-land-station-hakuba",
-  "name": {
-   "en": "Snow Peak Land Station Hakuba",
-   "ja": "スノーピークランドステーション白馬"
-  },
-  "coord": {
-   "lat": 36.6980931,
-   "lng": 137.8571995
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Snow Peak Land Station Hakuba"
-  ],
-  "coordSource": "osm:node/7502423990"
- },
- {
-  "id": "stop-snowlines-lodge",
-  "name": {
-   "en": "Snowlines Lodge",
-   "ja": "スノーラインズロッジ"
-  },
-  "coord": {
-   "lat": 36.69489,
-   "lng": 137.84578
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Snowlines Lodge"
-  ],
-  "coordSource": "osm:node/2192075165 (Snow line lodge) — OpenStreetMap"
- },
- {
-  "id": "stop-spicy-rental-wadano",
-  "name": {
-   "en": "Spicy Rental Wadano",
-   "ja": "スパイシーレンタル（和田野店）"
-  },
-  "coord": {
-   "lat": 36.7094385,
-   "lng": 137.8362778
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Spicy Rental Wadano",
-   "SPICY Rentals Wadano,upper side"
-  ],
-  "coordSource": "operator My Maps pin (Spicy Rental Wadano / スパイシーレンタル（和田野点）) — https://www.google.com/maps/d/viewer?mid=1LKLOnrZghy-dyKSJpoI6UKpzqwfh2oc"
- },
- {
-  "id": "stop-suisha-goya",
-  "name": {
-   "en": "Suisha Goya",
-   "ja": "水車小屋"
-  },
-  "coord": {
-   "lat": 36.7137403,
-   "lng": 137.8673677
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Suisha Goya"
-  ],
-  "coordSource": "operator My Maps pin (Suisha-Goya / 水車小屋) — https://www.google.com/maps/d/viewer?mid=1azoPm13yPOO8rDWiTCvGPMacLBp4tMc"
- },
- {
-  "id": "stop-tateyama-prince",
-  "name": {
-   "en": "Tateyama Prince Hotel",
-   "ja": "立山プリンスホテル"
-  },
-  "coord": {
-   "lat": 36.5301,
-   "lng": 137.80778
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Omachionsenkyo (Tateyama Prince Hotel)",
-   "Tateyama Prince Hotel",
-   "Omachi Onsenkyo (Tateyama Prince Hotel Intersection)"
-  ],
-  "coordSource": "overture:91105e87-ba7b-484d-889b-ede86070ab2c (Tateyama Prince Hotel) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-the-gakusui",
-  "name": {
-   "en": "The Gakusui",
-   "ja": null
-  },
-  "coord": {
-   "lat": 36.71319,
-   "lng": 137.86739
-  },
-  "servesResortId": null,
-  "aliases": [
-   "The Gakusui"
-  ],
-  "coordSource": "overture:767b5afa-e845-4c53-9d0b-77b2001f267c (フェルゼイン岳水) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-the-happo",
-  "name": {
-   "en": "The Happo",
-   "ja": null
-  },
-  "coord": {
-   "lat": 36.7011056,
-   "lng": 137.8430846
-  },
-  "servesResortId": null,
-  "aliases": [
-   "The Happo"
-  ],
-  "coordSource": "lodging-snapshot:osm:way/1091390698"
- },
- {
-  "id": "stop-traumerai",
-  "name": {
-   "en": "Traumerai",
-   "ja": "トロイメライ"
-  },
-  "coord": {
-   "lat": 36.68717,
-   "lng": 137.84661
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Traumerai",
-   "Traumerei"
-  ],
-  "coordSource": "overture:09b0678c-44c8-4fc0-821c-dff0410d10c4 (トロイメライ) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-tsugaike-ent-uchikawa",
-  "name": {
-   "en": "Tsugaike Ent. (Uchikawa Sports)",
-   "ja": "栂池入口（内川スポーツ前）"
-  },
-  "coord": null,
-  "servesResortId": null,
-  "aliases": [
-   "Tsugaike Ent. (Uchikawa Sports)"
-  ],
-  "coordSource": "not located yet — stop printed only in the season PDF (Konayuki night bus), added 2026-10-30"
- },
- {
-  "id": "stop-tsugaike-gondola",
-  "name": {
-   "en": "Tsugaike Mountain Resort (Gondola)",
-   "ja": "つがいけマウンテンリゾート（ゴンドラ山麓駅）"
-  },
-  "coord": {
-   "lat": 36.74962,
-   "lng": 137.87084
-  },
-  "servesResortId": "tsugaike",
-  "aliases": [
-   "Tsugaike Mountain Resort (Gondola)",
-   "Tsugaike Gondola Lift"
-  ],
-  "coordSource": "access-point:tsugaike-gondola"
- },
- {
-  "id": "stop-tsugaike-kanenonaruoka",
-  "name": {
-   "en": "Tsugaike Mountain Resort (Kanenonaruoka)",
-   "ja": "つがいけマウンテンリゾート（鐘の鳴る丘）"
-  },
-  "coord": {
-   "lat": 36.74495,
-   "lng": 137.87182
-  },
-  "servesResortId": "tsugaike",
-  "aliases": [
-   "Tsugaike Mountain Resort (Kanenonaruoka)",
-   "Kanenonaruoka Slope"
-  ],
-  "coordSource": "osm:node/2168156496 (鐘の丘第一駐車場) (approximate) — OpenStreetMap"
- },
- {
-  "id": "stop-wadano-gateway",
-  "name": {
-   "en": "Wadano Gateway",
-   "ja": null
-  },
-  "coord": {
-   "lat": 36.7042565,
-   "lng": 137.8442182
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Wadano Gateway"
-  ],
-  "coordSource": "lodging-snapshot:osm:node/6138603322"
- },
- {
-  "id": "stop-yamano-hotel",
-  "name": {
-   "en": "Yamano Hotel",
-   "ja": "山のホテル"
-  },
-  "coord": {
-   "lat": 36.69416,
-   "lng": 137.83825
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Yamano Hotel"
-  ],
-  "coordSource": "overture:3e9a9ac3-2b82-431d-b033-a91a3738b09d (Hakuba Yamano Hotel) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-yupuru-kizakiko",
-  "name": {
-   "en": "Yupuru Kizakiko",
-   "ja": "ゆーぷる木崎湖"
-  },
-  "coord": {
-   "lat": 36.5424915,
-   "lng": 137.8415967
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Yupuru Kizakiko"
-  ],
-  "coordSource": "photon:N13734686516 (ゆーぷる木崎湖)"
- },
- {
-  "id": "stop-hakuba-amber-resort-by-jade-villa",
-  "name": {
-   "en": "Hakuba Amber Resort by Jade Villa",
-   "ja": "アンバーリゾート ジェイド ヴィラ"
-  },
-  "coord": {
-   "lat": 36.68661,
-   "lng": 137.83872
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Hakuba Amber Resort by Jade Villa"
-  ],
-  "coordSource": "overture:73e7a323-8d8b-48d9-9d37-eeee2b4c985c (Hakuba Amber Resort) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-jade-chalet",
-  "name": {
-   "en": "Jade Chalet",
-   "ja": "ジェイド シャレー"
-  },
-  "coord": {
-   "lat": 36.68516,
-   "lng": 137.84617
-  },
-  "servesResortId": null,
-  "aliases": [
-   "Jade Chalet"
-  ],
-  "coordSource": "overture:91ed12f4-d5ca-4dfb-b948-941ffcdd4993 (Hakuba Jade Chalet) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
- },
- {
-  "id": "stop-high-village-hakuba",
-  "name": {
-   "en": "High Village Hakuba",
-   "ja": "ハイビレッジ白馬"
-  },
-  "coord": null,
-  "servesResortId": null,
-  "aliases": [
-   "High Village Hakuba"
-  ],
-  "coordSource": "not located yet: no OSM or Overture record for 北城新田11031 (former 油屋旅館)"
- },
- {
-  "id": "stop-rakuten-stay-villa-hakuba",
-  "name": {
-   "en": "Rakuten STAY VILLA Hakuba",
-   "ja": "Rakuten STAY VILLA 白馬"
-  },
-  "coord": null,
-  "servesResortId": null,
-  "aliases": [
-   "Rakuten STAY VILLA Hakuba",
-   "Rakuten STAY VILLA Hakuba ＊"
-  ],
-  "coordSource": "not located yet: Dec 2026 opening at 北城9342-285, not in OSM or Overture yet"
- }
+  {
+    "id": "stop-3-parking",
+    "name": {
+      "en": "#3 Parking",
+      "ja": "八方第3駐車場"
+    },
+    "coord": {
+      "lat": 36.69998,
+      "lng": 137.8436
+    },
+    "servesResortId": null,
+    "aliases": [
+      "#3 Parking",
+      "Happo No.3 Parking"
+    ],
+    "coordSource": "osm:way/630138001 (八方Ｐ / 八方第3駐車場) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-airmail",
+    "name": {
+      "en": "Airmail",
+      "ja": "エアメイル"
+    },
+    "coord": {
+      "lat": 36.684428,
+      "lng": 137.847573
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Airmail"
+    ],
+    "coordSource": "osm:node/6763960416 (Powder Temple) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-alpine-chalets",
+    "name": {
+      "en": "Alpine Chalets Hakuba",
+      "ja": "アルパインシャレー白馬"
+    },
+    "coord": {
+      "lat": 36.69121,
+      "lng": 137.84947
+    },
+    "servesResortId": null,
+    "aliases": [
+      "ALPINE CHALETS HAKUBA",
+      "Alpine Chalet Hakuba",
+      "Alpine Chalets",
+      "Alpine Chalets Hakuba"
+    ],
+    "coordSource": "osm:way/509704935 (Alpine Chalets Hakuba) — OpenStreetMap"
+  },
+  {
+    "id": "stop-alpine-route-hotel-kanouya",
+    "name": {
+      "en": "Alpine Route Hotel / Kanouya",
+      "ja": "アルペンルートホテル／叶家"
+    },
+    "coord": {
+      "lat": 36.52911,
+      "lng": 137.80694
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Alpine Route Hotel / Kanouya"
+    ],
+    "coordSource": "overture:ee602538-cfb2-4af6-8506-b85e43442818 (アルペンルートホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-ana-kuroyon",
+    "name": {
+      "en": "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+      "ja": "ANAホリデイ・インリゾート信濃大町くろよん"
+    },
+    "coord": {
+      "lat": 36.52966,
+      "lng": 137.79619
+    },
+    "servesResortId": null,
+    "aliases": [
+      "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+      "ANA Holiday Inn Resort Shinano-Omachi Kuroyon"
+    ],
+    "coordSource": "osm:node/10142969632 (日向山高原 bus stop) — OpenStreetMap"
+  },
+  {
+    "id": "stop-bosco",
+    "name": {
+      "en": "Bosco",
+      "ja": "ボスコ"
+    },
+    "coord": {
+      "lat": 36.66339,
+      "lng": 137.84222
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Bosco"
+    ],
+    "coordSource": "overture:cb87d32c-f2db-484e-9d72-1920dfc7a991 (Il Bosco) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-central-snowsports-happo",
+    "name": {
+      "en": "Central Snowsports Happo",
+      "ja": null
+    },
+    "coord": {
+      "lat": 36.7017,
+      "lng": 137.8379
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Central Snowsports Happo"
+    ],
+    "coordSource": "osm:node/5846809371 (Central Snowsports) — OpenStreetMap"
+  },
+  {
+    "id": "stop-cook",
+    "name": {
+      "en": "Pension Cook",
+      "ja": "ペンションクック"
+    },
+    "coord": {
+      "lat": 36.66146,
+      "lng": 137.84047
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Cook",
+      "Pension Cook"
+    ],
+    "coordSource": "overture:e41e885d-b8f6-4bf9-bcb5-78e8cf4b09f1 (ペンション クック) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-cortina",
+    "name": {
+      "en": "Hakuba Cortina Snow Resort",
+      "ja": "白馬コルチナスキー場"
+    },
+    "coord": {
+      "lat": 36.77721,
+      "lng": 137.88832
+    },
+    "servesResortId": "cortina",
+    "aliases": [
+      "Hakuba Cortina Snow Resort",
+      "Hakuba CortinaSnow Resort"
+    ],
+    "coordSource": "access-point:cortina-base"
+  },
+  {
+    "id": "stop-courtyard-by-marriott-hakuba",
+    "name": {
+      "en": "Courtyard By Marriott Hakuba",
+      "ja": "コートヤード・バイ・マリオット白馬"
+    },
+    "coord": {
+      "lat": 36.691361,
+      "lng": 137.837502
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Courtyard By Marriott Hakuba"
+    ],
+    "coordSource": "osm:node/6217933285 (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-cultured",
+    "name": {
+      "en": "Cultured",
+      "ja": "カルチャード"
+    },
+    "coord": {
+      "lat": 36.68413,
+      "lng": 137.8474
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Cultured"
+    ],
+    "coordSource": "osm:node/2701936141 (Hotel Cultured) — OpenStreetMap"
+  },
+  {
+    "id": "stop-double-black-hotel",
+    "name": {
+      "en": "Double Black Hotel",
+      "ja": null
+    },
+    "coord": {
+      "lat": 36.70542,
+      "lng": 137.8422
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Double Black Hotel"
+    ],
+    "coordSource": "osm:way/329615167 (Double Black) — OpenStreetMap"
+  },
+  {
+    "id": "stop-echoland-main-st",
+    "name": {
+      "en": "Echoland Main Str.",
+      "ja": "エコーランドメイン通り"
+    },
+    "coord": {
+      "lat": 36.691445,
+      "lng": 137.843964
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Echoland Main St.",
+      "Echoland Main Str."
+    ],
+    "coordSource": "osm:node/6312876244 (SARUGAKU) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-echoland-spicy",
+    "name": {
+      "en": "Echoland (Spicy)",
+      "ja": "エコーランド（スパイシー）"
+    },
+    "coord": {
+      "lat": 36.69214,
+      "lng": 137.84506
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Echoland (Spicy)",
+      "Echoland(Spicy)"
+    ],
+    "coordSource": "overture:8c380645-9559-4476-8925-70ef0553c7f0 (Spicy Rentals Echoland スパイシーレンタルサービス エコランド店) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-gakuto-villas",
+    "name": {
+      "en": "Gakuto Villas",
+      "ja": "ガクトヴィラ"
+    },
+    "coord": {
+      "lat": 36.70867,
+      "lng": 137.83766
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Gakuto Villas"
+    ],
+    "coordSource": "overture:c40a4f25-aacd-4115-861b-7d9d58328592 (Gakuto Villas) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-goryu-escal-plaza",
+    "name": {
+      "en": "ABLE Hakuba GORYU ESCAL PLAZA",
+      "ja": "エイブル白馬五竜エスカルプラザ"
+    },
+    "coord": {
+      "lat": 36.66293,
+      "lng": 137.83667
+    },
+    "servesResortId": "goryu",
+    "aliases": [
+      "ABLE Hakuba GORYU ESCAL PLAZA",
+      "Able Hakuba Goryu Escal Plaza"
+    ],
+    "coordSource": "access-point:goryu-escal-plaza"
+  },
+  {
+    "id": "stop-goryu-hon-dorinishi",
+    "name": {
+      "en": "Goryu Hon-dorinishi",
+      "ja": "五竜本通り西"
+    },
+    "coord": {
+      "lat": 36.68775,
+      "lng": 137.835016
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Goryu Hon-dorinishi"
+    ],
+    "coordSource": "osm:way/771617336 (フルハウス) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-goryu-iimori",
+    "name": {
+      "en": "ABLE Hakuba GORYU IIMORI",
+      "ja": "エイブル白馬五竜いいもり"
+    },
+    "coord": {
+      "lat": 36.66858,
+      "lng": 137.83895
+    },
+    "servesResortId": "goryu",
+    "aliases": [
+      "ABLE Hakuba GORYU IIMORI"
+    ],
+    "coordSource": "access-point:goryu-iimori"
+  },
+  {
+    "id": "stop-goryu-no-7-parking",
+    "name": {
+      "en": "Goryu No.7 Parking",
+      "ja": "五竜第7駐車場"
+    },
+    "coord": {
+      "lat": 36.656322,
+      "lng": 137.845418
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Goryu No.7 Parking"
+    ],
+    "coordSource": "osm:node/4938669189 (Hakuba Alps Backpackers) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-hakuba-47-ent",
+    "name": {
+      "en": "Hakuba 47 Ent.",
+      "ja": "Hakuba47入口"
+    },
+    "coord": {
+      "lat": 36.680902,
+      "lng": 137.840373
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba 47 Ent.",
+      "Hakuba47 Ent."
+    ],
+    "coordSource": "osm:way/771633952 (Inaka Hakuba) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-hakuba-forest-ent",
+    "name": {
+      "en": "Hakuba Forest Ent.",
+      "ja": "白馬の森入口"
+    },
+    "coord": {
+      "lat": 36.657469,
+      "lng": 137.840619
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Forest Ent.",
+      "Hakuba Forest Entrance"
+    ],
+    "coordSource": "osm:way/60248306 (犬川) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-hakuba-goryu-bus-stop",
+    "name": {
+      "en": "Hakuba Goryu Bus Stop",
+      "ja": "白馬五竜バス停"
+    },
+    "coord": {
+      "lat": 36.65675,
+      "lng": 137.84817
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Goryu Bus Stop"
+    ],
+    "coordSource": "osm:node/2518207022 (白馬五竜 bus stop) — OpenStreetMap"
+  },
+  {
+    "id": "stop-hakuba-highland-hotel",
+    "name": {
+      "en": "Hakuba Highland Hotel",
+      "ja": "白馬ハイランドホテル"
+    },
+    "coord": {
+      "lat": 36.690561,
+      "lng": 137.8665591
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Highland Hotel"
+    ],
+    "coordSource": "photon:W463433046 (白馬ハイランドホテル)"
+  },
+  {
+    "id": "stop-hakuba-inn-bloom-parking",
+    "name": {
+      "en": "Hakuba Inn Bloom Parking",
+      "ja": "Hakuba Inn Bloom駐車場"
+    },
+    "coord": {
+      "lat": 36.690915,
+      "lng": 137.8472
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Inn Bloom Parking"
+    ],
+    "coordSource": "osm:node/6764025236 (Chalet Hinata) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-hakuba-sunvalley-hotel",
+    "name": {
+      "en": "Hakuba Sunvalley Hotel",
+      "ja": "白馬サンバレーホテル"
+    },
+    "coord": {
+      "lat": 36.66907,
+      "lng": 137.8392
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Sunvalley Hotel"
+    ],
+    "coordSource": "overture:042276bb-fb3e-43f0-b24e-6036cb89554c (白馬サンバレーホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-hakuba-tokyu-hotel",
+    "name": {
+      "en": "Hakuba Tokyu Hotel",
+      "ja": "白馬東急ホテル"
+    },
+    "coord": {
+      "lat": 36.7060573,
+      "lng": 137.8392606
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Tokyu Hotel"
+    ],
+    "coordSource": "photon:W312064760 (白馬東急ホテル)"
+  },
+  {
+    "id": "stop-hakuba47",
+    "name": {
+      "en": "Hakuba 47 Winter Sports Park",
+      "ja": "Hakuba 47 ウインタースポーツパーク"
+    },
+    "coord": {
+      "lat": 36.68456,
+      "lng": 137.82773
+    },
+    "servesResortId": "hakuba47",
+    "aliases": [
+      "Hakuba 47 Winter Sports Park",
+      "Hakuba47 Mountain Resort"
+    ],
+    "coordSource": "access-point:hakuba47-base"
+  },
+  {
+    "id": "stop-happo-bus-terminal",
+    "name": {
+      "en": "Hakuba Happo Bus Terminal",
+      "ja": "白馬八方バスターミナル"
+    },
+    "coord": {
+      "lat": 36.7015349,
+      "lng": 137.8456096
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Happo Bus Terminal"
+    ],
+    "coordSource": "osm:node/1986447276"
+  },
+  {
+    "id": "stop-happo-gondola",
+    "name": {
+      "en": "Happo Gondola Lift",
+      "ja": "八方ゴンドラリフト"
+    },
+    "coord": {
+      "lat": 36.70179,
+      "lng": 137.83683
+    },
+    "servesResortId": "happo-one",
+    "aliases": [
+      "Happo Gondola Lift"
+    ],
+    "coordSource": "access-point:happo-one-adam-gondola"
+  },
+  {
+    "id": "stop-happo-kokusai",
+    "name": {
+      "en": "Happo Kokusai Slope Evergreen",
+      "ja": "八方国際ゲレンデ・エバーグリーン"
+    },
+    "coord": {
+      "lat": 36.70653,
+      "lng": 137.83428
+    },
+    "servesResortId": "happo-one",
+    "aliases": [
+      "Happo Kokusai Slope Evergreen"
+    ],
+    "coordSource": "osm:node/3152413749 (国際第１ペア valley station) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-happo-nakiyama",
+    "name": {
+      "en": "Happo Nakiyama Slope",
+      "ja": "八方名木山ゲレンデ"
+    },
+    "coord": {
+      "lat": 36.69824,
+      "lng": 137.83881
+    },
+    "servesResortId": "happo-one",
+    "aliases": [
+      "Hakuba Happo-one Snow Resort (Nakiyama Slope)",
+      "Happo Nakiyama Slope",
+      "Happo-One (Nakiyama Slope)"
+    ],
+    "coordSource": "access-point:happo-one-nakiyama"
+  },
+  {
+    "id": "stop-happo-no-3-parking-b",
+    "name": {
+      "en": "Happo No.3 Parking B",
+      "ja": "八方第3駐車場B"
+    },
+    "coord": {
+      "lat": 36.699961,
+      "lng": 137.843653
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Happo No.3 Parking B"
+    ],
+    "coordSource": "osm:way/630138001 (八方Ｐ) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-happo-sakka",
+    "name": {
+      "en": "Happo Sakka Slope",
+      "ja": "八方咲花ゲレンデ"
+    },
+    "coord": {
+      "lat": 36.71091,
+      "lng": 137.83063
+    },
+    "servesResortId": "happo-one",
+    "aliases": [
+      "Happo Sakka Slope"
+    ],
+    "coordSource": "osm:way/312064757 (スノープラザ咲花) — OpenStreetMap"
+  },
+  {
+    "id": "stop-hotel-hakuba",
+    "name": {
+      "en": "Hotel Hakuba",
+      "ja": "ホテル白馬"
+    },
+    "coord": {
+      "lat": 36.697108,
+      "lng": 137.8539256
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hotel Hakuba"
+    ],
+    "coordSource": "lodging-snapshot:osm:node/6312753047"
+  },
+  {
+    "id": "stop-hotel-oak-forest",
+    "name": {
+      "en": "Hotel Oak Forest",
+      "ja": "ホテル オークフォレスト"
+    },
+    "coord": {
+      "lat": 36.6911774,
+      "lng": 137.8336599
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hotel Oak Forest"
+    ],
+    "coordSource": "lodging-snapshot:osm:node/6763838348"
+  },
+  {
+    "id": "stop-hotel-ogiya",
+    "name": {
+      "en": "Hotel Ogiya",
+      "ja": "ホテル扇屋"
+    },
+    "coord": {
+      "lat": 36.70365,
+      "lng": 137.84467
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hotel Ogiya"
+    ],
+    "coordSource": "overture:6705166d-f6b1-485f-b627-ae286d55a374 (白馬ホテル扇屋) — Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
+  },
+  {
+    "id": "stop-hotel-st-malte",
+    "name": {
+      "en": "Hotel St. Malte",
+      "ja": "サンマルテ"
+    },
+    "coord": {
+      "lat": 36.65954,
+      "lng": 137.84063
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hotel St. Malte"
+    ],
+    "coordSource": "overture:99a830a9-d016-42a2-b2c1-1a907247b57d (ホテルサンマルテ) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-iwatake",
+    "name": {
+      "en": "Hakuba Iwatake Snow Field",
+      "ja": "白馬岩岳スノーフィールド"
+    },
+    "coord": {
+      "lat": 36.71705,
+      "lng": 137.85862
+    },
+    "servesResortId": "iwatake",
+    "aliases": [
+      "Hakuba Iwatake Snow Field",
+      "Hakuba Iwatake Snow Resort"
+    ],
+    "coordSource": "access-point:iwatake-gondola"
+  },
+  {
+    "id": "stop-jigatake",
+    "name": {
+      "en": "Jigatake Snow Resort",
+      "ja": "爺ガ岳スキー場"
+    },
+    "coord": {
+      "lat": 36.55807,
+      "lng": 137.80286
+    },
+    "servesResortId": "jigatake",
+    "aliases": [
+      "Jigatake Snow Resort"
+    ],
+    "coordSource": "access-point:jigatake-base"
+  },
+  {
+    "id": "stop-jr-hakuba",
+    "name": {
+      "en": "JR Hakuba Station",
+      "ja": "JR白馬駅"
+    },
+    "coord": {
+      "lat": 36.6956821,
+      "lng": 137.8632682
+    },
+    "servesResortId": null,
+    "aliases": [
+      "JR Hakuba Station",
+      "JRHakuba Station",
+      "JR Hakuba Sta."
+    ],
+    "coordSource": "osm:node/2524974929"
+  },
+  {
+    "id": "stop-jr-kamishiro-station",
+    "name": {
+      "en": "JR Kamishiro Station",
+      "ja": "JR神城駅"
+    },
+    "coord": {
+      "lat": 36.65788,
+      "lng": 137.84653
+    },
+    "servesResortId": null,
+    "aliases": [
+      "JR Kamishiro Station",
+      "JR Kamishiro Sta."
+    ],
+    "coordSource": "osm:node/10942947058 (神城 station) — OpenStreetMap"
+  },
+  {
+    "id": "stop-jr-minami-otari",
+    "name": {
+      "en": "JR Minami-Otari Station",
+      "ja": "南小谷駅"
+    },
+    "coord": null,
+    "servesResortId": null,
+    "aliases": [
+      "JR Minami-Otari Station",
+      "JR Minami Otari Sta."
+    ],
+    "coordSource": "not located yet — stop printed only in the season PDF (Konayuki night bus), added 2026-10-30"
+  },
+  {
+    "id": "stop-jr-shinano-omachi-station",
+    "name": {
+      "en": "JR Shinano-Omachi Station",
+      "ja": "JR信濃大町駅"
+    },
+    "coord": {
+      "lat": 36.49984,
+      "lng": 137.86116
+    },
+    "servesResortId": null,
+    "aliases": [
+      "JR Shinano-Omachi Station",
+      "JR Shinano Omachi Sta."
+    ],
+    "coordSource": "osm:node/10142977437 (信濃大町駅 bus stop) — OpenStreetMap"
+  },
+  {
+    "id": "stop-juro-onsen",
+    "name": {
+      "en": "Juro Onsen",
+      "ja": "十郎の湯"
+    },
+    "coord": {
+      "lat": 36.6696697,
+      "lng": 137.8460319
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Juro Onsen"
+    ],
+    "coordSource": "photon:N6438494212 (白馬かたくり温泉;十郎の湯)"
+  },
+  {
+    "id": "stop-kai-alps-hotel",
+    "name": {
+      "en": "Kai Alps Hotel",
+      "ja": "界アルプスホテル"
+    },
+    "coord": {
+      "lat": 36.53155,
+      "lng": 137.80767
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Kai Alps Hotel"
+    ],
+    "coordSource": "osm:node/6421073785 (星野リゾート 界 アルプス) — OpenStreetMap"
+  },
+  {
+    "id": "stop-kamishiro-hakubanomori-ent",
+    "name": {
+      "en": "Kamishiro Hakubanomori Ent.",
+      "ja": "神城 白馬の森入口"
+    },
+    "coord": {
+      "lat": 36.657469,
+      "lng": 137.840619
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Kamishiro Hakubanomori Ent."
+    ],
+    "coordSource": "osm:way/60248306 (犬川) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-kanemaru",
+    "name": {
+      "en": "Kanemaru",
+      "ja": "かねまる"
+    },
+    "coord": {
+      "lat": 36.663459,
+      "lng": 137.848934
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Kanemaru"
+    ],
+    "coordSource": "osm:way/154240306 (国道148号) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-kashimayari-central",
+    "name": {
+      "en": "Kashimayari (Central Slope)",
+      "ja": "鹿島槍スキー場ファミリーパーク（中央ゲレンデ）"
+    },
+    "coord": {
+      "lat": 36.5971,
+      "lng": 137.82533
+    },
+    "servesResortId": "kashimayari",
+    "aliases": [
+      "Kashimayari Ski Resort Family Park(Central Slope)",
+      "Kashimayari Ski Resort Family Park (Central Slope)"
+    ],
+    "coordSource": "overture:e4b20f79-ba7f-48af-88cf-bbcf5dc36cb6 (鹿島槍スキー場 ファミリーパーク) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-kashimayari-nakatsuna",
+    "name": {
+      "en": "Kashimayari (Nakatsuna Slope)",
+      "ja": "鹿島槍スキー場ファミリーパーク（中綱ゲレンデ）"
+    },
+    "coord": {
+      "lat": 36.59453,
+      "lng": 137.83826
+    },
+    "servesResortId": "kashimayari",
+    "aliases": [
+      "Kashimayari Ski Resort Family Park (Nakatsuna Slope)",
+      "Kashimayari Ski Resort Family Park(Nakastuna Slope)"
+    ],
+    "coordSource": "access-point:kashimayari-base"
+  },
+  {
+    "id": "stop-keyakino-ki",
+    "name": {
+      "en": "Keyakino-ki",
+      "ja": "けやきの樹"
+    },
+    "coord": {
+      "lat": 36.70907,
+      "lng": 137.83903
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hotel Keyakino-ki",
+      "Keyakino-ki"
+    ],
+    "coordSource": "overture:5718301b-6742-4e72-b87c-055d6fbe040d (けやきの樹) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-kirikubo-ent",
+    "name": {
+      "en": "Kirikubo Ent.",
+      "ja": "切久保入口"
+    },
+    "coord": {
+      "lat": 36.71953,
+      "lng": 137.8618
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Kirikubo Ent."
+    ],
+    "coordSource": "osm:node/7503197369 (切久保 bus stop) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-kitaharakan",
+    "name": {
+      "en": "Kitaharakan",
+      "ja": "北原館"
+    },
+    "coord": {
+      "lat": 36.6608894,
+      "lng": 137.8487564
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Kitaharakan"
+    ],
+    "coordSource": "lodging-snapshot:osm:node/13615928501"
+  },
+  {
+    "id": "stop-koharu-resort-hotel-suites",
+    "name": {
+      "en": "Koharu Resort Hotel & Suites",
+      "ja": "コハルリゾート＆スイート"
+    },
+    "coord": {
+      "lat": 36.712235,
+      "lng": 137.831109
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Koharu Resort Hotel & Suites"
+    ],
+    "coordSource": "osm:node/6718442687 (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-kurobe-kanko-hotel",
+    "name": {
+      "en": "Kurobe Kanko Hotel",
+      "ja": "黒部観光ホテル"
+    },
+    "coord": {
+      "lat": 36.52804,
+      "lng": 137.81125
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Kurobe Kanko Hotel"
+    ],
+    "coordSource": "overture:cfbb748e-1ee3-41b0-97f2-8af3b5cdfdba (黒部観光ホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-kurobe-view-hotel",
+    "name": {
+      "en": "Kurobe View Hotel",
+      "ja": "黒部ビューホテル"
+    },
+    "coord": {
+      "lat": 36.53045,
+      "lng": 137.80595
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Kurobe View Hotel"
+    ],
+    "coordSource": "overture:6b4f07f0-6e21-4281-9b3d-2005efa0f9f4 (大町温泉郷黒部ビューホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-la-naige",
+    "name": {
+      "en": "La Naige",
+      "ja": "ラ・ネージュ"
+    },
+    "coord": {
+      "lat": 36.71112,
+      "lng": 137.83471
+    },
+    "servesResortId": null,
+    "aliases": [
+      "La Naige"
+    ],
+    "coordSource": "overture:536cb629-3c7e-4cc8-b765-34b440090cdb (白馬リゾートホテルラネージュ) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-la-vigne-hakuba-north-parking",
+    "name": {
+      "en": "La Vigne Hakuba North Parking",
+      "ja": "ラ ヴィーニュ白馬 北駐車場"
+    },
+    "coord": {
+      "lat": 36.69251,
+      "lng": 137.84503
+    },
+    "servesResortId": null,
+    "aliases": [
+      "La Vigne Hakuba North Parking",
+      "Hotel La Vigne Hakuba"
+    ],
+    "coordSource": "overture:865d2690-8307-4a0b-8455-780ed044134e (HOTEL LA VIGNE HAKUBA by Onko Chishin) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-lion-cafe",
+    "name": {
+      "en": "Lion Café",
+      "ja": "ライオンカフェ"
+    },
+    "coord": {
+      "lat": 36.70132,
+      "lng": 137.84664
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Lion Café"
+    ],
+    "coordSource": "overture:5c325ad9-878c-4bc6-ba1c-38a65b5aa023 (ライオンカフェ) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-meteor",
+    "name": {
+      "en": "Meteor",
+      "ja": "ミーティア"
+    },
+    "coord": {
+      "lat": 36.68936,
+      "lng": 137.84353
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Meteor"
+    ],
+    "coordSource": "overture:d818c25d-38de-4cb4-96bf-847aa3988a5f (ミーティア) — Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
+  },
+  {
+    "id": "stop-minamiya",
+    "name": {
+      "en": "Minamiya",
+      "ja": "みなみ家前"
+    },
+    "coord": {
+      "lat": 36.69521,
+      "lng": 137.8461
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Minamiya"
+    ],
+    "coordSource": "overture:772d1396-09c6-417c-8aed-2bbf9ff7b825 (Minamiya) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-misorano-rotary",
+    "name": {
+      "en": "Misorano Rotary",
+      "ja": "みそら野ロータリー"
+    },
+    "coord": {
+      "lat": 36.69027,
+      "lng": 137.83875
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Misorano Rotary"
+    ],
+    "coordSource": "osm:way/1174341396 (roundabout) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-misorano-ryusei-kaen",
+    "name": {
+      "en": "Misorano Ent. (Ryusei Kaen)",
+      "ja": "みそらの入口（流星花園）"
+    },
+    "coord": {
+      "lat": 36.68319,
+      "lng": 137.85121
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Misorano Ent. (Ryusei Kaen)",
+      "Ryusei Kaen"
+    ],
+    "coordSource": "osm:node/4424692394 (Hakuba Valley Pension Meteor Garden) — OpenStreetMap"
+  },
+  {
+    "id": "stop-misorano-seven-eleven",
+    "name": {
+      "en": "Misorano Ent. (Seven Eleven)",
+      "ja": "みそら野入口（セブンイレブン）"
+    },
+    "coord": {
+      "lat": 36.68327,
+      "lng": 137.85197
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Misorano Ent.(Seven Eleven)",
+      "Seven Eleven"
+    ],
+    "coordSource": "osm:node/2518221449 (セブン-イレブン) — OpenStreetMap"
+  },
+  {
+    "id": "stop-mominoki",
+    "name": {
+      "en": "Hakuba Mominoki Hotel",
+      "ja": "白馬樅の木ホテル"
+    },
+    "coord": {
+      "lat": 36.7070112,
+      "lng": 137.8366547
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Mominoki Hotel",
+      "Wadano(Mominoki Hotel)"
+    ],
+    "coordSource": "lodging-snapshot:osm:node/7006958860"
+  },
+  {
+    "id": "stop-mont-blanc",
+    "name": {
+      "en": "Hotel Mont Blanc Hakuba",
+      "ja": "ホテルモンブラン白馬"
+    },
+    "coord": {
+      "lat": 36.6587113,
+      "lng": 137.8406298
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hotel Mont Blanc Hakuba",
+      "Mont Blanc Hakuba"
+    ],
+    "coordSource": "lodging-snapshot:osm:way/1065062205"
+  },
+  {
+    "id": "stop-mount",
+    "name": {
+      "en": "Mount",
+      "ja": "マウント"
+    },
+    "coord": {
+      "lat": 36.7016428,
+      "lng": 137.8436327
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Mount"
+    ],
+    "coordSource": "photon:W771658636 (マウント)"
+  },
+  {
+    "id": "stop-nakiyama-snowland",
+    "name": {
+      "en": "Nakiyama Snowland",
+      "ja": "なきやまスノーランド"
+    },
+    "coord": {
+      "lat": 36.69824,
+      "lng": 137.83881
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Nakiyama Snowland"
+    ],
+    "coordSource": "resort access point happo-one-nakiyama (approximate) — https://sp.jorudan.co.jp/ski/news/jrd_201215_2/"
+  },
+  {
+    "id": "stop-nonnel",
+    "name": {
+      "en": "Nonnel",
+      "ja": "ノンネル"
+    },
+    "coord": {
+      "lat": 36.66,
+      "lng": 137.83927
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Nonnel"
+    ],
+    "coordSource": "overture:29586459-1d1f-4cf3-b945-9d71324392f7 (ペンションノンネル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-norikura",
+    "name": {
+      "en": "Hakuba Norikura Onsen Snow Resort",
+      "ja": "白馬乗鞍温泉スキー場"
+    },
+    "coord": {
+      "lat": 36.76568,
+      "lng": 137.87698
+    },
+    "servesResortId": "norikura",
+    "aliases": [
+      "Hakuba Norikura Onsen Snow Resort",
+      "Hakuba Norikura Onsen Snow Resort(Alps Hotel)"
+    ],
+    "coordSource": "access-point:norikura-base"
+  },
+  {
+    "id": "stop-ochikura-jizo-mae",
+    "name": {
+      "en": "Ochikura Jizo-mae",
+      "ja": "落倉 地蔵前"
+    },
+    "coord": {
+      "lat": 36.7348812,
+      "lng": 137.8659249
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Ochikura Jizo-mae"
+    ],
+    "coordSource": "osm:node/7503197378"
+  },
+  {
+    "id": "stop-omachi-onsen-yakushinoyu",
+    "name": {
+      "en": "Omachi Onsen Yakushinoyu",
+      "ja": "大町温泉郷（くろべ路、薬師の湯）"
+    },
+    "coord": {
+      "lat": 36.52698,
+      "lng": 137.80991
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Omachi Onsen Yakushinoyu",
+      "Kurobeji",
+      "Yakushinoyu"
+    ],
+    "coordSource": "osm:way/162565438 (薬師の湯) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-omachi-onsenkyo",
+    "name": {
+      "en": "Omachi Onsenkyo",
+      "ja": "大町温泉郷"
+    },
+    "coord": {
+      "lat": 36.527489,
+      "lng": 137.811605
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Omachi Onsenkyo"
+    ],
+    "coordSource": "photon:N2427505752 (大町温泉郷)"
+  },
+  {
+    "id": "stop-omachi-onsenkyo-ent",
+    "name": {
+      "en": "Omachi Onsenkyo Ent.",
+      "ja": "大町温泉郷入口"
+    },
+    "coord": {
+      "lat": 36.527489,
+      "lng": 137.811605
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Omachi Onsenkyo Ent.",
+      "Omachionsenkyo Ent.",
+      "Omachi Onsenkyo Ent.(Cafe Hinoki)",
+      "Omachi Onsenkyo Ent. (Cafe Hinoki)",
+      "Omachi Onsenkyo Ent.(Kurobeji)"
+    ],
+    "coordSource": "photon:N2427505752 (大町温泉郷) — approximate: matched the 大町温泉郷 area node, not the entrance itself"
+  },
+  {
+    "id": "stop-pals-inn-raicho",
+    "name": {
+      "en": "Pals Inn Raicho",
+      "ja": "パルズイン雷鳥"
+    },
+    "coord": {
+      "lat": 36.66154,
+      "lng": 137.84416
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Pals Inn Raicho"
+    ],
+    "coordSource": "overture:42162f67-cb1e-40cb-9fe2-37c57c95d4fb (パルズイン雷鳥) — Overture Maps Places 2026-10-21.0 (Foursquare, Apache-2.0)"
+  },
+  {
+    "id": "stop-panorama-hotel",
+    "name": {
+      "en": "Panorama Hotel",
+      "ja": "パノラマホテル"
+    },
+    "coord": {
+      "lat": 36.69904,
+      "lng": 137.84534
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Panorama Hotel"
+    ],
+    "coordSource": "overture:a5056304-acd9-43cb-9dac-4340f8b5573f (白馬パノラマホテル) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-pension-minamijujisei",
+    "name": {
+      "en": "Pension Minamijujisei",
+      "ja": "ペンション南十字星"
+    },
+    "coord": {
+      "lat": 36.68585,
+      "lng": 137.84237
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Pension Minamijujisei"
+    ],
+    "coordSource": "overture:a2f32d90-18b0-4dfd-9385-e06a653c50df (ペンション南十字星) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-rantanrirun",
+    "name": {
+      "en": "Rantanrirun",
+      "ja": "ランタンリルン"
+    },
+    "coord": {
+      "lat": 36.6612,
+      "lng": 137.84256
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Rantanrirun"
+    ],
+    "coordSource": "overture:ed2692a1-09da-4a84-9b94-5df47b3d8718 (Pension Rantanrirun) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-rosenheim-hakuba",
+    "name": {
+      "en": "Rosenheim Hakuba",
+      "ja": "ローゼンハイム白馬"
+    },
+    "coord": {
+      "lat": 36.69845,
+      "lng": 137.84221
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Rosenheim Hakuba"
+    ],
+    "coordSource": "overture:660fa379-62a0-48ac-beef-14ddbcbf985e (ローゼンハイム白馬) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-ryokusuitei-keisui",
+    "name": {
+      "en": "Ryokusuitei Keisui",
+      "ja": "緑翠亭・景水"
+    },
+    "coord": {
+      "lat": 36.5314,
+      "lng": 137.80848
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Ryokusuitei Keisui"
+    ],
+    "coordSource": "overture:026644bf-debf-450a-9fae-b86c56c43876 (緑翠亭 景水) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-sanosaka",
+    "name": {
+      "en": "White Resort HAKUBA SANOSAKA",
+      "ja": "White Resort 白馬さのさか"
+    },
+    "coord": {
+      "lat": 36.6282,
+      "lng": 137.84181
+    },
+    "servesResortId": "sanosaka",
+    "aliases": [
+      "White Resort HAKUBA SANOSAKA",
+      "White Resort Hakuba Sanosaka"
+    ],
+    "coordSource": "access-point:sanosaka-base"
+  },
+  {
+    "id": "stop-satomi",
+    "name": {
+      "en": "Satomi",
+      "ja": "里見"
+    },
+    "coord": {
+      "lat": 36.7672385,
+      "lng": 137.8834337
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Satomi"
+    ],
+    "coordSource": "osm:node/7503210352"
+  },
+  {
+    "id": "stop-shinden-kouminkan",
+    "name": {
+      "en": "Shinden Kouminkan",
+      "ja": "新田公民館"
+    },
+    "coord": {
+      "lat": 36.71384,
+      "lng": 137.86742
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Shinden Kouminkan"
+    ],
+    "coordSource": "osm:node/7503042771 (新田 bus stop) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-shirouma-pal-house",
+    "name": {
+      "en": "Shirouma Pal House",
+      "ja": "しろうまパルハウス"
+    },
+    "coord": {
+      "lat": 36.695225,
+      "lng": 137.849077
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Shirouma Pal House"
+    ],
+    "coordSource": "osm:node/14286796370 (From P) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-shoya-maruhachi",
+    "name": {
+      "en": "Shoya Maruhachi",
+      "ja": "庄屋丸八"
+    },
+    "coord": {
+      "lat": 36.71426,
+      "lng": 137.87007
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Shoya Maruhachi"
+    ],
+    "coordSource": "overture:609b0af2-cc76-459d-b9f2-b4f0dba8a484 (庄屋丸八) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-sierra-resort-hotel-hakuba",
+    "name": {
+      "en": "Sierra Resort Hotel Hakuba",
+      "ja": "ホテルシェラリゾート白馬"
+    },
+    "coord": {
+      "lat": 36.7345432,
+      "lng": 137.8621407
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Sierra Resort Hotel Hakuba"
+    ],
+    "coordSource": "lodging-snapshot:osm:node/12434991155"
+  },
+  {
+    "id": "stop-skala-inn",
+    "name": {
+      "en": "Skala Inn",
+      "ja": "スカラ イン"
+    },
+    "coord": {
+      "lat": 36.69106,
+      "lng": 137.83548
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Skala Inn"
+    ],
+    "coordSource": "overture:cc166eb6-23c5-43ee-a275-ac842e59e82f (Hakuba Skala Inn) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-snow-peak-land-station-hakuba",
+    "name": {
+      "en": "Snow Peak Land Station Hakuba",
+      "ja": "スノーピークランドステーション白馬"
+    },
+    "coord": {
+      "lat": 36.6980931,
+      "lng": 137.8571995
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Snow Peak Land Station Hakuba"
+    ],
+    "coordSource": "osm:node/7502423990"
+  },
+  {
+    "id": "stop-snowlines-lodge",
+    "name": {
+      "en": "Snowlines Lodge",
+      "ja": "スノーラインズロッジ"
+    },
+    "coord": {
+      "lat": 36.69489,
+      "lng": 137.84578
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Snowlines Lodge"
+    ],
+    "coordSource": "osm:node/2192075165 (Snow line lodge) — OpenStreetMap"
+  },
+  {
+    "id": "stop-spicy-rental-wadano",
+    "name": {
+      "en": "Spicy Rental Wadano",
+      "ja": "スパイシーレンタル（和田野店）"
+    },
+    "coord": {
+      "lat": 36.707413,
+      "lng": 137.837281
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Spicy Rental Wadano",
+      "SPICY Rentals Wadano,upper side"
+    ],
+    "coordSource": "osm:way/749296492 (Mominoki Resort) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-suisha-goya",
+    "name": {
+      "en": "Suisha Goya",
+      "ja": "水車小屋"
+    },
+    "coord": {
+      "lat": 36.713839,
+      "lng": 137.867419
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Suisha Goya"
+    ],
+    "coordSource": "osm:node/7503042771 (新田 bus stop) — OpenStreetMap"
+  },
+  {
+    "id": "stop-tateyama-prince",
+    "name": {
+      "en": "Tateyama Prince Hotel",
+      "ja": "立山プリンスホテル"
+    },
+    "coord": {
+      "lat": 36.5301,
+      "lng": 137.80778
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Omachionsenkyo (Tateyama Prince Hotel)",
+      "Tateyama Prince Hotel",
+      "Omachi Onsenkyo (Tateyama Prince Hotel Intersection)"
+    ],
+    "coordSource": "overture:91105e87-ba7b-484d-889b-ede86070ab2c (Tateyama Prince Hotel) (approximate) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-the-gakusui",
+    "name": {
+      "en": "The Gakusui",
+      "ja": null
+    },
+    "coord": {
+      "lat": 36.71319,
+      "lng": 137.86739
+    },
+    "servesResortId": null,
+    "aliases": [
+      "The Gakusui"
+    ],
+    "coordSource": "overture:767b5afa-e845-4c53-9d0b-77b2001f267c (フェルゼイン岳水) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-the-happo",
+    "name": {
+      "en": "The Happo",
+      "ja": null
+    },
+    "coord": {
+      "lat": 36.7011056,
+      "lng": 137.8430846
+    },
+    "servesResortId": null,
+    "aliases": [
+      "The Happo"
+    ],
+    "coordSource": "lodging-snapshot:osm:way/1091390698"
+  },
+  {
+    "id": "stop-traumerai",
+    "name": {
+      "en": "Traumerai",
+      "ja": "トロイメライ"
+    },
+    "coord": {
+      "lat": 36.68717,
+      "lng": 137.84661
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Traumerai",
+      "Traumerei"
+    ],
+    "coordSource": "overture:09b0678c-44c8-4fc0-821c-dff0410d10c4 (トロイメライ) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-tsugaike-ent-uchikawa",
+    "name": {
+      "en": "Tsugaike Ent. (Uchikawa Sports)",
+      "ja": "栂池入口（内川スポーツ前）"
+    },
+    "coord": null,
+    "servesResortId": null,
+    "aliases": [
+      "Tsugaike Ent. (Uchikawa Sports)"
+    ],
+    "coordSource": "not located yet — stop printed only in the season PDF (Konayuki night bus), added 2026-10-30"
+  },
+  {
+    "id": "stop-tsugaike-gondola",
+    "name": {
+      "en": "Tsugaike Mountain Resort (Gondola)",
+      "ja": "つがいけマウンテンリゾート（ゴンドラ山麓駅）"
+    },
+    "coord": {
+      "lat": 36.74962,
+      "lng": 137.87084
+    },
+    "servesResortId": "tsugaike",
+    "aliases": [
+      "Tsugaike Mountain Resort (Gondola)",
+      "Tsugaike Gondola Lift"
+    ],
+    "coordSource": "access-point:tsugaike-gondola"
+  },
+  {
+    "id": "stop-tsugaike-kanenonaruoka",
+    "name": {
+      "en": "Tsugaike Mountain Resort (Kanenonaruoka)",
+      "ja": "つがいけマウンテンリゾート（鐘の鳴る丘）"
+    },
+    "coord": {
+      "lat": 36.74495,
+      "lng": 137.87182
+    },
+    "servesResortId": "tsugaike",
+    "aliases": [
+      "Tsugaike Mountain Resort (Kanenonaruoka)",
+      "Kanenonaruoka Slope"
+    ],
+    "coordSource": "osm:node/2168156496 (鐘の丘第一駐車場) (approximate) — OpenStreetMap"
+  },
+  {
+    "id": "stop-wadano-gateway",
+    "name": {
+      "en": "Wadano Gateway",
+      "ja": null
+    },
+    "coord": {
+      "lat": 36.7042565,
+      "lng": 137.8442182
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Wadano Gateway"
+    ],
+    "coordSource": "lodging-snapshot:osm:node/6138603322"
+  },
+  {
+    "id": "stop-yamano-hotel",
+    "name": {
+      "en": "Yamano Hotel",
+      "ja": "山のホテル"
+    },
+    "coord": {
+      "lat": 36.69416,
+      "lng": 137.83825
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Yamano Hotel"
+    ],
+    "coordSource": "overture:3e9a9ac3-2b82-431d-b033-a91a3738b09d (Hakuba Yamano Hotel) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-yupuru-kizakiko",
+    "name": {
+      "en": "Yupuru Kizakiko",
+      "ja": "ゆーぷる木崎湖"
+    },
+    "coord": {
+      "lat": 36.5424915,
+      "lng": 137.8415967
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Yupuru Kizakiko"
+    ],
+    "coordSource": "photon:N13734686516 (ゆーぷる木崎湖)"
+  },
+  {
+    "id": "stop-hakuba-amber-resort-by-jade-villa",
+    "name": {
+      "en": "Hakuba Amber Resort by Jade Villa",
+      "ja": "アンバーリゾート ジェイド ヴィラ"
+    },
+    "coord": {
+      "lat": 36.68661,
+      "lng": 137.83872
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Hakuba Amber Resort by Jade Villa"
+    ],
+    "coordSource": "overture:73e7a323-8d8b-48d9-9d37-eeee2b4c985c (Hakuba Amber Resort) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-jade-chalet",
+    "name": {
+      "en": "Jade Chalet",
+      "ja": "ジェイド シャレー"
+    },
+    "coord": {
+      "lat": 36.68516,
+      "lng": 137.84617
+    },
+    "servesResortId": null,
+    "aliases": [
+      "Jade Chalet"
+    ],
+    "coordSource": "overture:91ed12f4-d5ca-4dfb-b948-941ffcdd4993 (Hakuba Jade Chalet) — Overture Maps Places 2026-10-21.0 (Meta, CDLA-Permissive-2.0)"
+  },
+  {
+    "id": "stop-high-village-hakuba",
+    "name": {
+      "en": "High Village Hakuba",
+      "ja": "ハイビレッジ白馬"
+    },
+    "coord": null,
+    "servesResortId": null,
+    "aliases": [
+      "High Village Hakuba"
+    ],
+    "coordSource": "not located yet: no OSM or Overture record for 北城新田11031 (former 油屋旅館)"
+  },
+  {
+    "id": "stop-rakuten-stay-villa-hakuba",
+    "name": {
+      "en": "Rakuten STAY VILLA Hakuba",
+      "ja": "Rakuten STAY VILLA 白馬"
+    },
+    "coord": null,
+    "servesResortId": null,
+    "aliases": [
+      "Rakuten STAY VILLA Hakuba",
+      "Rakuten STAY VILLA Hakuba ＊"
+    ],
+    "coordSource": "not located yet: Dec 2026 opening at 北城9342-285, not in OSM or Overture yet"
+  }
 ]

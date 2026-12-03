@@ -19,6 +19,7 @@
   "file": "VN-1.jpg"
  },
  "reviewed": true,
+ "discontinued": true,
  "directions": [
   {
    "id": "to-jr-hakuba",

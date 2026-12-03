@@ -74,6 +74,7 @@ class Timetable(ApiModel):
     directions: list[Direction]
     notes: str | None = None
     blank_times_are_served: bool = False
+    discontinued: bool = False  # retired after this season; do not project into newer seasons
     estimated_offsets: dict[str, dict[int, dict[int, int]]] = Field(
         default_factory=dict, exclude=True
     )

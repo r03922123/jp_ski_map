@@ -19,6 +19,7 @@
   "file": "G7-10.jpg"
  },
  "reviewed": true,
+ "discontinued": true,
  "directions": [
   {
    "id": "outward",

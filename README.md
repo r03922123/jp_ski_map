@@ -4,7 +4,7 @@ A Google-Maps-style trip planner for skiers staying in **Hakuba Valley** (Nagano
 
 | Mode | What you get |
 |---|---|
-| 🚌 **Bus** | The nearest shuttle stops, the walk to them, the next departures, and arrival times at each resort, from transcribed 2025–26 timetables |
+| 🚌 **Bus** | The nearest shuttle stops, the walk to them, the next departures, and arrival times at each resort, from transcribed 2026–27 timetables |
 | 🚶 **Walk** | All 10 resorts ranked by walk time or resort size (total runs, skiable area, run length), and a walking route and ETA to a resort or any place |
 
 It also has stops along the way, saved places (kept in your browser only), turn-by-turn "pilot" guidance for phones, and a light pixel-game layer (stamps and quests for the resorts you visit).
@@ -17,19 +17,19 @@ It also has stops along the way, saved places (kept in your browser only), turn-
 
 Live at **https://jp-ski-map.vercel.app** (free hosting, best on a phone). Each link below starts from a hotel in Hakuba:
 
-- [Bus](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=bus): the next shuttle departures to each resort. Outside the ski season it shows the next service date; set **Leave after** to a January date to see a full day.
-- [Walk](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk): the 10 resorts ranked by walk time; change the sort to a resort size.
-- [Walk](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk&resort=happo-one): a walking route to Happo-one. On a phone, tap **Start** or **Preview** and allow location: away from Hakuba the route plays as a simulated trip, with turn-by-turn guidance.
+- [Try a walk to Happo-One](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk&resort=happo-one): a working walking route to Happo-one. On a phone, tap **Start** or **Preview** and allow location: away from Hakuba the route plays as a simulated trip, with turn-by-turn guidance.
+- [Bus departures](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=bus): the next shuttle departures to each resort. Outside the ski season it shows the next service date; set **Leave after** to a January date to see a full day.
+- [Walk ranking](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk): the 10 resorts ranked by walk time; change the sort to a resort size.
 
 The first request after a quiet spell can take about 5 s while the server starts.
 
 ## Stack
 
 - **Web:** Next.js 16, React 19, MapLibre GL (via react-map-gl), Tailwind, TanStack Query, in `apps/web`
-- **API:** FastAPI + Pydantic (Python 3.12, uv), in `services/api`; the web app talks only to `/api`, with types generated from its OpenAPI schema
+- **API:** FastAPI + Pydantic (Python 3.12, uv), in `services/api`; the web app talks only to `/api` (OpenAPI docs are disabled in production)
 - **Routing:** self-hosted [Valhalla](https://github.com/valhalla/valhalla) in Docker, on road tiles built only for Hakuba Valley (`infra/valhalla`)
 - **Data:** JSON files in `data/`, reviewed as git diffs and validated on every load. There's no database
-- **No paid APIs:** place search uses our own index first, with [Photon](https://photon.komoot.io) as a fallback; weather comes from [Open-Meteo](https://open-meteo.com)
+- **Place search & weather:** place search uses our own lexical index first (`"semantic": "off"` in production; fine-tuned weights are gitignored), with [Photon](https://photon.komoot.io) as a fallback; weather comes from [Open-Meteo](https://open-meteo.com). Core map, search, and routing use free/open sources; optional `/ask` (Ask Maps) uses Anthropic Claude when enabled.
 
 ## Run it locally
 
@@ -95,4 +95,4 @@ Makefile           Uniform check, test, docs, and dev targets
 
 The code is under the [MIT licence](LICENSE). The bundled data comes from third parties under their own licences, and map data is © OpenStreetMap contributors. See [DATA-LICENSES.md](DATA-LICENSES.md) for sources and attribution.
 
-Bus timetables are transcribed by hand from the operators' published 2025–26 timetables for trip planning. Always check the official timetable before you travel.
+Bus timetables are transcribed from the operators' published 2026–27 timetables for trip planning. Always check the official timetable before you travel.
