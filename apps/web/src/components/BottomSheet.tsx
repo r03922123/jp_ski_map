@@ -1,6 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "@/lib/utils";
 
 const DRAG_THRESHOLD_PX = 30;
@@ -17,6 +24,7 @@ const stepUp = (s: SheetState): SheetState =>
 export function BottomSheet({
   label,
   header,
+  onHeaderResize,
   collapseKey,
   revealKey,
   raiseKey,
@@ -31,6 +39,7 @@ export function BottomSheet({
    * Outside the scroll area, so its dropdowns are not clipped.
    */
   header?: ReactNode;
+  onHeaderResize?: (height: number) => void;
   /** A new value collapses the sheet: a new destination shows its route (cluster F). */
   collapseKey?: string;
   /** The route on screen; "" when there is none. Only a route appearing collapses the sheet. */
@@ -52,6 +61,18 @@ export function BottomSheet({
   const [panelHidden, setPanelHidden] = useState(false);
   const sectionId = useId();
   const headerRef = useRef<HTMLDivElement>(null);
+  const hasHeader = Boolean(header);
+  useLayoutEffect(() => {
+    const element = headerRef.current;
+    if (!hasHeader || !element || !onHeaderResize) return;
+    const measure = () =>
+      onHeaderResize(element.getBoundingClientRect().height);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [hasHeader, onHeaderResize]);
   const lastCollapseKey = useRef(collapseKey);
   useEffect(() => {
     if (collapseKey === lastCollapseKey.current) return;
