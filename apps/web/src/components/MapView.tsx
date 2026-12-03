@@ -131,6 +131,8 @@ export type MapViewProps = {
     /** the rider's pose (SPEC-game-theme) */
     pose: Pose;
   } | null;
+  /** show live camera badges on resort markers */
+  showCams?: boolean;
 };
 
 /**
@@ -193,6 +195,7 @@ export default function MapView({
   onMapTap,
   onSelectSkiLine,
   onSelectCam,
+  showCams = false,
   card = null,
   slimSheet = false,
   weather = null,
@@ -201,7 +204,6 @@ export default function MapView({
   const mapRef = useRef<MapRef>(null);
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
-  const [showCams, setShowCams] = useState(false);
   const gestures = useMapGestures({
     piloting: pilot !== null,
     placingStop,
@@ -417,27 +419,6 @@ export default function MapView({
       onDblClick={() => gestures.cancelPick()}
     >
       <NavigationControl position="bottom-right" />
-      {pilot === null && onSelectCam && (
-        <button
-          type="button"
-          aria-pressed={showCams}
-          data-cams-toggle
-          onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowCams((v) => !v);
-          }}
-          className={`absolute right-[calc(var(--safe-right)+10px)] bottom-[calc(var(--safe-bottom)+9.75rem)] z-10 flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
-            showCams
-              ? "border-white bg-slate-900 text-white"
-              : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
-          }`}
-        >
-          <span aria-hidden="true">📹</span>
-          <span>Cams</span>
-        </button>
-      )}
       <WeatherParticles
         mapRef={mapRef}
         mapReady={mapReady}

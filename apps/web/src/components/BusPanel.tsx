@@ -520,6 +520,11 @@ export function BusPanel(props: BusPanelProps) {
   // computed per render: a page left open overnight moves its range on
   const range = departRange();
   const [sort, setSort] = useState<BusSort>("arrival");
+  // Keep a local draft so stepping month/day/year in datetime-local does not snap back mid-edit.
+  const [draftDepart, setDraftDepart] = useState(departAt);
+  useEffect(() => {
+    setDraftDepart(departAt);
+  }, [departAt]);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -532,13 +537,26 @@ export function BusPanel(props: BusPanelProps) {
             id="depart-at"
             type="datetime-local"
             className="rounded-md border bg-background px-2 py-1"
-            value={departAt}
+            value={draftDepart}
             min={range.min}
             max={range.max}
-            // a typed date can still fall outside min/max: pull it back in
-            onChange={(e) =>
-              onDepartAtChange(clampDepart(e.target.value, range))
-            }
+            onChange={(e) => {
+              const next = e.target.value;
+              if (next !== "" && next > range.max) {
+                setDraftDepart(range.max);
+                onDepartAtChange(range.max);
+                return;
+              }
+              setDraftDepart(next);
+              if (next === "" || next >= range.min) {
+                onDepartAtChange(next);
+              }
+            }}
+            onBlur={() => {
+              const clamped = clampDepart(draftDepart, range);
+              setDraftDepart(clamped);
+              if (clamped !== departAt) onDepartAtChange(clamped);
+            }}
           />
         </div>
         <label className="flex items-center gap-2">
