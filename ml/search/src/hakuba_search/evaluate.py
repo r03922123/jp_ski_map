@@ -1,7 +1,6 @@
-"""Compare lexical, semantic and hybrid search on the hard set and the booking regression set.
+"""Compare lexical, semantic and hybrid search on the eval sets and the booking regression set.
 
-Run: `uv run python -m hakuba_search.evaluate [--model models/e5-hakuba] --min-score <calibrated>
-[--cases heldout_v2.json]`
+Run: `uv run python -m hakuba_search.evaluate [--cases eval_test_v3.json]`
 Every run is logged to the local MLflow store (`mlflow ui --backend-store-uri sqlite:///mlflow.db`).
 """
 
@@ -20,6 +19,12 @@ from hakuba_api.places.index import Entry
 from hakuba_api.places.suggest import load_index, suggest
 
 from hakuba_search.embed import BASE_MODEL, Embedder
+from hakuba_search.reranker import (
+    DEFAULT_CROSS_MODEL,
+    CrossEncoderWrapper,
+    HybridSearcher,
+    PlattCalibrator,
+)
 
 EVALS = Path(__file__).parents[2] / "evals"
 NEAR = Coord(lat=36.70, lng=137.86)
@@ -64,7 +69,18 @@ def paired_diff(base: Sequence[bool], new: Sequence[bool]) -> tuple[float, float
     return mean_se([int(b) - int(a) for a, b in zip(base, new, strict=True)])
 
 
-def searcher(mode: str, emb: Embedder | None, min_score: float) -> Callable[[str], list[Place]]:
+def changed_queries(
+    queries: Sequence[str], base: Sequence[bool], new: Sequence[bool]
+) -> tuple[list[str], list[str]]:
+    """Return (gained, lost) query strings between baseline and candidate hits."""
+    gained = [q for q, a, b in zip(queries, base, new, strict=True) if b and not a]
+    lost = [q for q, a, b in zip(queries, base, new, strict=True) if a and not b]
+    return gained, lost
+
+
+def searcher(
+    mode: str, emb: Embedder | HybridSearcher | None, min_score: float
+) -> Callable[[str], list[Place]]:
     index: dict[str, Entry] = {e.id: e for e in load_index()}
 
     def by_meaning(q: str, k: int) -> list[str]:
@@ -77,26 +93,49 @@ def searcher(mode: str, emb: Embedder | None, min_score: float) -> Callable[[str
     return lambda q: list(suggest(q, NEAR, K, use_photon=False))
 
 
-def run(mode: str, emb: Embedder | None, min_score: float, cases_file: Path) -> dict[str, Any]:
+def run(
+    mode: str,
+    emb: Embedder | HybridSearcher | None,
+    min_score: float,
+    cases_file: Path,
+) -> dict[str, Any]:
     search = searcher(mode, emb, min_score)
     cases = json.loads(cases_file.read_text())["cases"]
+    present_cases = [c for c in cases if not c.get("absent")]
+    absent_cases = [c for c in cases if c.get("absent")]
     rows, ms = [], []
-    for case in cases:
+    for case in present_cases:
         start = time.perf_counter()
         results = search(case["q"])
         ms.append((time.perf_counter() - start) * 1000)
         rows.append((case, hit_at(case, results, 1), hit_at(case, results, K), results[:1]))
+    absent_misses: list[str] = []
+    absent_ok = 0
+    for case in absent_cases:
+        start = time.perf_counter()
+        results = search(case["q"])
+        ms.append((time.perf_counter() - start) * 1000)
+        if not results:
+            absent_ok += 1
+        else:
+            absent_misses.append(case["q"])
     hit5, hit5_se = mean_se([r[2] for r in rows])
     out: dict[str, Any] = {
         "n": len(rows),
         "hit1": sum(r[1] for r in rows) / len(rows),
         "hit5": hit5,
         "hit5_se": hit5_se,
+        "hit5_count": sum(r[2] for r in rows),
         "hits5": [r[2] for r in rows],  # per query, for the paired comparison
+        "present_queries": [r[0]["q"] for r in rows],
         "p50_ms": statistics.median(ms),
         "p95_ms": statistics.quantiles(ms, n=20)[-1],
     }
-    for group in sorted({c["group"] for c in cases}):
+    if absent_cases:
+        out["absent_n"] = len(absent_cases)
+        out["absent_ok"] = absent_ok
+        out["absent_misses"] = absent_misses
+    for group in sorted({c["group"] for c in present_cases}):
         sub = [r for r in rows if r[0]["group"] == group]
         out[f"hit5_{group}"] = sum(r[2] for r in sub) / len(sub)
     if mode != "semantic":  # the regression set goes through suggest(), as the API does
@@ -113,31 +152,72 @@ def main() -> None:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=BASE_MODEL)
-    # each model's own value from hakuba_search.calibrate: a shared one silently filters all
-    parser.add_argument("--min-score", type=float, required=True)
+    parser.add_argument(
+        "--reranker",
+        default=DEFAULT_CROSS_MODEL,
+        help="Cross-Encoder model for stage-2 reranking (default: mmarco-mMiniLMv2)",
+    )
+    parser.add_argument(
+        "--no-reranker",
+        action="store_true",
+        help="Disable stage-2 Cross-Encoder reranking and use Bi-Encoder cosine only",
+    )
+    parser.add_argument("--platt-a", type=float, default=0.224)
+    parser.add_argument("--platt-b", type=float, default=-2.545)
+    # Default matches the documented v1.9 Platt min_prob (0.3) or base Bi-Encoder cosine (0.9127).
+    parser.add_argument("--min-score", type=float, default=None)
     parser.add_argument("--modes", default="lexical,semantic,hybrid")
-    parser.add_argument("--cases", default="hard_queries.json", help="a file in evals/")
+    parser.add_argument("--cases", default="eval_test_v3.json", help="a file in evals/")
     args = parser.parse_args()
+    use_reranker = not args.no_reranker
+    min_score = args.min_score if args.min_score is not None else (0.3 if use_reranker else 0.9127)
     cases_file = EVALS / args.cases
-    emb = Embedder(load_index(), args.model)
+    entries = load_index()
+    emb = Embedder(entries, args.model)
+    ranker: Embedder | HybridSearcher = (
+        HybridSearcher(
+            entries,
+            emb,
+            CrossEncoderWrapper(args.reranker),
+            PlattCalibrator(args.platt_a, args.platt_b),
+        )
+        if use_reranker
+        else emb
+    )
     mlflow.set_tracking_uri(f"sqlite:///{Path(__file__).parents[2] / 'mlflow.db'}")
     mlflow.set_experiment("place-search")
-    print(f"model={args.model} min_score={args.min_score} cases={args.cases}")
+    rerank_desc = args.reranker if use_reranker else "none"
+    print(f"model={args.model} reranker={rerank_desc} min_score={min_score} cases={args.cases}")
     lexical: list[bool] | None = None
     # lexical first, whatever order was asked for: it is the baseline of the paired difference
     for mode in sorted(args.modes.split(","), key=lambda m: m != "lexical"):
-        res = run(mode, emb if mode != "lexical" else None, args.min_score, cases_file)
+        res = run(mode, ranker if mode != "lexical" else None, min_score, cases_file)
+        gained: list[str] = []
+        lost: list[str] = []
         if mode == "lexical":
             lexical = res["hits5"]
         elif lexical is not None:
             res["hit5_vs_lexical"], res["hit5_vs_lexical_se"] = paired_diff(lexical, res["hits5"])
+            gained, lost = changed_queries(res["present_queries"], lexical, res["hits5"])
         with mlflow.start_run(run_name=f"{mode}:{Path(args.model).name}"):
-            params = {"mode": mode, "model": args.model, "min_score": args.min_score}
+            params = {
+                "mode": mode,
+                "model": args.model,
+                "reranker": rerank_desc,
+                "min_score": min_score,
+            }
             mlflow.log_params(params | {"cases": args.cases})
             mlflow.log_metrics({k: v for k, v in res.items() if isinstance(v, int | float)})
             mlflow.log_dict({"misses": res["misses"]}, "misses.json")
         nums = {k: round(v, 3) for k, v in res.items() if isinstance(v, int | float)}
         print(f"{mode:9} {nums}\n          misses@5: {res['misses']}")
+        if res.get("absent_n"):
+            print(
+                f"          absent_ok: {res['absent_ok']}/{res['absent_n']}"
+                f" misses: {res['absent_misses']}"
+            )
+        if gained or lost:
+            print(f"          gained@5: {gained} lost@5: {lost}")
 
 
 if __name__ == "__main__":

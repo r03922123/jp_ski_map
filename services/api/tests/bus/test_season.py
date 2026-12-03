@@ -165,7 +165,9 @@ def test_a_partly_transcribed_new_season_keeps_projecting_the_other_lines() -> N
     published_last_year = effective_timetables(date(2026, 1, 15), DAY)
 
     assert mixed.basis == "expected"  # some lines are still projections
-    assert {t.route_id for t in mixed.tables} == {t.route_id for t in published_last_year.tables}
+    assert {t.route_id for t in mixed.tables} == {
+        t.route_id for t in published_last_year.tables if not t.discontinued
+    }
     v1 = next(t for t in mixed.tables if t.route_id == "v1")
     assert (v1.season, v1.valid_from.year) == ("2026-27", 2026)  # the real one, not a shift
 
@@ -254,3 +256,13 @@ def test_endpoint_flag_ignores_unreviewed_transcriptions() -> None:
     )
     assert (night["basis"], night["newerSourcePending"]) == ("expected", True)
     assert night["departures"][0]["departsAt"].startswith("2027-01-20T17:")
+
+
+def test_2026_27_peak_day_is_published_without_discontinued_routes() -> None:
+    projection = effective_timetables(date(2027, 1, 15), load_timetables())
+    routes = {t.route_id for t in projection.tables}
+
+    assert projection.basis == "published"
+    assert projection.season == "2026-27"
+    assert "g10" not in routes
+    assert "vn" not in routes

@@ -1,0 +1,52 @@
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from hakuba_search import evaluate
+
+
+def _place(pid: str, name: str, kind: str = "lodging"):
+    return SimpleNamespace(id=pid, kind=kind, name=name, name_ja=None, detail=None)
+
+
+def test_run_scores_present_and_absent_separately(tmp_path: Path) -> None:
+    cases = {
+        "cases": [
+            {"q": "Moment Chalet", "group": "lodging", "name_any": ["Moment Chalet"]},
+            {"q": "Echoland Main Street", "group": "stop", "id_prefix": ["stop-echoland-main-st"]},
+            {"q": "Rusutsu Resort Hotel", "group": "absent", "absent": True},
+            {"q": "Hakuba Velvet Moon Villa", "group": "absent", "absent": True},
+        ]
+    }
+    cases_file = tmp_path / "cases.json"
+    cases_file.write_text(json.dumps(cases))
+
+    def fake_search(q: str):
+        if q == "Moment Chalet":
+            return [_place("l1", "Moment Chalet")]
+        if q == "Hakuba Velvet Moon Villa":
+            return [_place("l2", "Velvet Moon")]
+        return []
+
+    with (
+        patch.object(evaluate, "searcher", return_value=fake_search),
+        patch.object(evaluate.eval_search, "evaluate", return_value=[]),
+        patch.object(evaluate.eval_search, "summary", return_value={}),
+    ):
+        res = evaluate.run("lexical", None, 0.3, cases_file)
+
+    assert res["n"] == 2
+    assert res["hits5"] == [True, False]
+    assert res["hit5"] == 0.5
+    assert res["absent_n"] == 2
+    assert res["absent_ok"] == 1
+    assert res["absent_misses"] == ["Hakuba Velvet Moon Villa"]
+    assert res["present_queries"] == ["Moment Chalet", "Echoland Main Street"]
+
+
+def test_changed_queries() -> None:
+    queries = ["q1", "Echoland Main Street", "q3"]
+    gained, lost = evaluate.changed_queries(queries, [True, False, True], [True, True, True])
+    assert gained == ["Echoland Main Street"]
+    assert lost == []

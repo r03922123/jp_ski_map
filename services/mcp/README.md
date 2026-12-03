@@ -42,7 +42,7 @@ uvx --from 'uv==0.9.30' uv run pyright
 ```
 
 ## Eval
-`evals/trip_questions.json` has 53 questions (100 until 2026-11-25, when the 34 that asked for drive times and then the 13 that needed `nearby_pois` were dropped, ADR-0010) (English, Chinese, Japanese), each with the tools it must call and an answer regex. `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then prints pass/fail and tool-call precision and recall.
+`evals/trip_questions.json` has 41 questions (100 until 2026-11-25, when the 34 that asked for drive times, 13 that needed `nearby_pois`, and 12 crowd questions were dropped, ADR-0010 / ADR-0011) (English, Chinese, Japanese), each with the tools it must call and an answer regex. `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then prints pass/fail and tool-call precision and recall.
 
 ```bash
 uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --out evals/last_run.md
@@ -59,4 +59,4 @@ HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py
 uvx --from 'uv==0.9.30' uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 ```
 
-Last run: [evals/last_run.md](evals/last_run.md) (2026-11-19, deployed API, 100 questions: 97 of 100 passed, 100 of 100 after the label fixes in SPEC-agent-tools Eval v4).
+Last run: [evals/last_run.md](evals/last_run.md) (2026-11-26, deployed API, 41 questions: 40 of 41 passed, 0.98 ± 0.02 SE, 95% interval 0.87–1.00).
