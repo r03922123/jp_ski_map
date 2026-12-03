@@ -82,6 +82,7 @@ export function MapShell() {
   const savedState = useSaved();
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
+  const [showCams, setShowCams] = useState(false);
   const {
     selectedResortId,
     routeMode,
@@ -416,7 +417,11 @@ export function MapShell() {
               activeRoute={activeRoute}
               onSelectRoute={setActiveRoute}
               onHighlightStep={setHighlight}
-              departAt={departAt ? new Date(`${departAt}:00+09:00`) : undefined}
+              departAt={
+                mode === "bus" && departAt
+                  ? new Date(`${departAt}:00+09:00`)
+                  : undefined
+              }
               busPanel={
                 <BusPanel
                   resorts={resorts.data ?? []}
@@ -507,6 +512,7 @@ export function MapShell() {
         onMapTap={card.close}
         onSelectSkiLine={card.selectLine}
         onSelectCam={card.openCam}
+        showCams={showCams}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
         saved={savedMarkers}
         onSelectSaved={(id) => edit({ type: "savedTapped", id })}
@@ -525,8 +531,22 @@ export function MapShell() {
         />
       )}
       {!piloting && (
-        <div className="pointer-events-auto fixed top-[72px] right-2.5 z-10 md:top-4 md:right-4">
+        <div className="pointer-events-auto fixed top-[72px] right-2.5 z-10 flex flex-col items-end gap-2 md:top-4 md:right-4">
           <AvatarScanButton />
+          <button
+            type="button"
+            aria-pressed={showCams}
+            data-cams-toggle
+            onClick={() => setShowCams((v) => !v)}
+            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
+              showCams
+                ? "border-white bg-slate-900 text-white"
+                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
+            }`}
+          >
+            <span aria-hidden="true">📹</span>
+            <span>Cams</span>
+          </button>
         </div>
       )}
       {card.view}

@@ -748,6 +748,19 @@ describe("BusPanel date box (T78)", () => {
     fireEvent.change(box, { target: { value: "9999-12-31T23:59" } });
     expect(props.onDepartAtChange).toHaveBeenLastCalledWith(max);
   });
+
+  it("lets the user step month to January before bumping the year, then clamps on blur", () => {
+    const props = renderPanel();
+    const box = screen.getByLabelText("Leave after") as HTMLInputElement;
+    const min = box.getAttribute("min") ?? "";
+
+    fireEvent.change(box, { target: { value: "2026-01-15T08:00" } });
+    expect(box.value).toBe("2026-01-15T08:00");
+    expect(props.onDepartAtChange).not.toHaveBeenCalled();
+
+    fireEvent.blur(box);
+    expect(props.onDepartAtChange).toHaveBeenLastCalledWith(min);
+  });
 });
 
 describe("BusPanel sort and total time (v1.35)", () => {
