@@ -70,7 +70,14 @@ test("avatar and Cams clear the trip header as its rows change", async ({
   test.setTimeout(60_000);
   // Geometry and interaction of the controls are independent of live map tiles.
   await page.route("https://tiles.openfreemap.org/styles/liberty", (route) =>
-    route.fulfill({ json: { version: 8, sources: {}, layers: [] } }),
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        // The app inserts terrain and weather layers before this map layer.
+        layers: [{ id: "waterway_tunnel", type: "background" }],
+      },
+    }),
   );
   await page.route("https://tiles.mapterhorn.com/**", (route) =>
     route.fulfill({ status: 404 }),
