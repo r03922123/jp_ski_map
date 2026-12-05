@@ -64,7 +64,7 @@ The local preview includes either endpoint order, explicit search-result
 actions, independent draft fields, and an armed map picker for the selected
 endpoint. Browser Back clears a newly picked destination before closing
 route setup. Shared links restore their endpoints before the search field
-accepts edits. Existing tours and map controls stay in the Hakuba shell.
+accepts edits. Existing route previews and map controls stay in the Hakuba shell.
 
 Matched route screenshots and empty setup captures at 320 × 740, 393 × 852
 and 1440 × 900 are saved locally in `.ux-evidence/endpoint-selection/`.

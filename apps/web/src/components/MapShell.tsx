@@ -359,6 +359,7 @@ export function MapShell() {
                 <button
                   ref={planRouteButton}
                   type="button"
+                  disabled={!linkRead}
                   className="min-h-11 shrink-0 rounded-full px-2 text-xs font-semibold text-primary hover:bg-muted"
                   onClick={() => {
                     setSavedOpen(false);
@@ -374,6 +375,7 @@ export function MapShell() {
                 <SearchBox
                   // remounted when an action replaces the start (Directions, swap, Start here)
                   key={searchKey}
+                  disabled={!linkRead}
                   autoFocus={searchKey === focusedSearchKey}
                   // the rail and ⇅ narrow this box in two bars (T78)
                   ariaLabel={

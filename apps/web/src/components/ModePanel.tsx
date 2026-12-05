@@ -133,10 +133,12 @@ export function ModePanel({
       {(mode !== "bus" || !hasOrigin || !busPanel) && placeStrip}
       {tripFirst && hasOrigin && mode !== "bus" && directions}
       {!hasOrigin ? (
-        <p className="text-sm text-muted-foreground">
-          Type a place above, or {touch ? "long-press" : "click"} the map, to
-          set your starting point.
-        </p>
+        !endpointTools && (
+          <p className="text-sm text-muted-foreground">
+            Type a place above, or {touch ? "long-press" : "click"} the map, to
+            set your starting point.
+          </p>
+        )
       ) : mode === "bus" && busPanel ? (
         <>
           {busPanel}
