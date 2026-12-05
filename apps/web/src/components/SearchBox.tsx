@@ -85,6 +85,7 @@ export function SearchBox({
   clearLabel = "Clear starting point",
   alwaysClearable = false,
   autoFocus = false,
+  disabled = false,
   restoreOnBlur = false,
   searchIcon = false,
 }: {
@@ -103,10 +104,10 @@ export function SearchBox({
   /** Show ✕ even while the box is empty (a stop box: ✕ removes the stop). */
   alwaysClearable?: boolean;
   autoFocus?: boolean;
+  disabled?: boolean;
   /**
    * Typing is a draft (BC-T1): leaving the box (blur, Escape) without a pick puts `label`
-   * back, so the box never disagrees with the map. The To box uses it; the From box
-   * keeps what was typed.
+   * back, so the box never disagrees with the map.
    */
   restoreOnBlur?: boolean;
   /** A magnifier inside the box: the one bar shows it, the two bars have the rail. */
@@ -243,6 +244,7 @@ export function SearchBox({
         // Form-filling extensions tag search inputs (e.g. data-sharkid) before hydration.
         suppressHydrationWarning
         type="search"
+        disabled={disabled}
         role="combobox"
         aria-label={ariaLabel}
         // biome-ignore lint/a11y/noAutofocus: a new stop box takes focus, as in Google Maps
