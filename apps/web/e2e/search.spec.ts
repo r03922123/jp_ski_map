@@ -15,6 +15,7 @@ test("search a hotel by name sets the origin and shows lodging pins", async ({
     .getByRole("option", { name: /Hotel Hakuba/ })
     .first()
     .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Use as start" }).click();
 
   await expect(page.getByRole("img", { name: "Starting point" })).toBeVisible();
   await expect(page).toHaveURL(/from=36\.697\d*%2C137\.853/);
@@ -36,6 +37,7 @@ test("pasting a Google Maps link sets the origin without a text search", async (
 
   await page.getByRole("combobox", { name: /search/i }).fill(link);
   await page.getByRole("option", { name: /phoenix hotel/i }).click();
+  await page.getByRole("button", { name: "Use as start" }).click();
 
   await expect(page).toHaveURL(/from=36\.70150%2C137\.84410/);
 });
@@ -54,6 +56,7 @@ test("pasting a Booking.com hotel link or name finds the hotel", async ({
     .getByRole("option", { name: /Hakuba Tokyu Hotel/ })
     .first()
     .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Use as start" }).click();
   await expect(page).toHaveURL(/from=36\.70[56]\d*%2C137\.839/);
 
   // a katakana-only hotel, found by its English name

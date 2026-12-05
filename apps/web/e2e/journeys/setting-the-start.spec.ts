@@ -97,7 +97,13 @@ async function searchAndPick(
   option: RegExp,
 ) {
   await searchBox(page).fill(text);
+  const inDirections = await page
+    .getByRole("combobox", { name: "To" })
+    .isVisible();
   await press(dev, page.getByRole("option", { name: option }).first());
+  if (!inDirections) {
+    await press(dev, page.getByRole("button", { name: "Use as start" }));
+  }
 }
 
 async function collapseSheet(page: Page) {
@@ -273,6 +279,7 @@ for (const dev of DEVICES) {
         dev,
         page.getByRole("option", { name: /Hotel Hakuba\s*Other/ }),
       );
+      await press(dev, page.getByRole("button", { name: "Use as start" }));
       await expect.poll(() => fromParam(page)).toBe("36.69710,137.85390");
       await expect(box).toHaveValue("Hotel Hakuba");
     });
@@ -737,6 +744,7 @@ test.describe(`${SMALL.name}: slow 3G`, () => {
       .getByRole("option", { name: /Highland/ })
       .first()
       .tap({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Use as start" }).tap();
     await expect
       .poll(() => fromParam(page), { timeout: 20_000 })
       .not.toBeNull();
@@ -770,6 +778,7 @@ test.describe(`${PHONE.name}: Asia/Taipei time zone`, () => {
       .getByRole("option", { name: /ホテル白馬/ })
       .first()
       .tap();
+    await page.getByRole("button", { name: "Use as start" }).tap();
     await expect
       .poll(() => fromParam(page))
       .toMatch(/^36\.697\d*,137\.853\d*$/);

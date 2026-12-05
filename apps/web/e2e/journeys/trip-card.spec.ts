@@ -292,6 +292,7 @@ async function searchStation(page: Page) {
     .getByRole("option", { name: /Hakuba Station/ })
     .first()
     .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Use as start" }).click();
 }
 
 for (const device of DEVICES) {
@@ -353,7 +354,7 @@ for (const device of DEVICES) {
       await expect(placeCard(page).getByRole("button")).toHaveCount(2);
     });
 
-    test("Directions on a resort start selects that resort as the destination", async ({
+    test("Directions here on a resort result selects it as the destination", async ({
       page,
     }) => {
       await page.goto("/?mode=walk");
@@ -363,7 +364,7 @@ for (const device of DEVICES) {
         .first()
         .click({ timeout: 15_000 });
 
-      await directions(page).click();
+      await page.getByRole("button", { name: "Directions here" }).click();
 
       await expect(toBox(page)).toHaveValue(/Happo-One/);
       await expect
