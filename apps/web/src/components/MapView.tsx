@@ -133,6 +133,10 @@ export type MapViewProps = {
   } | null;
   /** show live camera badges on resort markers */
   showCams?: boolean;
+  /** show runs and lift lines on the map */
+  showSkiLines?: boolean;
+  /** enable 3D terrain and pitched camera */
+  show3D?: boolean;
 };
 
 /**
@@ -196,6 +200,8 @@ export default function MapView({
   onSelectSkiLine,
   onSelectCam,
   showCams = false,
+  showSkiLines = true,
+  show3D = false,
   card = null,
   slimSheet = false,
   weather = null,
@@ -317,6 +323,16 @@ export default function MapView({
     if (mapReady && map && !pressing) setCanvasSize(sizeOf(map));
   }, [pressing, mapReady]);
 
+  // Ease pitch when 3D terrain is toggled on or off (skip initial mount).
+  const prev3D = useRef(show3D);
+  useEffect(() => {
+    if (prev3D.current === show3D) return;
+    prev3D.current = show3D;
+    const map = mapRef.current;
+    if (!mapReady || !map || pressing) return;
+    map.easeTo?.({ pitch: show3D ? 55 : 0, duration: 500 });
+  }, [show3D, mapReady, pressing]);
+
   // One end and no route yet: nothing to fit, so if a panel has it, bring it into the
   // clear part, once per place and window size (afterwards the user may pan it away).
   const lone = origin && !destination ? origin : !origin ? destination : null;
@@ -376,6 +392,8 @@ export default function MapView({
       ref={mapRef}
       initialViewState={HAKUBA_VIEW}
       mapStyle={MAP_STYLE_URL}
+      maxPitch={75}
+      terrain={show3D ? { source: "terrain", exaggeration: 1.4 } : undefined}
       style={{ position: "absolute", inset: 0, zIndex: 0 }}
       attributionControl={{
         customAttribution: MAP_ATTRIBUTION,
@@ -471,6 +489,7 @@ export default function MapView({
       <LodgingLayer lodging={lodging} />
       <WeatherOverlay resorts={resorts} weather={weather} />
       <SkiLinesLayer
+        visible={showSkiLines}
         selectedId={card?.kind === "line" ? card.id : null}
         selectedResortId={card?.kind === "resort" ? card.id : null}
       />

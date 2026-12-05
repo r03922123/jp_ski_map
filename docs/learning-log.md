@@ -1124,3 +1124,9 @@ with the supplier before the dish goes on the public menu.
 - Google Cloud checks who a Vercel token is for, like checking the venue printed on a ticket. The provider now accepts the team's audience and checks that the token comes from this project's production environment.
 - The avatar and Cams follow the actual search panel height. A fixed offset worked for one row, like a shelf fitted to one box, but the Directions row made the panel taller. Measuring the panel keeps an 8 px gap as the rows change.
 - A mocked scan cannot catch a broken production sign-in. A synthetic image verified the real request, and reloading the page confirmed the browser reused the saved image after one avatar request.
+
+## 2026-12-06 · tidy: Let the skier choose either end of a trip
+
+- An endpoint is like a field on a form. Give From and To their own labels so a skier can pick the resort first or start with their hotel.
+- Typing is a draft. Keep the last route on the map until the skier chooses a result, and intercept Escape before the browser clears the restored input.
+- Map clicks can mean looking or choosing. Arm the endpoint picker before a tap changes the trip so exploring the map preserves the itinerary.

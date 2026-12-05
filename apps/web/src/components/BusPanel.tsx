@@ -67,6 +67,18 @@ const monthDay = (ymd: string) =>
     month: "short",
     day: "numeric",
   }).format(new Date(`${ymd}T00:00:00+09:00`));
+function nextMorningDepart(
+  departAt: string,
+  range: { min: string; max: string },
+): string | null {
+  const ymd = departAt.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const d = new Date(`${ymd}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setUTCDate(d.getUTCDate() + 1);
+  const next = `${d.toISOString().slice(0, 10)}T08:00`;
+  return next >= range.min && next <= range.max ? next : null;
+}
 const walk = (s: number) => (s < 60 ? "<1 min" : formatDuration(s));
 
 const alightName = (option: BusOption) =>
@@ -330,6 +342,7 @@ function serviceNotice(
       "status" | "nextServiceDate" | "basis" | "newerSourcePending"
     >
   >,
+  onJumpToDate?: (value: string) => void,
 ): ReactNode | undefined {
   if (result.status === "idle") return null;
   if (result.status === "loading") {
@@ -353,17 +366,28 @@ function serviceNotice(
   }
   if (data.status === "no_service") {
     return (
-      <p className="text-sm text-muted-foreground">
-        No shuttle service on this date
-        {data.nextServiceDate
-          ? ` — next from ${monthDay(data.nextServiceDate)}`
-          : ""}
-        .
-        {data.basis === "expected" &&
-          " That date is expected from last season's timetable."}
-        {data.newerSourcePending &&
-          " A new timetable is out and will be added soon."}
-      </p>
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted-foreground">
+          No shuttle service on this date
+          {data.nextServiceDate
+            ? ` — next from ${monthDay(data.nextServiceDate)}`
+            : ""}
+          .
+          {data.basis === "expected" &&
+            " That date is expected from last season's timetable."}
+          {data.newerSourcePending &&
+            " A new timetable is out and will be added soon."}
+        </p>
+        {data.nextServiceDate && onJumpToDate && (
+          <button
+            type="button"
+            className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+            onClick={() => onJumpToDate(`${data.nextServiceDate}T08:00`)}
+          >
+            See {monthDay(data.nextServiceDate)} schedule
+          </button>
+        )}
+      </div>
     );
   }
   return undefined;
@@ -379,20 +403,34 @@ function Results({
   onStart,
   startNote,
   sort,
+  onJumpToDate,
+  tomorrowMorning,
 }: RowProps &
-  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly">) {
-  const notice = serviceNotice(result);
+  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly"> & {
+    onJumpToDate: (value: string) => void;
+    tomorrowMorning: string | null;
+  }) {
+  const notice = serviceNotice(result, onJumpToDate);
   if (notice !== undefined || result.status !== "success") return notice;
   const data = result.data;
   if (data.resorts.length === 0) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col items-start gap-2">
         <SeasonNotice data={data} />
         <p className="text-sm text-muted-foreground">
           {freeOnly
             ? "No free shuttles after this time today."
             : "No more departures after this time today."}
         </p>
+        {tomorrowMorning && (
+          <button
+            type="button"
+            className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+            onClick={() => onJumpToDate(tomorrowMorning)}
+          >
+            Check tomorrow 08:00
+          </button>
+        )}
       </div>
     );
   }
@@ -404,10 +442,21 @@ function Results({
     <div className="flex flex-col gap-3">
       <SeasonNotice data={data} />
       {listed.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No {freeOnly ? "free" : "more"} shuttles to this resort after this
-          time.
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-muted-foreground">
+            No {freeOnly ? "free" : "more"} shuttles to this resort after this
+            time.
+          </p>
+          {tomorrowMorning && (
+            <button
+              type="button"
+              className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+              onClick={() => onJumpToDate(tomorrowMorning)}
+            >
+              Check tomorrow 08:00
+            </button>
+          )}
+        </div>
       )}
       {listed.map((r) => {
         const name = names.get(r.resortId) ?? r.resortId;
@@ -440,8 +489,15 @@ function PlaceResults({
   place,
   freeOnly,
   sort,
+  onJumpToDate,
+  tomorrowMorning,
   ...rowProps
-}: RowProps & { place: BusPlace; freeOnly: boolean }) {
+}: RowProps & {
+  place: BusPlace;
+  freeOnly: boolean;
+  onJumpToDate: (value: string) => void;
+  tomorrowMorning: string | null;
+}) {
   const toResorts = (
     <button
       type="button"
@@ -452,7 +508,7 @@ function PlaceResults({
     </button>
   );
   const { result } = place;
-  const notice = serviceNotice(result);
+  const notice = serviceNotice(result, onJumpToDate);
   if (notice !== undefined || result.status !== "success") {
     return (
       <div className="flex flex-col gap-2">
@@ -467,10 +523,21 @@ function PlaceResults({
       {toResorts}
       <SeasonNotice data={data} />
       {data.options.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No {freeOnly ? "free" : "direct"} shuttle to this place after this
-          time.
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-muted-foreground">
+            No {freeOnly ? "free" : "direct"} shuttle to this place after this
+            time.
+          </p>
+          {tomorrowMorning && (
+            <button
+              type="button"
+              className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+              onClick={() => onJumpToDate(tomorrowMorning)}
+            >
+              Check tomorrow 08:00
+            </button>
+          )}
+        </div>
       ) : (
         <div className="flex flex-col gap-1">
           {sortOptions(data.options, sort).map((o) => (
@@ -519,6 +586,12 @@ export function BusPanel(props: BusPanelProps) {
     props;
   // computed per render: a page left open overnight moves its range on
   const range = departRange();
+  const tomorrowMorning = nextMorningDepart(departAt, range);
+  const jumpToDate = (value: string) => {
+    const clamped = clampDepart(value, range);
+    setDraftDepart(clamped);
+    onDepartAtChange(clamped);
+  };
   const [sort, setSort] = useState<BusSort>("arrival");
   // Keep a local draft so stepping month/day/year in datetime-local does not snap back mid-edit.
   const [draftDepart, setDraftDepart] = useState(departAt);
@@ -630,9 +703,16 @@ export function BusPanel(props: BusPanelProps) {
           onStart={props.onStart}
           startNote={props.startNote}
           sort={sort}
+          onJumpToDate={jumpToDate}
+          tomorrowMorning={tomorrowMorning}
         />
       ) : (
-        <Results {...props} sort={sort} />
+        <Results
+          {...props}
+          sort={sort}
+          onJumpToDate={jumpToDate}
+          tomorrowMorning={tomorrowMorning}
+        />
       )}
 
       <p className="text-xs text-muted-foreground">

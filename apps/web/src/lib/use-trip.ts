@@ -73,6 +73,7 @@ export type TripEvent =
       place: Pick<Suggestion, "id" | "name" | "coord" | "kind">;
     }
   | { type: "destinationCleared" }
+  | { type: "tripCancelled" }
   // Go here, a saved place's or a pin's
   | { type: "pointChosen"; point: TripPoint }
   // the place card's Directions: the start becomes the destination
@@ -157,11 +158,11 @@ function startAt(trip: TripState, from: StartFrom | null): TripState {
   switch (from.by) {
     case "search": {
       const { place } = from;
-      // the box shows the pick already, so the label stays
       return {
         ...trip,
         origin: place.coord,
         originName: place.name,
+        searchLabel: place.name,
         originSource: {
           id: place.id,
           name: place.name,
@@ -303,6 +304,16 @@ export function editTrip(
           storedBusChoice: null,
           chosenResortId: null,
           point: null,
+        },
+      };
+    case "tripCancelled":
+      return {
+        trip: {
+          ...trip,
+          storedBusChoice: null,
+          chosenResortId: null,
+          point: null,
+          stops: [],
         },
       };
     case "pointChosen":

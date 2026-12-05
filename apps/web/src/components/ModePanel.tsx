@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { DirectionsPanel } from "@/components/DirectionsPanel";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Mode, Resort, Route } from "@/lib/api";
+import type { Coord, Mode, Resort, Route } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { formatDistance, formatDuration } from "@/lib/format";
 
@@ -40,6 +40,7 @@ export type ModePanelProps = {
   activeRoute?: number;
   onSelectRoute?: (index: number) => void;
   onHighlightStep?: (range: [number, number] | null) => void;
+  onSelectStep?: (coord: Coord, range: [number, number]) => void;
   /** v1.24: each mode's travel time in seconds, shown on its tab once known */
   durations?: Partial<Record<Mode, number>>;
   /** v1.26: the trip has stops, so its list (being edited) leads, above the answer */
@@ -50,6 +51,7 @@ export type ModePanelProps = {
   rankingPanel?: ReactNode;
   /** Bus mode: shuttle options; the route shown is the walk to the chosen stop. */
   busPanel?: ReactNode;
+  endpointTools?: ReactNode;
   /** From/To with Save stars, shown under the tabs once there is an origin. */
   placeStrip?: ReactNode;
   /** Walk: start turn-by-turn navigation on the active route. */
@@ -78,11 +80,13 @@ export function ModePanel({
   activeRoute = 0,
   onSelectRoute = () => {},
   onHighlightStep = () => {},
+  onSelectStep,
   durations = {},
   tripFirst = false,
   departAt,
   rankingPanel,
   busPanel,
+  endpointTools,
   placeStrip,
   onStart,
   startKind,
@@ -95,6 +99,7 @@ export function ModePanel({
         activeRoute={activeRoute}
         onSelectRoute={onSelectRoute}
         onHighlightStep={onHighlightStep}
+        onSelectStep={onSelectStep}
         departAt={departAt ?? new Date()}
         onStart={onStart}
         startKind={startKind}
@@ -119,6 +124,7 @@ export function ModePanel({
           </TabsTrigger>
         </TabsList>
       </Tabs>
+      {endpointTools}
 
       {/* v1.26: the answer comes first (Google's route preview); the trip list, pickers
           and settings follow it */}
@@ -130,10 +136,12 @@ export function ModePanel({
       {(mode !== "bus" || !hasOrigin || !busPanel) && placeStrip}
       {tripFirst && hasOrigin && mode !== "bus" && directions}
       {!hasOrigin ? (
-        <p className="text-sm text-muted-foreground">
-          Type a place above, or {touch ? "long-press" : "click"} the map, to
-          set your starting point.
-        </p>
+        !endpointTools && (
+          <p className="text-sm text-muted-foreground">
+            Type a place above, or {touch ? "long-press" : "click"} the map, to
+            set your starting point.
+          </p>
+        )
       ) : mode === "bus" && busPanel ? (
         <>
           {busPanel}

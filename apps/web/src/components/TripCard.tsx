@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, Plus } from "lucide-react";
+import { ArrowUpDown, Plus, X } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { Hero } from "@/components/HeroMarker";
 import { PixelSprite } from "@/components/PixelSprite";
@@ -19,9 +19,12 @@ function RailStop({
     <span
       aria-hidden="true"
       data-trip-rail={stop}
-      className="relative flex w-6 shrink-0 justify-center"
+      className="relative flex w-6 shrink-0 flex-col items-center justify-center"
     >
       {children}
+      <span className="text-[10px] leading-3 text-muted-foreground">
+        {stop === "from" ? "From" : "To"}
+      </span>
       {stop === "from" && (
         <span className="absolute top-full left-1/2 flex -translate-x-1/2 flex-col gap-0.5 pt-1">
           <i className="size-[3px] rounded-full bg-muted-foreground" />
@@ -39,18 +42,24 @@ function RailStop({
  * bar to two moves it without remounting it (rule 9).
  */
 export function TripCard({
+  ref,
   twoBars,
   from,
   to,
   swap,
+  onClose,
   saved,
   saveDestination,
   placeCard,
+  planRoute,
 }: {
+  ref?: Ref<HTMLDivElement>;
   twoBars: boolean;
+  planRoute?: ReactNode;
   from: ReactNode;
   to: ReactNode;
   swap: ReactNode;
+  onClose?: () => void;
   saved: ReactNode;
   /** ☆ beside the To box (v1.18) */
   saveDestination: ReactNode;
@@ -58,7 +67,11 @@ export function TripCard({
   placeCard: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
+      className="flex flex-col gap-2 outline-none"
+    >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {/* v1.27: a 2 px gap, as Google's two rows sit together */}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -82,7 +95,26 @@ export function TripCard({
             </div>
           )}
         </div>
-        {twoBars ? swap : saved}
+        {twoBars ? (
+          <div className="flex shrink-0 flex-col items-center gap-0.5">
+            {onClose && (
+              <button
+                type="button"
+                aria-label="Close directions"
+                className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={onClose}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            )}
+            {swap}
+          </div>
+        ) : (
+          <>
+            {planRoute}
+            {saved}
+          </>
+        )}
       </div>
       {!twoBars && placeCard}
     </div>

@@ -113,12 +113,15 @@ const width = (at10: number, at16: number): ExpressionSpecification => [
  * line of a resort whose card is open (v1.4).
  */
 export function SkiLinesLayer({
+  visible = true,
   selectedId = null,
   selectedResortId = null,
 }: {
+  visible?: boolean;
   selectedId?: string | null;
   selectedResortId?: string | null;
 }) {
+  const visibility = visible ? "visible" : "none";
   return (
     // MapLibre fetches and parses the URL in its worker; cached an hour by the API
     <Source id="ski-lines" type="geojson" data="/api/ski-lines">
@@ -132,7 +135,7 @@ export function SkiLinesLayer({
             ? ["==", ["get", "resortId"], selectedResortId]
             : ["==", ["get", "id"], selectedId ?? ""]
         }
-        layout={{ "line-cap": "round", "line-join": "round" }}
+        layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": "hsl(48,100%,55%)",
           "line-opacity": 0.8,
@@ -145,7 +148,7 @@ export function SkiLinesLayer({
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
         filter={["==", ["get", "kind"], "run"]}
-        layout={{ "line-cap": "round", "line-join": "round" }}
+        layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": RUN_COLOR_BY_DIFFICULTY,
           "line-width": width(1.5, 4),
@@ -157,6 +160,7 @@ export function SkiLinesLayer({
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
         filter={["==", ["get", "kind"], "lift"]}
+        layout={{ visibility }}
         paint={{
           "line-color": "#ffffff",
           "line-width": width(2.5, 5),
@@ -168,6 +172,7 @@ export function SkiLinesLayer({
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
         filter={["==", ["get", "kind"], "lift"]}
+        layout={{ visibility }}
         paint={{
           "line-color": LIFT_COLOR,
           "line-width": width(1, 2.5),
@@ -179,6 +184,7 @@ export function SkiLinesLayer({
         beforeId={LODGING_LAYER}
         minzoom={14}
         layout={{
+          visibility,
           "symbol-placement": "line",
           "text-field": ["get", "name"],
           // a font the OpenFreeMap style serves; MapLibre's default (Open Sans) 404s
@@ -197,6 +203,7 @@ export function SkiLinesLayer({
         type="line"
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
+        layout={{ visibility }}
         paint={{
           "line-color": "#000000",
           "line-opacity": 0,
