@@ -637,7 +637,7 @@ const fromCoord = { lat: 36.69736, lng: 137.85393 };
 const gondola = happo.accessPoints[0].coord;
 
 describe("MapShell search box", () => {
-  it("picking a search result sets the origin, flies there and writes the link", async () => {
+  it("previewing a search result flies there and only Use as start writes the origin", async () => {
     const station: api.Suggestion = {
       id: "jr-hakuba",
       kind: "place",
@@ -651,12 +651,15 @@ describe("MapShell search box", () => {
     vi.mocked(api.fetchSuggestions).mockResolvedValue([station]);
     renderShell();
     fireEvent.change(
-      screen.getByRole("combobox", { name: "Search hotel or place" }),
+      screen.getByRole("combobox", { name: /Search hotel or place/ }),
       { target: { value: "hakuba st" } },
     );
     fireEvent.click(
       await screen.findByRole("option", { name: /JR Hakuba Station/ }),
     );
+    expect(map().origin).toBeNull();
+    expect(query().get("from")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Use as start" }));
     expect(map().origin).toEqual(station.coord);
     expect(map().flyTo).toEqual(station.coord);
     await waitFor(() => expect(query().get("from")).toBe("36.69877,137.86197"));
@@ -907,7 +910,7 @@ describe("MapShell keyboard focus", () => {
     directions.focus();
     fireEvent.click(directions);
     const start = screen.getByRole("combobox", {
-      name: "Search hotel or place",
+      name: /Search hotel or place/,
     });
     expect(start).toHaveValue("");
     expect(start).toHaveFocus();
@@ -924,7 +927,7 @@ describe("MapShell keyboard focus", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Exit navigation" }));
     expect(
-      await screen.findByRole("combobox", { name: "Search hotel or place" }),
+      await screen.findByRole("combobox", { name: /Search hotel or place/ }),
     ).not.toHaveFocus();
   });
 });
@@ -1186,7 +1189,7 @@ describe("MapShell trip rules", () => {
     kind: "lodging" as const,
   };
   const fromBox = () =>
-    screen.getByRole("combobox", { name: "Search hotel or place" });
+    screen.getByRole("combobox", { name: /Search hotel or place/ });
   const pick = async (box: string, option: RegExp) => {
     fireEvent.change(screen.getByRole("combobox", { name: box }), {
       target: { value: "hakuba" },

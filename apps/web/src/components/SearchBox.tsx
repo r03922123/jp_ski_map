@@ -228,8 +228,11 @@ export function SearchBox({
       e.preventDefault();
       choose(rows[Math.max(active, 0)]);
     } else if (e.key === "Escape") {
-      if (restoreOnBlur) restoreDraft();
-      else setOpen(false);
+      if (restoreOnBlur) {
+        // A native search input also clears itself on Escape unless prevented.
+        e.preventDefault();
+        restoreDraft();
+      } else setOpen(false);
     }
   }
 

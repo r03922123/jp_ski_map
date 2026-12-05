@@ -157,11 +157,11 @@ function startAt(trip: TripState, from: StartFrom | null): TripState {
   switch (from.by) {
     case "search": {
       const { place } = from;
-      // the box shows the pick already, so the label stays
       return {
         ...trip,
         origin: place.coord,
         originName: place.name,
+        searchLabel: place.name,
         originSource: {
           id: place.id,
           name: place.name,

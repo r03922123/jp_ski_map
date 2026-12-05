@@ -50,6 +50,7 @@ export type ModePanelProps = {
   rankingPanel?: ReactNode;
   /** Bus mode: shuttle options; the route shown is the walk to the chosen stop. */
   busPanel?: ReactNode;
+  endpointTools?: ReactNode;
   /** From/To with Save stars, shown under the tabs once there is an origin. */
   placeStrip?: ReactNode;
   /** Walk: start turn-by-turn navigation on the active route. */
@@ -83,6 +84,7 @@ export function ModePanel({
   departAt,
   rankingPanel,
   busPanel,
+  endpointTools,
   placeStrip,
   onStart,
   startKind,
@@ -119,6 +121,7 @@ export function ModePanel({
           </TabsTrigger>
         </TabsList>
       </Tabs>
+      {endpointTools}
 
       {/* v1.26: the answer comes first (Google's route preview); the trip list, pickers
           and settings follow it */}

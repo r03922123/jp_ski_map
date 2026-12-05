@@ -88,7 +88,7 @@ const startAtPin = (trip: TripState, name: string | null) =>
   });
 
 describe("setting the start", () => {
-  it("a search pick names the start and leaves the From box's text to the box", () => {
+  it("a search pick replaces a previously labeled starting point", () => {
     const pinned = startAtPin(link(""), null);
     const trip = edit(pinned, {
       type: "startSet",
@@ -103,7 +103,7 @@ describe("setting the start", () => {
         coord: station.coord,
         kind: "pin",
       },
-      searchLabel: "Dropped pin",
+      searchLabel: "JR Hakuba Station",
       searchKey: pinned.searchKey,
     });
   });
