@@ -158,3 +158,10 @@ Promote a row to a task when it's worth doing. The daily retro (`.claude/skills/
   and about 20 follow-ups listed there, most severe first (Back leaves the app, `at=` in the bus link, category search)
 - D9 `services/api`: the great-circle distance is written twice: `common/geo.py` `km` (2026-11-23) and a private
   `_km` copy in `places/index.py`; move that caller to `km` and delete the copy (a refactor PR)
+
+## Route endpoint selection
+
+- [x] Implement Plan route, explicit place actions and map picks for each endpoint.
+- [ ] Review the local version and check the native iPhone keyboard.
+- [ ] Link the checkout to the existing Vercel project and smoke-test a hosted preview.
+  See the [endpoint plan and evidence](../docs/ux/2026-12-06-endpoint-selection-plan.md).
