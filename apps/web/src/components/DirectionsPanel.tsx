@@ -3,7 +3,7 @@
 import { Eye, Navigation } from "lucide-react";
 import { useState } from "react";
 import { ManeuverIcon } from "@/components/ManeuverIcon";
-import type { Route } from "@/lib/api";
+import type { Coord, Route } from "@/lib/api";
 import { formatArrival, formatDistance, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,8 @@ export type DirectionsPanelProps = {
   onSelectRoute: (index: number) => void;
   /** Shape range of the hovered/focused step, or null when none. */
   onHighlightStep: (range: [number, number] | null) => void;
+  /** Pan the map to a tapped step's location. */
+  onSelectStep?: (coord: Coord, range: [number, number]) => void;
   departAt: Date;
   /** Turn-by-turn navigation along the active route (SPEC-pilot). */
   onStart?: () => void;
@@ -30,6 +32,7 @@ export function DirectionsPanel({
   activeRoute,
   onSelectRoute,
   onHighlightStep,
+  onSelectStep,
   departAt,
   onStart,
   startKind = "start",
@@ -165,6 +168,17 @@ export function DirectionsPanel({
                           onMouseLeave={() => onHighlightStep(null)}
                           onFocus={() => onHighlightStep(s.shapeRange)}
                           onBlur={() => onHighlightStep(null)}
+                          onClick={() => {
+                            onHighlightStep(s.shapeRange);
+                            const pt =
+                              route.geometry.coordinates[s.shapeRange[0]];
+                            if (pt && onSelectStep) {
+                              onSelectStep(
+                                { lat: pt[1], lng: pt[0] },
+                                s.shapeRange,
+                              );
+                            }
+                          }}
                         >
                           <ManeuverIcon maneuver={s.maneuver} />
                           <span className="flex-1">{s.instruction}</span>

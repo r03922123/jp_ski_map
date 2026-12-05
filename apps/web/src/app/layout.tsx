@@ -23,15 +23,18 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: "#eef3f7",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // Browsers tag <html> before React hydrates (Chrome on iOS adds
     // __gcrremoteframetoken): ignore attribute differences on this element only.
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
-      <body className="h-full">
+    <html
+      lang="en"
+      className="h-full min-h-dvh antialiased"
+      suppressHydrationWarning
+    >
+      <body className="h-full min-h-dvh">
         <Providers>{children}</Providers>
       </body>
     </html>

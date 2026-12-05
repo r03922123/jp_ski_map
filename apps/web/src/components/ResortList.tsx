@@ -201,7 +201,9 @@ export function ResortList({
                   </span>
                 )}
                 {snow && (
-                  <span className="text-xs text-muted-foreground">{snow}</span>
+                  <span className="text-sm font-medium text-foreground">
+                    {snow}
+                  </span>
                 )}
                 {snow && snowIsOld && r.snow && (
                   <span className="text-xs text-muted-foreground">
@@ -209,7 +211,7 @@ export function ResortList({
                   </span>
                 )}
               </span>
-              <span className="shrink-0 text-sm font-semibold">
+              <span className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums">
                 {r.walkS != null ? `~ ${formatDuration(r.walkS)}` : "no route"}
               </span>
             </button>

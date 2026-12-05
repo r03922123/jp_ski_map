@@ -1547,4 +1547,36 @@ describe("MapShell destination as shown", () => {
     );
     expect(map().shownResortIds).toEqual([happo.id]);
   });
+
+  it("hides Go here on a dropped pin when a destination is selected and no start is set", async () => {
+    renderShell("?mode=walk&resort=happo-one");
+    await waitFor(() => expect(map().destination).toEqual(gondola));
+    expect(map().origin).toBeNull();
+    act(() => map().onDropPin?.({ lat: 36.68, lng: 137.86 }, null));
+    expect(screen.queryByRole("button", { name: /go here/i })).toBeNull();
+    const startBtn = screen.getByRole("button", { name: "Start here" });
+    expect(startBtn).toHaveAttribute("data-variant", "primary");
+  });
+
+  it("Close directions at top right cancels the trip and returns to one bar", async () => {
+    renderShell(`?from=${from}&mode=walk&resort=happo-one`);
+    await waitFor(() => expect(map().destination).toEqual(gondola));
+    fireEvent.click(screen.getByRole("button", { name: "Close directions" }));
+    expect(map().destination).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "To" })).toBeNull();
+    await waitFor(() => expect(query().get("resort")).toBeNull());
+  });
+
+  it("Lift lines and 3D toggles default off and toggle MapView props", async () => {
+    renderShell();
+    await waitFor(() => expect(mapProps).not.toBeNull());
+    expect(map().showSkiLines).toBe(false);
+    expect(map().show3D).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /lift lines/i }));
+    expect(map().showSkiLines).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: /3d/i }));
+    expect(map().show3D).toBe(true);
+  });
 });

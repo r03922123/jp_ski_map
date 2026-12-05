@@ -474,8 +474,10 @@ describe("BusPanel season copy", () => {
     expect(screen.getByText("Expected")).toBeInTheDocument();
   });
 
-  it("names the next service day without a year", () => {
+  it("names the next service day without a year and offers a one-tap jump", () => {
+    const onDepartAtChange = vi.fn();
     renderPanel({
+      onDepartAtChange,
       result: {
         status: "success",
         data: {
@@ -488,6 +490,30 @@ describe("BusPanel season copy", () => {
     });
 
     expect(screen.getByText(/next from Dec 13/)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "See Dec 13 schedule" }),
+    );
+    expect(onDepartAtChange).toHaveBeenCalledWith("2026-12-13T08:00");
+  });
+
+  it("offers Check tomorrow 08:00 when no more departures remain today", () => {
+    const onDepartAtChange = vi.fn();
+    renderPanel({
+      departAt: "2026-12-12T20:00",
+      onDepartAtChange,
+      result: {
+        status: "success",
+        data: {
+          ...base,
+          resorts: [],
+        },
+      },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check tomorrow 08:00" }),
+    );
+    expect(onDepartAtChange).toHaveBeenCalledWith("2026-12-13T08:00");
   });
 
   it.each([

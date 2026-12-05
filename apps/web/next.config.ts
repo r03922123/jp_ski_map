@@ -12,6 +12,7 @@ const lanHosts = Object.values(networkInterfaces())
 
 const nextConfig: NextConfig = {
   /* config options here */
+  devIndicators: false,
   allowedDevOrigins: ["127.0.0.1", ...lanHosts],
   cacheComponents: true,
   partialPrefetching: true,

@@ -53,7 +53,7 @@ export function ResortCard({
     .filter(Boolean)
     .join(" · ");
   const snowParts = [
-    weather?.snowDepthCm != null ? `${weather.snowDepthCm} cm` : null,
+    weather?.snowDepthCm != null ? `${weather.snowDepthCm} cm reported` : null,
     quality,
     weather?.snowfallNext24HCm != null && weather.snowfallNext24HCm > 0
       ? `+${weather.snowfallNext24HCm} cm / 24h`

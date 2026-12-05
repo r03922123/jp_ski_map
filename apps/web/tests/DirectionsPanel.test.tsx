@@ -227,4 +227,30 @@ describe("DirectionsPanel", () => {
 
     expect(screen.getByText(/long walk/i)).toBeInTheDocument();
   });
+
+  it("tapping a step highlights it and pans the map to its coordinate", () => {
+    const onSelectStep = vi.fn();
+    const withGeo: Route = {
+      ...primary,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [137.85, 36.69],
+          [137.86, 36.7],
+        ],
+      },
+    };
+    const props = renderPanel({ routes: [withGeo], onSelectStep });
+    fireEvent.click(option(/9 min/));
+    const second = within(
+      within(stepsOf(option(/9 min/))).getAllByRole("listitem")[1],
+    ).getByRole("button");
+
+    fireEvent.click(second);
+    expect(props.onHighlightStep).toHaveBeenLastCalledWith([1, 5]);
+    expect(onSelectStep).toHaveBeenCalledWith(
+      { lat: 36.7, lng: 137.86 },
+      [1, 5],
+    );
+  });
 });

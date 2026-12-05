@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, Plus } from "lucide-react";
+import { ArrowUpDown, Plus, X } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { Hero } from "@/components/HeroMarker";
 import { PixelSprite } from "@/components/PixelSprite";
@@ -47,6 +47,7 @@ export function TripCard({
   from,
   to,
   swap,
+  onClose,
   saved,
   saveDestination,
   placeCard,
@@ -58,6 +59,7 @@ export function TripCard({
   from: ReactNode;
   to: ReactNode;
   swap: ReactNode;
+  onClose?: () => void;
   saved: ReactNode;
   /** ☆ beside the To box (v1.18) */
   saveDestination: ReactNode;
@@ -94,7 +96,19 @@ export function TripCard({
           )}
         </div>
         {twoBars ? (
-          swap
+          <div className="flex shrink-0 flex-col items-center gap-0.5">
+            {onClose && (
+              <button
+                type="button"
+                aria-label="Close directions"
+                className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={onClose}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            )}
+            {swap}
+          </div>
         ) : (
           <>
             {planRoute}

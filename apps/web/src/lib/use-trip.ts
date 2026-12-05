@@ -73,6 +73,7 @@ export type TripEvent =
       place: Pick<Suggestion, "id" | "name" | "coord" | "kind">;
     }
   | { type: "destinationCleared" }
+  | { type: "tripCancelled" }
   // Go here, a saved place's or a pin's
   | { type: "pointChosen"; point: TripPoint }
   // the place card's Directions: the start becomes the destination
@@ -303,6 +304,16 @@ export function editTrip(
           storedBusChoice: null,
           chosenResortId: null,
           point: null,
+        },
+      };
+    case "tripCancelled":
+      return {
+        trip: {
+          ...trip,
+          storedBusChoice: null,
+          chosenResortId: null,
+          point: null,
+          stops: [],
         },
       };
     case "pointChosen":

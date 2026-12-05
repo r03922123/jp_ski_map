@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { LocateFixed, Mountain } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
   type CSSProperties,
@@ -68,9 +69,47 @@ export function MapShell() {
   function focusTripHeader() {
     requestAnimationFrame(() => tripHeader.current?.focus());
   }
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
+  function locateMe() {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocateError("Location is unavailable in this browser.");
+      return;
+    }
+    setLocating(true);
+    setLocateError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const coord = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        edit({
+          type: "startSet",
+          start: { by: "pin", pin: { coord, name: "Your location" } },
+        });
+        setFlyTo(coord);
+      },
+      () => {
+        setLocating(false);
+        setLocateError("Could not get your location.");
+      },
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }
   function closeRouteSetup() {
     setRouteSetup(false);
     setMapEndpoint(null);
+    requestAnimationFrame(() => {
+      if (planRouteButton.current) planRouteButton.current.focus();
+      else tripHeader.current?.focus();
+    });
+  }
+  function cancelTrip() {
+    setRouteSetup(false);
+    setMapEndpoint(null);
+    edit({ type: "tripCancelled" });
     requestAnimationFrame(() => {
       if (planRouteButton.current) planRouteButton.current.focus();
       else tripHeader.current?.focus();
@@ -116,6 +155,8 @@ export function MapShell() {
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
   const [showCams, setShowCams] = useState(false);
+  const [showSkiLines, setShowSkiLines] = useState(false);
+  const [show3D, setShow3D] = useState(false);
   const [tripHeaderHeight, setTripHeaderHeight] = useState(56);
   const {
     selectedResortId,
@@ -306,8 +347,10 @@ export function MapShell() {
           onClose={close}
           onStart={pinEdit({ type: "startSet", start: { by: "pin", pin } })}
           onGo={
-            // Bus has no "go here": its destination comes from the swap or another tab
-            mode === "bus"
+            // Bus has no "go here": its destination comes from the swap or another tab.
+            // When a destination is already selected and no start is set yet, dropping a pin
+            // is for picking the starting point, so hide "Go here".
+            mode === "bus" || (hasDestination && !origin)
               ? undefined
               : pinEdit({ type: "pointChosen", point: pin })
           }
@@ -422,23 +465,12 @@ export function MapShell() {
                   onClear={clearTo}
                 />
               }
+              onClose={cancelTrip}
               swap={
-                <div className="flex shrink-0 flex-col items-center">
-                  <SwapButton
-                    disabled={!canSwap}
-                    onClick={() => edit({ type: "swapped" })}
-                  />
-                  {routeSetup && (
-                    <button
-                      type="button"
-                      aria-label="Close route setup"
-                      className="min-h-11 w-11 text-sm text-muted-foreground hover:bg-muted"
-                      onClick={closeRouteSetup}
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
+                <SwapButton
+                  disabled={!canSwap}
+                  onClick={() => edit({ type: "swapped" })}
+                />
               }
               saveDestination={toPlace && <SaveButton place={toPlace} />}
               placeCard={
@@ -612,6 +644,7 @@ export function MapShell() {
               activeRoute={activeRoute}
               onSelectRoute={setActiveRoute}
               onHighlightStep={setHighlight}
+              onSelectStep={(coord) => setFlyTo(coord)}
               departAt={
                 mode === "bus" && departAt
                   ? new Date(`${departAt}:00+09:00`)
@@ -709,6 +742,8 @@ export function MapShell() {
         onSelectSkiLine={card.selectLine}
         onSelectCam={card.openCam}
         showCams={showCams}
+        showSkiLines={showSkiLines}
+        show3D={show3D}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
         saved={savedMarkers}
         onSelectSaved={(id) => edit({ type: "savedTapped", id })}
@@ -748,6 +783,48 @@ export function MapShell() {
             <span aria-hidden="true">📹</span>
             <span>Cams</span>
           </button>
+          <button
+            type="button"
+            aria-pressed={showSkiLines}
+            data-ski-lines-toggle
+            onClick={() => setShowSkiLines((v) => !v)}
+            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
+              showSkiLines
+                ? "border-white bg-slate-900 text-white"
+                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
+            }`}
+          >
+            <span aria-hidden="true">🚡</span>
+            <span>Lift lines</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={show3D}
+            data-3d-toggle
+            onClick={() => setShow3D((v) => !v)}
+            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
+              show3D
+                ? "border-white bg-slate-900 text-white"
+                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
+            }`}
+          >
+            <Mountain aria-hidden="true" className="size-3.5" />
+            <span>3D</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Use my location"
+            disabled={locating}
+            onClick={locateMe}
+            className="flex size-9 items-center justify-center rounded-full border border-border bg-card/95 text-card-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card disabled:opacity-60"
+          >
+            <LocateFixed aria-hidden="true" className="size-4" />
+          </button>
+          {locateError && (
+            <output className="max-w-44 rounded-lg border bg-card/95 px-2.5 py-1 text-right text-xs text-destructive shadow-md">
+              {locateError}
+            </output>
+          )}
         </div>
       )}
       {card.view}

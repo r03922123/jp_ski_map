@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { DirectionsPanel } from "@/components/DirectionsPanel";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Mode, Resort, Route } from "@/lib/api";
+import type { Coord, Mode, Resort, Route } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { formatDistance, formatDuration } from "@/lib/format";
 
@@ -40,6 +40,7 @@ export type ModePanelProps = {
   activeRoute?: number;
   onSelectRoute?: (index: number) => void;
   onHighlightStep?: (range: [number, number] | null) => void;
+  onSelectStep?: (coord: Coord, range: [number, number]) => void;
   /** v1.24: each mode's travel time in seconds, shown on its tab once known */
   durations?: Partial<Record<Mode, number>>;
   /** v1.26: the trip has stops, so its list (being edited) leads, above the answer */
@@ -79,6 +80,7 @@ export function ModePanel({
   activeRoute = 0,
   onSelectRoute = () => {},
   onHighlightStep = () => {},
+  onSelectStep,
   durations = {},
   tripFirst = false,
   departAt,
@@ -97,6 +99,7 @@ export function ModePanel({
         activeRoute={activeRoute}
         onSelectRoute={onSelectRoute}
         onHighlightStep={onHighlightStep}
+        onSelectStep={onSelectStep}
         departAt={departAt ?? new Date()}
         onStart={onStart}
         startKind={startKind}

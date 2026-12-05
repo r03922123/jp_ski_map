@@ -37,27 +37,27 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
     >
       <i
         data-layer="ski-selected"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
       />
       <i
         data-layer="ski-lifts-casing"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
-        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
+        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"visibility":"visible","symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
       />
       <i
         data-layer="ski-lines-hit"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"layout":{"visibility":"visible"},"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
       />
     </div>
     <div
@@ -255,27 +255,27 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
     >
       <i
         data-layer="ski-selected"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
       />
       <i
         data-layer="ski-lifts-casing"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
-        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
+        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"visibility":"visible","symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
       />
       <i
         data-layer="ski-lines-hit"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"layout":{"visibility":"visible"},"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
       />
     </div>
     <div
@@ -563,27 +563,27 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
     >
       <i
         data-layer="ski-selected"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
       />
       <i
         data-layer="ski-lifts-casing"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
-        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
+        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"visibility":"visible","symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
       />
       <i
         data-layer="ski-lines-hit"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"layout":{"visibility":"visible"},"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
       />
     </div>
     <div
@@ -871,27 +871,27 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
     >
       <i
         data-layer="ski-selected"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
       />
       <i
         data-layer="ski-lifts-casing"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
-        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
+        data-style="{"type":"symbol","beforeId":"lodging-pins","minzoom":14,"layout":{"visibility":"visible","symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"#1f2937","text-halo-color":"#ffffff","text-halo-width":1.5}}"
       />
       <i
         data-layer="ski-lines-hit"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"layout":{"visibility":"visible"},"paint":{"line-color":"#000000","line-opacity":0,"line-width":16}}"
       />
     </div>
     <div
