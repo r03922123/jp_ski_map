@@ -89,7 +89,7 @@ export function LiveCamCard({
         <div className="overflow-hidden rounded-lg bg-black">
           <iframe
             title={`${resort.name.en} ${cam.label}`}
-            src={`https://www.youtube.com/embed/${ytId}?playsinline=1`}
+            src={`https://www.youtube-nocookie.com/embed/${ytId}?playsinline=1&rel=0`}
             className="aspect-video w-full border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
