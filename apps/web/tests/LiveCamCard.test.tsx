@@ -54,7 +54,7 @@ describe("LiveCamCard", () => {
 
     const iframe = screen.getByTitle("ABLE Hakuba GORYU Live Camera 1");
     expect(iframe.getAttribute("src")).toBe(
-      "https://www.youtube.com/embed/i37JRcBR5kc?playsinline=1",
+      "https://www.youtube-nocookie.com/embed/i37JRcBR5kc?playsinline=1&rel=0",
     );
     expect(screen.getByText("Open Live Camera 1 ↗")).toBeTruthy();
 
