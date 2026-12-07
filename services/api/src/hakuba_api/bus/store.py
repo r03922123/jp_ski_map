@@ -66,5 +66,15 @@ def load_manifest_season() -> str | None:
     return manifest.season if manifest else None
 
 
+@cache
+def stops_by_id() -> dict[str, BusStop]:
+    return {s.id: s for s in load_stops()}
+
+
+@cache
+def stop_alias_map() -> dict[str, str]:
+    return {alias: s.id for s in load_stops() for alias in s.aliases}
+
+
 def stop_by_alias() -> dict[str, BusStop]:
     return {alias: s for s in load_stops() for alias in s.aliases}

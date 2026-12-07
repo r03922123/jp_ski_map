@@ -9,7 +9,7 @@ import type {
   PlaceBusResult,
   Resort,
 } from "@/lib/api";
-import { clampDepart, departRange } from "@/lib/depart-at";
+import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,8 @@ export type BusPanelProps = {
   /** local Hakuba time, "YYYY-MM-DDTHH:mm" */
   departAt: string;
   onDepartAtChange: (value: string) => void;
+  /** official season span of the timetable, constraining the Leave after box */
+  seasonSpan?: SeasonSpan | null;
   selected: BusOption | null;
   onSelect: (option: BusOption) => void;
   /** Guide the chosen journey step by step (SPEC-pilot "bus pilot"). */
@@ -585,7 +587,7 @@ export function BusPanel(props: BusPanelProps) {
   const { departAt, onDepartAtChange, showNight, onShowNightChange, night } =
     props;
   // computed per render: a page left open overnight moves its range on
-  const range = departRange();
+  const range = departRange(undefined, props.seasonSpan);
   const tomorrowMorning = nextMorningDepart(departAt, range);
   const jumpToDate = (value: string) => {
     const clamped = clampDepart(value, range);

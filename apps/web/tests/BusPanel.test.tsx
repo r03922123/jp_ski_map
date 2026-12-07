@@ -787,6 +787,18 @@ describe("BusPanel date box (T78)", () => {
     fireEvent.blur(box);
     expect(props.onDepartAtChange).toHaveBeenLastCalledWith(min);
   });
+
+  it("constrains Leave after to the official season span when provided", () => {
+    const props = renderPanel({
+      seasonSpan: { start: "2026-12-12", end: "2027-03-31" },
+    });
+    const box = screen.getByLabelText("Leave after");
+    expect(box.getAttribute("min")).toBe("2026-12-12T00:00");
+    expect(box.getAttribute("max")).toBe("2027-03-31T23:59");
+
+    fireEvent.change(box, { target: { value: "2027-05-01T08:00" } });
+    expect(props.onDepartAtChange).toHaveBeenLastCalledWith("2027-03-31T23:59");
+  });
 });
 
 describe("BusPanel sort and total time (v1.35)", () => {

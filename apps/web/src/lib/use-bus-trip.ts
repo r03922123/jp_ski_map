@@ -5,6 +5,7 @@ import {
   type BusOption,
   type Coord,
   fetchBusOptions,
+  fetchBusSeason,
   fetchBusToPlace,
   fetchNightBus,
   fetchPath,
@@ -59,6 +60,14 @@ export function useBusTrip({
   const [departAt, setDepartAt] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
   useEffect(() => setDepartAt(nowInHakuba()), []); // client clock only, avoids SSR mismatch
+
+  const busSeason = useQuery({
+    queryKey: ["bus-season"],
+    queryFn: fetchBusSeason,
+    enabled: mode === "bus",
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
 
   const busPlaceName = stopMatchName(busPlace?.name);
   const busEnabled = mode === "bus" && origin !== null && departAt !== "";
@@ -154,6 +163,7 @@ export function useBusTrip({
       : "published") as "expected" | "published",
     departAt,
     setDepartAt,
+    seasonSpan: busSeason.data ?? null,
     freeOnly,
     setFreeOnly,
   };

@@ -183,6 +183,9 @@ export const fetchNightBus = (from: Coord, departAt: string) =>
     `/api/bus/night?from=${latLng(from)}&at=${jst(departAt)}`,
   );
 
+export const fetchBusSeason = () =>
+  getJson<{ start: string; end: string } | null>("/api/bus/season");
+
 export async function generateAvatar(photo: Blob, note = ""): Promise<string> {
   const form = new FormData();
   form.append("photo", photo, "selfie.jpg");

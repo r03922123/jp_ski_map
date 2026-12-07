@@ -188,6 +188,7 @@ export function MapShell() {
     basis: busBasis,
     departAt,
     setDepartAt,
+    seasonSpan,
     freeOnly,
     setFreeOnly,
   } = useBusTrip({
@@ -672,6 +673,7 @@ export function MapShell() {
                   }}
                   departAt={departAt}
                   onDepartAtChange={setDepartAt}
+                  seasonSpan={seasonSpan}
                   selected={busChoice}
                   onSelect={(bus) => edit({ type: "busTapped", bus })}
                   // only once the walk to the stop is known: it is the first leg

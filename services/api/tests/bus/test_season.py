@@ -11,7 +11,12 @@ from pydantic import ValidationError
 from hakuba_api.bus.models import Timetable
 from hakuba_api.bus.query import BusResult, bus_options, night_departures
 from hakuba_api.bus.router import get_bus_data, get_manifest_season, get_walks
-from hakuba_api.bus.season import effective_timetables, next_service_date, shift_years
+from hakuba_api.bus.season import (
+    effective_timetables,
+    next_service_date,
+    official_season_span,
+    shift_years,
+)
 from hakuba_api.bus.store import load_stops, load_timetables
 from hakuba_api.main import app
 
@@ -266,3 +271,18 @@ def test_2026_27_peak_day_is_published_without_discontinued_routes() -> None:
     assert projection.season == "2026-27"
     assert "g10" not in routes
     assert "vn" not in routes
+
+
+def test_official_season_span_returns_latest_reviewed_season_bounds() -> None:
+    assert official_season_span([]) is None
+    draft = [t.model_copy(update={"reviewed": False}) for t in DAY]
+    assert official_season_span(draft) is None
+    assert official_season_span(load_timetables()) == (date(2026, 12, 12), date(2027, 3, 31))
+
+
+def test_bus_season_endpoint_returns_span_and_cache_header() -> None:
+    client = TestClient(app)
+    res = client.get("/api/bus/season")
+    assert res.status_code == 200
+    assert res.headers.get("cache-control") == "public, max-age=3600"
+    assert res.json() == {"start": "2026-12-12", "end": "2027-03-31"}

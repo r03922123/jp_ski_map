@@ -1,10 +1,14 @@
 /**
  * The bus panel's "Leave after" box: `YYYY-MM-DDTHH:mm` wall-clock time in Hakuba
- * (an `<input type="datetime-local">` value). Its range is today to a year ahead (T78):
- * timetables are seasonal, and far-off dates are typos (9999-12-31 used to 500).
+ * (an `<input type="datetime-local">` value). Its range is constrained to the
+ * official season span of the timetable when available, falling back to today
+ * through a year ahead (T78): far-off dates are typos (9999-12-31 used to 500).
  */
 
 export type DepartRange = { min: string; max: string };
+export type SeasonSpan = { start: string; end: string };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Wall-clock time in Hakuba, to the minute. */
 export function nowInHakuba(now: Date = new Date()): string {
@@ -14,7 +18,21 @@ export function nowInHakuba(now: Date = new Date()): string {
     .replace(" ", "T");
 }
 
-export function departRange(now: Date = new Date()): DepartRange {
+export function departRange(
+  now: Date = new Date(),
+  seasonSpan?: SeasonSpan | null,
+): DepartRange {
+  if (
+    seasonSpan &&
+    ISO_DATE.test(seasonSpan.start) &&
+    ISO_DATE.test(seasonSpan.end) &&
+    seasonSpan.start <= seasonSpan.end
+  ) {
+    return {
+      min: `${seasonSpan.start}T00:00`,
+      max: `${seasonSpan.end}T23:59`,
+    };
+  }
   const today = nowInHakuba(now).slice(0, 10);
   const [y, m, d] = today.split("-").map(Number);
   // via Date.UTC, so 29 February rolls over to 1 March rather than an invalid date
