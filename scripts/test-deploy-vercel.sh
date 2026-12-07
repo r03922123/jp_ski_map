@@ -246,6 +246,20 @@ expect_stop "only VERCEL_ORG_ID set" "project link incomplete"
 VERCEL_PROJECT_ID=prj_test deploy
 expect_stop "only VERCEL_PROJECT_ID set" "project link incomplete"
 
+echo "repo.json link works when project.json is absent"
+new_repo
+rm "$REPO/.vercel/project.json"
+echo '{"remoteName":"origin","projects":[{"id":"prj_repo","name":"jp-ski-map","directory":".","orgId":"team_repo"}]}' >"$REPO/.vercel/repo.json"
+deploy
+expect_args "deploy --environment preview"
+[[ $(cat "$VERCEL_STUB_LOG.link") == "team_repo prj_repo" ]] || fail "repo.json link: $(cat "$VERCEL_STUB_LOG.link")"
+
+new_repo
+rm "$REPO/.vercel/project.json"
+echo '{"remoteName":"origin","projects":[{"id":"prj_repo","directory":"."}]}' >"$REPO/.vercel/repo.json"
+deploy
+expect_stop "repo.json without orgId" "project link missing"
+
 echo "--staged stages a production build and prints its URL last"
 new_repo
 deploy --staged

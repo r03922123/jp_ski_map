@@ -48,15 +48,36 @@ git -C "$ROOT" archive HEAD | tar -x -C "$STAGE"
 # CLI goes on to create a project, and auto-confirms that when an agent runs it without a terminal.
 # With the variables it stops at "Project not found" (vercel/vercel, util/projects/link.ts).
 LINK="$ROOT/.vercel/project.json"
+REPO_LINK="$ROOT/.vercel/repo.json"
 link_id() { sed -nE "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"([^\"]+)\".*/\1/p" "$LINK"; }
 if [[ -n ${VERCEL_ORG_ID:-}${VERCEL_PROJECT_ID:-} ]]; then
   [[ -n ${VERCEL_ORG_ID:-} && -n ${VERCEL_PROJECT_ID:-} ]] ||
     die "project link incomplete: set both VERCEL_ORG_ID and VERCEL_PROJECT_ID"
-else
-  [[ -f $LINK ]] || die "project link missing: run 'vercel link' in this checkout first (the owner does this)"
+elif [[ -f $LINK ]]; then
   VERCEL_ORG_ID=$(link_id orgId)
   VERCEL_PROJECT_ID=$(link_id projectId)
   [[ -n $VERCEL_ORG_ID && -n $VERCEL_PROJECT_ID ]] || die "project link missing orgId or projectId: $LINK"
+elif [[ -f $REPO_LINK ]]; then
+  read -r VERCEL_ORG_ID VERCEL_PROJECT_ID < <(python3 -c '
+import json, sys
+try:
+    data = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(0)
+projects = data.get("projects") or []
+picked = next((p for p in projects if p.get("directory") in (".", "", None)), None)
+if picked is None and len(projects) == 1:
+    picked = projects[0]
+if isinstance(picked, dict):
+    org = picked.get("orgId") or data.get("orgId") or ""
+    prj = picked.get("id") or picked.get("projectId") or ""
+    if org and prj:
+        print(org, prj)
+' "$REPO_LINK") || true
+  [[ -n ${VERCEL_ORG_ID:-} && -n ${VERCEL_PROJECT_ID:-} ]] ||
+    die "project link missing orgId or projectId: $REPO_LINK"
+else
+  die "project link missing: run 'vercel link' in this checkout first (the owner does this)"
 fi
 export VERCEL_ORG_ID VERCEL_PROJECT_ID
 
