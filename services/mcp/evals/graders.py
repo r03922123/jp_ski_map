@@ -306,16 +306,48 @@ def _run_gemini_judge_cli(prompt: str, timeout_s: int = 120) -> str:
     return proc.stdout
 
 
+def _run_agy_judge_cli(prompt: str, *, model: str | None = None, timeout_s: int = 120) -> str:
+    """Invoke Antigravity CLI (`agy -p`) in an isolated empty dir with no secrets."""
+    cmd = ["agy", "-p", prompt, "--print-timeout", f"{timeout_s}s"]
+    if model:
+        cmd += ["--model", model]
+    with tempfile.TemporaryDirectory() as cwd:
+        proc = subprocess.run(
+            cmd,
+            cwd=cwd,
+            env=sanitized_env(),
+            capture_output=True,
+            text=True,
+            timeout=timeout_s + 15,
+        )
+    if proc.returncode != 0:
+        raise RuntimeError(f"agy judge exit {proc.returncode}: {proc.stderr.strip()[:200]}")
+    return proc.stdout
+
+
 def grade_l3_judge(
     question: str,
     answer: str,
     steps: list[ToolStepRecord],
     *,
     invoke: Callable[[str], str] | None = None,
+    judge_runner: str = "agy",
+    judge_model: str | None = None,
 ) -> L3Result:
     """Run the independent L3 Judge and validate its evidence-first JSON via Pydantic."""
     prompt = build_judge_prompt(question, answer, steps)
-    runner = invoke or _run_gemini_judge_cli
+    runner: Callable[[str], str]
+    if invoke is not None:
+        runner = invoke
+    elif judge_runner == "gemini":
+        runner = _run_gemini_judge_cli
+    else:
+
+        def _agy_runner(p: str) -> str:
+            return _run_agy_judge_cli(p, model=judge_model)
+
+        runner = _agy_runner
+
     try:
         raw = runner(prompt)
         verdict = JudgeVerdict.model_validate_json(_extract_json_object(raw))

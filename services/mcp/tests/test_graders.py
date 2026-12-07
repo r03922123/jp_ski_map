@@ -23,9 +23,11 @@ from run_eval import (
     Outcome,
     Step,
     grade_outcomes,
+    load_mcp_trace_steps,
     load_trajectories,
     parse_gemini_steps,
     parse_gemini_stream,
+    run_one_agy,
     run_one_gemini,
     save_trajectories,
 )
@@ -290,3 +292,46 @@ def test_trajectory_roundtrip_and_offline_grade_outcomes(tmp_path: Path) -> None
     assert metrics["l1_pass_rate"] == 1.0
     assert metrics["l2_pass_rate"] == 1.0
     assert len(rows) == 2
+
+
+def test_agy_runner_reads_mcp_trace_and_sanitizes_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("HAKUBA_MCP_TOKEN", "secret-token")
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        assert cmd[0] == "agy" and "-p" in cmd
+        env = dict(kwargs["env"])  # type: ignore[arg-type]
+        assert "HAKUBA_MCP_TOKEN" not in env
+        cwd = Path(str(kwargs["cwd"]))
+        mcp_json = json.loads((cwd / ".mcp.json").read_text(encoding="utf-8"))
+        trace_file = Path(mcp_json["mcpServers"]["hakuba"]["env"]["HAKUBA_MCP_EVAL_TRACE"])
+        trace_file.write_text(
+            json.dumps(
+                {
+                    "tool": "next_buses",
+                    "input": {"resort": "goryu"},
+                    "output": '{"times":["07:50"]}',
+                    "is_error": False,
+                    "start_ns": 1,
+                    "end_ns": 2,
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        return subprocess.CompletedProcess(
+            args=cmd, returncode=0, stdout="Take the 07:50 bus (timetable estimate).", stderr=""
+        )
+
+    monkeypatch.setattr(run_eval.subprocess, "run", fake_run)
+    mcp_cfg = tmp_path / "mcp.json"
+    mcp_cfg.write_text(
+        json.dumps({"mcpServers": {"hakuba": {"command": "hakuba-mcp", "env": {}}}}),
+        encoding="utf-8",
+    )
+    outcome = run_one_agy({"id": "q1", "lang": "en", "question": "Bus to Goryu?"}, mcp_cfg, None)
+    assert outcome.called == ["next_buses"]
+    assert len(outcome.steps) == 1 and "07:50" in outcome.steps[0].output
+    assert "07:50" in outcome.answer
+    assert load_mcp_trace_steps(tmp_path / "missing.jsonl") == []

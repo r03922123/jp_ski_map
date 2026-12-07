@@ -383,12 +383,104 @@ def run_one_gemini(q: dict[str, Any], mcp_config: Path, model: str | None) -> Ou
     )
 
 
+def load_mcp_trace_steps(trace_path: Path) -> list[Step]:
+    """Read tool calls recorded by hakuba-mcp when HAKUBA_MCP_EVAL_TRACE is set."""
+    if not trace_path.exists():
+        return []
+    steps: list[Step] = []
+    for line in trace_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            raw: dict[str, Any] = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        raw_in: Any = raw.get("input") or {}
+        parsed_in: dict[str, Any] = cast(dict[str, Any], raw_in) if isinstance(raw_in, dict) else {}
+        steps.append(
+            Step(
+                _strip_tool_prefix(str(raw.get("tool") or "")),
+                parsed_in,
+                str(raw.get("output") or ""),
+                bool(raw.get("is_error", False)),
+                int(raw.get("start_ns", 0)),
+                int(raw.get("end_ns", 0)),
+                True,
+            )
+        )
+    return steps
+
+
+def run_one_agy(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
+    """Run one question through Antigravity CLI (`agy -p`) with opt-in MCP trace capture."""
+    prompt = (
+        f"Today is {date.today().isoformat()} (JST). You plan ski days in Hakuba Valley using "
+        "ONLY the hakuba MCP tools. Never invent bus times or snow numbers not returned by a "
+        "tool; if data is missing, say so clearly. Answer in the user's language, briefly.\n\n"
+        f"Question: {q['question']}"
+    )
+    cmd = [
+        "agy",
+        "-p",
+        prompt,
+        "--dangerously-skip-permissions",
+        "--print-timeout",
+        f"{TIMEOUT_S}s",
+    ]
+    if model:
+        cmd += ["--model", model]
+    env = sanitized_env()
+    start, started_ns = time.monotonic(), time.time_ns()
+    with tempfile.TemporaryDirectory() as cwd:
+        trace_path = Path(cwd) / "mcp_trace.jsonl"
+        cfg: dict[str, Any] = json.loads(mcp_config.read_text(encoding="utf-8"))
+        hakuba_srv = cast(dict[str, Any], cfg.get("mcpServers", {}).get("hakuba", {}))
+        srv_env = dict(cast(dict[str, str], hakuba_srv.get("env") or {}))
+        srv_env["HAKUBA_MCP_EVAL_TRACE"] = str(trace_path)
+        hakuba_srv["env"] = srv_env
+        (Path(cwd) / ".mcp.json").write_text(json.dumps(cfg), encoding="utf-8")
+        try:
+            proc = subprocess.run(
+                cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT_S + 15
+            )
+        except subprocess.TimeoutExpired:
+            steps = load_mcp_trace_steps(trace_path)
+            return Outcome(
+                q["id"],
+                q["lang"],
+                [s.tool for s in steps],
+                "",
+                len(steps),
+                TIMEOUT_S,
+                "timeout",
+                steps=steps,
+                started_ns=started_ns,
+            )
+        steps = load_mcp_trace_steps(trace_path)
+    answer = proc.stdout.strip()
+    error = f"exit {proc.returncode}: {proc.stderr.strip()[:200]}" if proc.returncode else ""
+    return Outcome(
+        q["id"],
+        q["lang"],
+        [s.tool for s in steps],
+        answer,
+        max(1, len(steps)) if answer else len(steps),
+        time.monotonic() - start,
+        error,
+        0.0,
+        steps,
+        started_ns,
+    )
+
+
 def grade_outcomes(
     questions: list[dict[str, Any]],
     outcomes: list[Outcome],
     *,
     run_l3: bool = False,
     human_labels: dict[str, bool] | None = None,
+    judge_runner: str = "agy",
+    judge_model: str | None = None,
 ) -> tuple[dict[str, float], list[AblationRow]]:
     """Run L1, L2, and optional L3 grading across outcomes and build ablation metrics."""
     l1_passes: list[bool] = []
@@ -410,7 +502,13 @@ def grade_outcomes(
         l1_passes.append(l1.passed)
         l2_passes.append(l2.passed)
         if run_l3:
-            l3 = grade_l3_judge(q["question"], o.answer, records)
+            l3 = grade_l3_judge(
+                q["question"],
+                o.answer,
+                records,
+                judge_runner=judge_runner,
+                judge_model=judge_model,
+            )
             l3_passes.append(l3.passed)
         if labels is not None and human_labels is not None:
             labels.append(bool(human_labels.get(q["id"], True)))
@@ -586,9 +684,9 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument(
         "--runner",
-        choices=("claude", "gemini"),
-        default="claude",
-        help="headless CLI runner (default: claude)",
+        choices=("claude", "gemini", "agy"),
+        default="agy",
+        help="headless CLI runner (default: agy)",
     )
     parser.add_argument("--model", help="CLI model override (default: the CLI's default)")
     parser.add_argument("--only", help="comma-separated question ids")
@@ -603,8 +701,15 @@ def main() -> None:
     parser.add_argument(
         "--judge",
         action="store_true",
-        help="run independent L3 Gemini headless LLM-as-a-Judge (requires --ablation)",
+        help="run independent L3 LLM-as-a-Judge (requires --ablation)",
     )
+    parser.add_argument(
+        "--judge-runner",
+        choices=("agy", "gemini"),
+        default="agy",
+        help="CLI used for independent L3 Judge (default: agy)",
+    )
+    parser.add_argument("--judge-model", help="model override for L3 Judge")
     parser.add_argument(
         "--human-labels",
         type=Path,
@@ -652,7 +757,8 @@ def main() -> None:
             json.dump(config, f)
         mcp_config = Path(f.name)
         try:
-            runner_fn = run_one_gemini if args.runner == "gemini" else run_one
+            runner_map = {"claude": run_one, "gemini": run_one_gemini, "agy": run_one_agy}
+            runner_fn = runner_map[args.runner]
             with ThreadPoolExecutor(args.workers) as pool:
                 run = partial(runner_fn, mcp_config=mcp_config, model=args.model)
                 outcomes = list(pool.map(run, questions))
@@ -669,7 +775,12 @@ def main() -> None:
             json.loads(args.human_labels.read_text(encoding="utf-8")) if args.human_labels else None
         )
         ab_metrics, ab_rows = grade_outcomes(
-            questions, outcomes, run_l3=args.judge, human_labels=human_labels
+            questions,
+            outcomes,
+            run_l3=args.judge,
+            human_labels=human_labels,
+            judge_runner=args.judge_runner,
+            judge_model=args.judge_model,
         )
         gate_metrics.update(ab_metrics)
         if args.ablation:

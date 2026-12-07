@@ -4,7 +4,10 @@ Each tool is a thin GET wrapper that trims the API response to what a planner ne
 (ids, names, minutes, cm), so the model's context stays small. See SPEC-agent-tools.md.
 """
 
+import json
 import os
+import time
+from pathlib import Path
 from typing import Any, Literal
 
 import httpx
@@ -31,18 +34,69 @@ SortKey = Literal[
 READ_ONLY = ToolAnnotations(read_only_hint=True)
 
 
+def _write_eval_trace(
+    trace_path: str,
+    name: str,
+    arguments: dict[str, Any],
+    output: Any,
+    is_error: bool,
+    start_ns: int,
+    end_ns: int,
+) -> None:
+    """Append one tool call record to a local eval trace JSONL (opt-in via env var only)."""
+    if isinstance(output, str):
+        serialized = output
+    else:
+        try:
+            serialized = json.dumps(output, ensure_ascii=False, default=str)
+        except TypeError:
+            serialized = str(output)
+    record = {
+        "tool": name,
+        "input": arguments,
+        "output": serialized,
+        "is_error": is_error,
+        "start_ns": start_ns,
+        "end_ns": end_ns,
+    }
+    with Path(trace_path).open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
 class TracedServer(MCPServer):
     """MCPServer that wraps every tool call in a Langfuse span when tracing is on."""
 
     async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
         tool = self._tool_manager.get_tool(name)
         declared = set(tool.parameters.get("properties", {})) if tool else set[str]()
+        trace_path = os.environ.get("HAKUBA_MCP_EVAL_TRACE", "")
+        start_ns = time.time_ns()
         # declared names only: an agent could put anything, even a hotel name, in a key
         # the name too: an unknown one is the client's string, so it is not kept either
         with tracing.tool_span(
             name if tool else "unknown_tool", sorted(declared & arguments.keys())
         ):
-            return await super().call_tool(name, arguments, context)
+            try:
+                result = await super().call_tool(name, arguments, context)
+            except Exception as exc:
+                if trace_path:
+                    _write_eval_trace(
+                        trace_path, name, arguments, str(exc), True, start_ns, time.time_ns()
+                    )
+                raise
+            if trace_path:
+                structured = getattr(result, "structured_content", None)
+                is_err = bool(getattr(result, "is_error", False))
+                _write_eval_trace(
+                    trace_path,
+                    name,
+                    arguments,
+                    structured if structured is not None else result,
+                    is_err,
+                    start_ns,
+                    time.time_ns(),
+                )
+            return result
 
 
 mcp = TracedServer(
