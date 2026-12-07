@@ -50,3 +50,5 @@ mlflow.db
 .claude/launch.json
 .codex/
 .agents/
+.vercel
+.env*

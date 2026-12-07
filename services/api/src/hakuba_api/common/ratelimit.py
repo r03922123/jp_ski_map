@@ -24,6 +24,7 @@ from hakuba_api.common.upstream import UpstreamBusyError
 # source -> (tokens per second, burst); the caches in front keep real traffic far below
 UPSTREAM_BUDGETS: dict[str, tuple[float, int]] = {
     "photon": (1.0, 3),
+    "gsi": (1.0, 3),
     "open-meteo": (1.0, 2),
     "gmaps-link": (0.5, 2),
 }

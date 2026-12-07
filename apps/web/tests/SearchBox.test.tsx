@@ -255,7 +255,9 @@ describe("SearchBox", () => {
     fireEvent.change(input, { target: { value: "Courtyard Hakuba" } });
 
     expect(
-      await screen.findByText(/paste a google maps link or tap the map/i),
+      await screen.findByText(
+        /paste an address, google maps link, or tap the map/i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -271,7 +273,7 @@ describe("SearchBox", () => {
     fireEvent.change(input, { target: { value: "Courtyard Hakuba" } });
     expect(
       await screen.findByText(
-        /paste a google maps link or long-press the map/i,
+        /paste an address, google maps link, or long-press the map/i,
       ),
     ).toBeInTheDocument();
   });

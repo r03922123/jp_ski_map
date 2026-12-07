@@ -254,8 +254,8 @@ for (const dev of DEVICES) {
       await box.fill("xqzzvplk");
       await expect(page.getByRole("listbox")).toContainText(
         dev.touch
-          ? "No matches. Paste a Google Maps link or long-press the map."
-          : "No matches. Paste a Google Maps link or tap the map.",
+          ? "No matches. Paste an address, Google Maps link, or long-press the map."
+          : "No matches. Paste an address, Google Maps link, or tap the map.",
       );
       await box.fill("hakuba ".repeat(45));
       await expect(page.getByRole("listbox")).toBeVisible();

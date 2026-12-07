@@ -47,6 +47,7 @@ test("place search finds a hotel and sets the origin", async ({ page }) => {
     .getByRole("option", { name: /Hotel Hakuba/ })
     .first()
     .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Use as start" }).click();
   await expect(page).toHaveURL(/from=36\.697\d*%2C137\.853/);
 });
 
