@@ -1,0 +1,782 @@
+[
+  {
+    "query": "〒399-9301 長野県北安曇郡白馬村北城4638",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "Lodge Brocken Hutte",
+    "coord": {
+      "lat": 36.7018433,
+      "lng": 137.8399048
+    }
+  },
+  {
+    "query": "長野県北安曇郡小谷村大字千国乙524",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "モンモン栂池",
+    "coord": {
+      "lat": 36.746450424194336,
+      "lng": 137.87320709228516
+    }
+  },
+  {
+    "query": "白馬村北城4402-3番地",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "あっぷるはうす",
+    "coord": {
+      "lat": 36.7044620513916,
+      "lng": 137.83480072021484
+    }
+  },
+  {
+    "query": "〒3999301\n長野県大町市平20378\n日本",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "橋場館",
+    "coord": {
+      "lat": 36.59494590759277,
+      "lng": 137.8464584350586
+    }
+  },
+  {
+    "query": "小谷村千国乙621 前田館",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "前田館",
+    "coord": {
+      "lat": 36.75228691101074,
+      "lng": 137.87206268310547
+    }
+  },
+  {
+    "query": "北城11734",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "アルペン山荘",
+    "coord": {
+      "lat": 36.71597099304199,
+      "lng": 137.8594741821289
+    }
+  },
+  {
+    "query": "長野県白馬村神城26030 201号室",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "白馬サンバレーホテル",
+    "coord": {
+      "lat": 36.6690731048584,
+      "lng": 137.83919525146484
+    }
+  },
+  {
+    "query": "〒399-9301 長野県北安曇郡小谷村千国乙12856-63",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "Momiji",
+    "coord": {
+      "lat": 36.767568588256836,
+      "lng": 137.87984466552734
+    }
+  },
+  {
+    "query": "長野県北安曇郡白馬村大字神城22505",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "やまこ旅館",
+    "coord": {
+      "lat": 36.65778160095215,
+      "lng": 137.84710693359375
+    }
+  },
+  {
+    "query": "白馬村北城10160番地",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "まるしち",
+    "coord": {
+      "lat": 36.712772369384766,
+      "lng": 137.8648452758789
+    }
+  },
+  {
+    "query": "〒3999301\n長野県白馬村北城1708-1\n日本",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "Base Camp Hakuba",
+    "coord": {
+      "lat": 36.690195083618164,
+      "lng": 137.85183715820312
+    }
+  },
+  {
+    "query": "白馬村神城22305 ホテルフェニックスウィング白馬の森",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "ホテルフェニックスウィング白馬の森",
+    "coord": {
+      "lat": 36.66269111633301,
+      "lng": 137.84363555908203
+    }
+  },
+  {
+    "query": "神城22183−72",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "グリーングラス",
+    "coord": {
+      "lat": 36.66208839416504,
+      "lng": 137.83422088623047
+    }
+  },
+  {
+    "query": "長野県白馬村北城4021 201号室",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "白馬八方温泉 エルドベール白馬",
+    "coord": {
+      "lat": 36.70003700256348,
+      "lng": 137.8407440185547
+    }
+  },
+  {
+    "query": "〒399-9301 長野県北安曇郡白馬村北城125",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "白馬山荘",
+    "coord": {
+      "lat": 36.75554847717285,
+      "lng": 137.7566146850586
+    }
+  },
+  {
+    "query": "長野県北安曇郡白馬村大字北城5310",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "かにさわ館",
+    "coord": {
+      "lat": 36.70074272155762,
+      "lng": 137.84502410888672
+    }
+  },
+  {
+    "query": "白馬村北城5706番地",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "白馬アルパインホテル",
+    "coord": {
+      "lat": 36.69985389709473,
+      "lng": 137.84598541259766
+    }
+  },
+  {
+    "query": "〒3999301\n長野県白馬村北城5315\n日本",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "まるご荘",
+    "coord": {
+      "lat": 36.70172119140625,
+      "lng": 137.8407974243164
+    }
+  },
+  {
+    "query": "白馬村北城860-13 トロイメライ",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "トロイメライ",
+    "coord": {
+      "lat": 36.68717575073242,
+      "lng": 137.84661102294922
+    }
+  },
+  {
+    "query": "北城12276",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "切久保館",
+    "coord": {
+      "lat": 36.7188720703125,
+      "lng": 137.8635025024414
+    }
+  },
+  {
+    "query": "長野県白馬村北城2937-777 201号室",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "Echo Rocks",
+    "coord": {
+      "lat": 36.69357681274414,
+      "lng": 137.84403228759766
+    }
+  },
+  {
+    "query": "〒399-9301 長野県北安曇郡白馬村北城4855-3",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "和田野の森in白馬",
+    "coord": {
+      "lat": 36.71409797668457,
+      "lng": 137.82879638671875
+    }
+  },
+  {
+    "query": "長野県北安曇郡白馬村大字神城24701",
+    "lang": "ja",
+    "mode": "local",
+    "expected_name": "白馬荘",
+    "coord": {
+      "lat": 36.67061996459961,
+      "lng": 137.84757232666016
+    }
+  },
+  {
+    "query": "5531-2 Chikuniotsu, Otari, Kitaazumi District, Nagano 399-9301, Japan",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "ホビー白馬乗鞍",
+    "coord": {
+      "lat": 36.76671028137207,
+      "lng": 137.8790054321289
+    }
+  },
+  {
+    "query": "12025 Hokujo, Hakuba, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "白馬岩岳スキー場よこや別館",
+    "coord": {
+      "lat": 36.70505905151367,
+      "lng": 137.8420181274414
+    }
+  },
+  {
+    "query": "Hokujo 10925, Hakuba-mura, Kitaazumi-gun, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "ファミーユ若田",
+    "coord": {
+      "lat": 36.71259117126465,
+      "lng": 137.86618041992188
+    }
+  },
+  {
+    "query": "Apt 3B, 1251 Kamishiro, Hakuba Village, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "マルナカ旅館",
+    "coord": {
+      "lat": 36.63322639465332,
+      "lng": 137.8454818725586
+    }
+  },
+  {
+    "query": "4360-1 Chikuniotsu Otari 399-9301",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "信濃荘",
+    "coord": {
+      "lat": 36.76827430725098,
+      "lng": 137.8842544555664
+    }
+  },
+  {
+    "query": "12867-238 Hokujo, Hakuba, Kitaazumi District, Nagano 399-9301, Japan",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "hakuba camping field Towanowa",
+    "coord": {
+      "lat": 36.706430435180664,
+      "lng": 137.87432098388672
+    }
+  },
+  {
+    "query": "12883-1 Chikuni, Otari, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "栂池ヒュッテ",
+    "coord": {
+      "lat": 36.7735652923584,
+      "lng": 137.8188934326172
+    }
+  },
+  {
+    "query": "Hokujo 6681-1, Hakuba-mura, Kitaazumi-gun, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "東上館",
+    "coord": {
+      "lat": 36.70382499694824,
+      "lng": 137.84444427490234
+    }
+  },
+  {
+    "query": "Apt 3B, 3020-258 Hokujo, Hakuba Village, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "ペンションアンの家",
+    "coord": {
+      "lat": 36.6914119720459,
+      "lng": 137.84015655517578
+    }
+  },
+  {
+    "query": "12856-90 Chikuniotsu Otari 399-9301",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "アンデス",
+    "coord": {
+      "lat": 36.76897621154785,
+      "lng": 137.88040924072266
+    }
+  },
+  {
+    "query": "4141 Hokujo, Hakuba, Kitaazumi District, Nagano 399-9301, Japan",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "八方リーゼン小屋",
+    "coord": {
+      "lat": 36.69824028015137,
+      "lng": 137.83401489257812
+    }
+  },
+  {
+    "query": "5890 Hokujo, Hakuba, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "温泉民宿 あさひや",
+    "coord": {
+      "lat": 36.69832420349121,
+      "lng": 137.85735321044922
+    }
+  },
+  {
+    "query": "Hokujo 1612-20, Hakuba-mura, Kitaazumi-gun, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "ペンション暖家",
+    "coord": {
+      "lat": 36.68934631347656,
+      "lng": 137.84606170654297
+    }
+  },
+  {
+    "query": "Apt 3B, 12155-2 Hokujo, Hakuba Village, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "ロッジ池田屋",
+    "coord": {
+      "lat": 36.71594429016113,
+      "lng": 137.8593292236328
+    }
+  },
+  {
+    "query": "3020-281 Hokujo Hakuba 399-9301",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "House of Finn Juhl Hakuba",
+    "coord": {
+      "lat": 36.69194984436035,
+      "lng": 137.84037017822266
+    }
+  },
+  {
+    "query": "5090 Hokujo, Hakuba, Kitaazumi District, Nagano 399-9301, Japan",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "白馬スプリングスホテル",
+    "coord": {
+      "lat": 36.70113182067871,
+      "lng": 137.84319305419922
+    }
+  },
+  {
+    "query": "11862 Hokujo, Hakuba, Nagano",
+    "lang": "en",
+    "mode": "local",
+    "expected_name": "ミニヨンホテル・ドゥ・ノエル",
+    "coord": {
+      "lat": 36.72211265563965,
+      "lng": 137.86223602294922
+    }
+  },
+  {
+    "query": "日本長野縣北安曇郡白馬村神城3633-3",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "KASUKE",
+    "coord": {
+      "lat": 36.64992332458496,
+      "lng": 137.8401336669922
+    }
+  },
+  {
+    "query": "长野县北安昙郡白马村北城831-205",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "シルクウッドホテル",
+    "coord": {
+      "lat": 36.687564849853516,
+      "lng": 137.83402252197266
+    }
+  },
+  {
+    "query": "長野縣白馬村北城5013 Maruni Ryokan",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "Maruni Ryokan",
+    "coord": {
+      "lat": 36.702688217163086,
+      "lng": 137.84354400634766
+    }
+  },
+  {
+    "query": "白馬村 Hokujo 2443-5, Nagano",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "Melo Lodge Hakuba",
+    "coord": {
+      "lat": 36.69070243835449,
+      "lng": 137.8489761352539
+    }
+  },
+  {
+    "query": "日本長野縣北安曇郡白馬村北城863",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "ホテルさいとう",
+    "coord": {
+      "lat": 36.685312271118164,
+      "lng": 137.85601043701172
+    }
+  },
+  {
+    "query": "长野县北安昙郡白马村北城2455-11",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "エターナルフレーム",
+    "coord": {
+      "lat": 36.69113349914551,
+      "lng": 137.8476791381836
+    }
+  },
+  {
+    "query": "長野縣白馬村北城2937-506 S.O.Wonder North",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "S.O.Wonder North",
+    "coord": {
+      "lat": 36.689767837524414,
+      "lng": 137.8324966430664
+    }
+  },
+  {
+    "query": "白馬村 Kamishiro 22272-3, Nagano",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "Snow elephant",
+    "coord": {
+      "lat": 36.66362190246582,
+      "lng": 137.84221649169922
+    }
+  },
+  {
+    "query": "日本長野縣北安曇郡白馬村北城5275",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "大根館",
+    "coord": {
+      "lat": 36.70151329040527,
+      "lng": 137.8443374633789
+    }
+  },
+  {
+    "query": "长野县北安昙郡小谷村千国乙12856-2",
+    "lang": "zh_mix",
+    "mode": "local",
+    "expected_name": "ロッヂケルン",
+    "coord": {
+      "lat": 36.768972396850586,
+      "lng": 137.8801040649414
+    }
+  },
+  {
+    "query": "〒399-9301 長野県北安曇郡白馬村北城3020-868",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城3020-868"
+  },
+  {
+    "query": "長野県白馬村神城22201-55",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村神城22201-55"
+  },
+  {
+    "query": "白馬村北城4687番地",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城4687"
+  },
+  {
+    "query": "長野県北安曇郡小谷村千国乙12860-1",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "小谷村千国乙12860-1"
+  },
+  {
+    "query": "長野県大町市平20490-4",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "大町市平20490-4"
+  },
+  {
+    "query": "〒3999301 長野県北安曇郡白馬村北城5099",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城5099"
+  },
+  {
+    "query": "白馬村大字北城3020-901\n日本",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城3020-901"
+  },
+  {
+    "query": "長野県北安曇郡白馬村北城2937-105 302号室",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城2937-105"
+  },
+  {
+    "query": "白馬村神城24199-1",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村神城24199-1"
+  },
+  {
+    "query": "北城5229番地",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城5229"
+  },
+  {
+    "query": "長野県北安曇郡白馬村北城6307-1",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城6307-1"
+  },
+  {
+    "query": "白馬村神城21480-1",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "白馬村神城21480-1"
+  },
+  {
+    "query": "小谷村千国乙12840-99",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "小谷村千国乙12840-99"
+  },
+  {
+    "query": "大町市平20555-1",
+    "lang": "ja",
+    "mode": "gsi",
+    "expected_canonical": "大町市平20555-1"
+  },
+  {
+    "query": "3020-868 Hokujo, Hakuba, Nagano",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城3020-868"
+  },
+  {
+    "query": "22201-55 Kamishiro, Hakuba, Kitaazumi District, Nagano",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "白馬村神城22201-55"
+  },
+  {
+    "query": "12860-1 Chikuniotsu, Otari, Nagano",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "小谷村千国乙12860-1"
+  },
+  {
+    "query": "20490-4 Taira, Omachi, Nagano",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "大町市平20490-4"
+  },
+  {
+    "query": "4687 Hokujo, Hakuba Village, Nagano 399-9301, Japan",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城4687"
+  },
+  {
+    "query": "3020-901 Hokujo, Hakuba-mura, Kitaazumi-gun",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城3020-901"
+  },
+  {
+    "query": "Room 101, 2937-105 Hokujo, Hakuba, Nagano",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城2937-105"
+  },
+  {
+    "query": "12840-99 Chikuni Otsu, Otari Village, Nagano",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "小谷村千国乙12840-99"
+  },
+  {
+    "query": "24199-1 Kamishiro, Hakuba, Nagano 399-9211",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "白馬村神城24199-1"
+  },
+  {
+    "query": "6307-1 Hokujo, Hakuba, Nagano",
+    "lang": "en",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城6307-1"
+  },
+  {
+    "query": "日本長野縣北安曇郡白馬村北城3020-868",
+    "lang": "zh_mix",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城3020-868"
+  },
+  {
+    "query": "长野县北安昙郡白马村北城4687",
+    "lang": "zh_mix",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城4687"
+  },
+  {
+    "query": "日本長野縣白馬村神城22201-55",
+    "lang": "zh_mix",
+    "mode": "gsi",
+    "expected_canonical": "白馬村神城22201-55"
+  },
+  {
+    "query": "长野县小谷村千国乙12860-1",
+    "lang": "zh_mix",
+    "mode": "gsi",
+    "expected_canonical": "小谷村千国乙12860-1"
+  },
+  {
+    "query": "長野縣大町市平20490-4",
+    "lang": "zh_mix",
+    "mode": "gsi",
+    "expected_canonical": "大町市平20490-4"
+  },
+  {
+    "query": "白馬村 Hokujo 6307-1, 長野縣",
+    "lang": "zh_mix",
+    "mode": "gsi",
+    "expected_canonical": "白馬村北城6307-1"
+  },
+  {
+    "query": "白馬村北城",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "〒399-9301 長野県北安曇郡白馬村",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "東京都千代田区丸の内1-1-1",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "北海道虻田郡倶知安町ニセコひらふ1条2-3",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "白馬東急ホテル",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "八方尾根スキー場",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "ホテル24スイーツ白馬",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "長野県松本市深志1-1-1",
+    "lang": "ja",
+    "mode": "abstain"
+  },
+  {
+    "query": "Hotel 24sweets Hakuba",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "Courtyard by Marriott Hakuba",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "1-1-1 Marunouchi, Chiyoda-ku, Tokyo",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "Happo bus terminal",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "Hakuba 47",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "Hokujo, Hakuba, Nagano",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "Niseko Hirafu 1-2-3, Kutchan, Hokkaido",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "Room 201, Hakuba Village, Nagano",
+    "lang": "en",
+    "mode": "abstain"
+  },
+  {
+    "query": "日本長野縣白馬村北城",
+    "lang": "zh_mix",
+    "mode": "abstain"
+  },
+  {
+    "query": "白馬高地飯店",
+    "lang": "zh_mix",
+    "mode": "abstain"
+  },
+  {
+    "query": "日本東京都新宿區西新宿2-8-1",
+    "lang": "zh_mix",
+    "mode": "abstain"
+  },
+  {
+    "query": "二世谷比羅夫 1-2-3",
+    "lang": "zh_mix",
+    "mode": "abstain"
+  }
+]

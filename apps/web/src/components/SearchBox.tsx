@@ -349,7 +349,7 @@ export function SearchBox({
           )}
           {rows.length === 0 ? (
             <p className="px-4 py-2 text-sm text-muted-foreground">
-              No matches. Paste a Google Maps link or{" "}
+              No matches. Paste an address, Google Maps link, or{" "}
               {touch ? "long-press" : "tap"} the map.
             </p>
           ) : (

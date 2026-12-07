@@ -9,6 +9,12 @@ from hakuba_api.common.geo import Coord, in_hakuba
 from hakuba_api.common.models import ApiModel
 from hakuba_api.common.upstream import UpstreamError
 from hakuba_api.places import semantic
+from hakuba_api.places.address import (
+    ParsedAddress,
+    match_lodging_by_address,
+    parse_hakuba_address,
+    search_gsi,
+)
 from hakuba_api.places.index import (
     Entry,
     Hit,
@@ -151,6 +157,13 @@ def suggest(
         if retry_hits := rank(index, retry, near, limit):
             query, hits = retry, retry_hits
 
+    if not hits and (parsed_addr := parse_hakuba_address(query)) is not None:
+        addr_hits = _address_suggestions(
+            parsed_addr, near, limit, include_lodging=entries is None, use_remote=use_photon
+        )
+        if addr_hits:
+            return addr_hits[:limit]
+
     # Appended after lexical hits, so a full page of them leaves no room: skip the call.
     meaning = _fetch_semantic(query, limit) if len(hits) < limit else []
     local = [_from_hit(h) for h in hits]
@@ -193,6 +206,42 @@ def suggest(
     if cache_key is not None and (not use_photon or len(local) >= MIN_LOCAL_HITS):
         _suggest_cache.set(cache_key, result)
     return result
+
+
+def _address_suggestions(
+    parsed: ParsedAddress,
+    near: Coord,
+    limit: int,
+    *,
+    include_lodging: bool,
+    use_remote: bool,
+) -> list[Suggestion]:
+    from hakuba_api.places.lodging import load_lodging
+
+    if include_lodging:
+        matched = match_lodging_by_address(parsed, load_lodging(), near, limit)
+        if matched:
+            return [from_place(p) for p in matched]
+    if not use_remote:
+        return []
+    try:
+        gsi_hits = search_gsi(parsed, limit)
+    except UpstreamError as e:
+        log.warning("gsi address lookup failed: %s", e)
+        return []
+    return [
+        Suggestion(
+            id=f"gsi:{h.title}",
+            kind="place",
+            name=h.title,
+            name_ja=h.title,
+            coord=h.coord,
+            detail="Address",
+            match=None,
+            source="gsi",
+        )
+        for h in gsi_hits
+    ]
 
 
 def _photon_extra(query: str, limit: int, local: list[Suggestion]) -> list[Suggestion]:
