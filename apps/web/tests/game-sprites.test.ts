@@ -62,10 +62,16 @@ describe("hero sprite (SPEC-game-theme)", () => {
     expect(mirror(mirror(f))).toEqual(f);
   });
 
-  it("uses the hero's look: beanie, goggles, orange jacket, teal board", () => {
-    expect(HERO_PALETTE).toMatchObject({ o: "#f08a24", t: "#2bb3a3" });
+  it("uses the Japanese black bear look: dark fur, muzzle, crescent chest mark, goggles, scarf, teal board", () => {
+    expect(HERO_PALETTE).toMatchObject({
+      f: "#353548",
+      m: "#f2dcc2",
+      w: "#ffffff",
+      t: "#2bb3a3",
+    });
     const idle = HERO.idle.frames[0].join("");
-    for (const part of ["b", "g", "o", "t"]) expect(idle).toContain(part);
+    for (const part of ["f", "m", "w", "b", "g", "t"])
+      expect(idle).toContain(part);
   });
 });
 

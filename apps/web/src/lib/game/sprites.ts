@@ -22,18 +22,17 @@ export const POSE_FRAMES: Record<Pose, number> = {
 };
 
 export const HERO_PALETTE = {
-  k: "#22223a", // outline
-  p: "#ffffff", // pom
-  b: "#d94a3d", // beanie (and bus stripe)
+  k: "#22223a", // outline, eyes, nose
+  f: "#353548", // Japanese black bear fur
+  F: "#272738", // bear fur shade
+  i: "#6e5a6b", // inner ear
+  m: "#f2dcc2", // cream muzzle
+  r: "#e8827c", // rosy cheek
+  b: "#d94a3d", // winter scarf (and bus stripe)
   g: "#f2b134", // goggle lens
-  s: "#f1c7a0", // skin
-  o: "#f08a24", // jacket
-  O: "#c9661a", // jacket shade
-  n: "#2c3e6b", // pants
-  B: "#3a2f2f", // boots
   t: "#2bb3a3", // board
   T: "#1d7f74", // board shade
-  w: "#ffffff", // snow spray
+  w: "#ffffff", // crescent moon chest mark (tsukinowa) & snow spray
   y: "#f6d55c", // shuttle / car body
   Y: "#d9a93a", // body shade
   c: "#9cc9e6", // glass
@@ -75,43 +74,43 @@ export function mirror(frame: Frame): Frame {
   return frame.map((row) => Array.from(row).reverse().join(""));
 }
 
-// --- hero layers (facing right) ---------------------------------------------------
+// --- hero layers: Japanese black bear (tsukinowaguma), facing right ----------------
 
 const HEAD = layer(0, [
   "",
-  "..........kkk",
-  ".........kpppk",
-  "..........kkk",
-  ".........kbbbbk",
+  ".......kkk...kkk",
+  "......kfikkkkkifk",
+  "......kfffffffffk",
+  "......kfffggkggfk",
+  "......kffkkkkkkkk",
+  "......kffffkffkfk",
+  "......kffrfmmkmfk",
+  ".......kffmmmmfk",
   "........kbbbbbbk",
-  "........kbbbbbbk",
-  ".......kkkkkkkkkk",
-  "........kssskgggk",
-  "........ksssskkkk",
-  ".........kssssk",
+  ".......kbbkbbkbbk",
 ]);
 
 const TORSO = layer(11, [
-  "........kooooook",
-  ".......kooooooook",
-  "......koOoooooOook",
-  "......kskooooooksk",
-  ".......kkoooooookk",
+  ".......kffwffwffk",
+  "......kFffwwwwffFk",
+  "......kFffffffffFk",
+  "......kFffffffffFk",
+  ".......kFffffffFk",
 ]);
 
 const TORSO_ARMS_OUT = layer(11, [
-  "........kooooook",
-  ".....kkkooooooookkk",
-  "...kkoooOoooooOooookk",
-  "...kk..kooooooook..kk",
-  ".......kkoooooookk",
+  ".......kffwffwffk",
+  "....kkkFffwwwwffFkkk",
+  "...kffFfffffffffffFfk",
+  "...kkk.kffffffffk.kkk",
+  ".......kFffffffFk",
 ]);
 
 const LEGS_BENT = layer(16, [
-  "........knnnnnnnk",
-  ".......knnnnknnnnk",
-  ".......knnnk.knnnk",
-  "......kBBBk...kBBBk",
+  ".......kFffffffFk",
+  ".......kfffkkfffk",
+  ".......kffk..kffk",
+  "......kFFFk..kFFFk",
 ]);
 
 const BOARD = layer(20, [
@@ -127,25 +126,25 @@ const SPRAY = [
 ];
 
 const LEGS_STRIDE = layer(16, [
-  "........knnnnnnnk",
-  ".......knnnkknnnk",
-  "......knnnk..knnnk",
-  ".....knnnk....knnnk",
-  ".....knnk......knnk",
-  "....kBBBk......kBBBk",
-  "....kBBBBk.....kBBBBk",
+  ".......kFffffffFk",
+  ".......kfffkkfffk",
+  "......kfffk..kfffk",
+  ".....kfffk....kfffk",
+  ".....kffk......kffk",
+  "....kFFFk......kFFFk",
+  "....kFFFFk.....kFFFFk",
   ".....kkkk.......kkkk",
 ]);
 
 const LEGS_PASS = layer(16, [
-  "........knnnnnnnk",
-  ".........knnnnnk",
-  ".........knnnnnk",
-  ".........knnknnk",
-  ".........knnknnk",
-  "........kBBBkBBBk",
-  "........kBBBkBBBBk",
-  ".........kkkkkkkk",
+  ".......kFffffffFk",
+  "........kffffffk",
+  "........kffffffk",
+  "........kffkkffk",
+  "........kffkkffk",
+  ".......kFFFkFFFk",
+  ".......kFFFkFFFFk",
+  "........kkkkkkkk",
 ]);
 
 /** The board carried on the back while walking (drawn behind the body). */
@@ -164,9 +163,9 @@ const BUS_BODY = layer(3, [
   "..kkkkkkkkkkkkkkkkkkkk",
   ".kyyyyyyyyyyyyyyyyyyyyk",
   ".kykkkkkkkkkkkkkkkkkkyk",
-  ".kykcccckccckbbbkccckyk",
+  ".kykcccckccckfkfkccckyk",
   ".kykcccckccckgggkccckyk",
-  ".kykcccckccckssskccckyk",
+  ".kykcccckccckfmfkccckyk",
   ".kykkkkkkkkkkkkkkkkkkyk",
   ".kyyyyyyyyyyyyyyyyyyyyk",
   ".kbbbbbbbbbbbbbbbbbbbbk",
