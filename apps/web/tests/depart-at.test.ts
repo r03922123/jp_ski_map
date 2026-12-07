@@ -16,6 +16,29 @@ describe("departRange", () => {
       "2026-11-02T00:00",
     );
   });
+
+  it("constrains the range to the official season span when provided", () => {
+    expect(
+      departRange(new Date("2026-11-01T03:00:00Z"), {
+        start: "2026-12-12",
+        end: "2027-03-31",
+      }),
+    ).toEqual({
+      min: "2026-12-12T00:00",
+      max: "2027-03-31T23:59",
+    });
+  });
+
+  it("falls back to today..+1yr when season span is malformed or inverted", () => {
+    const now = new Date("2026-11-01T03:00:00Z");
+    const fallback = { min: "2026-11-01T00:00", max: "2027-11-01T23:59" };
+    expect(
+      departRange(now, { start: "2027-03-31", end: "2026-12-12" }),
+    ).toEqual(fallback);
+    expect(departRange(now, { start: "bad", end: "2027-03-31" })).toEqual(
+      fallback,
+    );
+  });
 });
 
 describe("clampDepart", () => {

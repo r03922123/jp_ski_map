@@ -59,6 +59,11 @@ class LocalizedText(ApiModel):
     ja: str
 
 
+class SeasonSpan(ApiModel):
+    start: date
+    end: date
+
+
 class Timetable(ApiModel):
     line_id: str  # e.g. line-v (badge colour / group)
     route_id: str  # e.g. v1; periods of one route must not overlap

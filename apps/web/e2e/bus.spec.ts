@@ -144,15 +144,18 @@ test("a chosen bus option shows every stop of the ride, board and alight named",
     );
 });
 
-test("an off-season date says there is no shuttle service", async ({
+test("an off-season date is clamped to the official season span", async ({
   page,
 }) => {
   await page.goto(HOTEL_HAKUBA);
-  await page.getByLabel("Leave after").fill("2026-10-29T08:00");
+  const box = page.getByLabel("Leave after");
+  await expect(box).toHaveAttribute("min", "2026-12-12T00:00");
+  await expect(box).toHaveAttribute("max", "2027-03-31T23:59");
 
-  await expect(page.getByText(/no shuttle service on this date/i)).toBeVisible({
-    timeout: 15_000,
-  });
+  await box.fill("2026-10-29T08:00");
+  await box.blur();
+
+  await expect(box).toHaveValue("2026-12-12T00:00");
 });
 
 test("night bus toggle switches to night departures", async ({ page }) => {

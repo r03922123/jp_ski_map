@@ -114,3 +114,13 @@ def next_service_date(day: date, tables: list[Timetable]) -> tuple[date, Basis] 
         if years >= 0 and (s := shift_years(t, years)).valid_from > day
     ]
     return (min(starts), "expected") if starts else None
+
+
+def official_season_span(tables: list[Timetable]) -> tuple[date, date] | None:
+    """Earliest start and latest end across reviewed timetables of the latest season."""
+    reviewed = [t for t in tables if t.reviewed]
+    if not reviewed:
+        return None
+    newest = max(t.season for t in reviewed)
+    latest = [t for t in reviewed if t.season == newest]
+    return min(t.valid_from for t in latest), max(t.valid_to for t in latest)

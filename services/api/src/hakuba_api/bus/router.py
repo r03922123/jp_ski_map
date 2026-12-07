@@ -3,9 +3,9 @@ import unicodedata
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
-from hakuba_api.bus.models import BusStop, Timetable
+from hakuba_api.bus.models import BusStop, SeasonSpan, Timetable
 from hakuba_api.bus.query import (
     BusResult,
     NightResult,
@@ -14,7 +14,14 @@ from hakuba_api.bus.query import (
     bus_options_to_place,
     night_departures,
 )
-from hakuba_api.bus.store import load_manifest_season, load_stops, load_timetables
+from hakuba_api.bus.season import official_season_span
+from hakuba_api.bus.store import (
+    load_manifest_season,
+    load_stops,
+    load_timetables,
+    stop_alias_map,
+    stops_by_id,
+)
 from hakuba_api.common.params import PlausibleDateTime, parse_lat_lng
 from hakuba_api.routing.client import ValhallaClient
 from hakuba_api.routing.router import get_valhalla
@@ -130,6 +137,16 @@ def _when(at: datetime | None) -> datetime:
     return (at or datetime.now(JST)).astimezone(JST)
 
 
+@router.get("/season", response_model=SeasonSpan | None, response_model_by_alias=True)
+def get_bus_season(
+    response: Response,
+    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+) -> SeasonSpan | None:
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    span = official_season_span(timetables)
+    return SeasonSpan(start=span[0], end=span[1]) if span else None
+
+
 @router.get("/options", response_model=BusResult, response_model_by_alias=True)
 def get_bus_options(
     walks: Annotated[dict[str, int], Depends(get_walks)],
@@ -138,8 +155,8 @@ def get_bus_options(
     at: PlausibleDateTime | None = None,
     free_only: Annotated[bool, Query(alias="freeOnly")] = False,
 ) -> BusResult:
-    stops = {s.id: s for s in load_stops()}
-    alias = {a: s.id for s in stops.values() for a in s.aliases}
+    stops = stops_by_id()
+    alias = stop_alias_map()
     newer = _newer_source(manifest_season, timetables)
     return bus_options(
         walks, _when(at), timetables, stops, alias, newer_source_pending=newer, free_only=free_only
@@ -155,8 +172,8 @@ def get_bus_to_place(
     at: PlausibleDateTime | None = None,
     free_only: Annotated[bool, Query(alias="freeOnly")] = False,
 ) -> PlaceBusResult:
-    stops = {s.id: s for s in load_stops()}
-    alias = {a: s.id for s in stops.values() for a in s.aliases}
+    stops = stops_by_id()
+    alias = stop_alias_map()
     newer = _newer_source(manifest_season, timetables)
     return bus_options_to_place(
         walks_from,
@@ -177,7 +194,7 @@ def get_night_bus(
     manifest_season: Annotated[str | None, Depends(get_manifest_season)],
     at: PlausibleDateTime | None = None,
 ) -> NightResult:
-    stops = {s.id: s for s in load_stops()}
-    alias = {a: s.id for s in stops.values() for a in s.aliases}
+    stops = stops_by_id()
+    alias = stop_alias_map()
     newer = _newer_source(manifest_season, timetables)
     return night_departures(walks, _when(at), timetables, stops, alias, newer_source_pending=newer)
