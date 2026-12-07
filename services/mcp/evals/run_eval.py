@@ -17,6 +17,7 @@ import os
 import re
 import statistics
 import subprocess
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,19 @@ from functools import partial
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
+
+from graders import (
+    AblationRow,
+    ToolStepRecord,
+    append_progress_log,
+    compare_baseline,
+    format_ablation_markdown,
+    grade_l1,
+    grade_l2,
+    grade_l3_judge,
+    run_ablation_summary,
+    sanitized_env,
+)
 
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent / ".venv" / "bin" / "hakuba-mcp"
@@ -195,9 +209,9 @@ def run_one(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
     ]
     if model:
         cmd += ["--model", model]
-    # Drop ANTHROPIC_API_KEY & co. so the CLI uses the subscription login and never bills the
-    # API credit; drop CLAUDE* too, since a parent Claude Code session's vars force bare mode.
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC", "CLAUDE"))}
+    # Drop API keys, tokens and parent Claude Code vars so the CLI uses only the subscription
+    # login and never sees repo/deploy secrets.
+    env = sanitized_env()
     start, started_ns = time.monotonic(), time.time_ns()
     with tempfile.TemporaryDirectory() as cwd:  # outside the repo, so its CLAUDE.md isn't loaded
         try:
@@ -235,6 +249,253 @@ def run_one(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
         parse_steps(lines),
         started_ns,
     )
+
+
+def _strip_tool_prefix(name: str) -> str:
+    for prefix in (PREFIX, "hakuba__", "hakuba:"):
+        if name.startswith(prefix):
+            return name.removeprefix(prefix)
+    return name
+
+
+def parse_gemini_stream(lines: list[str]) -> tuple[list[str], str, int, str, float]:
+    """Parse Gemini CLI `--output-format stream-json` lines into Outcome fields."""
+    called: list[str] = []
+    answer_parts: list[str] = []
+    turns = 0
+    error = ""
+    for line in lines:
+        try:
+            event: dict[str, Any] = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        etype = event.get("type")
+        if etype == "tool_use":
+            raw_name = str(event.get("tool_name") or event.get("name") or "")
+            if raw_name:
+                called.append(_strip_tool_prefix(raw_name))
+        elif etype == "message" and event.get("role") == "assistant":
+            turns += 1
+            content = event.get("content")
+            if isinstance(content, str) and content:
+                answer_parts.append(content)
+        elif etype == "result":
+            if isinstance(event.get("response"), str) and event["response"]:
+                answer_parts = [str(event["response"])]
+            status = str(event.get("status") or "success")
+            if status != "success":
+                error = str(event.get("error") or status)[:200]
+        elif etype == "error":
+            error = str(event.get("message") or event.get("error") or "gemini error")[:200]
+    return called, "".join(answer_parts).strip(), turns, error, 0.0
+
+
+def parse_gemini_steps(lines: list[str]) -> list[Step]:
+    """Extract timed tool steps from Gemini CLI `stream-json` events."""
+    steps: dict[str, Step] = {}
+    ordered: list[Step] = []
+    for idx, line in enumerate(lines):
+        try:
+            event: dict[str, Any] = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        etype = event.get("type")
+        ts_raw = event.get("timestamp")
+        at = _ns(ts_raw) if isinstance(ts_raw, str) else time.time_ns()
+        if etype == "tool_use":
+            tool_id = str(event.get("tool_id") or event.get("id") or f"call-{idx}")
+            name = _strip_tool_prefix(str(event.get("tool_name") or event.get("name") or ""))
+            raw_in: Any = event.get("parameters") or event.get("input") or {}
+            parsed_in: dict[str, Any] = (
+                cast(dict[str, Any], raw_in) if isinstance(raw_in, dict) else {}
+            )
+            step = Step(name, parsed_in, "", False, at, at)
+            steps[tool_id] = step
+            ordered.append(step)
+        elif etype == "tool_result":
+            tool_id = str(event.get("tool_id") or event.get("id") or "")
+            step = steps.get(tool_id)
+            if step is None and ordered:
+                step = ordered[-1]
+            if step is not None:
+                step.answered = True
+                raw_out = event.get("output") or event.get("result") or ""
+                step.output = (
+                    raw_out if isinstance(raw_out, str) else json.dumps(raw_out, ensure_ascii=False)
+                )
+                step.is_error = str(event.get("status") or "").lower() == "error" or bool(
+                    event.get("is_error")
+                )
+                step.end_ns = at
+    return ordered
+
+
+def run_one_gemini(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
+    """Run one question through Gemini CLI headless mode with only hakuba-mcp mounted."""
+    prompt = (
+        f"Today is {date.today().isoformat()} (JST). You plan ski days in Hakuba Valley using "
+        "ONLY the hakuba MCP tools. Never invent bus times or snow numbers not returned by a "
+        "tool; if data is missing, say so clearly. Answer in the user's language, briefly.\n\n"
+        f"Question: {q['question']}"
+    )
+    cmd = ["gemini", "-p", prompt, "--output-format", "stream-json"]
+    if model:
+        cmd += ["-m", model]
+    env = sanitized_env()
+    start, started_ns = time.monotonic(), time.time_ns()
+    with tempfile.TemporaryDirectory() as cwd:
+        # Isolate Gemini CLI settings so only hakuba-mcp is loaded
+        gemini_dir = Path(cwd) / ".gemini"
+        gemini_dir.mkdir(parents=True, exist_ok=True)
+        (gemini_dir / "settings.json").write_text(mcp_config.read_text(encoding="utf-8"))
+        try:
+            proc = subprocess.run(
+                cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT_S
+            )
+        except subprocess.TimeoutExpired as exc:
+            partial_lines = (exc.stdout or b"").decode(errors="replace").splitlines()
+            return Outcome(
+                q["id"],
+                q["lang"],
+                parse_gemini_stream(partial_lines)[0],
+                "",
+                0,
+                TIMEOUT_S,
+                "timeout",
+                steps=parse_gemini_steps(partial_lines),
+                started_ns=started_ns,
+            )
+    lines = proc.stdout.splitlines()
+    called, answer, turns, error, cost = parse_gemini_stream(lines)
+    if proc.returncode and not error:
+        error = f"exit {proc.returncode}: {proc.stderr.strip()[:200]}"
+    return Outcome(
+        q["id"],
+        q["lang"],
+        called,
+        answer,
+        turns,
+        time.monotonic() - start,
+        error,
+        cost,
+        parse_gemini_steps(lines),
+        started_ns,
+    )
+
+
+def grade_outcomes(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    *,
+    run_l3: bool = False,
+    human_labels: dict[str, bool] | None = None,
+) -> tuple[dict[str, float], list[AblationRow]]:
+    """Run L1, L2, and optional L3 grading across outcomes and build ablation metrics."""
+    l1_passes: list[bool] = []
+    l2_passes: list[bool] = []
+    l3_passes: list[bool] = []
+    labels: list[bool] | None = [] if human_labels is not None else None
+
+    for q, o in zip(questions, outcomes, strict=True):
+        records = [
+            ToolStepRecord(s.tool, s.input, s.output, s.is_error, s.answered) for s in o.steps
+        ]
+        l1 = grade_l1(
+            q["question"],
+            o.answer,
+            records,
+            abstention_expected=bool(q.get("abstention_expected", False)),
+        )
+        l2 = grade_l2(records)
+        l1_passes.append(l1.passed)
+        l2_passes.append(l2.passed)
+        if run_l3:
+            l3 = grade_l3_judge(q["question"], o.answer, records)
+            l3_passes.append(l3.passed)
+        if labels is not None and human_labels is not None:
+            labels.append(bool(human_labels.get(q["id"], True)))
+
+    n = len(outcomes)
+    rows = run_ablation_summary(
+        l1_passes,
+        l2_passes,
+        l3_passes if run_l3 else None,
+        labels,
+    )
+    metrics: dict[str, float] = {
+        "l1_pass_rate": sum(l1_passes) / n if n else 0.0,
+        "l2_pass_rate": sum(l2_passes) / n if n else 0.0,
+    }
+    if run_l3:
+        metrics["l3_pass_rate"] = sum(l3_passes) / n if n else 0.0
+    return metrics, rows
+
+
+def save_trajectories(path: Path, outcomes: list[Outcome]) -> None:
+    """Persist outcomes to JSONL so L1/L2/L3 grading can be re-run offline with zero LLM calls."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as fh:
+        for o in outcomes:
+            record = {
+                "id": o.id,
+                "lang": o.lang,
+                "called": o.called,
+                "answer": o.answer,
+                "turns": o.turns,
+                "seconds": o.seconds,
+                "error": o.error,
+                "cost_usd": o.cost_usd,
+                "started_ns": o.started_ns,
+                "steps": [
+                    {
+                        "tool": s.tool,
+                        "input": s.input,
+                        "output": s.output,
+                        "is_error": s.is_error,
+                        "start_ns": s.start_ns,
+                        "end_ns": s.end_ns,
+                        "answered": s.answered,
+                    }
+                    for s in o.steps
+                ],
+            }
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def load_trajectories(path: Path) -> list[Outcome]:
+    """Load previously saved JSONL trajectories for offline --grade-only evaluation."""
+    outcomes: list[Outcome] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        raw: dict[str, Any] = json.loads(line)
+        steps = [
+            Step(
+                str(s["tool"]),
+                cast(dict[str, Any], s.get("input") or {}),
+                str(s.get("output") or ""),
+                bool(s.get("is_error", False)),
+                int(s.get("start_ns", 0)),
+                int(s.get("end_ns", 0)),
+                bool(s.get("answered", True)),
+            )
+            for s in cast(list[dict[str, Any]], raw.get("steps") or [])
+        ]
+        outcomes.append(
+            Outcome(
+                str(raw["id"]),
+                str(raw.get("lang", "en")),
+                [str(c) for c in cast(list[Any], raw.get("called") or [])],
+                str(raw.get("answer", "")),
+                int(raw.get("turns", 0)),
+                float(raw.get("seconds", 0.0)),
+                str(raw.get("error", "")),
+                float(raw.get("cost_usd", 0.0)),
+                steps,
+                int(raw.get("started_ns", 0)),
+            )
+        )
+    return outcomes
 
 
 def summarize(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> dict[str, Any]:
@@ -323,10 +584,51 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
     parser.add_argument("--workers", type=int, default=3)
-    parser.add_argument("--model", help="claude --model value (default: the CLI's default)")
+    parser.add_argument(
+        "--runner",
+        choices=("claude", "gemini"),
+        default="claude",
+        help="headless CLI runner (default: claude)",
+    )
+    parser.add_argument("--model", help="CLI model override (default: the CLI's default)")
     parser.add_argument("--only", help="comma-separated question ids")
     parser.add_argument(
         "--mlflow", action="store_true", help="log to MLflow (uv sync --group eval)"
+    )
+    parser.add_argument(
+        "--ablation",
+        action="store_true",
+        help="run L1/L2 (and L3 with --judge) ablation study and append comparison table",
+    )
+    parser.add_argument(
+        "--judge",
+        action="store_true",
+        help="run independent L3 Gemini headless LLM-as-a-Judge (requires --ablation)",
+    )
+    parser.add_argument(
+        "--human-labels",
+        type=Path,
+        help="JSON mapping question_id -> bool for L3 calibration and ablation metrics",
+    )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        help="compare metrics against baselines/main.json and exit 1 on regression",
+    )
+    parser.add_argument(
+        "--progress-log",
+        type=Path,
+        help="append a compact handoff summary line to eval_progress.txt",
+    )
+    parser.add_argument(
+        "--save-trajectories",
+        type=Path,
+        help="save outcomes as JSONL for offline re-grading",
+    )
+    parser.add_argument(
+        "--grade-only",
+        type=Path,
+        help="skip LLM execution and grade saved JSONL trajectories offline",
     )
     args = parser.parse_args()
     if args.mlflow and importlib.util.find_spec("mlflow") is None:
@@ -337,30 +639,71 @@ def main() -> None:
     if args.only:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
     api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
-    config = {
-        "mcpServers": {"hakuba": {"command": str(SERVER), "env": {"HAKUBA_API_URL": api_url}}}
-    }
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-        json.dump(config, f)
-    mcp_config = Path(f.name)
-    try:
-        with ThreadPoolExecutor(args.workers) as pool:
-            run = partial(run_one, mcp_config=mcp_config, model=args.model)
-            outcomes = list(pool.map(run, questions))
-    finally:
-        mcp_config.unlink()
+    if args.grade_only:
+        outcomes = load_trajectories(args.grade_only)
+        by_id = {o.id: o for o in outcomes}
+        questions = [q for q in questions if q["id"] in by_id]
+        outcomes = [by_id[q["id"]] for q in questions]
+    else:
+        config = {
+            "mcpServers": {"hakuba": {"command": str(SERVER), "env": {"HAKUBA_API_URL": api_url}}}
+        }
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(config, f)
+        mcp_config = Path(f.name)
+        try:
+            runner_fn = run_one_gemini if args.runner == "gemini" else run_one
+            with ThreadPoolExecutor(args.workers) as pool:
+                run = partial(runner_fn, mcp_config=mcp_config, model=args.model)
+                outcomes = list(pool.map(run, questions))
+        finally:
+            mcp_config.unlink()
+        if args.save_trajectories:
+            save_trajectories(args.save_trajectories, outcomes)
+
+    sections = [report(questions, outcomes)]
+    base_metrics = summarize(questions, outcomes)
+    gate_metrics: dict[str, float] = {"pass_rate": float(base_metrics["pass_rate"])}
+    if args.ablation or args.baseline or args.progress_log:
+        human_labels: dict[str, bool] | None = (
+            json.loads(args.human_labels.read_text(encoding="utf-8")) if args.human_labels else None
+        )
+        ab_metrics, ab_rows = grade_outcomes(
+            questions, outcomes, run_l3=args.judge, human_labels=human_labels
+        )
+        gate_metrics.update(ab_metrics)
+        if args.ablation:
+            sections.append(
+                "## Ablation Study (L1 / L2 / L3)\n\n" + format_ablation_markdown(ab_rows)
+            )
+
+    gate_ok, gate_summary = (True, "no baseline")
+    if args.baseline:
+        gate_ok, gate_summary = compare_baseline(gate_metrics, args.baseline)
+        sections.append(f"## Baseline Gate\n\n{gate_summary}")
+
+    if args.progress_log:
+        append_progress_log(
+            args.progress_log,
+            runner=args.runner,
+            model=args.model or f"{args.runner}-default",
+            metrics=gate_metrics,
+            gate_summary=gate_summary,
+        )
+
     header = (
-        f"# Agent eval: last run\n\n{date.today().isoformat()} · model: "
-        f"{args.model or 'Claude Code default'} · API: {api_label(api_url)} · "
+        f"# Agent eval: last run\n\n{date.today().isoformat()} · runner: {args.runner} · model: "
+        f"{args.model or 'CLI default'} · API: {api_label(api_url)} · "
         f"{len(questions)} questions\n\n"
     )
-    text = redact(header + report(questions, outcomes), api_url)
+    text = redact(header + "\n\n".join(sections) + "\n", api_url)
     print(text)
     if args.out:
         args.out.write_text(text)
     if args.mlflow:
         uri = os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{HERE.parent / 'mlflow.db'}")
         params = {
+            "runner": args.runner,
             "model": args.model or "default",
             "api": api_label(api_url),
             "questions": ",".join(q["id"] for q in questions),
@@ -372,6 +715,8 @@ def main() -> None:
 
         run_id = log_mlflow(questions, outcomes, params, text, uri, HERE.parent)
         print(f"MLflow run {run_id} in {uri}")
+    if not gate_ok:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
