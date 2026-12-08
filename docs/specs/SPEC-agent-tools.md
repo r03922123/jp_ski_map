@@ -88,6 +88,19 @@ Results are as scored at the time; labels changed between runs, so read the rows
 - [x] Broken-tools run: no question with `required` tools passes its answer check.
 - [x] Real run logged (MLflow, `last_run.md`, eval log row), each failure classified from its trace.
 
+## Eval v5: held-out set (2026-12-09)
+**Goal:** a score nobody tuned on. The 41 questions have been used both to fix tools and labels and to report the result, so 40/41 can be too high. Plan written before any held-out result.
+
+**Split.** `evals/trip_questions.json` (41) is the **dev** set: use it freely. `evals/trip_questions_heldout.json` (about 30) is the **test** set: run it only to report a version already chosen on dev. It is locked after its label check. Once a held-out result changes a prompt, tool or model, that set has become dev data: move its questions there and write a new one. CI checks the labels but never runs the set. The repo is public and any session can read the file, so the lock is a rule, not a barrier.
+
+**Sources.** (1) Failures in the eval log above: untimed buses, guessed resort ids, missing data. (2) What travellers ask, from travel sites and forums: going between resorts, beginners, night skiing, rentals; intents only, no copied text. (3) A coverage matrix: each tool, en/zh/ja, one tool and several, answerable and not (about a quarter must be declined). Production questions are not a source, because Langfuse stores no argument values.
+
+**Labels.** Dates are fixed in the 2026-27 season. The answer comes from real tool calls stored with the task as `reference`: each names a tool, its arguments and the stable values expected back, so `evals/check_heldout.py --live` can replay them and show when a timetable update has made a label stale. Live snow is checked for form only. `source` and `capability` say where a task came from and what it tests. The answer check is a few short facts that must appear plus a few that must not.
+
+**Leakage.** The checker fails a question whose text is a near-copy of a dev question (character-trigram Jaccard similarity of 0.5 or more), or whose `scenario` (origin, destination, date) is in the dev set or used twice.
+
+**Validation, in order.** Offline tests; a second labeller, a fresh agent that sees the questions and the tools but not the answers (a disagreement is fixed or dropped); a broken-tools run, where no question that needs a tool may pass; one baseline run. Every baseline failure is read. Only a true label error is fixed, and it is logged; the score is reported both before and after.
+
 ## Remote access on Vercel (v2, 2026-11-13)
 **Goal:** the owner and friends use the same six tools from Claude chat in the desktop and phone apps, with the Mac off. Done when the owner adds the URL as a custom connector on claude.ai and a trip question is answered with the tools from the phone app.
 
