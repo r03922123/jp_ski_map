@@ -413,10 +413,10 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
     >
       <img
         alt="Your position"
-        class="[image-rendering:pixelated] drop-shadow-[0_2px_0_rgb(34_34_58/0.35)]"
-        data-frame="0"
+        class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="walk"
         height="48"
+        src="/default-avatar.webp"
         width="48"
       />
     </div>
@@ -721,10 +721,10 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
     >
       <img
         alt="Your position"
-        class="[image-rendering:pixelated] drop-shadow-[0_2px_0_rgb(34_34_58/0.35)]"
-        data-frame="0"
+        class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="walk"
         height="48"
+        src="/default-avatar.webp"
         width="48"
       />
     </div>
@@ -1139,10 +1139,10 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
     >
       <img
         alt="Starting point"
-        class="[image-rendering:pixelated] drop-shadow-[0_2px_0_rgb(34_34_58/0.35)]"
-        data-frame="0"
+        class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="idle"
         height="48"
+        src="/default-avatar.webp"
         width="48"
       />
     </div>

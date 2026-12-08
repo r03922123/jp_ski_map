@@ -5,7 +5,7 @@
 
 ## Objective
 
-Allow a user to scan a selfie (via phone camera or photo upload, plus an optional style note) and generate a full-body pixel-art character using **Vertex AI / Gemini Image API**, replacing the default 24×24 pixel `HERO` sprite on the map while keeping the default sprite as a free fallback.
+Allow a user to scan a selfie (via phone camera or photo upload, plus an optional style note) and generate a full-body pixel-art character using **Vertex AI / Gemini Image API**, replacing the default static 8-bit bear avatar (`apps/web/public/default-avatar.webp`) on the map while keeping the static 8-bit bear as a free fallback.
 
 - **Who it's for:** `jp_ski_map` riders who want a personalized character on the map instead of the generic snowboarder sprite.
 - **What success looks like:** A user taps the avatar button above the map compass, takes or picks a photo (optionally adding a style note), receives a transparent 256×256 full-body pixel-art character in a few seconds, and sees it stand directly on the map—persisting across reloads in `localStorage` and resetting cleanly back to the default `HERO` sprite on demand.
@@ -38,7 +38,8 @@ python3 scripts/check_docs.py
 
 - `services/api/` — New avatar generation router/service (validates uploaded image size/MIME type, calls Gemini Image API, resizes/crops to a 256×256 WebP/PNG icon, returns base64 data URL or image bytes; never writes raw selfies to disk).
 - `apps/web/src/lib/game/rider.ts` — Bumps `RIDER_VERSION` to `2`, adds optional `avatarDataUrl?: string` to `RiderState`, and adds `MIGRATIONS[1]` so existing `hakuba:rider` saves migrate cleanly.
-- `apps/web/src/components/HeroMarker.tsx` — Renders `avatarDataUrl` (with `facesLeft()` horizontal flip and drop-shadow) when present, falling back to `PixelSprite` `HERO` when absent.
+- `apps/web/public/default-avatar.webp` — Static 256×256 transparent 8-bit ski bear used as the default rider avatar.
+- `apps/web/src/components/HeroMarker.tsx` — Renders `avatarDataUrl` (with `facesLeft()` horizontal flip and drop-shadow) when present, falling back to `/default-avatar.webp` when absent or on load error.
 - `apps/web/src/` — Compact "Scan avatar" / "Reset avatar" UI trigger accessible from the map/app shell without cluttering the Maps-style layout.
 
 ## Code Style

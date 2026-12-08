@@ -1,32 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { PixelSprite } from "@/components/PixelSprite";
+import { useState } from "react";
 import { useRider } from "@/lib/game/rider";
 import { HERO, type Pose } from "@/lib/game/sprites";
 import type { BusPhase } from "@/lib/nav/bus-journey";
 
-const FPS = 6; // SPEC-game-theme: 4–8 fps
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-/** The current frame of an `n`-frame loop; frame 0 forever with reduced motion. */
-function useFrame(n: number): number {
-  const [frame, setFrame] = useState(0);
-  useEffect(() => {
-    setFrame(0);
-    if (n < 2 || prefersReducedMotion()) return;
-    const id = setInterval(() => setFrame((f) => (f + 1) % n), 1000 / FPS);
-    return () => clearInterval(id);
-  }, [n]);
-  return frame;
-}
+export const DEFAULT_AVATAR_URL = "/default-avatar.webp";
 
 /** Which pose the rider takes, from the trip's state (SPEC-game-theme "The hero"). */
 export function heroPose(trip: {
@@ -74,34 +53,24 @@ export function Hero({
   const customAvatar = avatarDataUrl ?? rider.avatarDataUrl;
   const [erroredUrl, setErroredUrl] = useState<string | null>(null);
   const sprite = HERO[pose];
-  const frame = useFrame(sprite.frames.length) % sprite.frames.length;
-
-  if (customAvatar && erroredUrl !== customAvatar) {
-    return (
-      // biome-ignore lint/performance/noImgElement: local data URL avatar badge
-      <img
-        src={customAvatar}
-        alt={alt}
-        width={sprite.w * scale}
-        height={sprite.h * scale}
-        data-custom-avatar="true"
-        onError={() => setErroredUrl(customAvatar)}
-        style={{ transform: left ? "scaleX(-1)" : undefined }}
-        className="object-contain drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
-      />
-    );
-  }
+  const useCustom = Boolean(customAvatar && erroredUrl !== customAvatar);
 
   return (
-    <PixelSprite
-      id={`hero-${pose}`}
-      sprite={sprite}
-      frame={frame}
-      mirrored={left}
-      scale={scale}
+    // biome-ignore lint/performance/noImgElement: static 8-bit avatar or local data URL badge
+    <img
+      src={useCustom ? customAvatar : DEFAULT_AVATAR_URL}
       alt={alt}
-      className="drop-shadow-[0_2px_0_rgb(34_34_58/0.35)]"
-      data={{ "data-pose": pose, "data-frame": frame }}
+      width={sprite.w * scale}
+      height={sprite.h * scale}
+      data-pose={pose}
+      data-custom-avatar={useCustom ? "true" : undefined}
+      onError={
+        useCustom && customAvatar
+          ? () => setErroredUrl(customAvatar)
+          : undefined
+      }
+      style={{ transform: left ? "scaleX(-1)" : undefined }}
+      className="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
     />
   );
 }
