@@ -11,7 +11,7 @@ Design and acceptance: [SPEC-place-search.md v1.4](../../docs/specs/SPEC-place-s
 | `src/hakuba_search/finetune.py` | Contrastive fine-tune (MultipleNegativesRankingLoss, in-batch negatives, no duplicate entries per batch) on the Mac's GPU (MPS) |
 | `src/hakuba_search/calibrate.py` | Per-model cosine threshold: the lowest score whose top-1 answers on the dev split are ≥ 90% correct. Fine-tuning moves the score scale (0.9127 → 0.5387), so a threshold never carries over between models |
 | `src/hakuba_search/evaluate.py` | lexical vs semantic vs hybrid on `evals/hard_queries.json` (40 hand-written queries) and the API's `booking_eval.json` regression set; logs to MLflow |
-| `src/hakuba_search/ann_corpus.py`, `ann_bench.py` | Exact vs HNSW experiment (SPEC v1.10): collect and embed Japan's lodgings into `out/ann/`, then compare recall, hit@5 and search time |
+| `src/hakuba_search/ann_corpus.py`, `ann_bench.py`, `ann_ablation.py` | [Exact vs HNSW experiment](../../docs/experiments/2026-12-09-exact-vs-hnsw.md) (SPEC v1.10): collect and embed Japan's lodgings into `out/ann/`, then compare recall, hit@5 and search time |
 
 ## Commands
 

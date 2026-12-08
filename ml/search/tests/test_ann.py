@@ -2,7 +2,7 @@ import numpy as np
 from hakuba_api.common.geo import Coord
 from hakuba_api.places.models import Place
 
-from hakuba_search import ann_bench, ann_corpus
+from hakuba_search import ann_ablation, ann_bench, ann_corpus
 
 
 def _lodging(pid: str, name: str, lat: float, lng: float = 138.0) -> Place:
@@ -37,3 +37,9 @@ def test_recall_is_the_share_of_the_exact_top_k_found_in_any_order() -> None:
 def test_choose_ef_takes_the_smallest_that_reaches_the_target_else_the_largest() -> None:
     assert ann_bench.choose_ef({10: 0.9, 20: 0.991, 40: 1.0}) == 20
     assert ann_bench.choose_ef({10: 0.9, 20: 0.95}) == 20
+
+
+def test_without_self_drops_the_own_id_and_keeps_k(monkeypatch) -> None:
+    monkeypatch.setattr(ann_ablation, "K", 2)
+    ids = np.array([[7, 1, 2], [1, 2, 3]])
+    assert ann_ablation.without_self(ids, np.array([7, 9])).tolist() == [[1, 2], [1, 2]]
