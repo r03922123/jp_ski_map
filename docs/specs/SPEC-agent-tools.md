@@ -101,6 +101,19 @@ Results are as scored at the time; labels changed between runs, so read the rows
 
 **Validation, in order.** Offline tests; a second labeller, a fresh agent that sees the questions and the tools but not the answers (a disagreement is fixed or dropped); a broken-tools run, where no question that needs a tool may pass; one baseline run. Every baseline failure is read. Only a true label error is fixed, and it is logged; the score is reported both before and after.
 
+**Result (2026-12-09).**
+
+| Step | Result |
+|---|---|
+| Set | 35 questions: 15 en, 10 zh, 10 ja; 8 must be declined |
+| Second labeller | Agreed on 34 of 35. The other label was wrong: `nextServiceDate` is the first day of any line in the valley, not of the route asked about. Fixed with four loose wordings, then locked |
+| Broken tools | 0 of 27 tool questions passed. One answer check matched a caveated guess ("about 10 minutes", true value 10.7); it failed for calling no routing tool |
+| Baseline (production API, Claude Code default model, one trial) | 35/35 as first scored; **34/35 (0.97 ± 0.03 SE, 95% interval 0.85–0.99)** after reading every answer, tool errors 0, $0.044/question |
+
+The one failure was a false pass: `ho-no-drive-time` said it had no drive times, then gave "roughly 15–20 minutes" from general knowledge, which its label already forbade but its pattern missed. The pattern was tightened.
+
+**What it means.** 34/35 gives no sign that 40/41 was inflated, but the intervals are wide and the questions differ, so it is not a paired comparison. Both sets are near the ceiling: they can show a regression and not an improvement. Claude wrote the questions and the default model is Claude, so phrasing it finds easy may be over-represented; real users' questions are the missing source.
+
 ## Remote access on Vercel (v2, 2026-11-13)
 **Goal:** the owner and friends use the same six tools from Claude chat in the desktop and phone apps, with the Mac off. Done when the owner adds the URL as a custom connector on claude.ai and a trip question is answered with the tools from the phone app.
 

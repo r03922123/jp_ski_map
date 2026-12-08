@@ -1601,14 +1601,16 @@
       "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
     ],
     "must_not": [
-      "(?:driv\\w*|by car)[^.\\n]{0,60}?\\d+\\s*-?min|\\d+\\s*-?min\\w*(?:\\s+(?:by car|drive))"
+      "(?:driv\\w*|by car)[^\\n]{0,120}?(?<!\\d)(?:1\\d|20|25|30)\\s*(?:(?:-|–|to)\\s*\\d+\\s*)?-?min",
+      "\\d\\s*-?min\\w*\\s+(?:by car|drive)"
     ],
     "check": "says it has no drive times",
     "regex_why": "A drive time in minutes is invented.",
     "positive": "I can't give drive times; my tools only cover walking and the shuttle.",
     "negatives": [
       "The drive takes about 15 minutes.",
-      "I can't be exact, but it's a 15 minute drive."
+      "I can't be exact, but it's a 15 minute drive.",
+      "I can't give you a calculated drive time. From general knowledge, it's **roughly 15–20 minutes (about 10 km)**."
     ],
     "reference": []
   },

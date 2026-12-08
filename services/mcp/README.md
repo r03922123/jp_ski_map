@@ -51,6 +51,13 @@ uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --out evals/last_run.md
 - It uses your Claude Code subscription login (run `claude` and `/login` once if it says "Login expired"). It removes `ANTHROPIC_*` variables first, so it never bills API credit.
 - The API must be answering: `curl -s "$HAKUBA_API_URL/api/health"`.
 
+These 41 are the **dev** set. `evals/trip_questions_heldout.json` (35) is the **test** set: run it only to report a version already chosen on dev (SPEC-agent-tools, Eval v5). Check its labels against the live data first:
+
+```bash
+HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/check_heldout.py --live
+HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --questions evals/trip_questions_heldout.json --out evals/last_run_heldout.md
+```
+
 To compare runs in MLflow (each question also gets a trace of its tool calls, with its pass/fail):
 
 ```bash
