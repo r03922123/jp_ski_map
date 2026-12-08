@@ -44,6 +44,12 @@ jobs:
         run: uv run pyright
       - name: Tests (respx, no network)
         run: uv run pytest -q
+      - name: Eval Gate (Exp B - L1 + L2 offline ablation)
+        run: >-
+          uv run python evals/run_eval.py
+          --grade-only evals/fixtures/ci_trajectories.jsonl
+          --ablation
+          --baseline evals/baselines/main.json
 
   pipeline:
     runs-on: ubuntu-latest
