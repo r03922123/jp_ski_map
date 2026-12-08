@@ -158,7 +158,7 @@ def score(q: dict[str, Any], called: list[str], answer: str) -> dict[str, Any]:
     missing = sorted(required - distinct) + [
         "|".join(sorted(g)) for g in groups if not g & distinct
     ]
-    answer_ok = re.search(q["answer_regex"], answer) is not None
+    answer_ok = re.search(q["answer_regex"], answer.replace("*", "")) is not None  # **3** min
     return {
         "hit": len(distinct & required) + sum(1 for g in groups if g & distinct),
         "required": len(required) + len(groups),

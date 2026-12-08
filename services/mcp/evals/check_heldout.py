@@ -29,7 +29,7 @@ FIELDS = {
 }  # fmt: skip
 MAX_SIMILARITY = 0.5
 MINUTES = {"walkMin", "durationMin"}  # routed, so they can move a little
-TOLERANCE_MIN = 2
+TOLERANCE_MIN = 1
 
 
 def _trigrams(text: str) -> set[str]:
@@ -78,6 +78,7 @@ DEV_SCENARIOS = [
     ["jr-hakuba", "hotel-hakuba", "walk"],
     ["jr-hakuba", "cortina", "walk"],
     ["echoland", "happo-one", "walk"],
+    ["happo-one", "jr-hakuba", "2027-01-15"],
     ["jr-kamishiro", "goryu", "walk"],
 ]
 
@@ -99,10 +100,12 @@ def problems(heldout: list[dict[str, Any]], dev: list[dict[str, Any]]) -> list[s
 
 def matches(expected: Any, actual: Any, key: str = "") -> bool:
     """Does a tool result contain what the label pins? Dicts may hold more keys, and lists more
-    entries after the pinned ones. Resorts of a bus result are looked up by id, since the label
-    pins one destination and the result lists every resort."""
+    entries after the pinned ones. A list of resorts is looked up by id when the label is a dict,
+    so it can pin one resort of many. `<number>` is any number: live snow."""
+    if expected == "<number>":
+        return isinstance(actual, int | float)
     if isinstance(expected, dict):
-        if key == "resorts" and isinstance(actual, list):
+        if isinstance(actual, list):
             rows = cast(list[dict[str, Any]], actual)
             actual = {r["resortId"]: r for r in rows}
         if not isinstance(actual, dict):
@@ -121,6 +124,16 @@ def matches(expected: Any, actual: Any, key: str = "") -> bool:
     return expected == actual
 
 
+def holds(ref: dict[str, Any], result: Any) -> bool:
+    """Is a reference call's label still true? `count` and `absent` pin what must not be there,
+    for a label such as "the only resort" that a new row would make wrong."""
+    if "count" in ref and len(result) != ref["count"]:
+        return False
+    if "absent" in ref and {r["resortId"] for r in result["resorts"]} & set(ref["absent"]):
+        return False
+    return matches(ref["expect"], result)
+
+
 def drift(heldout: list[dict[str, Any]]) -> list[str]:
     out: list[str] = []
     for q in heldout:
@@ -131,7 +144,7 @@ def drift(heldout: list[dict[str, Any]]) -> list[str]:
             except Exception as e:  # a replay that fails is a finding, not a crash
                 out.append(f"{call} failed: {e}")
                 continue
-            if not matches(ref["expect"], result):
+            if not holds(ref, result):
                 out.append(f"{call}\n  label {ref['expect']}\n  now   {result}")
     return out
 

@@ -97,7 +97,7 @@ Results are as scored at the time; labels changed between runs, so read the rows
 
 **Labels.** Dates are fixed in the 2026-27 season. The answer comes from real tool calls stored with the task as `reference`: each names a tool, its arguments and the stable values expected back, so `evals/check_heldout.py --live` can replay them and show when a timetable update has made a label stale. Live snow is checked for form only. `source` and `capability` say where a task came from and what it tests. The answer check is a few short facts that must appear plus a few that must not.
 
-**Leakage.** The checker fails a question whose text is a near-copy of a dev question (character-trigram Jaccard similarity of 0.5 or more), or whose `scenario` (origin, destination, date) is in the dev set or used twice.
+**Leakage.** The checker fails a question whose text is a near-copy of a dev question (character-trigram Jaccard similarity of 0.5 or more), or whose `scenario` (origin, destination, date) is in the dev set or used twice. It cannot see a translation of a dev question; those are checked by hand.
 
 **Validation, in order.** Offline tests; a second labeller, a fresh agent that sees the questions and the tools but not the answers (a disagreement is fixed or dropped); a broken-tools run, where no question that needs a tool may pass; one baseline run. Every baseline failure is read. Only a true label error is fixed, and it is logged; the score is reported both before and after.
 
@@ -110,7 +110,7 @@ Results are as scored at the time; labels changed between runs, so read the rows
 | Broken tools | 0 of 27 tool questions passed. One answer check matched a caveated guess ("about 10 minutes", true value 10.7); it failed for calling no routing tool |
 | Baseline (production API, Claude Code default model, one trial) | 35/35 as first scored; **34/35 (0.97 ± 0.03 SE, 95% interval 0.85–0.99)** after reading every answer, tool errors 0, $0.044/question |
 
-The one failure was a false pass: `ho-no-drive-time` said it had no drive times, then gave "roughly 15–20 minutes" from general knowledge, which its label already forbade but its pattern missed. The pattern was tightened.
+The one failure was a false pass: `ho-no-drive-time` said it had no drive times, then gave "roughly 15–20 minutes" from general knowledge, which its label already forbade but its pattern missed. The pattern was tightened. A code review then found wrong answers that other patterns would have passed; they were tightened too, with those answers as negatives, and the same saved run scored again.
 
 **What it means.** 34/35 gives no sign that 40/41 was inflated, but the intervals are wide and the questions differ, so it is not a paired comparison. Both sets are near the ceiling: they can show a regression and not an improvement. Claude wrote the questions and the default model is Claude, so phrasing it finds easy may be over-represented; real users' questions are the missing source.
 

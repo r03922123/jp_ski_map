@@ -38,9 +38,11 @@ def test_a_scenario_used_twice_or_in_dev_is_a_leak() -> None:
         ({"a": 1}, {"b": 2}, False),
         ([{"id": "x"}], [{"id": "x"}, {"id": "y"}], True),  # the first entries, in order
         ([{"id": "y"}], [{"id": "x"}, {"id": "y"}], False),
-        ({"walkMin": 30}, {"walkMin": 31.6}, True),  # the router may move a little
+        ({"walkMin": 30}, {"walkMin": 30.6}, True),  # the router may move a little
         ({"walkMin": 30}, {"walkMin": 33}, False),
         ({"sortValue": 5500}, {"sortValue": 5501.0}, False),  # only minutes get a tolerance
+        ({"depth": "<number>"}, {"depth": 0}, True),
+        ({"depth": "<number>"}, {"depth": None}, False),
         ({"arrives": None}, {"arrives": "08:00"}, False),
     ],
 )
@@ -52,6 +54,15 @@ def test_bus_results_are_compared_for_the_destination_the_label_names() -> None:
     result = {"status": "ok", "resorts": [{"resortId": "a"}, {"resortId": "b", "options": [1]}]}
     assert ch.matches({"resorts": {"b": {"options": [1]}}}, result)
     assert not ch.matches({"resorts": {"c": {}}}, result)
+
+
+def test_a_label_that_says_only_is_stale_once_another_row_appears() -> None:
+    only: dict[str, Any] = {"expect": [{"resortId": "a"}], "count": 1}
+    assert ch.holds(only, [{"resortId": "a"}])
+    assert not ch.holds(only, [{"resortId": "a"}, {"resortId": "b"}])
+    no_b: dict[str, Any] = {"expect": {"resorts": {"a": {}}}, "absent": ["b"]}
+    assert ch.holds(no_b, {"resorts": [{"resortId": "a"}]})
+    assert not ch.holds(no_b, {"resorts": [{"resortId": "a"}, {"resortId": "b"}]})
 
 
 def test_the_checked_in_set_is_well_formed_and_does_not_leak() -> None:

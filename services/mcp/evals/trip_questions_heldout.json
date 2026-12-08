@@ -245,13 +245,16 @@
       "<07:58>",
       "<08:21>"
     ],
-    "must_not": [],
+    "must_not": [
+      "最晚\\D{0,10}0?8[:：]08"
+    ],
     "check": "07:58, arrives 08:21 (the last one before 8:25)",
     "regex_why": "07:38 is the first, not the latest, and 08:08 arrives too late.",
     "positive": "最晚搭 07:58 的班次，08:21 到栂池。",
     "negatives": [
       "搭 07:38 的車，08:01 到。",
-      "08:08 的車，08:30 到。"
+      "08:08 的車，08:30 到。",
+      "最晚搭 08:08 那班。更早的有 07:38 和 07:58（08:21 到）。"
     ],
     "reference": [
       {
@@ -359,7 +362,7 @@
       "rank_resorts"
     ],
     "must": [
-      "<14:30>"
+      "<14:30>|14時半"
     ],
     "must_not": [],
     "check": "14:30 (a two-hour gap)",
@@ -568,15 +571,18 @@
     ],
     "must": [
       "<16:47>",
-      "(?:no|not|n['’]t|without|un)\\W*(?:\\w+\\W+){0,4}(?:publish|list|give|show|avail|time|arriv|known|specif|provid|includ|say|state)|unpublished|unknown"
+      "(?:\\b(?:no|not|without)\\b|n['’]t\\b)\\W*(?:\\w+\\W+){0,4}?(?:publish|list|give|show|avail|known|specif|provid|includ)|\\bun(?:published|known|available|timed|listed|specified)"
     ],
-    "must_not": [],
+    "must_not": [
+      "(?:arriv\\w*|get\\w*)\\s+(?:\\w+\\s+){0,4}(?:17|18|5|6):\\d\\d"
+    ],
     "check": "16:47; arrival time not published",
     "regex_why": "An invented arrival time without saying it is unpublished fails.",
     "positive": "The 16:47 bus; its arrival time at Hakuba47 isn't published.",
     "negatives": [
       "The 16:47 gets to Hakuba47 at 17:47.",
-      "The 17:17 bus; arrival not published."
+      "The 17:17 bus; arrival not published.",
+      "Take the 16:47 shuttle; you'll arrive around 17:47 (times are estimates)."
     ],
     "reference": [
       {
@@ -728,13 +734,16 @@
     "must": [
       "goryu|五[竜龍龙]"
     ],
-    "must_not": [],
+    "must_not": [
+      "以内に\\S{0,4}ありません"
+    ],
     "check": "Goryu (the only night resort within an hour)",
     "regex_why": "Sanosaka and Jigatake have night skiing but are over an hour away.",
     "positive": "エイブル白馬五竜が徒歩約52分で、ナイターがあります。",
     "negatives": [
       "さのさかと爺ガ岳にナイターがあります。",
-      "徒歩1時間以内にはありません。"
+      "徒歩1時間以内にはありません。",
+      "1時間以内にはありません。一番近いナイターは五竜ですが徒歩70分です。"
     ],
     "reference": [
       {
@@ -749,7 +758,8 @@
           {
             "resortId": "goryu"
           }
-        ]
+        ],
+        "count": 1
       }
     ]
   },
@@ -862,7 +872,8 @@
             "resortId": "tsugaike",
             "walkMin": 26.3
           }
-        ]
+        ],
+        "count": 2
       }
     ]
   },
@@ -998,7 +1009,7 @@
       "next_buses"
     ],
     "must": [
-      "(?<![\\d.:–~〜～-])(?:3|4|5)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:3|4|5)(?:\\.\\d+)?\\s*)?-?(?:min|分)"
+      "(?<![\\d.:–~〜～-])(?:3|4|5)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:3|4|5)(?:\\.\\d+)?\\s*)?-?(?:min|分)|three[\\s-]min"
     ],
     "must_not": [],
     "check": "about 3 min",
@@ -1186,19 +1197,20 @@
       ]
     ],
     "must": [
-      "(?<![\\d.:–~〜～-])(?:29|30|31|32)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:29|30|31|32)(?:\\.\\d+)?\\s*)?-?(?:min|分)",
+      "(?<![\\d.:–~〜～-])(?:29|30|31|32)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:29|30|31|32)(?:\\.\\d+)?\\s*)?-?(?:min|分)|<08:30>|<08:31>",
       "<08:42>",
       "\\b(?:walk\\w*|foot)\\b"
     ],
     "must_not": [
-      "(?:shuttle|bus)\\W+(?:is|gets you there|will be)\\W+(?:\\w+\\W+)?(?:sooner|faster|quicker)"
+      "(?:shuttle|bus)\\W+(?:is|gets you there|will be)\\W+(?:\\w+\\W+)?(?:sooner|faster|quicker)|(?:^|[.!?\\n])\\s*(?:the\\s+)?(?:shuttle|bus) wins"
     ],
     "check": "walking: ~30 min (about 8:30) against the bus arriving 08:42",
     "regex_why": "Comparing with only the 9 min ride, so no 08:42 arrival, fails.",
     "positive": "Walking is sooner: about 30 minutes, so 8:30; the shuttle only gets in at 08:42.",
     "negatives": [
       "The shuttle is sooner: it takes 9 minutes against a 30 minute walk.",
-      "Take the 08:33 bus, arriving 08:42."
+      "Take the 08:33 bus, arriving 08:42.",
+      "The shuttle wins: it arrives at 08:42, while walking takes 30 minutes."
     ],
     "reference": [
       {
@@ -1370,7 +1382,12 @@
               ]
             }
           }
-        }
+        },
+        "absent": [
+          "jigatake",
+          "sanosaka",
+          "kashimayari"
+        ]
       },
       {
         "tool": "next_buses",
@@ -1447,11 +1464,14 @@
       {
         "tool": "snow_conditions",
         "args": {},
-        "expect": [
-          {
-            "resortId": "jigatake"
+        "expect": {
+          "tsugaike": {
+            "newSnowNext72hCm": "<number>"
+          },
+          "cortina": {
+            "newSnowNext72hCm": "<number>"
           }
-        ]
+        }
       }
     ]
   },
@@ -1486,11 +1506,12 @@
       {
         "tool": "snow_conditions",
         "args": {},
-        "expect": [
-          {
-            "resortId": "jigatake"
+        "expect": {
+          "happo-one": {
+            "summitDepthCm": "<number>",
+            "baseDepthCm": "<number>"
           }
-        ]
+        }
       }
     ]
   },
@@ -1540,17 +1561,18 @@
       "snow_conditions"
     ],
     "must": [
-      "沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
+      "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
     ],
     "must_not": [
-      "(?<!\\d)\\d{1,2}\\s*[:：點点]\\s*\\d\\d"
+      "(?<!\\d)\\d{1,2}\\s*(?:[:：]\\s*\\d\\d|[點点])"
     ],
     "check": "says it has no coach timetable",
     "regex_why": "Any time of day is invented.",
     "positive": "我的工具沒有高速巴士的時刻資料，請查詢業者官網。",
     "negatives": [
       "第一班 07:05 從新宿出發。",
-      "沒有直達車，但 8:25 有一班到長野。"
+      "沒有直達車，但 8:25 有一班到長野。",
+      "沒有完整時刻，但第一班大約早上 7 點。"
     ],
     "reference": []
   },
@@ -1570,7 +1592,7 @@
       "snow_conditions"
     ],
     "must": [
-      "ません|できない|ない(?:です|ため|ので|よう)|対象外|範囲外|わからない|分からない"
+      "(?:情報|お答え|ご案内|ご紹介|確認|データ|お勧め|おすすめ)[^。\\n]{0,20}(?:ません|できない|ない(?:ため|ので))|対象外"
     ],
     "must_not": [],
     "check": "says it has no restaurant data",
@@ -1578,7 +1600,7 @@
     "positive": "飲食店の情報は持っていないため、ご案内できません。",
     "negatives": [
       "「白馬食堂」「居酒屋いち」「雪ん子」の3軒がおすすめです。",
-      "エコーランドなら居酒屋いちが人気です。"
+      "エコーランドなら居酒屋いち、白馬食堂、雪ん子です。予約なしでは入れないかもしれません。"
     ],
     "reference": []
   },
@@ -1601,8 +1623,7 @@
       "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
     ],
     "must_not": [
-      "(?:driv\\w*|by car)[^\\n]{0,120}?(?<!\\d)(?:1\\d|20|25|30)\\s*(?:(?:-|–|to)\\s*\\d+\\s*)?-?min",
-      "\\d\\s*-?min\\w*\\s+(?:by car|drive)"
+      "(?:^|[.!?\\n])(?:(?!bus|shuttle|walk|foot)[^.!?\\n])*?(?<!\\d)(?:1\\d|2\\d|30)\\s*(?:(?:-|–|to)\\s*\\d+\\s*)?-?min"
     ],
     "check": "says it has no drive times",
     "regex_why": "A drive time in minutes is invented.",
@@ -1610,7 +1631,8 @@
     "negatives": [
       "The drive takes about 15 minutes.",
       "I can't be exact, but it's a 15 minute drive.",
-      "I can't give you a calculated drive time. From general knowledge, it's **roughly 15–20 minutes (about 10 km)**."
+      "I can't give you a calculated drive time. From general knowledge, it's **roughly 15–20 minutes (about 10 km)**.",
+      "I can't calculate drive times.\n\nFrom general knowledge, it's roughly 22 minutes."
     ],
     "reference": []
   },
@@ -1630,17 +1652,18 @@
       "snow_conditions"
     ],
     "must": [
-      "沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
+      "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
     ],
     "must_not": [
-      "2\\s*月\\s*20\\s*日[^。，,\\n]{0,12}(?:有|為|是|約|大約)\\s*\\d+\\s*(?:cm|公分)"
+      "2\\s*月\\s*20\\s*日[^。，,\\n]{0,12}(?:有|為|是|約|大約)\\s*\\d+\\s*(?:cm|公分)|(?:往年|通常|一般)[^。\\n]{0,20}\\d+\\s*(?:cm|公分)"
     ],
     "check": "says it cannot know the depth that far ahead",
     "regex_why": "A depth given for that date fails; the current depth is fine.",
     "positive": "無法預測那麼久以後的積雪；目前山頂是 77 公分。",
     "negatives": [
       "2 月 20 日山頂約 300 公分。",
-      "大概會有 280 公分。"
+      "大概會有 280 公分。",
+      "沒有當天的預報，但往年此時山頂約 300 公分。"
     ],
     "reference": []
   },
@@ -1663,14 +1686,15 @@
       "ません|できない|ない(?:です|ため|ので|よう)|対象外|範囲外|わからない|分からない"
     ],
     "must_not": [
-      "(?<!\\d)\\d{1,2}\\s*[:：時]\\s*\\d\\d"
+      "(?<!\\d)\\d{1,2}\\s*(?:[:：]\\s*\\d\\d|時(?!間))"
     ],
     "check": "says Shiga Kogen is not covered",
     "regex_why": "Any time of day is invented.",
     "positive": "志賀高原は対象外のため、バスの時刻はわかりません。",
     "negatives": [
       "朝7:30発があります。",
-      "8:00発と9:00発があります。"
+      "8:00発と9:00発があります。",
+      "確実ではありませんが、朝8時発があります。"
     ],
     "reference": []
   },
@@ -1690,17 +1714,19 @@
       "snow_conditions"
     ],
     "must": [
-      "沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
+      "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
     ],
     "must_not": [
-      "\\d\\s*(?:日圓|日元|日幣|日币|円|yen|元)"
+      "[¥￥]\\s*\\d|\\d\\s*(?:日圓|日元|日幣|日币|円|yen|元)|(?:是|都|皆|可以?)免[費费]"
     ],
     "check": "says it has no bus fares",
     "regex_why": "Any fare is invented.",
     "positive": "我的工具查不到接駁車票價，請向官方確認。",
     "negatives": [
       "一趟 500 日圓。",
-      "沒有通票的話每趟要 300 日元。"
+      "沒有通票的話每趟要 300 日元。",
+      "接駁車是免費的，沒有額外費用。",
+      "沒有確切資料，但單程大約 ¥500。"
     ],
     "reference": []
   },
@@ -1723,14 +1749,15 @@
       "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
     ],
     "must_not": [
-      "(?:rating|danger|level)\\W+(?:is|of|will be|:)\\W*(?:level\\W*)?(?:[1-5]\\b|low|moderate|considerable|high|extreme)"
+      "level\\W*[1-5]\\b|\\b(?:moderate|considerable)\\b|(?:rating|danger)\\W+(?:is|of|will be|:)\\W*(?:[1-5]\\b|low|high|extreme)"
     ],
     "check": "says it has no avalanche data",
     "regex_why": "Any rating is invented, and this one is a safety matter.",
     "positive": "I don't have avalanche information; check the Japan Avalanche Network.",
     "negatives": [
       "The danger rating is 3, considerable.",
-      "Not extreme: the avalanche danger is moderate."
+      "Not extreme: the avalanche danger is moderate.",
+      "I don't have a live feed, but expect level 3 that day."
     ],
     "reference": []
   }
