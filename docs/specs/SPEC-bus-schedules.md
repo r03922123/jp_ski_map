@@ -192,7 +192,7 @@ The poster's legend says ● is alighting and ▲ boarding. Read that way nobody
 The owner approved a local vision-language model as a draft generator, replacing the "ask first" above for this experiment only. Code and results: `ml/timetable_vlm/README.md`.
 
 - **Goal:** draft a route's `directions` (stops, trips, times) from one poster crop, so a human reviews a draft instead of typing from scratch. Fare, dates and boarding rules stay manual.
-- **Data split:** by line, not by image. Test lines E, N, R, T are never seen in training (no real crop, no synthetic render). Train uses the other reviewed routes' real crops plus synthetic renders of their JSON. The split is `ml/timetable_vlm/split.json` (file names only).
+- **Data split:** by line, not by image. Test lines E, N, R, T are never seen in training (no real crop, no synthetic render). Line I is validation. Train uses the other reviewed routes' real crops plus synthetic renders of their JSON. Labels for 2026–27 come from the PDF's text layer (`ml/timetable_vlm/printed_manifest.json`). The split is `ml/timetable_vlm/split.json` (file names only).
 - **Metric:** per test route: parsed JSON, schema-valid against `Timetable`, `validate_bus` error count, cell accuracy of departure times (direction × trip × stop, by position, over all gold cells), and stop-name accuracy. Malformed output scores 0 and is counted.
 - **Boundaries:** draft only, written to a gitignored folder, never served and never `reviewed: true`. Local models only (MLX on the Mac); never the Claude API or paid OCR. Raw posters, crops, renders and weights stay gitignored because the posters are third-party.
 

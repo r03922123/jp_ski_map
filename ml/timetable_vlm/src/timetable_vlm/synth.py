@@ -11,7 +11,7 @@ import random
 from hakuba_api.bus.models import Timetable
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from timetable_vlm.dataset import MAX_SIDE
+from timetable_vlm.dataset import MAX_SIDE, VALID_LINES
 from timetable_vlm.paths import DATA, GOLD_DIR, OUT, SPLIT
 from timetable_vlm.target import prompt_for, to_target
 
@@ -48,8 +48,6 @@ def perturb(target: dict, rng: random.Random) -> dict:
         # reorder trips, then renumber, so "n" follows the printed column order
         trips.sort(key=lambda t: rng.random())
         trips.sort(key=lambda t: next((x for x in t["times"] if x), "99:99"))
-        if rng.random() < 0.5:
-            trips.reverse()
         for i, t in enumerate(trips, 1):
             t["n"] = i
     return out
@@ -123,6 +121,12 @@ def row(image, gold: Timetable, target: dict) -> dict:
     }
 
 
+def split_rows[T](rows: list[tuple[str, T]]) -> tuple[list[T], list[T]]:
+    """(train, valid) rows by their line, so no route is on both sides."""
+    valid = [r for line, r in rows if line in VALID_LINES]
+    return [r for line, r in rows if line not in VALID_LINES], valid
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-route", type=int, default=6)
@@ -133,23 +137,22 @@ def main() -> None:
     (OUT / "synth").mkdir(parents=True, exist_ok=True)
     DATA.mkdir(exist_ok=True)
     rows = []
-    for name in split["train"]:  # never the test lines
+    for name in split["train"] + split["valid"]:  # never the test lines
         gold = Timetable.model_validate_json((GOLD_DIR / name).read_bytes())
         base = to_target(gold)
-        rows.append(row(OUT / "crops" / f"{gold.route_id}.png", gold, base))  # the real crop
+        rows.append(
+            (gold.line_id, row(OUT / "crops" / f"{gold.route_id}.png", gold, base))
+        )  # the real crop
         for k in range(args.per_route):
             target = base if k == 0 else perturb(base, rng)
             path = OUT / "synth" / f"{gold.route_id}-{k}.png"
             render(gold.route_id, target, rng).save(path)
-            rows.append(row(path, gold, target))
+            rows.append((gold.line_id, row(path, gold, target)))
     rng.shuffle(rows)
-    n_val = max(2, len(rows) // 20)
-    (DATA / "valid.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows[:n_val]))
-    (DATA / "train.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows[n_val:]))
-    print(
-        f"train rows={len(rows) - n_val} valid rows={n_val} "
-        f"(real crops={len(split['train'])}, synthetic={len(split['train']) * args.per_route})"
-    )
+    train, valid = split_rows(rows)
+    (DATA / "valid.jsonl").write_text("".join(json.dumps(r) + "\n" for r in valid))
+    (DATA / "train.jsonl").write_text("".join(json.dumps(r) + "\n" for r in train))
+    print(f"train rows={len(train)} valid rows={len(valid)}")
 
 
 if __name__ == "__main__":

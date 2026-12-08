@@ -16,7 +16,20 @@ from timetable_vlm.paths import GOLD_DIR, OUT, RAW_DIR, SOURCES, SPLIT
 # Unseen at test time. Chosen as whole lines (not random images) so a test poster's layout,
 # stop names and times never appear in training; e/r/t/n mix 1-4 routes per poster.
 TEST_LINES = ["line-e", "line-n", "line-r", "line-t"]
+# Picks settings during training. A whole line too: a random share of the rows would put renders
+# of one route on both sides, and validation would measure memory.
+VALID_LINES = ["line-i"]
 MAX_SIDE = 1024  # bounds image tokens so a 3B model fits in 16 GB
+
+
+# Route header y positions read off the two posters whose badges the detector misses
+HEADERS = {"H.jpg": [174, 1030, 1866], "I.jpg": [166, 427, 612]}
+
+
+def split_of(line_id: str) -> str:
+    if line_id in TEST_LINES:
+        return "test"
+    return "valid" if line_id in VALID_LINES else "train"
 
 
 def load_gold() -> dict[str, Timetable]:
@@ -60,7 +73,7 @@ def crops_for(file: str, routes: list[Timetable]) -> dict[str, tuple[int, int]] 
     im = Image.open(RAW_DIR / file)
     if len(routes) == 1:
         return {routes[0].route_id: (0, im.size[1])}
-    ys = header_rows(im)
+    ys = HEADERS.get(file) or header_rows(im)
     if len(ys) != len(routes):
         return None
     bounds = [max(0, y - 6) for y in ys] + [im.size[1]]
@@ -85,7 +98,7 @@ def main() -> None:
         by_file[t.source.file].append(t)
         names[id(t)] = name  # v2 has three PDF periods sharing one route_id
 
-    split = {"test_lines": TEST_LINES, "train": [], "test": [], "skipped": {}}
+    split = {"test_lines": TEST_LINES, "train": [], "valid": [], "test": [], "skipped": {}}
     (OUT / "crops").mkdir(parents=True, exist_ok=True)
     print(f"{'json':24} {'source':38} {'split':6} crop")
     for file, routes in sorted(by_file.items()):
@@ -105,14 +118,14 @@ def main() -> None:
                 split["skipped"][name] = f"{file}: route headers not found"
                 print(f"{name:24} {file:38} {'-':6} skipped (crop)")
                 continue
-            part = "test" if t.line_id in TEST_LINES else "train"
+            part = split_of(t.line_id)
             split[part].append(name)
             save_crop(file, bands[t.route_id], OUT / "crops" / f"{t.route_id}.png")
             print(f"{name:24} {file:38} {part:6} y={bands[t.route_id]}")
     used = set(by_file)
     print("\nunpaired raw files:", sorted(raw - used))
     print("unpaired manifest assets:", sorted(manifest - used - raw))
-    print(f"train={len(split['train'])} test={len(split['test'])} skipped={len(split['skipped'])}")
+    print({part: len(split[part]) for part in ("train", "valid", "test", "skipped")})
     SPLIT.write_text(json.dumps(split, indent=1) + "\n")
 
 

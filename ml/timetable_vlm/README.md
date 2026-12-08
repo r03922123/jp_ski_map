@@ -14,6 +14,7 @@ Model: `mlx-community/Qwen2.5-VL-3B-Instruct-4bit` (2.9 GB in `~/.cache/huggingf
 | File | What it does |
 |---|---|
 | `timetable_vlm/dataset.py` | pairs each reviewed JSON with its poster (`source.file`), crops one route per image by finding the route-header badges, splits by line, writes `split.json` |
+| `timetable_vlm/printed.py` | reads the printed tables of the 2026–27 PDF from its text layer; writes crops, labels and `printed_manifest.json` |
 | `timetable_vlm/target.py` | the prompt, and the target JSON (only what a poster table shows) |
 | `timetable_vlm/metric.py` | parse, schema check (API `Timetable`), API `validate_bus`, cell and stop accuracy |
 | `timetable_vlm/synth.py` | renders synthetic posters from train-split JSON (+ perturbed copies), writes the training JSONL |
@@ -32,6 +33,7 @@ export TIMETABLE_RAW_DIR=<main checkout>/data/bus/raw/2025-26   # only in a work
 uvx --from 'uv==0.9.30' uv run pytest -q             # metric, target, synth, workflow slice tests
 uvx --from 'uv==0.9.30' uv run ruff check && uvx --from 'uv==0.9.30' uv run pyright
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.dataset          # pairing table + split.json + crops
+uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.printed <26-27-New-Timetable_v2.pdf>  # the file in data/bus/sources.json
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.synth --per-route 6
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.evaluate --tag baseline --only e1,n1,r1,t1
 uvx --from 'uv==0.9.30' uv run python -m mlx_vlm.train --model mlx-community/Qwen2.5-VL-3B-Instruct-4bit \
@@ -43,17 +45,32 @@ uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.evaluate --tag lora --ada
 
 ## Data
 
-- 42 reviewed JSON files. 31 paired with a JPG crop; 5 come from the timetable PDF (not rendered:
-  no PDF tool installed), 6 (lines H, I) skipped because the header detector didn't find the
-  right number of route headers. Unpaired raw files: the low/shoulder-season PDFs and the map PDF.
-- Split by line so test posters are unseen: test lines E, N, R, T (10 routes); train 21 routes
-  (F, G, L, O, V, VN).
-- Training rows: 21 real crops + 126 synthetic renders (6 per train route: 1 exact, 5 perturbed),
-  5% held out as validation.
+Two seasons, one split. Every split is by whole line across both seasons, because the same route
+in another season is not an independent example: test E, N, R, T; validation I; the rest train.
+
+| Set | Train | Validation | Test | Label |
+|---|---|---|---|---|
+| 2026–27 (`printed_manifest.json`) | 24 routes | 3 | 10 | the printed table, from the PDF text layer |
+| 2025–26 (`split.json`) | 24 routes | 3 | 10 | the reviewed app JSON |
+
+- **2026–27: no model, no typing.** The PDF has a text layer, so `printed.py` aligns the text with the
+  ruled lines, the method of [PubTables-1M](https://arxiv.org/html/2110.00061). It also finds dashes
+  drawn as strokes, by their ink. A route goes to `quarantine` when a printed time is not in the
+  grid, a trip has no time or a row has no name. None is quarantined now.
+- **The label is what the poster prints**, not the app record, which reverses upward columns and
+  leaves some stops out (`notInApp` in the manifest). A model is graded on what it can see.
+- **Independent check:** against the reviewed app records, no app time is missing from the labels
+  (V2 compared trip by trip, 63 of 63). 34 printed times are not in the app: 32 at the four starred
+  stops on E2, I3 and O1, and 2 arrival/departure cells on E4.
+- **2025–26:** 42 reviewed JSON files, 37 with a crop; 5 come from that season's PDF, whose times
+  are outlines.
+- **Not wired in yet:** `evaluate.py` and `synth.py` still read only 2025–26.
+- The old validation set was a random 5% of rows, so one route could be on both sides. Page-random
+  splits inflated scores by about 10 points in [DocLayNet](https://arxiv.org/html/2206.01062).
 
 ## Why synthetic renders, and how they can mislead
 
-They help because 21 real crops is far too few to teach an output format, and each render comes
+They help because 24 real crops is far too few to teach an output format, and each render comes
 with a perfect label for free. Perturbing (shifting all times of a direction, reordering trips and
 renumbering them) means the label can't be recalled from the stop names: the model has to read the
 digits. Varying fonts, column widths, accent colours, blur, noise and a slight rotation stops it
@@ -98,9 +115,6 @@ before the first loss report. No training loss and no fine-tuned numbers exist.
 
 - The LoRA step did not finish (see Results). Next try: `--max-seq-length 1024`, smaller images
   (`MAX_SIDE` 768), the Mac otherwise idle, then re-run the same `evaluate --only e1,n1,r1,t1`.
-- Synthetic renders reverse trip order half the time, giving descending columns no real poster
-  has; worth dropping before the next run.
-
 - Tiny test set; differences of one route are noise, not signal.
 - Positional matching: a dropped stop shifts every later cell, so cell accuracy is harsh.
 - `cell_acc` normalises "8:05" to "08:05"; the validator count does not.

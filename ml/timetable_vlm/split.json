@@ -22,11 +22,19 @@
   "line-g-g8.json",
   "line-g-g9.json",
   "line-g-g10.json",
+  "line-h-h1.json",
+  "line-h-h2.json",
+  "line-h-h3.json",
   "line-l-l1.json",
   "line-o-o1.json",
   "line-v-v2.json",
   "line-v-v1.json",
   "line-vn.json"
+ ],
+ "valid": [
+  "line-i-i1.json",
+  "line-i-i2.json",
+  "line-i-i3.json"
  ],
  "test": [
   "line-e-e1.json",
@@ -45,12 +53,6 @@
   "line-konayuki.json": "2025-2026-Shuttle-Bus-Timetable.pdf: PDF page not rendered",
   "line-v-v2-p1.json": "2025-2026-Shuttle-Bus-Timetable.pdf: PDF page not rendered",
   "line-v-v2-p2.json": "2025-2026-Shuttle-Bus-Timetable.pdf: PDF page not rendered",
-  "line-v-v2-p3.json": "2025-2026-Shuttle-Bus-Timetable.pdf: PDF page not rendered",
-  "line-h-h1.json": "H.jpg: route headers not found",
-  "line-h-h2.json": "H.jpg: route headers not found",
-  "line-h-h3.json": "H.jpg: route headers not found",
-  "line-i-i1.json": "I.jpg: route headers not found",
-  "line-i-i2.json": "I.jpg: route headers not found",
-  "line-i-i3.json": "I.jpg: route headers not found"
+  "line-v-v2-p3.json": "2025-2026-Shuttle-Bus-Timetable.pdf: PDF page not rendered"
  }
 }
