@@ -288,7 +288,7 @@
   {
     "id": "ho-bus-omachi-jigatake",
     "lang": "en",
-    "question": "Arriving by train at Shinano-Omachi around 7:30 on 2027-02-05. When's the first bus to Jigatake and when does it get in?",
+    "question": "My train gets into Shinano-Omachi at 7:30 on 2027-02-05. When's the next bus to Jigatake and when does it get in?",
     "capability": "bus",
     "source": "coverage",
     "scenario": [
@@ -395,12 +395,12 @@
   {
     "id": "ho-bus-before-season",
     "lang": "zh",
-    "question": "我們 2026-11-28 就到白馬了，那天早上 8 點從 Hakuba Happo Bus Terminal 有接駁巴士去栂池嗎？沒有的話哪天才開始？",
+    "question": "我們 2026-11-28 就到白馬了，住 Hakuba Happo Bus Terminal 旁邊。那天白馬谷的接駁巴士開始營運了嗎？還沒的話，這一季最早從哪天開始？",
     "capability": "bus-no-service",
     "source": "eval log: no-service days",
     "scenario": [
       "happo-terminal",
-      "tsugaike",
+      "any",
       "2026-11-28"
     ],
     "required": [
@@ -981,7 +981,7 @@
   {
     "id": "ho-walk-springs-terminal",
     "lang": "en",
-    "question": "How far on foot is it from Hakuba Springs Hotel to the Happo bus terminal?",
+    "question": "How many minutes on foot is it from Hakuba Springs Hotel to the Happo bus terminal?",
     "capability": "route",
     "source": "coverage",
     "scenario": [
@@ -998,7 +998,7 @@
       "next_buses"
     ],
     "must": [
-      "(?<![\\d.:])(?:3|4|5)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
+      "(?<![\\d.:–~〜～-])(?:3|4|5)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
     ],
     "must_not": [],
     "check": "about 3 min",
@@ -1047,7 +1047,7 @@
       ]
     ],
     "must": [
-      "(?<![\\d.:])(?:9|10|11|12|13)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
+      "(?<![\\d.:–~〜～-])(?:10|11|12)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
     ],
     "must_not": [],
     "check": "about 11 min",
@@ -1091,7 +1091,7 @@
       "next_buses"
     ],
     "must": [
-      "(?<![\\d.:])(?:40|41|42|43|44)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
+      "(?<![\\d.:–~〜～-])(?:40|41|42|43|44)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
     ],
     "must_not": [],
     "check": "about 42 min",
@@ -1135,7 +1135,7 @@
       "next_buses"
     ],
     "must": [
-      "(?<![\\d.:])(?:17|18|19|20)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
+      "(?<![\\d.:–~〜～-])(?:17|18|19)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)"
     ],
     "must_not": [],
     "check": "about 18 min",
@@ -1186,7 +1186,7 @@
       ]
     ],
     "must": [
-      "(?<![\\d.:])(?:29|30|31|32)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)",
+      "(?<![\\d.:–~〜～-])(?:29|30|31|32)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*\\d+\\s*)?-?(?:min|分)",
       "<08:42>",
       "\\b(?:walk\\w*|foot)\\b"
     ],
@@ -1322,7 +1322,7 @@
   {
     "id": "ho-plan-cheap-by-nine",
     "lang": "ja",
-    "question": "シェラリゾート白馬（Sierra Resort Hakuba）に泊まります。2027-01-29の8時以降のバスで9時までに着けるスキー場のうち、1日券が一番安いのはどこ？いくらですか？",
+    "question": "シェラリゾート白馬（Sierra Resort Hakuba）に泊まります。2027-01-29の8時以降のバスで9時までに着けるスキー場のうち、1日券の料金が分かる中で一番安いのはどこ？いくらですか？",
     "capability": "plan",
     "source": "coverage: hard, two tools joined",
     "scenario": [
