@@ -251,3 +251,28 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 - **Cross-Encoder + Platt Scaling (`ml/search/src/hakuba_search/reranker.py`, `server.py --reranker`):** Bi-Encoder (`e5-small`) recall followed by multilingual Cross-Encoder (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) and Platt calibration (`a=0.224, b=-2.545` fit on `eval_dev.json`, `min_prob=0.3`).
 - **Blind test (`eval_test_v3.json`, `56.4 ms/query`):** Lexical `0.771 ± 0.061 (37/48)` vs Hybrid `0.792 ± 0.059 (38/48)`, paired `+0.021 ± 0.021` (`1 gained, 0 lost`), `absent_ok = 11/12`; `eval_dev.json` `absent_ok = 20/20`; `booking_eval.json` `26/26` present, `4/4` absent.
 - **Demo readiness (`main.py` `/api/readyz`, `scripts/demo_preflight.py`):** deep readiness probe checking index entries, Valhalla matrix reachability, and optional semantic server status.
+
+## v1.10 — Exact search vs HNSW (experiment)
+
+**Question:** should the vector search behind semantic search use an approximate index (HNSW) instead of comparing the query with every place (exact)? Plan written before any result.
+
+- **Data:** the app's own index, plus every Overture lodging in Japan outside the Hakuba bbox (release 2026-11-18.0, confidence ≥ 0.5) as distractors, so there is a real larger corpus to test. Three nested sizes: Hakuba only, 10,000, all. The records are cleaned and de-duplicated by the v1.3 rules, then stored in the gitignored `ml/search/out/ann/` as Parquet, vectors (`.npy`) and a manifest naming the model and a hash of the texts. Nothing here reaches the app.
+- **Fixed:** model `intfloat/multilingual-e5-small`, FAISS for both methods (`IndexFlatIP`, `IndexHNSWFlat` with M = 16, efConstruction = 100), one thread, one query at a time.
+- **Queries:** synthetic ones from `synth.make_pairs`, split by place. The `train` places' queries (a sample of 500) choose `efSearch`; the `dev` places' queries report. `eval_dev.json` (hand-written) checks the user-visible result. `eval_test_v3.json` stays locked: an index choice does not need it.
+- **Metrics:** *recall@10*, the share of the exact top 10 that HNSW also returns; *hit@5*, whether a correct place is in the top 5 (paired, with standard error); *p50 and p95 search time* in ms, without the time to embed the query.
+- **Choice of efSearch:** the smallest of 10, 20, 40, 80, 160, 320 with recall@10 ≥ 0.99 on the tuning queries (320 if none).
+- **Decision rule:** at the Hakuba size, use HNSW only if its recall@10 is ≥ 0.99, it loses no hit@5 query, and it saves at least 1 ms at p95. Otherwise keep exact.
+
+**Results (2026-12-09, M1 Mac, FAISS 1.16.1).** 65,579 raw Japan lodgings → 62,156 kept outside Hakuba → 61,498 after de-duplication. Recall on 989 synthetic queries (any also used for tuning are dropped, a leak the review found), hit@5 on 52 hand-written ones (`eval_dev.json` without its absent and booking cases). Three runs gave the same recall and hits; times are from the third run.
+
+| Places | efSearch | HNSW recall@10 | hit@5 exact → HNSW | Exact p50 / p95 ms | HNSW p50 / p95 ms | HNSW build |
+|---|---|---|---|---|---|---|
+| 1,015 (Hakuba) | 160 | 0.995 ± 0.001 | 24 → 23 (−0.019 ± 0.019) | 0.036 / 0.040 | 0.075 / 0.085 | 0.04 s |
+| 10,000 | 320 (target missed) | 0.981 ± 0.002 | 22 → 21 (−0.019 ± 0.019) | 0.36 / 0.42 | 0.24 / 0.35 | 0.9 s |
+| 62,513 | 320 (target missed) | 0.911 ± 0.005 | 20 → 15 (−0.096 ± 0.041) | 2.21 / 2.74 | 0.53 / 0.82 | 11 s |
+
+**Decision: keep exact.** At the Hakuba size HNSW passes on recall but loses a hit@5 query and is about 2× slower at p95, because visiting 160 graph candidates costs more than one scan of 1,015 rows. The rule's 1 ms saving was out of reach at this size, since exact takes 0.04 ms: HNSW could not have passed whatever its recall. At 10,000 the p95 order changes between runs, so it is a tie.
+
+**Why HNSW's recall is low** (exploratory, after the results, from a one-off script; on the 500 tuning queries, all 62,513 places). The graph links places to places, but the queries sit apart from them: mean cosine 0.80 query to place, 0.90 place to place. With 500 stored places as the queries, efSearch 40 gives 0.951 (a little easy: each place can find itself), against 0.645 for real query text. L2 distance, shuffled insertion and unique vectors change little. A bigger graph helps (M = 48, efConstruction = 500, efSearch = 320: 0.980) but still misses 0.99 and builds in 24.5 s using several threads.
+
+**Limits:** one embedding model, one library, one machine; most queries are synthetic; times leave out embedding the query. In the larger sizes a same-named place elsewhere in Japan counts as a hit, for both methods alike.

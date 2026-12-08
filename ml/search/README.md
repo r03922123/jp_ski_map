@@ -11,6 +11,7 @@ Design and acceptance: [SPEC-place-search.md v1.4](../../docs/specs/SPEC-place-s
 | `src/hakuba_search/finetune.py` | Contrastive fine-tune (MultipleNegativesRankingLoss, in-batch negatives, no duplicate entries per batch) on the Mac's GPU (MPS) |
 | `src/hakuba_search/calibrate.py` | Per-model cosine threshold: the lowest score whose top-1 answers on the dev split are ≥ 90% correct. Fine-tuning moves the score scale (0.9127 → 0.5387), so a threshold never carries over between models |
 | `src/hakuba_search/evaluate.py` | lexical vs semantic vs hybrid on `evals/hard_queries.json` (40 hand-written queries) and the API's `booking_eval.json` regression set; logs to MLflow |
+| `src/hakuba_search/ann_corpus.py`, `ann_bench.py` | Exact vs HNSW experiment (SPEC v1.10): collect and embed Japan's lodgings into `out/ann/`, then compare recall, hit@5 and search time |
 
 ## Commands
 
@@ -24,6 +25,8 @@ uv run python -m hakuba_search.calibrate --model models/e5-hakuba          # →
 uv run python -m hakuba_search.evaluate --model models/e5-hakuba --min-score 0.5387
 uv run python -m hakuba_search.server --port 8032 --model models/e5-hakuba --min-score 0.5387
 HAKUBA_SEMANTIC_URL=http://127.0.0.1:8032 uv run --project ../../services/api fastapi dev ../../services/api/src/hakuba_api/main.py --port 8030
+uv run --with duckdb python -m hakuba_search.ann_corpus     # exact vs HNSW: build the corpus (~2 min)
+uv run --with faiss-cpu python -m hakuba_search.ann_bench   # ...then compare
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs
 ```
 
