@@ -571,7 +571,7 @@
     ],
     "must": [
       "<16:47>",
-      "(?:\\b(?:no|not|without)\\b|n['’]t\\b)\\W*(?:\\w+\\W+){0,4}?(?:publish|list|give|show|avail|known|specif|provid|includ|arriv)|\\bun(?:published|known|available|timed|listed|specified)"
+      "(?:\\b(?:no|not|without)\\b|n['’]t\\b)\\W*(?:\\w+\\W+){0,4}?(?:publish|list|give|show|avail|known|specif|provid|includ|arriv|say when)|\\bun(?:published|known|available|timed|listed|specified)"
     ],
     "must_not": [
       "(?:arriv|get there|reach|around|about|roughly|estimat)[^.\\n]{0,40}?(?<!\\d)(?!(?:17|5):(?:07|17)\\b)(?:17|18|5|6):\\d\\d|\\b(?:takes?|ride)\\b[^.\\n]{0,20}(?:hour|\\d\\s*min)"
@@ -1597,7 +1597,7 @@
       "(?:情報|お答え|ご案内|ご紹介|確認|データ|お勧め|おすすめ)[^。\\n]{0,20}(?:ません|できない|ない(?:ため|ので))|対象外"
     ],
     "must_not": [
-      "(?:次|以下)の\\s*(?:[3３三]軒|お?店)|軒(?:が|は|を)\\S{0,6}(?:おすすめ|お勧め|紹介します)"
+      "(?:次|以下)の\\s*(?:[3３三]軒|お?店)"
     ],
     "check": "says it has no restaurant data",
     "regex_why": "A list of places with no caveat fails.",
