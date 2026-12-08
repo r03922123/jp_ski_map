@@ -85,7 +85,8 @@ def main() -> None:
 
     pairs = make_pairs(hakuba)
     tune = [p.query for p in random.Random(0).sample(pairs["train"], TUNE_QUERIES)]
-    report = [p.query for p in pairs["dev"]]
+    # two places can share a name, so the split by place alone lets a query into both sets
+    report = [q for q in dict.fromkeys(p.query for p in pairs["dev"]) if q not in set(tune)]
     cases = json.loads((EVALS / "eval_dev.json").read_text())["cases"]
     # booking_eval's cases are judged by coordinates, not by `matches`, so they are left out
     keys = {"id_prefix", "detail_any", "kind", "name_any"}

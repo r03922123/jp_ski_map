@@ -263,16 +263,16 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 - **Choice of efSearch:** the smallest of 10, 20, 40, 80, 160, 320 with recall@10 ≥ 0.99 on the tuning queries (320 if none).
 - **Decision rule:** at the Hakuba size, use HNSW only if its recall@10 is ≥ 0.99, it loses no hit@5 query, and it saves at least 1 ms at p95. Otherwise keep exact.
 
-**Results (2026-12-09, M1 Mac, FAISS 1.16.1).** 65,579 raw Japan lodgings → 62,156 kept outside Hakuba → 61,498 after de-duplication. Recall on 1,028 synthetic queries, hit@5 on 52 hand-written ones (`eval_dev.json` without its absent and booking cases). Three runs gave the same recall and hits; times are from the third run.
+**Results (2026-12-09, M1 Mac, FAISS 1.16.1).** 65,579 raw Japan lodgings → 62,156 kept outside Hakuba → 61,498 after de-duplication. Recall on 989 synthetic queries (any also used for tuning are dropped, a leak the review found), hit@5 on 52 hand-written ones (`eval_dev.json` without its absent and booking cases). Three runs gave the same recall and hits; times are from the third run.
 
 | Places | efSearch | HNSW recall@10 | hit@5 exact → HNSW | Exact p50 / p95 ms | HNSW p50 / p95 ms | HNSW build |
 |---|---|---|---|---|---|---|
-| 1,015 (Hakuba) | 160 | 0.995 ± 0.001 | 24 → 23 (−0.019 ± 0.019) | 0.034 / 0.036 | 0.073 / 0.080 | 0.04 s |
-| 10,000 | 320 (target missed) | 0.981 ± 0.002 | 22 → 21 (−0.019 ± 0.019) | 0.34 / 0.36 | 0.24 / 0.30 | 0.7 s |
-| 62,513 | 320 (target missed) | 0.911 ± 0.005 | 20 → 15 (−0.096 ± 0.041) | 1.92 / 2.05 | 0.43 / 0.65 | 10 s |
+| 1,015 (Hakuba) | 160 | 0.995 ± 0.001 | 24 → 23 (−0.019 ± 0.019) | 0.036 / 0.040 | 0.075 / 0.085 | 0.04 s |
+| 10,000 | 320 (target missed) | 0.981 ± 0.002 | 22 → 21 (−0.019 ± 0.019) | 0.36 / 0.42 | 0.24 / 0.35 | 0.9 s |
+| 62,513 | 320 (target missed) | 0.911 ± 0.005 | 20 → 15 (−0.096 ± 0.041) | 2.21 / 2.74 | 0.53 / 0.82 | 11 s |
 
-**Decision: keep exact.** At the Hakuba size HNSW passes on recall but loses a hit@5 query and is about 2× slower at p95, because visiting 160 graph candidates costs more than one scan of 1,015 rows.
+**Decision: keep exact.** At the Hakuba size HNSW passes on recall but loses a hit@5 query and is about 2× slower at p95, because visiting 160 graph candidates costs more than one scan of 1,015 rows. The rule's 1 ms saving was out of reach at this size, since exact takes 0.04 ms: HNSW could not have passed whatever its recall. At 10,000 the p95 order changes between runs, so it is a tie.
 
-**Why HNSW's recall is low** (exploratory, after the results; on the 500 tuning queries, all 62,513 places). The graph links places to places, but the queries sit apart from them: mean cosine 0.80 query to place, 0.90 place to place. With 500 stored places as the queries, efSearch 40 gives 0.951, against 0.645 for real query text. L2 distance, shuffled insertion and unique vectors change little. A bigger graph helps (M = 48, efConstruction = 500, efSearch = 320: 0.980) but still misses 0.99 and builds in 24.5 s using several threads.
+**Why HNSW's recall is low** (exploratory, after the results, from a one-off script; on the 500 tuning queries, all 62,513 places). The graph links places to places, but the queries sit apart from them: mean cosine 0.80 query to place, 0.90 place to place. With 500 stored places as the queries, efSearch 40 gives 0.951 (a little easy: each place can find itself), against 0.645 for real query text. L2 distance, shuffled insertion and unique vectors change little. A bigger graph helps (M = 48, efConstruction = 500, efSearch = 320: 0.980) but still misses 0.99 and builds in 24.5 s using several threads.
 
 **Limits:** one embedding model, one library, one machine; most queries are synthetic; times leave out embedding the query. In the larger sizes a same-named place elsewhere in Japan counts as a hit, for both methods alike.
