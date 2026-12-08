@@ -120,7 +120,7 @@ The time is the mean time for one search. **With the base index, HNSW gets to ou
 | Text that a user can type | 64.5% ± 1.4 | 89.4% ± 0.7 |
 | Text of a Hakuba place in the index | **95.9% ± 0.6** | **98.7% ± 0.2** |
 
-**Probable cause:** HNSW connects places to similar places. But user queries are farther from the places. The mean similarity between two places is 0.90. The mean similarity between a query and a place is 0.80. We did not prove this cause. The model also adds a different first word to each type of text (`query:` or `passage:`), and we did not test that effect alone.
+**Probable cause:** HNSW connects places to similar places. But user queries are farther from the places. The mean similarity between two places is 0.90. The mean similarity between a query and a place is 0.79. We did not prove this cause. The model also adds a different first word to each type of text (`query:` or `passage:`), and we did not test that effect alone.
 
 ## Limits
 
