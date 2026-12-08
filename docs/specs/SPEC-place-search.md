@@ -251,3 +251,14 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 - **Cross-Encoder + Platt Scaling (`ml/search/src/hakuba_search/reranker.py`, `server.py --reranker`):** Bi-Encoder (`e5-small`) recall followed by multilingual Cross-Encoder (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) and Platt calibration (`a=0.224, b=-2.545` fit on `eval_dev.json`, `min_prob=0.3`).
 - **Blind test (`eval_test_v3.json`, `56.4 ms/query`):** Lexical `0.771 ± 0.061 (37/48)` vs Hybrid `0.792 ± 0.059 (38/48)`, paired `+0.021 ± 0.021` (`1 gained, 0 lost`), `absent_ok = 11/12`; `eval_dev.json` `absent_ok = 20/20`; `booking_eval.json` `26/26` present, `4/4` absent.
 - **Demo readiness (`main.py` `/api/readyz`, `scripts/demo_preflight.py`):** deep readiness probe checking index entries, Valhalla matrix reachability, and optional semantic server status.
+
+## v1.10 — Exact search vs HNSW (experiment)
+
+**Question:** should the vector search behind semantic search use an approximate index (HNSW) instead of comparing the query with every place (exact)? Plan written before any result.
+
+- **Data:** the app's own index, plus every Overture lodging in Japan outside the Hakuba bbox (release 2026-11-18.0, confidence ≥ 0.5) as distractors, so there is a real larger corpus to test. Three nested sizes: Hakuba only, 10,000, all. The records are cleaned and de-duplicated by the v1.3 rules, then stored in the gitignored `ml/search/out/ann/` as Parquet, vectors (`.npy`) and a manifest naming the model and a hash of the texts. Nothing here reaches the app.
+- **Fixed:** model `intfloat/multilingual-e5-small`, FAISS for both methods (`IndexFlatIP`, `IndexHNSWFlat` with M = 16, efConstruction = 100), one thread, one query at a time.
+- **Queries:** synthetic ones from `synth.make_pairs`, split by place. The `train` places' queries (a sample of 500) choose `efSearch`; the `dev` places' queries report. `eval_dev.json` (hand-written) checks the user-visible result. `eval_test_v3.json` stays locked: an index choice does not need it.
+- **Metrics:** *recall@10*, the share of the exact top 10 that HNSW also returns; *hit@5*, whether a correct place is in the top 5 (paired, with standard error); *p50 and p95 search time* in ms, without the time to embed the query.
+- **Choice of efSearch:** the smallest of 10, 20, 40, 80, 160, 320 with recall@10 ≥ 0.99 on the tuning queries (320 if none).
+- **Decision rule:** at the Hakuba size, use HNSW only if its recall@10 is ≥ 0.99, it loses no hit@5 query, and it saves at least 1 ms at p95. Otherwise keep exact.
