@@ -273,6 +273,6 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 
 **Decision: keep exact.** At the Hakuba size HNSW passes on recall but loses a hit@5 query and is about 2× slower at p95, because visiting 160 graph candidates costs more than one scan of 1,015 rows. The rule's 1 ms saving was out of reach at this size, since exact takes 0.04 ms: HNSW could not have passed whatever its recall. At 10,000 the p95 order changes between runs, so it is a tie.
 
-**Why HNSW's recall is low** (exploratory): [the ablation study](../experiments/2026-12-09-exact-vs-hnsw.md). A low `efConstruction` costs the most, and query text is harder for the graph than place text.
+**Why HNSW's recall is low** (exploratory): [the ablation study](../experiments/2026-12-09-exact-vs-hnsw.md). At efSearch 320 `efConstruction` is the build setting that matters most; the base graph reaches 0.99 only at efSearch 2560, where it is slower than exact; and query text is harder for the graph than place text.
 
 **Limits:** one embedding model, one library, one machine; most queries are synthetic; times leave out embedding the query. In the larger sizes a same-named place elsewhere in Japan counts as a hit, for both methods alike.
