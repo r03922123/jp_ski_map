@@ -171,6 +171,35 @@ def score(q: dict[str, Any], called: list[str], answer: str) -> dict[str, Any]:
     }
 
 
+def facts_regex(must: list[str], must_not: list[str]) -> str:
+    """One answer regex from short patterns: every `must` appears somewhere and no `must_not`
+    does. `<13:05>` in a pattern stands for that time however it is written (1:05, 13時05分).
+    """
+
+    def time_pattern(m: re.Match[str]) -> str:
+        hour, minute = int(m[1]), m[2]
+        hours = f"0?{hour}" if hour <= 12 else f"{hour}|0?{hour - 12}"
+        return rf"(?<![\d.:：])(?:{hours})\s*[:：時时点點]\s*{minute}(?!\d)"
+
+    def expand(pattern: str) -> str:
+        return re.sub(r"<(\d\d):(\d\d)>", time_pattern, pattern)
+
+    # anchored at the start, or a `must_not` would be dodged by matching after it
+    return (
+        r"(?is)\A"
+        + "".join(f"(?=.*(?:{expand(p)}))" for p in must)
+        + "".join(f"(?!.*(?:{expand(p)}))" for p in must_not)
+    )
+
+
+def load_questions(path: Path) -> list[dict[str, Any]]:
+    questions: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
+    for q in questions:
+        if "must" in q:
+            q["answer_regex"] = facts_regex(q["must"], q.get("must_not", []))
+    return questions
+
+
 def wilson(passed: int, n: int, z: float = 1.96) -> tuple[float, float]:
     """95% Wilson interval for a pass rate. Unlike rate ± standard error it keeps its width
     at 0/n and n/n, where the standard error is 0 and would read as certainty."""
@@ -683,6 +712,12 @@ def main() -> None:
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument(
+        "--questions",
+        type=Path,
+        default=HERE / "trip_questions.json",
+        help="question file (default: the dev set; trip_questions_heldout.json only to report)",
+    )
+    parser.add_argument(
         "--runner",
         choices=("claude", "gemini", "agy"),
         default="agy",
@@ -740,7 +775,7 @@ def main() -> None:
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
 
-    questions: list[dict[str, Any]] = json.loads((HERE / "trip_questions.json").read_text())
+    questions = load_questions(args.questions)
     if args.only:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
     api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
@@ -805,7 +840,7 @@ def main() -> None:
     header = (
         f"# Agent eval: last run\n\n{date.today().isoformat()} · runner: {args.runner} · model: "
         f"{args.model or 'CLI default'} · API: {api_label(api_url)} · "
-        f"{len(questions)} questions\n\n"
+        f"{len(questions)} questions ({args.questions.name})\n\n"
     )
     text = redact(header + "\n\n".join(sections) + "\n", api_url)
     print(text)
