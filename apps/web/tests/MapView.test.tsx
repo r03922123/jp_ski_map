@@ -980,4 +980,22 @@ describe("MapView camera moves (characterization)", () => {
       ],
     ]);
   });
+
+  it("toggling 3D on and off updates terrain (null when off) and eases pitch", () => {
+    const { rerender } = render(view(null, () => {}, {}, { show3D: false }));
+    load();
+    expect(h.props.terrain).toBeNull();
+    expect(eases()).toHaveLength(0);
+
+    rerender(view(null, () => {}, {}, { show3D: true }));
+    expect(h.props.terrain).toEqual({ source: "terrain", exaggeration: 1.4 });
+    expect(eases()).toEqual([[{ pitch: 55, duration: 500 }]]);
+
+    rerender(view(null, () => {}, {}, { show3D: false }));
+    expect(h.props.terrain).toBeNull();
+    expect(eases()).toEqual([
+      [{ pitch: 55, duration: 500 }],
+      [{ pitch: 0, duration: 500 }],
+    ]);
+  });
 });

@@ -327,9 +327,9 @@ export default function MapView({
   const prev3D = useRef(show3D);
   useEffect(() => {
     if (prev3D.current === show3D) return;
-    prev3D.current = show3D;
     const map = mapRef.current;
     if (!mapReady || !map || pressing) return;
+    prev3D.current = show3D;
     map.easeTo?.({ pitch: show3D ? 55 : 0, duration: 500 });
   }, [show3D, mapReady, pressing]);
 
@@ -393,7 +393,13 @@ export default function MapView({
       initialViewState={HAKUBA_VIEW}
       mapStyle={MAP_STYLE_URL}
       maxPitch={75}
-      terrain={show3D ? { source: "terrain", exaggeration: 1.4 } : undefined}
+      // react-map-gl ignores `undefined` and requires `null` to call map.setTerrain(null),
+      // though its MapProps type omits `| null`.
+      terrain={
+        show3D
+          ? { source: "terrain", exaggeration: 1.4 }
+          : (null as unknown as undefined)
+      }
       style={{ position: "absolute", inset: 0, zIndex: 0 }}
       attributionControl={{
         customAttribution: MAP_ATTRIBUTION,
