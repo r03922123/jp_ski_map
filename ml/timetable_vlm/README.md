@@ -51,7 +51,7 @@ in another season is not an independent example: test E, N, R, T; validation I; 
 | Set | Train | Validation | Test | Label |
 |---|---|---|---|---|
 | 2026–27 (`printed_manifest.json`) | 24 routes | 3 | 10 | the printed table, from the PDF text layer |
-| 2025–26 (`split.json`) | 24 routes | 3 | 10 | the reviewed app JSON |
+| 2025–26 (`split.json`) | 23 routes | 3 | 10 | the reviewed app JSON |
 
 - **2026–27: no model, no typing.** The PDF has a text layer, so `printed.py` aligns the text with the
   ruled lines, the method of [PubTables-1M](https://arxiv.org/html/2110.00061). It also finds dashes
@@ -62,7 +62,8 @@ in another season is not an independent example: test E, N, R, T; validation I; 
 - **Independent check:** against the reviewed app records, no app time is missing from the labels
   (V2 compared trip by trip, 63 of 63). 34 printed times are not in the app: 32 at the four starred
   stops on E2, I3 and O1, and 2 arrival/departure cells on E4.
-- **2025–26:** 42 reviewed JSON files, 37 with a crop; 5 come from that season's PDF, whose times
+- **2025–26:** 42 reviewed JSON files, 36 used; H3 is out because its record differs from its
+  poster, and 5 come from that season's PDF, whose times
   are outlines.
 - **Not wired in yet:** `evaluate.py` and `synth.py` still read only 2025–26.
 - The old validation set was a random 5% of rows, so one route could be on both sides. Page-random
@@ -70,7 +71,7 @@ in another season is not an independent example: test E, N, R, T; validation I; 
 
 ## Why synthetic renders, and how they can mislead
 
-They help because 24 real crops is far too few to teach an output format, and each render comes
+They help because 23 real crops is far too few to teach an output format, and each render comes
 with a perfect label for free. Perturbing (shifting all times of a direction, reordering trips and
 renumbering them) means the label can't be recalled from the stop names: the model has to read the
 digits. Varying fonts, column widths, accent colours, blur, noise and a slight rotation stops it

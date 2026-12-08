@@ -99,10 +99,21 @@ def _has_dash(page: Any, box: Box) -> bool:
     return high * 72 / DPI < 1.5 < wide * 72 / DPI
 
 
-def _cell(words: list[str]) -> str | None:
+def _order(cells: list[list[str | None]], c: int) -> int:
+    """1 if a column's times run down the page, -1 if up, 0 if neither shows."""
+    col = [v.split("/")[0] for r in cells if (v := r[c]) and v != "skip"]
+    if len(col) < 2:
+        return 0
+    return (col == sorted(col)) - (col == sorted(col, reverse=True))
+
+
+def _cell(words: list[str], pair: bool) -> str | None:
     times = [t for w in words for t in TIME_RE.findall(w)]
     if times:
-        return "/".join(f"{int(t.split(':')[0]):02d}:{t.split(':')[1]}" for t in times)
+        # "+" (two trips in one cell) matches no printed time, so problems() reports it
+        return ("/" if pair else "+").join(
+            f"{int(t.split(':')[0]):02d}:{t.split(':')[1]}" for t in times
+        )
     return "skip" if any(w in DASH_TOKENS for w in words) else None
 
 
@@ -129,6 +140,12 @@ def tables(page: Any, box: Box) -> list[Table]:
         if len(ruled) < 2:
             continue
         xs = [x for x, _ in nums]
+        # a trip number can sit off its column's centre ("1 SNOW-GO"); the times do not
+        near: list[list[float]] = [[] for _ in xs]
+        for x, y, w in words:
+            if x > h.x1 and ruled[0] <= y < ruled[-1] and TIME_RE.fullmatch(w):
+                near[min(range(len(xs)), key=lambda c: abs(x - xs[c]))].append(x)
+        xs = [median(n) if n else x for n, x in zip(near, xs, strict=True)]
         left = xs[0] - (xs[1] - xs[0]) / 2 if len(xs) > 1 else (h.x1 + xs[0]) / 2
         stops: list[str] = []
         cells: list[list[str | None]] = []
@@ -137,18 +154,27 @@ def tables(page: Any, box: Box) -> list[Table]:
             # the English name is the row's upper line; the Japanese one is below it
             name = sorted(w for w in row if w[0] < left and w[1] < (y0 + y1) / 2 + 0.8)
             stops.append(" ".join(w[2] for w in name if w[2] not in "▲●"))
+            pair = any(w[2].startswith(("Arr.", "Dep.")) for w in row)
             by_col: list[list[str]] = [[] for _ in xs]
             for x, _, w in sorted(row, key=lambda w: (w[1], w[0])):
                 if x >= left:
                     by_col[min(range(len(xs)), key=lambda c: abs(x - xs[c]))].append(w)
             cells.append(
                 [
-                    _cell(c)
+                    _cell(c, pair)
                     or ("skip" if _has_dash(page, (x - 5, y0 + 1, x + 5, y1 - 1)) else None)
                     for x, c in zip(xs, by_col, strict=True)
                 ]
             )
-        starts = [c for c, (_, n) in enumerate(nums) if c == 0 or n <= nums[c - 1][1]]
+        starts: list[int] = []
+        way = 0
+        for c, (_, n) in enumerate(nums):
+            now = _order(cells, c)
+            # a new direction: the trip numbers restart, or the times turn around
+            if c == 0 or n <= nums[c - 1][1] or now * way < 0:
+                starts.append(c)
+                way = now
+            way = now or way
         blocks = [list(b) for b in zip(starts, [*starts[1:], len(xs)], strict=True)]
         trips = [f"{n}-{part}" if part else str(n) for _, (n, part) in nums]
         out.append(

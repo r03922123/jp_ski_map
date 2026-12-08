@@ -110,8 +110,8 @@
    "split": "train",
    "rows": 8,
    "times": 15,
-   "dashes": 0,
-   "blanks": 1,
+   "dashes": 1,
+   "blanks": 0,
    "mixedOrder": 0,
    "problems": [],
    "notInApp": []

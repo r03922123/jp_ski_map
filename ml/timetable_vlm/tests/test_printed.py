@@ -9,7 +9,12 @@ ROWS = [60.0, 75.0, 90.0, 105.0]  # three rows between four ruled lines
 CENTRES = [150.0, 180.0, 230.0, 260.0]
 
 
-def page(cells: list[list[str]], extra: tuple[float, float, str] | None = None):
+def page(
+    cells: list[list[str]],
+    extra: tuple[float, float, str] | None = None,
+    heads: str = "1212",
+    head_dx: float = 0,
+):
     doc = pymupdf.open()
     p = doc.new_page(width=300, height=200)
 
@@ -18,8 +23,8 @@ def page(cells: list[list[str]], extra: tuple[float, float, str] | None = None):
         p.insert_text((x - width / 2, y + 2), s, fontsize=6)
 
     p.insert_text((10, 54), "Bus Stop", fontsize=6)
-    for x, n in zip(CENTRES, "1212", strict=True):
-        put(x, 52, n)
+    for x, n in zip(CENTRES, heads, strict=True):
+        put(x + head_dx, 52, n)
     for y in ROWS:
         p.draw_line((8, y), (280, y))
     for i, (name, row) in enumerate(zip(("Alpha Inn *", "Beta", "Gamma"), cells, strict=True)):
@@ -73,6 +78,24 @@ def test_a_drawn_dash_is_a_skip_and_a_pale_arrow_is_a_blank() -> None:
     doc[0].draw_line((180, 78), (180, 88), color=(1, 0.7, 0.7), width=2)
     (t,) = printed.tables(doc[0], (0, 40, 300, 120))
     assert t["cells"][1][1] is None
+
+
+def test_a_dash_is_found_under_an_off_centre_trip_number() -> None:
+    doc = page(CELLS, head_dx=-9)
+    doc[0].draw_line((178, 82.5), (182, 82.5), color=(0, 0, 0), width=0.6)
+    (t,) = printed.tables(doc[0], (0, 40, 300, 120))
+    assert t["cells"][1][1] == "skip"
+
+
+def test_a_direction_starts_where_the_time_order_flips() -> None:
+    (t,) = printed.tables(page(CELLS, heads="1234")[0], (0, 40, 300, 120))
+    assert t["blocks"] == [[0, 2], [2, 4]]
+
+
+def test_two_trips_in_one_cell_are_a_problem() -> None:
+    doc = page(CELLS, extra=(184.0, 72.0, "9:30"))
+    found = printed.tables(doc[0], (0, 40, 300, 120))
+    assert printed.problems(found, doc[0], (0, 40, 300, 120))
 
 
 def test_rows_stop_before_the_next_lines_heading() -> None:

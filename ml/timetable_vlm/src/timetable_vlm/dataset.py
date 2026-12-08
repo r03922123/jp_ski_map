@@ -26,6 +26,10 @@ MAX_SIDE = 1024  # bounds image tokens so a 3B model fits in 16 GB
 HEADERS = {"H.jpg": [174, 1030, 1866], "I.jpg": [166, 427, 612]}
 
 
+# The poster prints a time that the app record leaves out, so the record is a wrong label
+WRONG_LABELS = {"line-h-h3.json": "H.jpg: prints 9:53 where the record has no time"}
+
+
 def split_of(line_id: str) -> str:
     if line_id in TEST_LINES:
         return "test"
@@ -117,6 +121,9 @@ def main() -> None:
             if bands is None:
                 split["skipped"][name] = f"{file}: route headers not found"
                 print(f"{name:24} {file:38} {'-':6} skipped (crop)")
+                continue
+            if name in WRONG_LABELS:
+                split["skipped"][name] = WRONG_LABELS[name]
                 continue
             part = split_of(t.line_id)
             split[part].append(name)
