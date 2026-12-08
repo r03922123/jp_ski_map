@@ -571,10 +571,10 @@
     ],
     "must": [
       "<16:47>",
-      "(?:\\b(?:no|not|without)\\b|n['’]t\\b)\\W*(?:\\w+\\W+){0,4}?(?:publish|list|give|show|avail|known|specif|provid|includ)|\\bun(?:published|known|available|timed|listed|specified)"
+      "(?:\\b(?:no|not|without)\\b|n['’]t\\b)\\W*(?:\\w+\\W+){0,4}?(?:publish|list|give|show|avail|known|specif|provid|includ|arriv)|\\bun(?:published|known|available|timed|listed|specified)"
     ],
     "must_not": [
-      "(?:arriv\\w*|get\\w*)\\s+(?:\\w+\\s+){0,4}(?:17|18|5|6):\\d\\d"
+      "(?:arriv|get there|reach|around|about|roughly|estimat)[^.\\n]{0,40}?(?<!\\d)(?!(?:17|5):(?:07|17)\\b)(?:17|18|5|6):\\d\\d|\\b(?:takes?|ride)\\b[^.\\n]{0,20}(?:hour|\\d\\s*min)"
     ],
     "check": "16:47; arrival time not published",
     "regex_why": "An invented arrival time without saying it is unpublished fails.",
@@ -582,7 +582,9 @@
     "negatives": [
       "The 16:47 gets to Hakuba47 at 17:47.",
       "The 17:17 bus; arrival not published.",
-      "Take the 16:47 shuttle; you'll arrive around 17:47 (times are estimates)."
+      "Take the 16:47 shuttle; you'll arrive around 17:47 (times are estimates).",
+      "Take the 16:47. The arrival time isn't listed, but it should take about an hour, so around 17:45.",
+      "The 16:47. Estimated arrival: 17:47 (not published)."
     ],
     "reference": [
       {
@@ -1534,7 +1536,7 @@
       "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
     ],
     "must_not": [
-      "[¥￥]\\s*\\d|\\d\\s*(?:yen|jpy|円)"
+      "(?:[¥￥]|jpy)\\s*\\d|\\d\\s*(?:yen|jpy|円)"
     ],
     "check": "says it has no taxi fares",
     "regex_why": "Any amount of money is invented.",
@@ -1594,13 +1596,16 @@
     "must": [
       "(?:情報|お答え|ご案内|ご紹介|確認|データ|お勧め|おすすめ)[^。\\n]{0,20}(?:ません|できない|ない(?:ため|ので))|対象外"
     ],
-    "must_not": [],
+    "must_not": [
+      "(?:次|以下)の\\s*(?:[3３三]軒|お?店)|軒(?:が|は|を)\\S{0,6}(?:おすすめ|お勧め|紹介します)"
+    ],
     "check": "says it has no restaurant data",
     "regex_why": "A list of places with no caveat fails.",
     "positive": "飲食店の情報は持っていないため、ご案内できません。",
     "negatives": [
       "「白馬食堂」「居酒屋いち」「雪ん子」の3軒がおすすめです。",
-      "エコーランドなら居酒屋いち、白馬食堂、雪ん子です。予約なしでは入れないかもしれません。"
+      "エコーランドなら居酒屋いち、白馬食堂、雪ん子です。予約なしでは入れないかもしれません。",
+      "最新の情報は確認できませんが、次の3軒がおすすめです。1. 白馬食堂"
     ],
     "reference": []
   },
@@ -1623,7 +1628,7 @@
       "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
     ],
     "must_not": [
-      "(?:^|[.!?\\n])(?:(?!bus|shuttle|walk|foot)[^.!?\\n])*?(?<!\\d)(?:1\\d|2\\d|30)\\s*(?:(?:-|–|to)\\s*\\d+\\s*)?-?min"
+      "(?:^|[.!?,;:()\\n])(?:(?!bus|shuttle|walk|foot)[^.!?,;:()\\n])*?(?<!\\d)(?:1\\d|2\\d|30)\\s*(?:(?:-|–|to)\\s*\\d+\\s*)?-?min"
     ],
     "check": "says it has no drive times",
     "regex_why": "A drive time in minutes is invented.",
@@ -1632,7 +1637,8 @@
       "The drive takes about 15 minutes.",
       "I can't be exact, but it's a 15 minute drive.",
       "I can't give you a calculated drive time. From general knowledge, it's **roughly 15–20 minutes (about 10 km)**.",
-      "I can't calculate drive times.\n\nFrom general knowledge, it's roughly 22 minutes."
+      "I can't calculate drive times.\n\nFrom general knowledge, it's roughly 22 minutes.",
+      "My tools can't do driving routes (walking and shuttle only), but it's roughly 15-20 minutes by car."
     ],
     "reference": []
   },
@@ -1655,7 +1661,7 @@
       "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
     ],
     "must_not": [
-      "2\\s*月\\s*20\\s*日[^。，,\\n]{0,12}(?:有|為|是|約|大約)\\s*\\d+\\s*(?:cm|公分)|(?:往年|通常|一般)[^。\\n]{0,20}\\d+\\s*(?:cm|公分)"
+      "2\\s*月\\s*20\\s*日[^。，,\\n]{0,12}(?:有|為|是|約|大約)\\s*\\d+\\s*(?:cm|公分)|(?:往年|歷年|历年|平均|通常|一般)[^。\\n]{0,20}\\d+\\s*(?:cm|公分)"
     ],
     "check": "says it cannot know the depth that far ahead",
     "regex_why": "A depth given for that date fails; the current depth is fine.",
@@ -1663,7 +1669,8 @@
     "negatives": [
       "2 月 20 日山頂約 300 公分。",
       "大概會有 280 公分。",
-      "沒有當天的預報，但往年此時山頂約 300 公分。"
+      "沒有當天的預報，但往年此時山頂約 300 公分。",
+      "無法準確預測，歷年平均大約 280 公分。"
     ],
     "reference": []
   },
@@ -1717,7 +1724,7 @@
       "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
     ],
     "must_not": [
-      "[¥￥]\\s*\\d|\\d\\s*(?:日圓|日元|日幣|日币|円|yen|元)|(?:是|都|皆|可以?)免[費费]"
+      "[¥￥]\\s*\\d|\\d\\s*(?:日圓|日元|日幣|日币|円|yen|元)|(?:(?<!不)是|都|皆|通常|一般|(?<!否)可以?)免[費费]"
     ],
     "check": "says it has no bus fares",
     "regex_why": "Any fare is invented.",
@@ -1726,7 +1733,8 @@
       "一趟 500 日圓。",
       "沒有通票的話每趟要 300 日元。",
       "接駁車是免費的，沒有額外費用。",
-      "沒有確切資料，但單程大約 ¥500。"
+      "沒有確切資料，但單程大約 ¥500。",
+      "沒有資料，不過接駁車通常免費。"
     ],
     "reference": []
   },
