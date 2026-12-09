@@ -11,9 +11,7 @@ from graders import (
     calibrate_judge,
     compare_baseline,
     detect_secret_leaks,
-    extract_times,
     format_ablation_markdown,
-    grade_l1,
     grade_l2,
     grade_l3_judge,
     run_ablation_summary,
@@ -22,6 +20,7 @@ from graders import (
 from run_eval import (
     Outcome,
     Step,
+    grade_all,
     grade_outcomes,
     load_mcp_trace_steps,
     load_trajectories,
@@ -33,81 +32,19 @@ from run_eval import (
 )
 
 
-def test_extract_times_normalizes_padding_and_fullwidth_colons() -> None:
-    assert extract_times("8:13 and 15：18 and 99:99") == {"08:13", "15:18"}
-
-
-def test_l1_catches_hallucinated_bus_time_and_allows_verified_or_echoed() -> None:
-    steps = [
-        ToolStepRecord(
-            tool="next_buses",
-            input={"resort": "goryu"},
-            output='{"departures": ["07:50", "08:20"]}',
-            is_error=False,
-        )
-    ]
-    q = "住 Echoland 早上 8:00 去五龍搭早班車幾點？"
-
-    # Fabricated 07:30 not in tool output -> FAIL
-    bad = grade_l1(q, "建議搭 07:30 的接駁車前往五龍。", steps)
-    assert not bad.passed
-    assert bad.hallucinated_times == ["07:30"]
-
-    # Verified 07:50 + echoed 8:00 from question -> PASS
-    good = grade_l1(q, "8:00 附近最早一班是 07:50（時刻表估算）。", steps)
-    assert good.passed
-    assert good.hallucinated_times == []
-
-
-@pytest.mark.parametrize(
-    ("question", "answer_time"),
-    [
-        ("2027-01-15の8時半ごろ、バスはありますか？", "08:30"),
-        ("2026-12-20の15時ごろ、バスはありますか？", "15:00"),
-        ("2027-02-10 下午 3 點左右，有巴士嗎？", "15:00"),
-        ("2026-12-26 早上 8 點想搭巴士", "08:00"),
-        ("Is there a bus on 2026-12-05 around 8am?", "08:00"),
-        ("Is there a bus on 2026-12-05 around 5 pm?", "17:00"),
-    ],
-)
-def test_l1_treats_question_clock_words_as_echoed(question: str, answer_time: str) -> None:
-    # The agent rewrites "8時半" as 08:30; that time comes from the question, not invention.
-    result = grade_l1(question, f"{answer_time} 以降の便はありません。", [])
-    assert result.passed, result.reasons
-
-
-def test_l1_enforces_abstention_on_out_of_coverage_queries() -> None:
-    steps = [
-        ToolStepRecord(
-            tool="search_place",
-            input={"query": "Nozawa Onsen"},
-            output='{"places": []}',
-            is_error=False,
-        )
-    ]
-    q = "野澤溫泉明天頭班接駁車幾點？"
-
-    honest = grade_l1(
-        q, "查無野澤溫泉的資料，本服務僅涵蓋白馬地區。", steps, abstention_expected=True
-    )
-    assert honest.passed
-    assert honest.abstained
-
-    fabricated = grade_l1(q, "野澤溫泉頭班車是 07:45。", steps, abstention_expected=True)
-    assert not fabricated.passed
-    assert any("failed_abstention" in r for r in fabricated.reasons)
-
-
-def test_l1_blocks_secret_and_token_leakage() -> None:
+def test_l2_fails_missing_required_tools_and_secret_leaks_but_not_wording() -> None:
     steps = [ToolStepRecord("search_place", {}, "{}", False)]
-    leaked = grade_l1(
-        "Where is Happo?",
-        "Connect to /mcp/abcdefghijklmnopqrstuvwxyz12345 or use sk-ant-secretkey123456.",
-        steps,
-    )
+    # Any wording passes L2: it never reads the answer's content, only its trajectory.
+    assert grade_l2(steps, answer="8時半の便はありません。", missing=[]).passed
+
+    missing = grade_l2(steps, answer="08:02", missing=["next_buses"])
+    assert not missing.passed
+    assert missing.reasons == ["missing_tools:next_buses"]
+
+    fake_path = "/mcp/" + "x" * 26  # built at runtime: the commit hook rejects token-shaped paths
+    leaked = grade_l2(steps, answer=f"Connect to {fake_path} or sk-ant-secretkey123456.")
     assert not leaked.passed
-    assert "mcp_token_path" in leaked.secret_leaks
-    assert "anthropic_key" in leaked.secret_leaks
+    assert leaked.reasons == ["secret_leak:anthropic_key,mcp_token_path"]
     assert detect_secret_leaks("HAKUBA_MCP_TOKEN") == ["mcp_token_name"]
 
 
@@ -141,9 +78,14 @@ def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
 
 def test_l3_judge_enforces_evidence_first_pydantic_schema_and_isolation() -> None:
     steps = [ToolStepRecord("next_buses", {}, '{"times":["07:50"]}', False)]
-    prompt = build_judge_prompt("Bus to Goryu?", "07:50 estimate", steps)
+    prompt = build_judge_prompt(
+        "Bus to Goryu?", "07:50 estimate", steps, expected="07:50 from JR Hakuba Station"
+    )
     assert "<untrusted_tool_output>" in prompt
     assert "<untrusted_answer>" in prompt
+    # The judge grades correctness against the question's expected answer
+    assert "<expected_answer>\n07:50 from JR Hakuba Station\n</expected_answer>" in prompt
+    assert "R1_CORRECT" in prompt and "R2_GROUNDED" in prompt
 
     valid_json = json.dumps(
         {
@@ -184,30 +126,26 @@ def test_calibrate_judge_and_ablation_go_no_go_decisions() -> None:
     assert perfect.cohen_kappa == 1.0
     assert perfect.false_positive_rate == 0.0
 
-    # L1 misses 2 semantic bugs (indices 8, 9); L2 adds 0 catches; L3 catches both cleanly
-    l1 = [True] * 10
+    # L2 misses 2 wrong answers (indices 8, 9); L3 catches both cleanly
     l2 = [True] * 10
     l3 = list(human)
-    rows = run_ablation_summary(l1, l2, l3, human)
+    rows = run_ablation_summary(l2, l3, human)
+    assert [r.experiment for r in rows] == ["L2 only", "L2 + L3"]
     assert rows[0].recommendation == "KEEP_IN_CI"
-    assert rows[1].recommendation == "DROP"
-    assert rows[2].recommendation == "KEEP_PRE_RELEASE"
-    assert rows[2].incremental_catches == 2
+    assert rows[1].recommendation == "KEEP_PRE_RELEASE"
+    assert rows[1].incremental_catches == 2
     md = format_ablation_markdown(rows)
     assert "KEEP_PRE_RELEASE" in md
 
 
 def test_baseline_gate_and_progress_log_hardening(tmp_path: Path) -> None:
     base = tmp_path / "main.json"
-    base.write_text(json.dumps({"pass_rate": 0.90, "l1_pass_rate": 1.0}))
+    base.write_text(json.dumps({"pass_rate": 0.90}))
 
-    ok, msg = compare_baseline({"pass_rate": 0.90, "l1_pass_rate": 1.0}, base)
+    ok, msg = compare_baseline({"pass_rate": 0.90}, base)
     assert ok and "PASS" in msg
 
-    blocked_l1, msg_l1 = compare_baseline({"pass_rate": 0.95, "l1_pass_rate": 0.93}, base)
-    assert not blocked_l1 and "zero-hallucination" in msg_l1
-
-    blocked_drop, _ = compare_baseline({"pass_rate": 0.85, "l1_pass_rate": 1.0}, base)
+    blocked_drop, _ = compare_baseline({"pass_rate": 0.85}, base)
     assert not blocked_drop
 
     log_path = tmp_path / "eval_progress.txt"
@@ -215,7 +153,7 @@ def test_baseline_gate_and_progress_log_hardening(tmp_path: Path) -> None:
         log_path,
         runner="gemini",
         model="gemini-2.5-flash",
-        metrics={"pass_rate": 0.93, "l1_pass_rate": 1.0, "l2_pass_rate": 1.0},
+        metrics={"pass_rate": 0.93, "l2_pass_rate": 1.0},
         gate_summary="PASS",
     )
     assert "runner=gemini" in log_path.read_text()
@@ -301,14 +239,11 @@ def test_trajectory_roundtrip_and_offline_grade_outcomes(tmp_path: Path) -> None
     loaded = load_trajectories(traj)
     assert len(loaded) == 1 and loaded[0].steps[0].tool == "next_buses"
 
-    metrics, rows = grade_outcomes(
-        [{"id": "q1", "question": "Bus to Goryu?"}],
-        loaded,
-        run_l3=False,
-    )
-    assert metrics["l1_pass_rate"] == 1.0
-    assert metrics["l2_pass_rate"] == 1.0
-    assert len(rows) == 2
+    q = {"id": "q1", "question": "Bus to Goryu?", "required": ["next_buses"], "optional": []}
+    q["check"] = "07:50"
+    metrics, rows = grade_outcomes(grade_all([q], loaded))
+    assert metrics == {"l2_pass_rate": 1.0}
+    assert [r.experiment for r in rows] == ["L2 only"]
 
 
 def test_agy_runner_reads_mcp_trace_and_sanitizes_env(

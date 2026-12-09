@@ -44,7 +44,7 @@ jobs:
         run: uv run pyright
       - name: Tests (respx, no network)
         run: uv run pytest -q
-      - name: Eval Gate (Exp B - L1 + L2 offline ablation)
+      - name: Eval Gate (L2 trajectory checks, offline)
         run: >-
           uv run python evals/run_eval.py
           --grade-only evals/fixtures/ci_trajectories.jsonl

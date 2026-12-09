@@ -13,7 +13,7 @@ from typing import Any
 
 import mlflow  # pyright: ignore[reportMissingImports]
 from mlflow.entities import AssessmentSource, SpanType  # pyright: ignore[reportMissingImports]
-from run_eval import Outcome, score, summarize
+from run_eval import Grade, Outcome, grade_all, score, summarize
 
 
 def log_mlflow(
@@ -23,6 +23,7 @@ def log_mlflow(
     report_text: str,
     tracking_uri: str,
     artifacts: Path,
+    grades: list[Grade] | None = None,
 ) -> str:
     """Log the run (params, summary metrics, report, per-question table) and one trace per
     question: a root span for the question with a child span per tool call, plus the pass/fail
@@ -32,11 +33,12 @@ def log_mlflow(
     if mlflow.get_experiment_by_name(name) is None:
         mlflow.create_experiment(name, artifact_location=(artifacts / "mlruns").as_uri())
     mlflow.set_experiment(name)
-    scorer = AssessmentSource(source_type="CODE", source_id="run_eval.score")
+    scorer = AssessmentSource(source_type="CODE", source_id="run_eval.grade_one")
+    grades = grades if grades is not None else grade_all(questions, outcomes)
     verdicts: list[tuple[str, bool, str]] = []
     with mlflow.start_run(run_name=params.get("model")) as run:
         mlflow.log_params(params)
-        metrics = summarize(questions, outcomes)
+        metrics = summarize(questions, outcomes, grades)
         mlflow.log_metrics({k: float(v) for k, v in metrics.items()})
         mlflow.log_text(report_text, "report.md")
         table: dict[str, list[Any]] = {
@@ -46,11 +48,11 @@ def log_mlflow(
             "missing": [],
             "answer": [],
         }
-        for q, o in zip(questions, outcomes, strict=True):
-            s = score(q, o.called, o.answer)
+        for q, o, g in zip(questions, outcomes, grades, strict=True):
+            s = score(q, o.called)
             for key, value in (
                 ("id", o.id),
-                ("passed", s["passed"]),
+                ("passed", g.passed),
                 ("called", ", ".join(o.called)),
                 ("missing", ", ".join(s["missing"])),
                 ("answer", o.answer),
@@ -83,8 +85,9 @@ def log_mlflow(
                 status="ERROR" if o.error else "OK",
                 end_time_ns=max([start + int(o.seconds * 1e9), *(x.end_ns for x in o.steps)]),
             )
-            why = f"missing: {', '.join(s['missing']) or '-'}; answer check: {q['check']}"
-            verdicts.append((root.trace_id, bool(s["passed"]), why))
+            l3 = "-" if g.l3 is None else ("ok" if g.l3.passed else g.l3.error or "FAIL")
+            why = f"L2: {'; '.join(g.l2.reasons) or 'ok'}; L3: {l3}; expected: {q['check']}"
+            verdicts.append((root.trace_id, g.passed, why))
         mlflow.log_table(table, "questions.json")
         mlflow.flush_trace_async_logging()  # traces are written in the background
         for trace_id, passed, why in verdicts:

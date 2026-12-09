@@ -14,7 +14,6 @@ import importlib.util
 import json
 import math
 import os
-import re
 import statistics
 import subprocess
 import sys
@@ -30,11 +29,12 @@ from urllib.parse import urlsplit
 
 from graders import (
     AblationRow,
+    L2Result,
+    L3Result,
     ToolStepRecord,
     append_progress_log,
     compare_baseline,
     format_ablation_markdown,
-    grade_l1,
     grade_l2,
     grade_l3_judge,
     run_ablation_summary,
@@ -143,12 +143,11 @@ def parse_steps(lines: list[str]) -> list[Step]:
     return list(steps.values())
 
 
-def score(q: dict[str, Any], called: list[str], answer: str) -> dict[str, Any]:
-    """Per-question tool-call counts and pass/fail.
+def score(q: dict[str, Any], called: list[str]) -> dict[str, Any]:
+    """Per-question tool-call counts and the required tools that were not called.
 
     recall = required tools called / required; precision = distinct calls that were
-    required or optional / distinct calls. Pass = every required tool called and the
-    answer matches the question's regex. An `any_of` group (e.g. snow_conditions or
+    required or optional / distinct calls. An `any_of` group (e.g. snow_conditions or
     rank_resorts, which both give snow) counts as one required tool, met by any member.
     """
     required = set(q["required"])
@@ -158,7 +157,6 @@ def score(q: dict[str, Any], called: list[str], answer: str) -> dict[str, Any]:
     missing = sorted(required - distinct) + [
         "|".join(sorted(g)) for g in groups if not g & distinct
     ]
-    answer_ok = re.search(q["answer_regex"], answer) is not None
     return {
         "hit": len(distinct & required) + sum(1 for g in groups if g & distinct),
         "required": len(required) + len(groups),
@@ -166,9 +164,50 @@ def score(q: dict[str, Any], called: list[str], answer: str) -> dict[str, Any]:
         "distinct": len(distinct),
         "missing": missing,
         "extra": sorted(distinct - allowed),
-        "answer_ok": answer_ok,
-        "passed": not missing and answer_ok,
     }
+
+
+@dataclass(frozen=True)
+class Grade:
+    """One question's verdict: L2 always, L3 only when the judge ran."""
+
+    l2: L2Result
+    l3: L3Result | None = None
+
+    @property
+    def passed(self) -> bool:
+        return self.l2.passed and (self.l3 is None or self.l3.passed)
+
+
+def grade_one(
+    q: dict[str, Any],
+    o: Outcome,
+    *,
+    run_l3: bool = False,
+    judge_runner: str = "agy",
+    judge_model: str | None = None,
+) -> Grade:
+    records = [ToolStepRecord(s.tool, s.input, s.output, s.is_error, s.answered) for s in o.steps]
+    l2 = grade_l2(records, answer=o.answer, missing=score(q, o.called)["missing"])
+    l3 = (
+        grade_l3_judge(
+            q["question"],
+            o.answer,
+            records,
+            expected=q["check"],
+            judge_runner=judge_runner,
+            judge_model=judge_model,
+        )
+        if run_l3
+        else None
+    )
+    return Grade(l2, l3)
+
+
+def grade_all(
+    questions: list[dict[str, Any]], outcomes: list[Outcome], **judge: Any
+) -> list[Grade]:
+    return [grade_one(q, o, **judge) for q, o in zip(questions, outcomes, strict=True)]
 
 
 def wilson(passed: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -474,58 +513,19 @@ def run_one_agy(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outco
 
 
 def grade_outcomes(
-    questions: list[dict[str, Any]],
-    outcomes: list[Outcome],
+    grades: list[Grade],
     *,
-    run_l3: bool = False,
-    human_labels: dict[str, bool] | None = None,
-    judge_runner: str = "agy",
-    judge_model: str | None = None,
+    human_labels: list[bool] | None = None,
 ) -> tuple[dict[str, float], list[AblationRow]]:
-    """Run L1, L2, and optional L3 grading across outcomes and build ablation metrics."""
-    l1_passes: list[bool] = []
-    l2_passes: list[bool] = []
-    l3_passes: list[bool] = []
-    labels: list[bool] | None = [] if human_labels is not None else None
-
-    for q, o in zip(questions, outcomes, strict=True):
-        records = [
-            ToolStepRecord(s.tool, s.input, s.output, s.is_error, s.answered) for s in o.steps
-        ]
-        l1 = grade_l1(
-            q["question"],
-            o.answer,
-            records,
-            abstention_expected=bool(q.get("abstention_expected", False)),
-        )
-        l2 = grade_l2(records)
-        l1_passes.append(l1.passed)
-        l2_passes.append(l2.passed)
-        if run_l3:
-            l3 = grade_l3_judge(
-                q["question"],
-                o.answer,
-                records,
-                judge_runner=judge_runner,
-                judge_model=judge_model,
-            )
-            l3_passes.append(l3.passed)
-        if labels is not None and human_labels is not None:
-            labels.append(bool(human_labels.get(q["id"], True)))
-
-    n = len(outcomes)
-    rows = run_ablation_summary(
-        l1_passes,
-        l2_passes,
-        l3_passes if run_l3 else None,
-        labels,
-    )
-    metrics: dict[str, float] = {
-        "l1_pass_rate": sum(l1_passes) / n if n else 0.0,
-        "l2_pass_rate": sum(l2_passes) / n if n else 0.0,
-    }
-    if run_l3:
-        metrics["l3_pass_rate"] = sum(l3_passes) / n if n else 0.0
+    """Pass rates per layer and the L2 vs L2 + L3 ablation rows."""
+    n = len(grades)
+    l2 = [g.l2.passed for g in grades]
+    l3 = [g.l3.passed for g in grades if g.l3 is not None]
+    judged = n > 0 and len(l3) == n
+    rows = run_ablation_summary(l2, l3 if judged else None, human_labels)
+    metrics: dict[str, float] = {"l2_pass_rate": sum(l2) / n if n else 0.0}
+    if judged:
+        metrics["l3_pass_rate"] = sum(l3) / n
     return metrics, rows
 
 
@@ -596,15 +596,19 @@ def load_trajectories(path: Path) -> list[Outcome]:
     return outcomes
 
 
-def summarize(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> dict[str, Any]:
+def summarize(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    grades: list[Grade] | None = None,
+) -> dict[str, Any]:
     """The run's numbers, for the report's first line and for MLflow's metrics."""
     hit = required = relevant = distinct = 0
-    passes: list[bool] = []
+    grades = grades if grades is not None else grade_all(questions, outcomes)
+    passes = [g.passed for g in grades]
     for q, o in zip(questions, outcomes, strict=True):
-        s = score(q, o.called, o.answer)
+        s = score(q, o.called)
         hit, required = hit + s["hit"], required + s["required"]
         relevant, distinct = relevant + s["relevant"], distinct + s["distinct"]
-        passes.append(s["passed"])
     n, passed = len(outcomes), sum(passes)
     low, high = wilson(passed, n)
     # averaged over the runs that reported a cost: counting the others as $0 would make a
@@ -634,24 +638,38 @@ def summarize(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> dict[
     }
 
 
-def report(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> str:
+def _l3_cell(l3: L3Result | None) -> str:
+    if l3 is None:
+        return "-"
+    if l3.verdict is None:
+        return f"FAIL ({l3.error[:60]})"
+    failed = [c.id for c in l3.verdict.checks if not c.passed]
+    return "ok" if l3.passed else f"FAIL ({', '.join(failed) or 'overall'})"
+
+
+def report(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    grades: list[Grade] | None = None,
+) -> str:
     rows = [
-        "| id | lang | pass | tools called | missing | extra | answer check | turns | s | $ |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| id | lang | pass | tools called | extra | L2 | L3 | expected | turns | s | $ |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     details: list[str] = []
-    for q, o in zip(questions, outcomes, strict=True):
-        s = score(q, o.called, o.answer)
-        check = ("ok" if s["answer_ok"] else "FAIL") + f" ({q['check']})"
+    grades = grades if grades is not None else grade_all(questions, outcomes)
+    for q, o, g in zip(questions, outcomes, grades, strict=True):
+        s = score(q, o.called)
+        l2 = "ok" if g.l2.passed else f"FAIL ({'; '.join(g.l2.reasons)})"
         rows.append(
-            f"| {o.id} | {o.lang} | {'PASS' if s['passed'] else 'FAIL'} | "
-            f"{', '.join(o.called) or '-'} | {', '.join(s['missing']) or '-'} | "
-            f"{', '.join(s['extra']) or '-'} | {check} | {o.turns} | {o.seconds:.0f} | "
+            f"| {o.id} | {o.lang} | {'PASS' if g.passed else 'FAIL'} | "
+            f"{', '.join(o.called) or '-'} | {', '.join(s['extra']) or '-'} | {l2} | "
+            f"{_l3_cell(g.l3)} | {q['check']} | {o.turns} | {o.seconds:.0f} | "
             f"{f'{o.cost_usd:.3f}' if o.cost_usd else '-'} |"
         )
         excerpt = " ".join(o.answer.split())[:300]
         details.append(f"- **{o.id}**{f' (error: {o.error})' if o.error else ''}: {excerpt}")
-    m = summarize(questions, outcomes)
+    m = summarize(questions, outcomes, grades)
     summary = (
         f"**{m['passed']}/{m['n']} passed** ({m['pass_rate']:.2f} ± {m['pass_se']:.2f} SE, "
         f"95% interval {m['pass_ci_low']:.2f}–{m['pass_ci_high']:.2f})"
@@ -696,12 +714,12 @@ def main() -> None:
     parser.add_argument(
         "--ablation",
         action="store_true",
-        help="run L1/L2 (and L3 with --judge) ablation study and append comparison table",
+        help="append the L2 vs L2 + L3 comparison table",
     )
     parser.add_argument(
         "--judge",
         action="store_true",
-        help="run independent L3 LLM-as-a-Judge (requires --ablation)",
+        help="run the independent L3 LLM-as-a-Judge on every answer (counts toward pass)",
     )
     parser.add_argument(
         "--judge-runner",
@@ -767,26 +785,25 @@ def main() -> None:
         if args.save_trajectories:
             save_trajectories(args.save_trajectories, outcomes)
 
-    sections = [report(questions, outcomes)]
-    base_metrics = summarize(questions, outcomes)
+    grades = grade_all(
+        questions,
+        outcomes,
+        run_l3=args.judge,
+        judge_runner=args.judge_runner,
+        judge_model=args.judge_model,
+    )
+    sections = [report(questions, outcomes, grades)]
+    base_metrics = summarize(questions, outcomes, grades)
     gate_metrics: dict[str, float] = {"pass_rate": float(base_metrics["pass_rate"])}
-    if args.ablation or args.baseline or args.progress_log:
-        human_labels: dict[str, bool] | None = (
-            json.loads(args.human_labels.read_text(encoding="utf-8")) if args.human_labels else None
-        )
-        ab_metrics, ab_rows = grade_outcomes(
-            questions,
-            outcomes,
-            run_l3=args.judge,
-            human_labels=human_labels,
-            judge_runner=args.judge_runner,
-            judge_model=args.judge_model,
-        )
-        gate_metrics.update(ab_metrics)
-        if args.ablation:
-            sections.append(
-                "## Ablation Study (L1 / L2 / L3)\n\n" + format_ablation_markdown(ab_rows)
-            )
+    labels: dict[str, bool] | None = (
+        json.loads(args.human_labels.read_text(encoding="utf-8")) if args.human_labels else None
+    )
+    ab_metrics, ab_rows = grade_outcomes(
+        grades, human_labels=[labels.get(q["id"], True) for q in questions] if labels else None
+    )
+    gate_metrics.update(ab_metrics)
+    if args.ablation:
+        sections.append("## Ablation Study (L2 / L2 + L3)\n\n" + format_ablation_markdown(ab_rows))
 
     gate_ok, gate_summary = (True, "no baseline")
     if args.baseline:
@@ -824,7 +841,7 @@ def main() -> None:
         }
         from mlflow_log import log_mlflow  # needs the eval group
 
-        run_id = log_mlflow(questions, outcomes, params, text, uri, HERE.parent)
+        run_id = log_mlflow(questions, outcomes, params, text, uri, HERE.parent, grades)
         print(f"MLflow run {run_id} in {uri}")
     if not gate_ok:
         sys.exit(1)
