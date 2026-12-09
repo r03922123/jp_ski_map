@@ -23,21 +23,28 @@ from typing import Any
 
 import pymupdf
 
-from timetable_vlm.dataset import split_of
 from timetable_vlm.ir import DASH_TOKENS
-from timetable_vlm.paths import OUT, PKG, REPO, SOURCES
+from timetable_vlm.paths import GOLD_DIR, MANIFEST, PRINTED, SOURCES
 from timetable_vlm.pdf_crop import find_route_crops
 
 Box = tuple[float, float, float, float]
 Table = dict[str, Any]
-GOLD_DIR = REPO / "data" / "bus" / "timetables" / "2026-27"
-MANIFEST = PKG / "printed_manifest.json"
+# Unseen until test time. Whole lines, not random images, so a test route's layout, stop names and
+# times are never in training or validation; e, n, r and t hold 1-4 routes each.
+TEST_LINES = ["line-e", "line-n", "line-r", "line-t"]
+VALID_LINES = ["line-i"]  # picks training settings; a whole line for the same reason
 TIME_RE = re.compile(r"\d{1,2}:\d{2}")
 TRIP_RE = re.compile(r"(\d{1,2})(?:-(\d))?\D*$")  # "7", or "7-2●" for a split trip
 STRIKE = "̶"  # some drawn dashes leave this zero-width mark after an unrelated time
 LINE_OF = {"go": "line-gurutto", "kn": "line-konayuki"}
 APP_ID = {"go": "gurutto", "kn": "konayuki"}
 DPI = 300
+
+
+def split_of(line_id: str) -> str:
+    if line_id in TEST_LINES:
+        return "test"
+    return "valid" if line_id in VALID_LINES else "train"
 
 
 def _words(page: Any, box: Box) -> list[tuple[float, float, str]]:
@@ -239,7 +246,7 @@ def main() -> None:
     sha = hashlib.sha256(pdf.read_bytes()).hexdigest()
     if sha not in {a["sha256"] for a in json.loads(SOURCES.read_text())["assets"]}:
         ap.error(f"{pdf.name} is not the file in data/bus/sources.json (sha256 {sha[:12]}…)")
-    dest = OUT / "printed"
+    dest = PRINTED
     dest.mkdir(parents=True, exist_ok=True)
     page: Any = pymupdf.open(pdf)[0]
     apps = {}

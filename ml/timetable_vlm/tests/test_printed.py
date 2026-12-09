@@ -3,7 +3,6 @@
 import pymupdf
 
 from timetable_vlm import printed, synth
-from timetable_vlm.dataset import split_of
 
 ROWS = [60.0, 75.0, 90.0, 105.0]  # three rows between four ruled lines
 CENTRES = [150.0, 180.0, 230.0, 260.0]
@@ -112,7 +111,7 @@ def test_app_label_gaps_lists_printed_stops_the_app_record_leaves_out() -> None:
 
 
 def test_the_split_is_by_whole_line() -> None:
-    assert [split_of(f"line-{x}") for x in "eig"] == ["test", "valid", "train"]
+    assert [printed.split_of(f"line-{x}") for x in "eig"] == ["test", "valid", "train"]
 
 
 def test_synth_validation_rows_come_from_lines_training_never_sees() -> None:

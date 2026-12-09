@@ -1,4 +1,4 @@
-"""Render synthetic timetable images from TRAIN-split gold JSON and write the training JSONL.
+"""Render synthetic timetable images from the train and validation printed labels; write the JSONL.
 
 Run: uv run python -m timetable_vlm.synth --per-route 6
 Writes out/synth/*.png and data/{train,valid}.jsonl (both gitignored). Test lines are never used.
@@ -8,12 +8,13 @@ import argparse
 import json
 import random
 
-from hakuba_api.bus.models import Timetable
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from timetable_vlm.dataset import MAX_SIDE, VALID_LINES
-from timetable_vlm.paths import DATA, GOLD_DIR, OUT, SPLIT
-from timetable_vlm.target import prompt_for, to_target
+from timetable_vlm.paths import DATA, MANIFEST, OUT, PRINTED
+from timetable_vlm.printed import LINE_OF, VALID_LINES
+from timetable_vlm.target import from_printed, prompt_for
+
+MAX_SIDE = 1024  # bounds image tokens so a 3B model fits in 16 GB
 
 FONTS = [
     "/System/Library/Fonts/Supplemental/Arial.ttf",
@@ -31,6 +32,8 @@ ACCENTS = [(110, 165, 188), (245, 170, 167), (120, 190, 110), (240, 180, 80), (1
 def _shift(hhmm: str | None, minutes: int) -> str | None:
     if hhmm is None:
         return None
+    if "/" in hhmm:  # an arrival/departure cell
+        return "/".join(str(_shift(x, minutes)) for x in hhmm.split("/"))
     m = int(hhmm[:2]) * 60 + int(hhmm[3:]) + minutes
     return f"{m // 60:02d}:{m % 60:02d}"
 
@@ -108,11 +111,11 @@ def render(route: str, target: dict, rng: random.Random) -> Image.Image:
     return im
 
 
-def row(image, gold: Timetable, target: dict) -> dict:
+def row(image, route: str, target: dict) -> dict:
     return {
         "images": [str(image)],
         "messages": [
-            {"role": "user", "content": prompt_for(gold)},
+            {"role": "user", "content": prompt_for(route)},
             {
                 "role": "assistant",
                 "content": json.dumps(target, ensure_ascii=False, separators=(",", ":")),
@@ -133,21 +136,21 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     rng = random.Random(args.seed)
-    split = json.loads(SPLIT.read_text())
+    routes = json.loads(MANIFEST.read_text())["routes"]
     (OUT / "synth").mkdir(parents=True, exist_ok=True)
     DATA.mkdir(exist_ok=True)
     rows = []
-    for name in split["train"] + split["valid"]:  # never the test lines
-        gold = Timetable.model_validate_json((GOLD_DIR / name).read_bytes())
-        base = to_target(gold)
-        rows.append(
-            (gold.line_id, row(OUT / "crops" / f"{gold.route_id}.png", gold, base))
-        )  # the real crop
+    for r in routes:
+        if r["split"] not in ("train", "valid"):  # never the test lines or a quarantined label
+            continue
+        route, line = r["route"], LINE_OF.get(r["route"], f"line-{r['route'][0]}")
+        base = from_printed(json.loads((PRINTED / f"{route}.json").read_text())["tables"])
+        rows.append((line, row(PRINTED / f"{route}.png", route, base)))  # the real crop
         for k in range(args.per_route):
             target = base if k == 0 else perturb(base, rng)
-            path = OUT / "synth" / f"{gold.route_id}-{k}.png"
-            render(gold.route_id, target, rng).save(path)
-            rows.append((gold.line_id, row(path, gold, target)))
+            path = OUT / "synth" / f"{route}-{k}.png"
+            render(route, target, rng).save(path)
+            rows.append((line, row(path, route, target)))
     rng.shuffle(rows)
     train, valid = split_rows(rows)
     (DATA / "valid.jsonl").write_text("".join(json.dumps(r) + "\n" for r in valid))

@@ -13,15 +13,16 @@ Model: `mlx-community/Qwen2.5-VL-3B-Instruct-4bit` (2.9 GB in `~/.cache/huggingf
 
 | File | What it does |
 |---|---|
-| `timetable_vlm/dataset.py` | pairs each reviewed JSON with its poster (`source.file`), crops one route per image by finding the route-header badges, splits by line, writes `split.json` |
-| `timetable_vlm/printed.py` | reads the printed tables of the 2026–27 PDF from its text layer; writes crops, labels and `printed_manifest.json` |
-| `timetable_vlm/target.py` | the prompt, and the target JSON (only what a poster table shows) |
-| `timetable_vlm/metric.py` | parse, schema check (API `Timetable`), API `validate_bus`, cell and stop accuracy |
-| `timetable_vlm/synth.py` | renders synthetic posters from train-split JSON (+ perturbed copies), writes the training JSONL |
+| `timetable_vlm/printed.py` | reads the 37 route tables of the 2026–27 PDF from its text layer; writes crops, printed labels and `printed_manifest.json` (counts and split) |
+| `timetable_vlm/target.py` | the prompt, and the target JSON: stops and times in the printed order |
+| `timetable_vlm/metric.py` | parse, cell and stop accuracy against a target |
+| `timetable_vlm/compare.py` | scores the old labels (app records) and the new ones against a blind transcription; writes `label_comparison.json` |
+| `timetable_vlm/synth.py` | renders synthetic posters from train and validation labels (+ perturbed copies), writes the training JSONL |
 | `timetable_vlm/evaluate.py` | runs the model (optionally with a LoRA adapter) on test crops and scores them |
 
-Gitignored (third-party posters, public repo): `out/` (crops, renders, predictions), `data/`
-(JSONL), `adapters/`, any image or `.safetensors`. `split.json` holds file names only.
+Gitignored (third-party posters, public repo): `out/` (crops, labels, reference, renders,
+predictions), `data/` (JSONL), `adapters/`, any image or `.safetensors`. The committed JSON files
+hold counts, scores and a few stop names only.
 
 ## Reproduce
 
@@ -29,11 +30,10 @@ Gitignored (third-party posters, public repo): `out/` (crops, renders, predictio
 cd ml/timetable_vlm
 uvx --from 'uv==0.9.30' uv sync --python 3.12             # pure-logic + CI dependencies
 uvx --from 'uv==0.9.30' uv sync --python 3.12 --extra mlx # add Apple Silicon MLX inference/training
-export TIMETABLE_RAW_DIR=<main checkout>/data/bus/raw/2025-26   # only in a worktree (raw posters are gitignored)
 uvx --from 'uv==0.9.30' uv run pytest -q             # metric, target, synth, workflow slice tests
 uvx --from 'uv==0.9.30' uv run ruff check && uvx --from 'uv==0.9.30' uv run pyright
-uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.dataset          # pairing table + split.json + crops
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.printed <26-27-New-Timetable_v2.pdf>  # the file in data/bus/sources.json
+uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.compare   # needs out/reference, see Data
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.synth --per-route 6
 uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.evaluate --tag baseline --only e1,n1,r1,t1
 uvx --from 'uv==0.9.30' uv run python -m mlx_vlm.train --model mlx-community/Qwen2.5-VL-3B-Instruct-4bit \
@@ -45,33 +45,47 @@ uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.evaluate --tag lora --ada
 
 ## Data
 
-Two seasons, one split. Every split is by whole line across both seasons, because the same route
-in another season is not an independent example: test E, N, R, T; validation I; the rest train.
+One season, 2026–27: the 37 route tables of the operator's PDF. The 2025–26 posters are out of
+date and no longer used. The split is by whole line, so a test route's layout, stop names and
+times are never seen in training: test E, N, R, T (10 routes); validation I (3); train the rest
+(24). The old validation set was a random 5% of rows, so one route could be on both sides;
+page-random splits inflated scores by about 10 points in [DocLayNet](https://arxiv.org/html/2206.01062).
 
-| Set | Train | Validation | Test | Label |
-|---|---|---|---|---|
-| 2026–27 (`printed_manifest.json`) | 24 routes | 3 | 10 | the printed table, from the PDF text layer |
-| 2025–26 (`split.json`) | 23 routes | 3 | 10 | the reviewed app JSON |
+- **Labels: no model, no typing.** The PDF has a text layer, so `printed.py` aligns the text with
+  the ruled lines, the method of [PubTables-1M](https://arxiv.org/html/2110.00061). It finds dashes
+  drawn as strokes by their ink. A route goes to `quarantine` when a printed time is not in the
+  grid, two trips share a cell, a trip has no time or a row has no name. None is quarantined.
+- **The label is what the poster prints**, not the app record, which resolves stop names, stores
+  upward columns in travel order and leaves some stops out (`notInApp` in the manifest).
 
-- **2026–27: no model, no typing.** The PDF has a text layer, so `printed.py` aligns the text with the
-  ruled lines, the method of [PubTables-1M](https://arxiv.org/html/2110.00061). It also finds dashes
-  drawn as strokes, by their ink. A route goes to `quarantine` when a printed time is not in the
-  grid, a trip has no time or a row has no name. None is quarantined now.
-- **The label is what the poster prints**, not the app record, which reverses upward columns and
-  leaves some stops out (`notInApp` in the manifest). A model is graded on what it can see.
-- **Independent check:** against the reviewed app records, no app time is missing from the labels
-  (V2 compared trip by trip, 63 of 63). 34 printed times are not in the app: 32 at the four starred
-  stops on E2, I3 and O1, and 2 arrival/departure cells on E4.
-- **2025–26:** 42 reviewed JSON files, 36 used; H3 is out because its record differs from its
-  poster, and 5 come from that season's PDF, whose times
-  are outlines.
-- **Not wired in yet:** `evaluate.py` and `synth.py` still read only 2025–26.
-- The old validation set was a random 5% of rows, so one route could be on both sides. Page-random
-  splits inflated scores by about 10 points in [DocLayNet](https://arxiv.org/html/2206.01062).
+### Old labels against new labels
+
+Both label sets were scored against a reference made from the crops alone: two blind
+transcriptions, each by a separate Claude Code agent that saw only the images. They agreed on all
+3,142 cells and stop names, so no cell needed a third look. A perfect reading of an image should
+score 1.0 against its label; anything lower marks a correct reading wrong.
+
+| Label (n = 37 routes) | perfect cell acc | perfect stop acc | (stop, time) F1, order ignored |
+|---|---|---|---|
+| old: app record | 0.667 | 0.538 | 0.991 |
+| new: printed | **1.000** | **1.000** | **1.000** |
+| new − old, mean ± SE (paired) | +0.333 ± 0.046 | +0.462 ± 0.035 | +0.009 ± 0.004 |
+
+- The new labels are better on 33 routes and equal on 4 (H1, H2, V1, L1); never worse. Without
+  V2, the largest route, the cell gain is +0.316 ± 0.044.
+- The old labels have nearly the right content (F1 0.991). They lose on order: reversed upward
+  columns, resolved stop names, and directions or periods that differ from the printed blocks.
+  The 34 times they lack are at the four starred stops on E2, I3 and O1 and in two E4 cells.
+- The new labels match the reference on every cell, so against this reference their error rate
+  is 0 of 3,142. That number carries the reference's limit: both passes came from one model
+  family, so an error the two share would stay hidden. A reviewer also compared 240 cells of six
+  routes by eye earlier: 0 mismatches.
+- Per-route numbers: `label_comparison.json`. The reference stays in the gitignored
+  `out/reference/`.
 
 ## Why synthetic renders, and how they can mislead
 
-They help because 23 real crops is far too few to teach an output format, and each render comes
+They help because 24 real crops is far too few to teach an output format, and each render comes
 with a perfect label for free. Perturbing (shifting all times of a direction, reordering trips and
 renumbering them) means the label can't be recalled from the stop names: the model has to read the
 digits. Varying fonts, column widths, accent colours, blur, noise and a slight rotation stops it
@@ -82,9 +96,10 @@ second line under each stop, no arrows for first-stop-only trips, no "Arr./Dep."
 footnote stars. A model can get good at the renders and no better (or worse) at the posters. That
 is why the test set is real crops only, and why synthetic accuracy is never reported as the result.
 
-## Results
+## Results (2025–26 data, old labels: history only)
 
-Test set for both rows: one route per unseen test line (the first route of E, N, R, T), n = 4,
+These numbers come from the 2025–26 posters, the old app-record labels and the old metric (with
+schema and validator checks), so they are not comparable with a run on the 2026–27 data. Test set: one route per unseen test line (the first route of E, N, R, T), n = 4,
 because one inference takes 40-100 s on the M1 and the time box didn't allow all 10.
 
 | Model | n | parsed | schema-valid | validator-clean | cell acc (mean) | stop acc (mean) |
@@ -118,8 +133,6 @@ before the first loss report. No training loss and no fine-tuned numbers exist.
   (`MAX_SIDE` 768), the Mac otherwise idle, then re-run the same `evaluate --only e1,n1,r1,t1`.
 - Tiny test set; differences of one route are noise, not signal.
 - Positional matching: a dropped stop shifts every later cell, so cell accuracy is harsh.
-- `cell_acc` normalises "8:05" to "08:05"; the validator count does not.
-- The prompt gives the direction ids (e.g. "outward, return"), which a human would also decide.
-- `cell_acc` is recall over gold cells: extra trips or stops the model invents are not penalised
-  (the validator count catches some of them). A cell the model never wrote is wrong, even where
-  gold is empty; re-scoring the saved baseline outputs with that rule left 0.771 / 0.719 unchanged.
+- `cell_acc` normalises "8:05" to "08:05".
+- `cell_acc` is recall over target cells: extra trips or stops the model invents are not penalised. A cell the model never wrote is wrong, even where
+  the target is empty.
