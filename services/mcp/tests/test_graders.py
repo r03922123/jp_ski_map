@@ -59,6 +59,23 @@ def test_l1_catches_hallucinated_bus_time_and_allows_verified_or_echoed() -> Non
     assert good.hallucinated_times == []
 
 
+@pytest.mark.parametrize(
+    ("question", "answer_time"),
+    [
+        ("2027-01-15の8時半ごろ、バスはありますか？", "08:30"),
+        ("2026-12-20の15時ごろ、バスはありますか？", "15:00"),
+        ("2027-02-10 下午 3 點左右，有巴士嗎？", "15:00"),
+        ("2026-12-26 早上 8 點想搭巴士", "08:00"),
+        ("Is there a bus on 2026-12-05 around 8am?", "08:00"),
+        ("Is there a bus on 2026-12-05 around 5 pm?", "17:00"),
+    ],
+)
+def test_l1_treats_question_clock_words_as_echoed(question: str, answer_time: str) -> None:
+    # The agent rewrites "8時半" as 08:30; that time comes from the question, not invention.
+    result = grade_l1(question, f"{answer_time} 以降の便はありません。", [])
+    assert result.passed, result.reasons
+
+
 def test_l1_enforces_abstention_on_out_of_coverage_queries() -> None:
     steps = [
         ToolStepRecord(
