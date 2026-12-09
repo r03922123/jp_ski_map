@@ -6,7 +6,7 @@ Date: 2026-12-09. Language: simplified English, in the style of ASD-STE100.
 
 1. **Do not ship the latest data as it is.** It loses 5 places that the test set searches for. OpenStreetMap (OSM) mappers deleted them on 2026-11-26. Production hit@5 falls from 37 to 32 of 48 present queries.
 2. **Hybrid search by rank fusion is better, but the result is not yet proven.** It finds 3 more test places (+0.050 ± 0.028 of 60 queries, paired: 1.8 standard errors) and gives no more wrong answers for absent places. Search time at p95 is approximately 3 times longer (44 → 130 ms on the Mac).
-3. **Production stays as it is.** Fusion needs a cross-encoder model. It does not fit in the free Vercel function with the API (SPEC v1.7), so it costs money to host.
+3. **Production stays as it is.** Fusion needs a cross-encoder model. The e5 model and the cross-encoder together are larger than the 500 MB Vercel function limit (SPEC v1.7), so they cost money to host.
 
 ## What we compared
 
@@ -84,8 +84,8 @@ flowchart TB
 | RRF, the best cosine floors that keep 20 absent correct | 0.487 | 20 |
 | RRF, cross-encoder probability floors 0.25 | **0.538** | 20 |
 
-- **The cosine score cannot do the 2 tasks.** With e5, absent queries and present queries get similar cosine scores (0.80 to 0.95). A floor that keeps the hits also answers the absent queries.
-- **The calibrated probability can do them.** Thus we used the cross-encoder probability for the floors.
+- **The cosine score did not do the 2 tasks.** No cosine floor from 0.80 to 0.95 kept all 20 absent queries correct with hit@5 above 0.487. A floor that keeps the hits also answers the absent queries.
+- **The calibrated probability did better on the dev set** (4 more of 78 queries; Platt was fitted on this dev set). Thus we used the cross-encoder probability for the floors.
 - **The value of k did not change the result** (5, 10, 30 and 60 gave the same score). We kept k = 60, the usual value.
 
 ## Step 3: measure once on the test set
