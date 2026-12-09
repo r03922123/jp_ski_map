@@ -50,7 +50,7 @@ def test_l2_fails_missing_required_tools_and_secret_leaks_but_not_wording() -> N
 
 def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
     # Alternative valid path (1 step) -> PASS
-    clean = grade_l2([ToolStepRecord("rank_resorts", {"sort": "snow"}, "{}", False)])
+    clean = grade_l2([ToolStepRecord("rank_resorts", {"sort": "snow"}, "{}", False)], answer="ok")
     assert clean.passed
 
     # Tool failed once then succeeded -> recovered, PASS
@@ -58,7 +58,8 @@ def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
         [
             ToolStepRecord("next_buses", {"a": 1}, "timeout", True),
             ToolStepRecord("next_buses", {"a": 1}, '{"times":["08:10"]}', False),
-        ]
+        ],
+        answer="08:10",
     )
     assert recovered.passed
 
@@ -76,6 +77,35 @@ def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
     assert stuck.unrecovered_errors == ["route"]
 
 
+def test_l2_fails_a_timed_out_or_empty_run_even_after_every_tool_answered() -> None:
+    steps = [ToolStepRecord("next_buses", {}, '{"options": []}', False)]
+    assert not grade_l2(steps, answer="", error="timeout").passed
+    assert grade_l2(steps, answer="", error="timeout").reasons == [
+        "agent_error:timeout",
+        "empty_answer",
+    ]
+    assert not grade_l2(steps, answer="  ").passed
+
+
+def test_judge_sees_each_step_even_when_an_early_one_is_long() -> None:
+    steps = [
+        ToolStepRecord("search_place", {}, "a" * 20_000, False),
+        ToolStepRecord("next_buses", {}, '{"departs": "08:02"}', False),
+    ]
+    prompt = build_judge_prompt("Bus?", "08:02", steps)
+    assert '{"departs": "08:02"}' in prompt  # a long first step cannot push the bus times out
+    assert "[truncated]" in prompt
+
+
+def test_judge_verdict_must_cover_every_rubric() -> None:
+    steps = [ToolStepRecord("next_buses", {}, "{}", False)]
+    only_r3 = json.dumps(
+        {"checks": [{"id": "R3_USEFUL", "evidence": "ok", "pass": True}], "overall_pass": True}
+    )
+    skipped = grade_l3_judge("Bus?", "08:02", steps, invoke=lambda _p: only_r3)
+    assert not skipped.passed and "missing rubrics" in skipped.error
+
+
 def test_l3_judge_enforces_evidence_first_pydantic_schema_and_isolation() -> None:
     steps = [ToolStepRecord("next_buses", {}, '{"times":["07:50"]}', False)]
     prompt = build_judge_prompt(
@@ -90,9 +120,9 @@ def test_l3_judge_enforces_evidence_first_pydantic_schema_and_isolation() -> Non
     valid_json = json.dumps(
         {
             "checks": [
-                {"id": "R1_CAVEAT", "evidence": "says estimate", "pass": True},
-                {"id": "R2_ACTIONABLE", "evidence": "gives 07:50", "pass": True},
-                {"id": "R3_DIRECT", "evidence": "concise", "pass": True},
+                {"id": "R1_CORRECT", "evidence": "says 07:50", "pass": True},
+                {"id": "R2_GROUNDED", "evidence": "07:50 in tool output", "pass": True},
+                {"id": "R3_USEFUL", "evidence": "says estimate", "pass": True},
             ],
             "overall_pass": True,
         }
@@ -106,7 +136,7 @@ def test_l3_judge_enforces_evidence_first_pydantic_schema_and_isolation() -> Non
     # Inconsistent verdict (one check false, overall_pass true) must still fail
     inconsistent = json.dumps(
         {
-            "checks": [{"id": "R1_CAVEAT", "evidence": "missing caveat", "pass": False}],
+            "checks": [{"id": "R1_CORRECT", "evidence": "wrong time", "pass": False}],
             "overall_pass": True,
         }
     )

@@ -51,6 +51,8 @@ Results are as scored at the time; labels changed between runs, so read the rows
 - [x] `--mlflow` logs the run and one trace per question; tested against a temporary SQLite store (the test is skipped where the `eval` group is not installed).
 
 ## Eval v4: 100 questions (2026-11-19)
+
+> Superseded in part on 2026-12-10 by [ADR-0012](../adr/0012-agent-eval-l2-l3-only.md): the regex fields (`answer_regex`, `regex_why`, `positive`, `negatives`, `more_positives`) and the regex checks below are gone; `check` is the expected answer an L3 judge compares with. The rest records how the set was built.
 **Goal:** an eval that can tell two versions apart. At 12 questions every recent run scores 12/12 (interval 0.76–1.00), so a tool change can only show up as a regression, never as an improvement. Done when `trip_questions.json` holds 100 questions whose regexes are shown to reject wrong answers, and one full run is logged to MLflow with its failures read in their traces.
 
 **The set.**

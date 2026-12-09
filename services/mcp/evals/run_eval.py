@@ -188,7 +188,8 @@ def grade_one(
     judge_model: str | None = None,
 ) -> Grade:
     records = [ToolStepRecord(s.tool, s.input, s.output, s.is_error, s.answered) for s in o.steps]
-    l2 = grade_l2(records, answer=o.answer, missing=score(q, o.called)["missing"])
+    missing = score(q, o.called)["missing"]
+    l2 = grade_l2(records, answer=o.answer, error=o.error, missing=missing)
     l3 = (
         grade_l3_judge(
             q["question"],
