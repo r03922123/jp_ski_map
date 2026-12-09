@@ -3,6 +3,7 @@ import json
 
 import httpx
 import pytest
+from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
 from hakuba_mcp import remote, tracing
 
@@ -135,5 +136,5 @@ def test_a_hung_request_ends_at_the_limit(token: str, monkeypatch: pytest.Monkey
         await asyncio.sleep(60)
 
     monkeypatch.setattr(remote, "REQUEST_LIMIT_S", 0.2)
-    monkeypatch.setattr(remote.StreamableHTTPSessionManager, "handle_request", hang)
+    monkeypatch.setattr(StreamableHTTPSessionManager, "handle_request", hang)
     assert post(f"/mcp/{token}", INIT).status_code == 504
