@@ -41,8 +41,15 @@ AVATAR_PROMPT = (
 _AVATAR_RATE_PER_S = 3.0 / 3600.0
 _AVATAR_BURST = 3
 _MAX_BUCKETS = 10_000
+# one cap shared by every client, since rotating IPs beats the per-IP one: about 30 paid
+# generations a day per instance. shortcut: per instance, in memory; a Vercel Firewall rule
+# or a GCP quota is the hard cap if usage grows
+_AVATAR_GLOBAL_PER_S = 30.0 / 86400.0
+_AVATAR_GLOBAL_BURST = 10
+GENAI_TIMEOUT_MS = 60_000  # the SDK default waits forever while the instance holds 2 GB
 _buckets_lock = threading.Lock()
 _buckets: dict[str, TokenBucket] = {}
+_global_bucket = TokenBucket(_AVATAR_GLOBAL_PER_S, _AVATAR_GLOBAL_BURST)
 
 AvatarGenerator = Callable[[bytes, str, str], bytes]
 
@@ -52,9 +59,11 @@ class AvatarResponse(BaseModel):
 
 
 def reset_avatar_rate_limits() -> None:
-    """Clear per-IP avatar rate-limit buckets (used by tests)."""
+    """Clear the avatar rate-limit buckets (used by tests)."""
+    global _global_bucket
     with _buckets_lock:
         _buckets.clear()
+        _global_bucket = TokenBucket(_AVATAR_GLOBAL_PER_S, _AVATAR_GLOBAL_BURST)
 
 
 def _check_avatar_rate_limit(request: Request) -> None:
@@ -65,14 +74,18 @@ def _check_avatar_rate_limit(request: Request) -> None:
         request.client.host if request.client else None,
         trusted_hops,
     )
-    if key is None:
-        return
-    with _buckets_lock:
-        if len(_buckets) >= _MAX_BUCKETS and key not in _buckets:
-            _buckets.clear()
-        bucket = _buckets.setdefault(key, TokenBucket(_AVATAR_RATE_PER_S, _AVATAR_BURST))
-    if not bucket.take():
+    if key is not None:
+        with _buckets_lock:
+            if len(_buckets) >= _MAX_BUCKETS and key not in _buckets:
+                _buckets.clear()
+            bucket = _buckets.setdefault(key, TokenBucket(_AVATAR_RATE_PER_S, _AVATAR_BURST))
+        if not bucket.take():
+            raise HTTPException(status_code=429, detail="rate_limited")
+    if not _global_bucket.take():
         raise HTTPException(status_code=429, detail="rate_limited")
+
+
+_HTTP_OPTIONS = types.HttpOptions(timeout=GENAI_TIMEOUT_MS)
 
 
 class _StaticTokenSupplier(identity_pool.SubjectTokenSupplier):
@@ -113,12 +126,15 @@ def build_genai_client(oidc_token: str | None = None) -> genai.Client:
                 project=project,
                 location=location,
                 credentials=creds,
+                http_options=_HTTP_OPTIONS,
             )
-        return genai.Client(vertexai=True, project=project, location=location)
+        return genai.Client(
+            vertexai=True, project=project, location=location, http_options=_HTTP_OPTIONS
+        )
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if api_key:
-        return genai.Client(api_key=api_key)
+        return genai.Client(api_key=api_key, http_options=_HTTP_OPTIONS)
 
     raise HTTPException(status_code=503, detail="avatar_unavailable")
 
@@ -246,7 +262,7 @@ def _to_square_webp(raw_bytes: bytes) -> str:
 
 
 @router.post("/avatar", response_model=AvatarResponse)
-async def create_avatar(
+def create_avatar(  # sync: the blocking Gemini call runs in the thread pool, not the event loop
     request: Request,
     photo: Annotated[UploadFile, File(...)],
     generator: Annotated[AvatarGenerator, Depends(get_avatar_generator)],
@@ -261,7 +277,7 @@ async def create_avatar(
     if mime_type not in ALLOWED_MIMES:
         raise HTTPException(status_code=400, detail="unsupported_image_type")
 
-    raw_upload = await photo.read(AVATAR_MAX_UPLOAD_BYTES + 1)
+    raw_upload = photo.file.read(AVATAR_MAX_UPLOAD_BYTES + 1)
     if not raw_upload:
         raise HTTPException(status_code=400, detail="empty_upload")
     if len(raw_upload) > AVATAR_MAX_UPLOAD_BYTES:
