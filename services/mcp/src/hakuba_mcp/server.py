@@ -18,7 +18,9 @@ from mcp.types import ToolAnnotations
 from hakuba_mcp import tracing
 
 API_URL = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010").rstrip("/")
-TIMEOUT_S = 30.0  # a cold Valhalla matrix or Open-Meteo fetch can take several seconds
+# a cold Valhalla matrix or Open-Meteo fetch takes several seconds; `route` makes up to 3
+# calls, and they must end inside remote.py's 60 s request limit, which cannot stop a thread
+TIMEOUT_S = 15.0
 
 SortKey = Literal[
     "walk_time",
