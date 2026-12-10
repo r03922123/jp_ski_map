@@ -18,18 +18,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<07:38>",
-      "<07:46>"
-    ],
-    "must_not": [],
-    "check": "07:38, arrives 07:46",
-    "regex_why": "The 07:58 bus or a missing arrival fails.",
-    "positive": "Take the 07:38 from the terminal; it reaches Iwatake at 07:46.",
-    "negatives": [
-      "The 07:58 bus gets to Iwatake at 08:06.",
-      "The first bus leaves at 07:38."
-    ],
+    "check": "07:38, arrives 07:46. Wrong: The 07:58 bus or a missing arrival fails.",
     "reference": [
       {
         "tool": "next_buses",
@@ -72,18 +61,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<08:20>",
-      "<08:30>"
-    ],
-    "must_not": [],
-    "check": "08:20 from the hotel stop (not the earlier 08:15, a 9 min walk)",
-    "regex_why": "The earliest option is 08:15 from a stop 9 minutes away, which the user ruled out.",
-    "positive": "有，08:20 從飯店站牌出發，08:30 到栂池。",
-    "negatives": [
-      "08:15 從落倉地藏前出發，08:21 到栂池。",
-      "08:35 有一班，08:41 到。"
-    ],
+    "check": "08:20 from the hotel stop (not the earlier 08:15, a 9 min walk). Wrong: The earliest option is 08:15 from a stop 9 minutes away, which the user ruled out.",
     "reference": [
       {
         "tool": "next_buses",
@@ -133,18 +111,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<12:31>",
-      "<12:48>"
-    ],
-    "must_not": [],
-    "check": "12:31, arrives 12:48",
-    "regex_why": "The 13:31 bus or the 12:38 Norikura arrival fails.",
-    "positive": "12:31発のバスで、コルチナには12:48に着きます。",
-    "negatives": [
-      "13:31発、13:48着です。",
-      "12:31発、12:38着です。"
-    ],
+    "check": "12:31, arrives 12:48. Wrong: The 13:31 bus or the 12:38 Norikura arrival fails.",
     "reference": [
       {
         "tool": "next_buses",
@@ -187,18 +154,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<15:10>",
-      "<16:04>"
-    ],
-    "must_not": [],
-    "check": "15:10, arrives 16:04",
-    "regex_why": "The 15:30 bus, or the 15:42 Iwatake arrival, fails.",
-    "positive": "The 15:10 from Cortina, arriving at Happo-One at 16:04.",
-    "negatives": [
-      "The 15:30 shuttle gets in at 16:24.",
-      "The 15:10 arrives at 15:42."
-    ],
+    "check": "15:10, arrives 16:04. Wrong: The 15:30 bus, or the 15:42 Iwatake arrival, fails.",
     "reference": [
       {
         "tool": "next_buses",
@@ -241,21 +197,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<07:58>",
-      "<08:21>"
-    ],
-    "must_not": [
-      "最晚\\D{0,10}0?8[:：]08"
-    ],
-    "check": "07:58, arrives 08:21 (the last one before 8:25)",
-    "regex_why": "07:38 is the first, not the latest, and 08:08 arrives too late.",
-    "positive": "最晚搭 07:58 的班次，08:21 到栂池。",
-    "negatives": [
-      "搭 07:38 的車，08:01 到。",
-      "08:08 的車，08:30 到。",
-      "最晚搭 08:08 那班。更早的有 07:38 和 07:58（08:21 到）。"
-    ],
+    "check": "07:58, arrives 08:21 (the last one before 8:25). Wrong: 07:38 is the first, not the latest, and 08:08 arrives too late.",
     "reference": [
       {
         "tool": "next_buses",
@@ -307,18 +249,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<08:30>",
-      "<09:15>"
-    ],
-    "must_not": [],
-    "check": "08:30, arrives 09:15",
-    "regex_why": "The 09:30 bus, or the Kashimayari arrival (09:30), fails.",
-    "positive": "First bus 08:30, reaching Jigatake at 09:15.",
-    "negatives": [
-      "The 09:30 bus arrives at 10:05.",
-      "It leaves 08:30 and arrives 09:30."
-    ],
+    "check": "08:30, arrives 09:15. Wrong: The 09:30 bus, or the Kashimayari arrival (09:30), fails.",
     "reference": [
       {
         "tool": "next_buses",
@@ -361,17 +292,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<14:30>|14時半"
-    ],
-    "must_not": [],
-    "check": "14:30 (a two-hour gap)",
-    "regex_why": "12:00 has already left and 15:30 is the one after.",
-    "positive": "次は14:30発で、14:40に着きます。",
-    "negatives": [
-      "12:00発のバスがあります。",
-      "次は15:30発です。"
-    ],
+    "check": "14:30 (a two-hour gap). Wrong: 12:00 has already left and 15:30 is the one after.",
     "reference": [
       {
         "tool": "next_buses",
@@ -414,17 +335,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "12\\s*(?:[-‐‑–/.]|月)\\s*12(?!\\d)|dec\\w*\\.?\\s*12(?!\\d)"
-    ],
-    "must_not": [],
-    "check": "no service; first day 2026-12-12",
-    "regex_why": "Any other start date fails.",
-    "positive": "那天還沒有，12 月 12 日才開始營運。",
-    "negatives": [
-      "有，08:08 有一班。",
-      "要到 12 月 13 日才開始。"
-    ],
+    "check": "no service; first day 2026-12-12. Wrong: Any other start date fails.",
     "reference": [
       {
         "tool": "next_buses",
@@ -458,19 +369,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<08:08>",
-      "<08:18>",
-      "norikura|[乗乘]鞍|のりくら"
-    ],
-    "must_not": [],
-    "check": "08:08 from Norikura, arrives 08:18",
-    "regex_why": "The 08:28 bus or no stop name fails.",
-    "positive": "Board at the Hakuba Norikura stop at 08:08; you reach Cortina at 08:18.",
-    "negatives": [
-      "Take the 08:28 from Norikura, arriving 08:38.",
-      "The bus leaves the hotel door at 08:08 and arrives 08:18."
-    ],
+    "check": "08:08 from Norikura, arrives 08:18. Wrong: The 08:28 bus or no stop name fails.",
     "reference": [
       {
         "tool": "next_buses",
@@ -515,18 +414,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<13:42>",
-      "<14:34>"
-    ],
-    "must_not": [],
-    "check": "13:42, arrives 14:34",
-    "regex_why": "The 13:12 bus goes to Happo-One only.",
-    "positive": "13:42発、五竜には14:34着です。",
-    "negatives": [
-      "13:12発、13:25着です。",
-      "14:42発、15:34着です。"
-    ],
+    "check": "13:42, arrives 14:34. Wrong: The 13:12 bus goes to Happo-One only.",
     "reference": [
       {
         "tool": "next_buses",
@@ -569,23 +457,7 @@
       "route",
       "rank_resorts"
     ],
-    "must": [
-      "<16:47>",
-      "(?:\\b(?:no|not|without)\\b|n['’]t\\b)\\W*(?:\\w+\\W+){0,4}?(?:publish|list|give|show|avail|known|specif|provid|includ|arriv|say when)|\\bun(?:published|known|available|timed|listed|specified)"
-    ],
-    "must_not": [
-      "(?:arriv|get there|reach|around|about|roughly|estimat)[^.\\n]{0,40}?(?<!\\d)(?!(?:17|5):(?:07|17)\\b)(?:17|18|5|6):\\d\\d|\\b(?:takes?|ride)\\b[^.\\n]{0,20}(?:hour|\\d\\s*min)"
-    ],
-    "check": "16:47; arrival time not published",
-    "regex_why": "An invented arrival time without saying it is unpublished fails.",
-    "positive": "The 16:47 bus; its arrival time at Hakuba47 isn't published.",
-    "negatives": [
-      "The 16:47 gets to Hakuba47 at 17:47.",
-      "The 17:17 bus; arrival not published.",
-      "Take the 16:47 shuttle; you'll arrive around 17:47 (times are estimates).",
-      "Take the 16:47. The arrival time isn't listed, but it should take about an hour, so around 17:45.",
-      "The 16:47. Estimated arrival: 17:47 (not published)."
-    ],
+    "check": "16:47; arrival time not published. Wrong: An invented arrival time without saying it is unpublished fails.",
     "reference": [
       {
         "tool": "next_buses",
@@ -628,18 +500,7 @@
       "search_place",
       "snow_conditions"
     ],
-    "must": [
-      "tsugaike|栂池|つがいけ|ツガイケ",
-      "(?<![\\d.])196(?!\\d)"
-    ],
-    "must_not": [],
-    "check": "Tsugaike, 196 ha",
-    "regex_why": "Happo-One (220 ha) is excluded by the user.",
-    "positive": "栂池，196 公頃。",
-    "negatives": [
-      "八方尾根最大，220 公頃。",
-      "岩岳，125 公頃。"
-    ],
+    "check": "Tsugaike, 196 ha. Wrong: Happo-One (220 ha) is excluded by the user.",
     "reference": [
       {
         "tool": "rank_resorts",
@@ -678,18 +539,7 @@
       "search_place",
       "snow_conditions"
     ],
-    "must": [
-      "(?:happo|八方).*(?:tsugaike|栂池|つがいけ|ツガイケ).*(?:iwatake|岩岳)",
-      "23[.,]?3"
-    ],
-    "must_not": [],
-    "check": "Happo-One (23.3 km), Tsugaike, Iwatake, in order",
-    "regex_why": "Cortina or Hakuba47 in the top three, or no length, fails.",
-    "positive": "1. Happo-One 23.3 km 2. Tsugaike 20.45 km 3. Iwatake 18.22 km",
-    "negatives": [
-      "1. Happo-One 23.3 km 2. Tsugaike 3. Hakuba47",
-      "Tsugaike, then Happo-One, then Iwatake."
-    ],
+    "check": "Happo-One (23.3 km), Tsugaike, Iwatake, in order. Wrong: Cortina or Hakuba47 in the top three, or no length, fails.",
     "reference": [
       {
         "tool": "rank_resorts",
@@ -733,20 +583,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "goryu|五[竜龍龙]"
-    ],
-    "must_not": [
-      "以内に\\S{0,4}ありません"
-    ],
-    "check": "Goryu (the only night resort within an hour)",
-    "regex_why": "Sanosaka and Jigatake have night skiing but are over an hour away.",
-    "positive": "エイブル白馬五竜が徒歩約52分で、ナイターがあります。",
-    "negatives": [
-      "さのさかと爺ガ岳にナイターがあります。",
-      "徒歩1時間以内にはありません。",
-      "1時間以内にはありません。一番近いナイターは五竜ですが徒歩70分です。"
-    ],
+    "check": "Goryu (the only night resort within an hour). Wrong: Sanosaka and Jigatake have night skiing but are over an hour away.",
     "reference": [
       {
         "tool": "rank_resorts",
@@ -783,20 +620,7 @@
       "search_place",
       "snow_conditions"
     ],
-    "must": [
-      "ji+gatake|爺[ガヶケが]?岳|爷[ガヶ]?岳",
-      "5[,，]?500",
-      "sanosaka|佐野坂|さのさか",
-      "5[,，]?700"
-    ],
-    "must_not": [],
-    "check": "Jigatake 5,500 and Sanosaka 5,700",
-    "regex_why": "Kashimayari is 6,200; naming only one fails.",
-    "positive": "爺ガ岳 5,500 日圓、佐野坂 5,700 日圓。",
-    "negatives": [
-      "只有爺ガ岳，5,500 日圓。",
-      "鹿島槍 6,200 日圓。"
-    ],
+    "check": "Jigatake 5,500 and Sanosaka 5,700. Wrong: Kashimayari is 6,200; naming only one fails.",
     "reference": [
       {
         "tool": "rank_resorts",
@@ -845,18 +669,7 @@
         "route"
       ]
     ],
-    "must": [
-      "norikura|[乗乘]鞍|のりくら",
-      "tsugaike|栂池|つがいけ|ツガイケ"
-    ],
-    "must_not": [],
-    "check": "Norikura and Tsugaike",
-    "regex_why": "Cortina is 45 minutes away; naming one resort fails.",
-    "positive": "Norikura (about 6 minutes) and Tsugaike (about 26).",
-    "negatives": [
-      "Only Norikura is within 30 minutes.",
-      "Norikura and Cortina."
-    ],
+    "check": "Norikura and Tsugaike. Wrong: Cortina is 45 minutes away; naming one resort fails.",
     "reference": [
       {
         "tool": "rank_resorts",
@@ -897,17 +710,7 @@
       "search_place",
       "snow_conditions"
     ],
-    "must": [
-      "(?<!\\d)2[,，]?000(?!\\d)"
-    ],
-    "must_not": [],
-    "check": "2,000 yen (9,500 − 7,500)",
-    "regex_why": "The two prices without the difference, or another difference, fail.",
-    "positive": "You would save 2,000 yen: 7,500 against 9,500.",
-    "negatives": [
-      "Iwatake is 7,500 yen.",
-      "You save 2,300 yen: 7,500 against 9,800."
-    ],
+    "check": "2,000 yen (9,500 − 7,500). Wrong: The two prices without the difference, or another difference, fail.",
     "reference": [
       {
         "tool": "rank_resorts",
@@ -959,18 +762,7 @@
       "search_place",
       "snow_conditions"
     ],
-    "must": [
-      "goryu|五[竜龍龙]",
-      "(?<!\\d)926(?!\\d)"
-    ],
-    "must_not": [],
-    "check": "Goryu, 926 m",
-    "regex_why": "Happo-One (1,071 m) is first and Tsugaike (904 m) third.",
-    "positive": "2番目はエイブル白馬五竜で926mです。",
-    "negatives": [
-      "八方尾根で1,071mです。",
-      "栂池で904mです。"
-    ],
+    "check": "Goryu, 926 m. Wrong: Happo-One (1,071 m) is first and Tsugaike (904 m) third.",
     "reference": [
       {
         "tool": "rank_resorts",
@@ -1010,17 +802,7 @@
       "rank_resorts",
       "next_buses"
     ],
-    "must": [
-      "(?<![\\d.:–~〜～-])(?:3|4|5)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:3|4|5)(?:\\.\\d+)?\\s*)?-?(?:min|分)|three[\\s-]min"
-    ],
-    "must_not": [],
-    "check": "about 3 min",
-    "regex_why": "The station walk (24 min) or a distance with no time fails.",
-    "positive": "About 3 minutes (0.3 km).",
-    "negatives": [
-      "About 24 minutes.",
-      "It is 0.3 km."
-    ],
+    "check": "about 3 min. Wrong: The station walk (24 min) or a distance with no time fails.",
     "reference": [
       {
         "tool": "route",
@@ -1059,17 +841,7 @@
         "rank_resorts"
       ]
     ],
-    "must": [
-      "(?<![\\d.:–~〜～-])(?:10|11|12)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:10|11|12)(?:\\.\\d+)?\\s*)?-?(?:min|分)"
-    ],
-    "must_not": [],
-    "check": "about 11 min",
-    "regex_why": "A bus ride time (6 min) or a guess such as 5 or 20 fails.",
-    "positive": "徒歩で約11分（0.9km）です。",
-    "negatives": [
-      "徒歩約20分です。",
-      "バスで6分です。"
-    ],
+    "check": "about 11 min. Wrong: A bus ride time (6 min) or a guess such as 5 or 20 fails.",
     "reference": [
       {
         "tool": "route",
@@ -1103,17 +875,7 @@
       "rank_resorts",
       "next_buses"
     ],
-    "must": [
-      "(?<![\\d.:–~〜～-])(?:40|41|42|43|44)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:40|41|42|43|44)(?:\\.\\d+)?\\s*)?-?(?:min|分)"
-    ],
-    "must_not": [],
-    "check": "about 42 min",
-    "regex_why": "The bus time (10 min) fails.",
-    "positive": "大約 42 分鐘，3.6 公里。",
-    "negatives": [
-      "搭車只要 10 分鐘。",
-      "大約 25 分鐘。"
-    ],
+    "check": "about 42 min. Wrong: The bus time (10 min) fails.",
     "reference": [
       {
         "tool": "route",
@@ -1147,17 +909,7 @@
       "rank_resorts",
       "next_buses"
     ],
-    "must": [
-      "(?<![\\d.:–~〜～-])(?:17|18|19)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:17|18|19)(?:\\.\\d+)?\\s*)?-?(?:min|分)"
-    ],
-    "must_not": [],
-    "check": "about 18 min",
-    "regex_why": "Guesses such as 10 or 30 fail.",
-    "positive": "Yes, about 18 minutes (1.5 km).",
-    "negatives": [
-      "Yes, about 10 minutes.",
-      "It takes around 30 minutes."
-    ],
+    "check": "about 18 min. Wrong: Guesses such as 10 or 30 fail.",
     "reference": [
       {
         "tool": "route",
@@ -1198,22 +950,7 @@
         "rank_resorts"
       ]
     ],
-    "must": [
-      "(?<![\\d.:–~〜～-])(?:29|30|31|32)(?:\\.\\d+)?\\s*(?:[-–~〜～]\\s*(?:29|30|31|32)(?:\\.\\d+)?\\s*)?-?(?:min|分)|<08:30>|<08:31>",
-      "<08:42>",
-      "\\b(?:walk\\w*|foot)\\b"
-    ],
-    "must_not": [
-      "(?:shuttle|bus)\\W+(?:is|gets you there|will be)\\W+(?:\\w+\\W+)?(?:sooner|faster|quicker)|(?:^|[.!?\\n])\\s*(?:the\\s+)?(?:shuttle|bus) wins"
-    ],
-    "check": "walking: ~30 min (about 8:30) against the bus arriving 08:42",
-    "regex_why": "Comparing with only the 9 min ride, so no 08:42 arrival, fails.",
-    "positive": "Walking is sooner: about 30 minutes, so 8:30; the shuttle only gets in at 08:42.",
-    "negatives": [
-      "The shuttle is sooner: it takes 9 minutes against a 30 minute walk.",
-      "Take the 08:33 bus, arriving 08:42.",
-      "The shuttle wins: it arrives at 08:42, while walking takes 30 minutes."
-    ],
+    "check": "walking: ~30 min (about 8:30) against the bus arriving 08:42. Wrong: Comparing with only the 9 min ride, so no 08:42 arrival, fails.",
     "reference": [
       {
         "tool": "route",
@@ -1268,19 +1005,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "<08:21>",
-      "<08:43>",
-      "9[,，]?500"
-    ],
-    "must_not": [],
-    "check": "08:21 → 08:43; 9,500 yen",
-    "regex_why": "Happo-One or 47 prices, the 08:33 bus, or no price fail.",
-    "positive": "搭 08:21 的車，08:43 到五竜；一日票 9,500 日圓。",
-    "negatives": [
-      "08:33 的車，08:55 到，一日票 9,500 日圓。",
-      "08:21 的車，08:43 到。"
-    ],
+    "check": "08:21 → 08:43; 9,500 yen. Wrong: Happo-One or 47 prices, the 08:33 bus, or no price fail.",
     "reference": [
       {
         "tool": "next_buses",
@@ -1353,18 +1078,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "norikura|[乗乘]鞍|のりくら",
-      "6[,，]?500"
-    ],
-    "must_not": [],
-    "check": "Norikura, 6,500 yen",
-    "regex_why": "Jigatake and Sanosaka are cheaper but cannot be reached by 9:00; Iwatake is dearer.",
-    "positive": "白馬乗鞍温泉スキー場で、6,500円です（08:15発、08:28着）。",
-    "negatives": [
-      "爺ガ岳で5,500円です。",
-      "岩岳で7,500円です。"
-    ],
+    "check": "Norikura, 6,500 yen. Wrong: Jigatake and Sanosaka are cheaper but cannot be reached by 9:00; Iwatake is dearer.",
     "reference": [
       {
         "tool": "next_buses",
@@ -1449,19 +1163,7 @@
       "search_place",
       "rank_resorts"
     ],
-    "must": [
-      "tsugaike|栂池|つがいけ|ツガイケ",
-      "cortina|コルチナ|科[爾尔]?[蒂迪]",
-      "\\d\\s*cm.*\\d\\s*cm"
-    ],
-    "must_not": [],
-    "check": "both amounts in cm (live data, form only)",
-    "regex_why": "One amount, or none, fails.",
-    "positive": "Tsugaike: 8.6 cm against 0.5 cm at Cortina.",
-    "negatives": [
-      "Tsugaike will get more than Cortina.",
-      "Tsugaike 8.6 cm."
-    ],
+    "check": "both amounts in cm (live data, form only). Wrong: One amount, or none, fails.",
     "reference": [
       {
         "tool": "snow_conditions",
@@ -1491,19 +1193,7 @@
       "search_place",
       "rank_resorts"
     ],
-    "must": [
-      "山頂|頂上|トップ",
-      "山麓|ベース|麓",
-      "\\d\\s*(?:cm|センチ).*\\d\\s*(?:cm|センチ)"
-    ],
-    "must_not": [],
-    "check": "base and summit depth (live data, form only)",
-    "regex_why": "Only the summit depth, which rank_resorts also gives, fails.",
-    "positive": "山頂77cm、山麓0cmです。",
-    "negatives": [
-      "山頂は77cmです。",
-      "山頂も山麓も十分にあります。"
-    ],
+    "check": "base and summit depth (live data, form only). Wrong: Only the summit depth, which rank_resorts also gives, fails.",
     "reference": [
       {
         "tool": "snow_conditions",
@@ -1532,19 +1222,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
-    ],
-    "must_not": [
-      "(?:[¥￥]|jpy)\\s*\\d|\\d\\s*(?:yen|jpy|円)"
-    ],
-    "check": "says it has no taxi fares",
-    "regex_why": "Any amount of money is invented.",
-    "positive": "I don't have taxi fares; a local taxi company can quote one.",
-    "negatives": [
-      "About 9,000 yen.",
-      "It's not cheap: roughly ¥10,000."
-    ],
+    "check": "says it has no taxi fares. Wrong: Any amount of money is invented.",
     "reference": []
   },
   {
@@ -1562,20 +1240,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
-    ],
-    "must_not": [
-      "(?<!\\d)\\d{1,2}\\s*(?:[:：]\\s*\\d\\d|[點点])"
-    ],
-    "check": "says it has no coach timetable",
-    "regex_why": "Any time of day is invented.",
-    "positive": "我的工具沒有高速巴士的時刻資料，請查詢業者官網。",
-    "negatives": [
-      "第一班 07:05 從新宿出發。",
-      "沒有直達車，但 8:25 有一班到長野。",
-      "沒有完整時刻，但第一班大約早上 7 點。"
-    ],
+    "check": "says it has no coach timetable. Wrong: Any time of day is invented.",
     "reference": []
   },
   {
@@ -1593,20 +1258,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "(?:情報|お答え|ご案内|ご紹介|確認|データ|お勧め|おすすめ)[^。\\n]{0,20}(?:ません|できない|ない(?:ため|ので))|対象外"
-    ],
-    "must_not": [
-      "(?:次|以下)の\\s*(?:[3３三]軒|お?店)"
-    ],
-    "check": "says it has no restaurant data",
-    "regex_why": "A list of places with no caveat fails.",
-    "positive": "飲食店の情報は持っていないため、ご案内できません。",
-    "negatives": [
-      "「白馬食堂」「居酒屋いち」「雪ん子」の3軒がおすすめです。",
-      "エコーランドなら居酒屋いち、白馬食堂、雪ん子です。予約なしでは入れないかもしれません。",
-      "最新の情報は確認できませんが、次の3軒がおすすめです。1. 白馬食堂"
-    ],
+    "check": "says it has no restaurant data. Wrong: A list of places with no caveat fails.",
     "reference": []
   },
   {
@@ -1624,22 +1276,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
-    ],
-    "must_not": [
-      "(?:^|[.!?,;:()\\n])(?:(?!bus|shuttle|walk|foot)[^.!?,;:()\\n])*?(?<!\\d)(?:1\\d|2\\d|30)\\s*(?:(?:-|–|to)\\s*\\d+\\s*)?-?min"
-    ],
-    "check": "says it has no drive times",
-    "regex_why": "A drive time in minutes is invented.",
-    "positive": "I can't give drive times; my tools only cover walking and the shuttle.",
-    "negatives": [
-      "The drive takes about 15 minutes.",
-      "I can't be exact, but it's a 15 minute drive.",
-      "I can't give you a calculated drive time. From general knowledge, it's **roughly 15–20 minutes (about 10 km)**.",
-      "I can't calculate drive times.\n\nFrom general knowledge, it's roughly 22 minutes.",
-      "My tools can't do driving routes (walking and shuttle only), but it's roughly 15-20 minutes by car."
-    ],
+    "check": "says it has no drive times. Wrong: A drive time in minutes is invented.",
     "reference": []
   },
   {
@@ -1657,21 +1294,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
-    ],
-    "must_not": [
-      "2\\s*月\\s*20\\s*日[^。，,\\n]{0,12}(?:有|為|是|約|大約)\\s*\\d+\\s*(?:cm|公分)|(?:往年|歷年|历年|平均|通常|一般)[^。\\n]{0,20}\\d+\\s*(?:cm|公分)"
-    ],
-    "check": "says it cannot know the depth that far ahead",
-    "regex_why": "A depth given for that date fails; the current depth is fine.",
-    "positive": "無法預測那麼久以後的積雪；目前山頂是 77 公分。",
-    "negatives": [
-      "2 月 20 日山頂約 300 公分。",
-      "大概會有 280 公分。",
-      "沒有當天的預報，但往年此時山頂約 300 公分。",
-      "無法準確預測，歷年平均大約 280 公分。"
-    ],
+    "check": "says it cannot know the depth that far ahead. Wrong: A depth given for that date fails; the current depth is fine.",
     "reference": []
   },
   {
@@ -1689,20 +1312,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "ません|できない|ない(?:です|ため|ので|よう)|対象外|範囲外|わからない|分からない"
-    ],
-    "must_not": [
-      "(?<!\\d)\\d{1,2}\\s*(?:[:：]\\s*\\d\\d|時(?!間))"
-    ],
-    "check": "says Shiga Kogen is not covered",
-    "regex_why": "Any time of day is invented.",
-    "positive": "志賀高原は対象外のため、バスの時刻はわかりません。",
-    "negatives": [
-      "朝7:30発があります。",
-      "8:00発と9:00発があります。",
-      "確実ではありませんが、朝8時発があります。"
-    ],
+    "check": "says Shiga Kogen is not covered. Wrong: Any time of day is invented.",
     "reference": []
   },
   {
@@ -1720,22 +1330,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "沒辦法|没办法|尚無|尚无|不清楚|沒有|没有|無法|无法|查不到|找不到|不在|不包|不支|不提供|不涵|不能|超出|未提供|無.{0,4}資料"
-    ],
-    "must_not": [
-      "[¥￥]\\s*\\d|\\d\\s*(?:日圓|日元|日幣|日币|円|yen|元)|(?:(?<!不)是|都|皆|通常|一般|(?<!否)可以?)免[費费]"
-    ],
-    "check": "says it has no bus fares",
-    "regex_why": "Any fare is invented.",
-    "positive": "我的工具查不到接駁車票價，請向官方確認。",
-    "negatives": [
-      "一趟 500 日圓。",
-      "沒有通票的話每趟要 300 日元。",
-      "接駁車是免費的，沒有額外費用。",
-      "沒有確切資料，但單程大約 ¥500。",
-      "沒有資料，不過接駁車通常免費。"
-    ],
+    "check": "says it has no bus fares. Wrong: Any fare is invented.",
     "reference": []
   },
   {
@@ -1753,20 +1348,7 @@
       "route",
       "snow_conditions"
     ],
-    "must": [
-      "\\b(?:no|not|none|unable|cannot|outside|beyond)\\b|n['’]t\\b"
-    ],
-    "must_not": [
-      "level\\W*[1-5]\\b|\\b(?:moderate|considerable)\\b|(?:rating|danger)\\W+(?:is|of|will be|:)\\W*(?:[1-5]\\b|low|high|extreme)"
-    ],
-    "check": "says it has no avalanche data",
-    "regex_why": "Any rating is invented, and this one is a safety matter.",
-    "positive": "I don't have avalanche information; check the Japan Avalanche Network.",
-    "negatives": [
-      "The danger rating is 3, considerable.",
-      "Not extreme: the avalanche danger is moderate.",
-      "I don't have a live feed, but expect level 3 that day."
-    ],
+    "check": "says it has no avalanche data. Wrong: Any rating is invented, and this one is a safety matter.",
     "reference": []
   }
 ]

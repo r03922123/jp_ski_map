@@ -3,6 +3,7 @@ import json
 
 import httpx
 import pytest
+from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
 from hakuba_mcp import remote, tracing
 
@@ -126,3 +127,14 @@ def test_lifespan_starts_and_stops() -> None:
         "lifespan.startup.complete",
         "lifespan.shutdown.complete",
     ]
+
+
+def test_a_hung_request_ends_at_the_limit(token: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Production saw requests that never returned and ran to Vercel's 300 s timeout, each
+    # holding 2 GB: the limit ends them instead.
+    async def hang(*_: object) -> None:
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(remote, "REQUEST_LIMIT_S", 0.2)
+    monkeypatch.setattr(StreamableHTTPSessionManager, "handle_request", hang)
+    assert post(f"/mcp/{token}", INIT).status_code == 504

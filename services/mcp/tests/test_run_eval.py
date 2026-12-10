@@ -1,12 +1,13 @@
 import json
-import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
 import pytest
 import run_eval
+from graders import L2Result
 from run_eval import (
+    Grade,
     Outcome,
     api_label,
     parse_steps,
@@ -22,7 +23,6 @@ from run_eval import (
 Q = {
     "required": ["search_place", "rank_resorts"],
     "optional": ["route"],
-    "answer_regex": "(?i)happo",
 }
 
 
@@ -60,15 +60,12 @@ def test_parse_stream_collects_tool_calls_answer_and_auth_errors() -> None:
     assert parse_stream(failed)[3] == "Login"
 
 
-def test_score_precision_recall_parts_and_pass() -> None:
-    s = score(Q, ["search_place", "rank_resorts", "rank_resorts", "next_buses"], "Go to Happo")
+def test_score_precision_recall_parts_and_missing() -> None:
+    s = score(Q, ["search_place", "rank_resorts", "rank_resorts", "next_buses"])
     assert (s["hit"], s["required"], s["relevant"], s["distinct"]) == (2, 2, 2, 3)
     assert s["extra"] == ["next_buses"]
-    assert s["passed"]
-    missing = score(Q, ["rank_resorts"], "Happo")
-    assert missing["missing"] == ["search_place"]
-    assert not missing["passed"]
-    assert not score(Q, ["search_place", "rank_resorts"], "Goryu")["passed"]
+    assert s["missing"] == []
+    assert score(Q, ["rank_resorts"])["missing"] == ["search_place"]
 
 
 def test_any_of_needs_one_tool_of_the_group() -> None:
@@ -77,13 +74,11 @@ def test_any_of_needs_one_tool_of_the_group() -> None:
         "required": ["search_place", "next_buses"],
         "any_of": [["snow_conditions", "rank_resorts"]],
         "optional": ["route"],
-        "answer_regex": "08:",
     }
-    via_rank = score(q, ["search_place", "rank_resorts", "next_buses"], "08:13")
-    assert via_rank["passed"] and (via_rank["hit"], via_rank["required"]) == (3, 3)
+    via_rank = score(q, ["search_place", "rank_resorts", "next_buses"])
+    assert not via_rank["missing"] and (via_rank["hit"], via_rank["required"]) == (3, 3)
     assert via_rank["relevant"] == via_rank["distinct"] == 3
-    neither = score(q, ["search_place", "next_buses"], "08:13")
-    assert not neither["passed"]
+    neither = score(q, ["search_place", "next_buses"])
     assert neither["missing"] == ["rank_resorts|snow_conditions"]
 
 
@@ -94,7 +89,7 @@ def test_report_gives_the_pass_rate_with_its_error_and_the_cost() -> None:
         Outcome("a", "en", tools, "Happo", 3, 40.0, cost_usd=0.04),
         Outcome("b", "en", tools, "Happo", 3, 60.0, cost_usd=0.06),
         Outcome("c", "ja", tools, "Happo", 4, 50.0, cost_usd=0.05),
-        Outcome("d", "zh", tools, "Goryu", 2, 90.0, cost_usd=0.05),
+        Outcome("d", "zh", ["search_place"], "Goryu", 2, 90.0, cost_usd=0.05),  # no ranking
     ]
     lines = report(questions, outcomes).splitlines()
     # 3 of 4: sample sd 0.5 / sqrt(4) = 0.25, the same formula as the search eval
@@ -302,7 +297,9 @@ def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -
         Outcome("b", "en", ["route"], "Goryu", 2, 3.0, error="timeout"),
     ]
 
-    run_id = log_mlflow(questions, outcomes, {"model": "test"}, "report", uri, tmp_path)
+    # a's rank_resorts call failed, so its own L2 would fail; pass the grades to test logging only
+    grades = [Grade(L2Result(passed=True)), Grade(L2Result(passed=False))]
+    run_id = log_mlflow(questions, outcomes, {"model": "test"}, "report", uri, tmp_path, grades)
 
     mlflow.set_tracking_uri(uri)
     run = mlflow.get_run(run_id)
@@ -325,8 +322,6 @@ QUESTIONS = [
     for q in run_eval.load_questions(run_eval.HERE / name)
 ]
 TOOLS = {"search_place", "rank_resorts", "next_buses", "route", "snow_conditions"}
-# what an agent says when every tool call failed: no question that needs a tool may pass on it
-NO_DATA = "Sorry, I couldn't reach the Hakuba API, so I can't check that right now."
 
 
 def test_question_ids_are_unique_and_tools_are_real() -> None:
@@ -339,14 +334,6 @@ def test_question_ids_are_unique_and_tools_are_real() -> None:
 
 
 @pytest.mark.parametrize("q", QUESTIONS, ids=[q["id"] for q in QUESTIONS])
-def test_regex_takes_the_right_answer_and_rejects_wrong_ones(q: dict[str, Any]) -> None:
-    pattern = re.compile(q["answer_regex"])
-    assert q["regex_why"].strip()
-    for right in [q["positive"], *q.get("more_positives", [])]:
-        assert pattern.search(right), f"correct answer did not match: {right}"
-    assert len(q["negatives"]) >= 2
-    for wrong in q["negatives"]:
-        assert not pattern.search(wrong), f"wrong answer matched: {wrong}"
-    assert not pattern.search(q["question"]), "echoing the question must not pass"
-    if q["required"] or q.get("any_of"):
-        assert not pattern.search(NO_DATA), "an answer with no data must not pass"
+def test_every_question_gives_the_judge_an_expected_answer(q: dict[str, Any]) -> None:
+    # L3 grades correctness against `check`; an empty one would let any answer pass R1_CORRECT
+    assert len(q["check"].split()) >= 3, q["id"]

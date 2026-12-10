@@ -1,6 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "pass_rate": 0.90,
-  "l1_pass_rate": 1.0,
-  "notes": "Baseline gate for services/mcp evals: L1 zero-hallucination must remain 100%, overall pass_rate drop <= 2%."
+  "notes": "Baseline gate for services/mcp evals: in CI (no judge) pass = L2 (required tools, trajectory, no secret leak); overall pass_rate may drop at most 2%."
 }
