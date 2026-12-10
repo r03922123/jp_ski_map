@@ -50,3 +50,16 @@ def test_changed_queries() -> None:
     gained, lost = evaluate.changed_queries(queries, [True, False, True], [True, True, True])
     assert gained == ["Echoland Main Street"]
     assert lost == []
+
+
+def test_matches_a_coordinate_case_within_tolerance() -> None:
+    # booking_eval cases in eval_dev.json name a coordinate, not an id or a name
+    case = {"q": "Hakuba Tokyu Hotel", "expect": [[36.70625, 137.83965]]}
+    near = SimpleNamespace(
+        **vars(_place("a", "Tokyu")), coord=SimpleNamespace(lat=36.7063, lng=137.8397)
+    )
+    far = SimpleNamespace(
+        **vars(_place("b", "Tokyu")), coord=SimpleNamespace(lat=36.72, lng=137.85)
+    )
+    assert evaluate.matches(case, near)
+    assert not evaluate.matches(case, far)
