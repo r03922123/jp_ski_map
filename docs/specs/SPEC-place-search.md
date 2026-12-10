@@ -276,3 +276,13 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 **Why HNSW's recall is low** (exploratory): [the ablation study](../experiments/2026-12-09-exact-vs-hnsw.md). At efSearch 320 `efConstruction` is the build setting that matters most; the base graph reaches 0.99 only at efSearch 2560, where it is slower than exact; and query text is harder for the graph than place text.
 
 **Limits:** one embedding model, one library, one machine; most queries are synthetic; times leave out embedding the query. In the larger sizes a same-named place elsewhere in Japan counts as a hit, for both methods alike.
+
+## v1.11 — Latest data and hybrid search by rank fusion (experiment, 2026-12-09)
+
+**Why:** check what the newest public data (Overture 2026-11-18, OSM of 2026-12-09) and a standard hybrid method (Reciprocal Rank Fusion of lexical and embedding rankings, with v1.9's cross-encoder + Platt as the score) do against production. The method changes once at a time against the data: [the write-up](../experiments/2026-12-09-latest-data-and-rrf.md).
+
+**Results (eval_test_v3, 48 present + 12 absent):** production lexical 37/48 hit@5, 11/12 absent, p95 44 ms. RRF on the same data 40/48, 11/12, p95 130 ms (+0.050 ± 0.028 paired over 60). The latest data loses 5 test places that OSM mappers deleted on 2026-11-26 (lexical 32/48; −0.083 ± 0.036).
+
+**Decision:** production unchanged. The latest data is not committed until a refresh flags vanished known places for review. RRF stays an experiment: the gain is 1.8 standard errors on a set used once before, and its cross-encoder doesn't fit the free Vercel function (v1.7).
+
+`evaluate.matches` now scores coordinate cases (`expect`, 150 m), so `--cases eval_dev.json` no longer crashes on its 26 booking cases.

@@ -29,6 +29,7 @@ from hakuba_search.reranker import (
 EVALS = Path(__file__).parents[2] / "evals"
 NEAR = Coord(lat=36.70, lng=137.86)
 K = 5
+EXPECT_M = 150  # the toleranceM of booking_eval.json and eval_dev.json
 
 
 class Place(Protocol):
@@ -37,6 +38,7 @@ class Place(Protocol):
     name: str
     name_ja: str | None
     detail: str | None
+    coord: Coord
 
 
 def matches(case: dict[str, Any], p: Place) -> bool:
@@ -45,6 +47,10 @@ def matches(case: dict[str, Any], p: Place) -> bool:
         return any(p.id.startswith(x) for x in case["id_prefix"])
     if "detail_any" in case:
         return any(x in (p.detail or "") for x in case["detail_any"])
+    if "expect" in case:
+        return any(
+            eval_search.distance_m(p.coord, (x[0], x[1])) <= EXPECT_M for x in case["expect"]
+        )
     if "kind" in case:
         return p.kind == case["kind"]
     names = p.name + " " + (p.name_ja or "")
