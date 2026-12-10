@@ -562,9 +562,8 @@ test.describe(`${LAPTOP.name}: saved place twice`, () => {
   test("Start from here again after a search: the box shows the saved place", async ({
     page,
   }) => {
-    // known: S3 — searchLabel only changes on a *different* value, so starting from the
-    // same saved place a second time leaves the last typed name in the box
-    test.fail();
+    // fixed: S3 — searchLabel only changed on a *different* value, so starting from the
+    // same saved place a second time left the last typed name in the box
     await page.addInitScript(() => {
       if (localStorage.getItem("hakuba:saved")) return;
       localStorage.setItem(
@@ -756,8 +755,7 @@ test.describe(`${PHONE.name}: location`, () => {
   test("there is a 'use my location' way to set the start", async ({
     page,
   }) => {
-    // known: M15 — no control sets the start from the device's location
-    test.fail();
+    // fixed: M15 — no control set the start from the device's location
     await open(page, "/");
     await expect(
       page.getByRole("button", {
