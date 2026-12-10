@@ -150,9 +150,22 @@ const cardPaddingOf = (map: MapRef) => {
       canvas.clientHeight,
       ...Array.from(covers, (el) => el.getBoundingClientRect().top),
     ),
+    controls: controlsBox(),
     safe: safeInsets(),
   });
 };
+/** The map's right-hand buttons as one box: the column's own box also holds the gaps beside them. */
+function controlsBox() {
+  const rects = Array.from(
+    document.querySelectorAll("[data-map-controls] > *"),
+    (el) => el.getBoundingClientRect(),
+  ).filter((r) => r.width > 0 && r.height > 0);
+  if (rects.length === 0) return null;
+  return {
+    left: Math.min(...rects.map((r) => r.left)),
+    bottom: Math.max(...rects.map((r) => r.bottom)),
+  };
+}
 /** Whether a point already shows in the part of the map the panels leave clear. */
 function inClear(map: MapRef, at: LngLat) {
   const pad = paddingOf(map);

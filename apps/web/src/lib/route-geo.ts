@@ -154,17 +154,23 @@ const CARD_MARGIN_PX = 16;
  * fitBounds padding that frames a picked run, lift or resort in the map left clear
  * (SPEC-ski-runs v1.5): below the trip card on a phone or right of the side panel from `md`,
  * and above `coverTop`, the highest top edge of what covers the map's bottom (the open card,
- * and on a phone the sheet under it).
+ * and on a phone the sheet under it), and clear of the map's buttons on the right.
  */
 export function cardPadding({
   width,
   height,
   coverTop,
+  controls = null,
   safe = NO_INSETS,
 }: {
   width: number;
   height: number;
   coverTop: number;
+  /**
+   * The map's buttons on the right (Cams, Lift lines, 3D, my location), as one box in
+   * page px: a narrow column moves the right edge in, a row (short phones) the top down
+   */
+  controls?: { left: number; bottom: number } | null;
   safe?: SafeInsets;
 }) {
   const bottom = Math.min(
@@ -184,6 +190,17 @@ export function cardPadding({
           bottom,
           left: 16 + (safe.left ?? 0),
         };
+  if (controls) {
+    if (width - controls.left <= width / 2)
+      pad.right = Math.max(
+        pad.right,
+        Math.min(
+          width - controls.left + CARD_MARGIN_PX / 2,
+          width - pad.left - MIN_CLEAR_PX,
+        ),
+      );
+    else pad.top = Math.max(pad.top, controls.bottom + CARD_MARGIN_PX / 2);
+  }
   return {
     ...pad,
     top: Math.min(pad.top, Math.max(0, height - bottom - MIN_CLEAR_PX)),

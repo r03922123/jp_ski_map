@@ -771,6 +771,7 @@ export function MapShell() {
         // at 375×667 once 3D joined it, #208): a row under the trip header, wrapping at 320
         // under the trip header and sheet (z-10), so their suggestion lists cover the row
         <div
+          data-map-controls
           className="pointer-events-none fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] [&>*]:pointer-events-auto right-[max(0.625rem,var(--safe-right))] z-[5] flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:759px)]:flex-row max-md:[@media(max-height:759px)]:items-center max-md:[@media(max-height:759px)]:flex-wrap max-md:[@media(max-height:759px)]:justify-end max-md:[@media(max-height:759px)]:max-w-[calc(100vw-1.25rem)] max-md:[@media(max-height:759px)]:[&>*]:shrink-0 md:top-4 md:right-4"
           style={
             { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
