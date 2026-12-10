@@ -1,0 +1,421 @@
+{
+ "source": "26-27-New-Timetable_v2.pdf",
+ "sha256": "0808cdb1726cc82171d9420f2b43389927bd59fe28457c3e88e996333cf09cae",
+ "dpi": 300,
+ "routes": [
+  {
+   "route": "v1",
+   "split": "train",
+   "rows": 21,
+   "times": 45,
+   "dashes": 18,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "n1",
+   "split": "test",
+   "rows": 4,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 5,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "t1",
+   "split": "test",
+   "rows": 9,
+   "times": 36,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "t2",
+   "split": "test",
+   "rows": 7,
+   "times": 14,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "t3",
+   "split": "test",
+   "rows": 8,
+   "times": 32,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "e1",
+   "split": "test",
+   "rows": 6,
+   "times": 36,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 3,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "e2",
+   "split": "test",
+   "rows": 10,
+   "times": 60,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": [
+    "Courtyard By Marriott Hakuba *",
+    "Hotel Oak Forest *"
+   ]
+  },
+  {
+   "route": "e3",
+   "split": "test",
+   "rows": 5,
+   "times": 30,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "e4",
+   "split": "test",
+   "rows": 8,
+   "times": 45,
+   "dashes": 3,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "go",
+   "split": "train",
+   "rows": 8,
+   "times": 15,
+   "dashes": 1,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "v2",
+   "split": "train",
+   "rows": 24,
+   "times": 572,
+   "dashes": 184,
+   "blanks": 0,
+   "mixedOrder": 2,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "i1",
+   "split": "valid",
+   "rows": 4,
+   "times": 8,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "i2",
+   "split": "valid",
+   "rows": 4,
+   "times": 20,
+   "dashes": 12,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "i3",
+   "split": "valid",
+   "rows": 8,
+   "times": 55,
+   "dashes": 9,
+   "blanks": 0,
+   "mixedOrder": 5,
+   "problems": [],
+   "notInApp": [
+    "Rakuten STAY VILLA Hakuba *"
+   ]
+  },
+  {
+   "route": "h1",
+   "split": "train",
+   "rows": 13,
+   "times": 130,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "h2",
+   "split": "train",
+   "rows": 13,
+   "times": 130,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "h3",
+   "split": "train",
+   "rows": 7,
+   "times": 70,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 5,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "r1",
+   "split": "test",
+   "rows": 8,
+   "times": 32,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 2,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "r2",
+   "split": "test",
+   "rows": 8,
+   "times": 32,
+   "dashes": 0,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "kn",
+   "split": "train",
+   "rows": 8,
+   "times": 46,
+   "dashes": 2,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "f1",
+   "split": "train",
+   "rows": 7,
+   "times": 8,
+   "dashes": 0,
+   "blanks": 48,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "f2",
+   "split": "train",
+   "rows": 6,
+   "times": 8,
+   "dashes": 0,
+   "blanks": 40,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "f3",
+   "split": "train",
+   "rows": 7,
+   "times": 8,
+   "dashes": 0,
+   "blanks": 48,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "f4",
+   "split": "train",
+   "rows": 6,
+   "times": 8,
+   "dashes": 0,
+   "blanks": 40,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "f5",
+   "split": "train",
+   "rows": 8,
+   "times": 8,
+   "dashes": 0,
+   "blanks": 56,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "f6",
+   "split": "train",
+   "rows": 5,
+   "times": 5,
+   "dashes": 1,
+   "blanks": 19,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "l1",
+   "split": "train",
+   "rows": 6,
+   "times": 61,
+   "dashes": 8,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "o1",
+   "split": "train",
+   "rows": 18,
+   "times": 72,
+   "dashes": 45,
+   "blanks": 0,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": [
+    "Omachi Onsenkyo *"
+   ]
+  },
+  {
+   "route": "g1",
+   "split": "train",
+   "rows": 9,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 56,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g2",
+   "split": "train",
+   "rows": 8,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 49,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g3",
+   "split": "train",
+   "rows": 6,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 35,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g4",
+   "split": "train",
+   "rows": 6,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 35,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g5",
+   "split": "train",
+   "rows": 7,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 42,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g6",
+   "split": "train",
+   "rows": 8,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 49,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g7",
+   "split": "train",
+   "rows": 10,
+   "times": 8,
+   "dashes": 0,
+   "blanks": 72,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g8",
+   "split": "train",
+   "rows": 7,
+   "times": 7,
+   "dashes": 0,
+   "blanks": 42,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  },
+  {
+   "route": "g9",
+   "split": "train",
+   "rows": 9,
+   "times": 4,
+   "dashes": 0,
+   "blanks": 32,
+   "mixedOrder": 0,
+   "problems": [],
+   "notInApp": []
+  }
+ ]
+}
