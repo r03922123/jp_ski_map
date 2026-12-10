@@ -2,6 +2,8 @@
 
 Date: 2026-12-09. Language: simplified English, in the style of ASD-STE100.
 
+Note (2026-12-10): this experiment used the old graders (answer regex and L1). ADR-0012 removed them, partly because of the false alarms found here. `trials.py` now grades each run with L2, and with L3 when `--judge` is given.
+
 ## Conclusion
 
 1. **Run each held-out question 3 times and report pass^3.** One run gave 31/35 to 33/35. The result changed by 2 questions from run to run, so a 1-question change in one run is not a real change.
