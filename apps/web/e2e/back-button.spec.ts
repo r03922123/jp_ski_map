@@ -12,7 +12,12 @@ async function open(page: Page, url = TRIP) {
   });
 }
 
-const back = (page: Page) => page.evaluate(() => history.back());
+// Back on a timer, so evaluate returns first: a Back that leaves the page (to robots.txt)
+// destroyed the context mid-evaluate ("Execution context was destroyed")
+const back = (page: Page) =>
+  page.evaluate(() => {
+    setTimeout(() => history.back(), 0);
+  });
 const entries = (page: Page) => page.evaluate(() => history.length);
 async function stepPushed(page: Page, before: number) {
   await expect.poll(() => entries(page)).toBe(before + 1);
