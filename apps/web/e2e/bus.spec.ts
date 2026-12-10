@@ -147,7 +147,10 @@ test("an off-season date is clamped to the official season span", async ({
 }) => {
   await page.goto(HOTEL_HAKUBA);
   const box = page.getByLabel("Leave after");
-  await expect(box).toHaveAttribute("min", "2026-12-12T00:00");
+  // the season comes in its own request after the panel shows
+  await expect(box).toHaveAttribute("min", "2026-12-12T00:00", {
+    timeout: 15_000,
+  });
   await expect(box).toHaveAttribute("max", "2027-03-31T23:59");
 
   await box.fill("2026-10-29T08:00");
