@@ -1,4 +1,3 @@
-import re
 from typing import Any
 
 import check_heldout as ch
@@ -75,11 +74,3 @@ def test_the_set_covers_every_tool_language_and_declined_questions() -> None:
     assert {h["lang"] for h in HELDOUT} == {"en", "zh", "ja"}
     declined = sum(h["capability"] == "decline" for h in HELDOUT) / len(HELDOUT)
     assert 0.2 <= declined <= 0.35
-
-
-def test_facts_must_all_appear_and_forbidden_ones_must_not() -> None:
-    pattern = run_eval.facts_regex(["<13:05>", "iwatake|岩岳"], ["09:99"])
-    for right in ("13:05 to Iwatake", "岩岳: 13時05分", "Iwatake at 1:05 pm"):
-        assert re.search(pattern, right), right
-    for wrong in ("13:05", "13:50 Iwatake", "113:05 Iwatake", "13:05 Iwatake\n09:99"):
-        assert not re.search(pattern, wrong), wrong

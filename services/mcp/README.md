@@ -42,10 +42,10 @@ uvx --from 'uv==0.9.30' uv run pyright
 ```
 
 ## Eval
-`evals/trip_questions.json` has 41 questions (100 until 2026-11-25, when the 34 that asked for drive times, 13 that needed `nearby_pois`, and 12 crowd questions were dropped, ADR-0010 / ADR-0011) (English, Chinese, Japanese), each with the tools it must call and an answer regex. `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then prints pass/fail and tool-call precision and recall.
+`evals/trip_questions.json` has 41 questions (100 until 2026-11-25, when the 34 that asked for drive times, 13 that needed `nearby_pois`, and 12 crowd questions were dropped, ADR-0010 / ADR-0011) (English, Chinese, Japanese), each with the tools it must call and its expected answer (`check`). `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then grades it with L2 (tool trajectory, in CI) and, with `--judge`, an L3 judge that compares the answer with `check` and the tool output ([ADR-0012](../../docs/adr/0012-agent-eval-l2-l3-only.md)).
 
 ```bash
-uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --out evals/last_run.md
+uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --judge --ablation --out evals/last_run.md
 ```
 
 - It uses your Claude Code subscription login (run `claude` and `/login` once if it says "Login expired"). It removes `ANTHROPIC_*` variables first, so it never bills API credit.

@@ -24,8 +24,8 @@ TOOLS = {
     "snow_conditions": server.snow_conditions,
 }
 FIELDS = {
-    "id", "lang", "question", "required", "optional", "must", "check", "regex_why", "positive",
-    "negatives", "source", "capability", "scenario", "reference",
+    "id", "lang", "question", "required", "optional", "check", "source", "capability", "scenario",
+    "reference",
 }  # fmt: skip
 MAX_SIMILARITY = 0.5
 MINUTES = {"walkMin", "durationMin"}  # routed, so they can move a little

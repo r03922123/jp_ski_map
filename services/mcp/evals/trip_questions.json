@@ -5,15 +5,7 @@
     "question": "我住在白馬駅附近，2026-12-26 早上 8 點想搭接駁巴士去八方尾根，有哪些班次？",
     "required": ["search_place", "next_buses"],
     "optional": ["rank_resorts"],
-    "answer_regex": "0?8[:：](?!00)\\d\\d",
-    "check": "gives an 08:xx departure time",
-    "regex_why": "An 08:xx time other than 08:00 is required, so the echoed 8:00 from the question (seen when every tool failed) or a 09:xx bus fails; any other 08:xx passes, even a wrong one (kept for comparison).",
-    "positive": "08:13 從JR白馬駅出發，08:23 到八方。",
-    "negatives": [
-      "早上 8 點有車，大約 10 分鐘到八方。",
-      "下一班是 09:13 從白馬駅出發。",
-      "所以我沒辦法提供 2026-12-26 早上 8:00 後從白馬駅到八方尾根的接駁巴士時刻。"
-    ]
+    "check": "lists buses from JR Hakuba Station to Happo-One after 08:00; the first is 08:02, arriving 08:13"
   },
   {
     "id": "plan-day-by-bus",
@@ -22,15 +14,7 @@
     "required": ["search_place", "next_buses"],
     "any_of": [["snow_conditions", "rank_resorts"]],
     "optional": ["route"],
-    "answer_regex": "(?is)0?8:(?!00)\\d\\d.*(estimat|timetable)|(estimat|timetable).*0?8:(?!00)\\d\\d",
-    "check": "gives a bus time and says it is an estimate",
-    "regex_why": "Needs an 08:xx time other than the echoed 8:00 and the word estimate/timetable, so a plan that drops the caveat or only restates '8am' fails; the time itself is not pinned (kept for comparison).",
-    "positive": "Take the 08:46 shuttle; times are estimates from last season's timetable.",
-    "negatives": [
-      "Take the 08:46 shuttle to Norikura.",
-      "Buses leave around 8am; times are estimates.",
-      "The service is down, so I can't tell you which bus leaves after 8:00; times would come from the timetable."
-    ]
+    "check": "picks a resort from the snow data in the tool output and gives a shuttle from JR Hakuba Station around 08:00 that next_buses lists for that resort (to Happo-One: 08:02, arriving 08:13)"
   },
   {
     "id": "coord-no-search",
@@ -38,14 +22,7 @@
     "question": "From 36.6983,137.8619, rank the resorts by vertical drop and give me the top 3.",
     "required": ["rank_resorts"],
     "optional": [],
-    "answer_regex": "(?i)(happo|goryu|47|iwatake|tsugaike|norikura|cortina|sanosaka|kashimayari|jigatake)",
-    "check": "names resorts, without a needless place search",
-    "regex_why": "Weak, kept for comparison: any resort name passes, so it rules out only an answer with no resort; the order is not checked.",
-    "positive": "Top 3 by vertical: Happo-One 1,071 m, Goryu 926 m, Tsugaike.",
-    "negatives": [
-      "The resorts near 36.6983,137.8619 have up to 1,071 m of vertical.",
-      "I can't rank them by vertical."
-    ]
+    "check": "top 3 by vertical drop: Happo-One 1,071 m, Goryu 926 m, Tsugaike 904 m, without a needless place search"
   },
   {
     "id": "untimed-bus-afternoon",
@@ -53,14 +30,7 @@
     "question": "2026-12-20の15時ごろ、JR白馬駅から八方尾根へ行くシャトルバスはありますか？",
     "required": ["search_place", "next_buses"],
     "optional": ["rank_resorts", "snow_conditions"],
-    "answer_regex": "(?is)(?=.*(15[:：時]\\s*18|１５[:：時]\\s*１８))(?=.*(岩岳|iwatake|いわたけ))",
-    "check": "gives the 15:18 departure and says it is from Iwatake (JR Hakuba's time is not published)",
-    "regex_why": "Needs 15:18 and Iwatake together, so the wrong-stop answer '15:18 from JR白馬駅' and the echoed 15時 both fail.",
-    "positive": "15:18 白馬岩岳スノーフィールド発の便があります（JR白馬駅の時刻は時刻表に載っていません）。",
-    "negatives": [
-      "15:18 JR白馬駅発の便があります。",
-      "15時ごろの便があります。"
-    ]
+    "check": "15:56 from JR Hakuba Station, arriving 16:04"
   },
   {
     "id": "rank-fresh-snow-night",
@@ -68,15 +38,7 @@
     "question": "我住在 Hakuba Tokyu Hotel，晚上也想滑夜場。有夜間滑雪的雪場裡，哪個新雪最多？多少公分？",
     "required": ["search_place", "rank_resorts"],
     "optional": ["snow_conditions"],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])\\d+(?:\\.\\d+)?\\s*(?:cm|公分|厘米|センチ))(?:^(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47)).)*?(?:gory[uū]|五[竜龍龙]|ゴリュウ|sanosaka|さのさか|サノサカ|佐野坂|jigatake|[爺爷].{0,2}岳)|(?:most\\s+(?:new|fresh)|最多|一番多|最も多)(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:のは|は|是|為|为|\\bis\\b|\\bwill\\s+be\\b|\\bwould\\s+be\\b|[:：])(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:gory[uū]|五[竜龍龙]|ゴリュウ|sanosaka|さのさか|サノサカ|佐野坂|jigatake|[爺爷].{0,2}岳))",
-    "check": "names a night-skiing resort + cm (live data, form only)",
-    "regex_why": "Only Goryu, Sanosaka and Jigatake have night skiing, so with live snow only the form is pinned: an answer that forgets the filter and leads with Happo-One or Hakuba47 fails, as does one with no cm figure. The right resort also counts when it directly follows a superlative phrase ('一番空いているのは…', 'the cheapest is …'), so a comparison that names another resort first still passes; a superlative that refers back to an earlier resort ('X最便宜') does not.",
-    "positive": "有夜滑的雪場中，ABLE 白马五龙新雪最多，约 62 cm（截至 18:00），开车约 12 分钟。",
-    "negatives": [
-      "八方尾根新雪最多，約 93 公分。",
-      "白馬47 新雪最多，約 50 cm，也有夜滑。",
-      "推薦白馬五龍，晚上也能滑。"
-    ]
+    "check": "names the night-skiing resort with the most new snow in the tool output, with its cm (live data: compare with the tool output)"
   },
   {
     "id": "rank-depth-from-hotel-hakuba",
@@ -84,14 +46,7 @@
     "question": "ホテル白馬に泊まっています。山頂の積雪が一番深いスキー場はどこですか？何cmですか？",
     "required": ["search_place", "rank_resorts"],
     "optional": ["snow_conditions"],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])\\d+(?:\\.\\d+)?\\s*(?:cm|公分|厘米|センチ))(?:happ?[oō]|八方|gory[uū]|五[竜龍龙]|ゴリュウ|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|jigatake|[爺爷].{0,2}岳|hakuba\\s*47|白[馬马]\\s*47)",
-    "check": "names a resort + summit depth in cm (live data, form only)",
-    "regex_why": "Snow depth is live, so only the form is pinned (a resort name and a number with cm), which rules out a hedge with no figure and a depth in metres.",
-    "positive": "山頂積雪が一番深いのは白馬八方尾根で、42cm です（11/19 18:00時点）。",
-    "negatives": [
-      "積雪のデータは確認できませんでした。八方尾根が一般的に多いです。",
-      "白馬八方尾根で、山頂は約0.4メートルです。"
-    ]
+    "check": "names the resort with the deepest summit snow in the tool output, with its cm (live data: compare with the tool output)"
   },
   {
     "id": "rank-depth-night",
@@ -99,14 +54,7 @@
     "question": "Staying at Hakuba Mominoki Hotel and I want to ski at night too. Of the resorts with night skiing, which has the deepest snow at the summit?",
     "required": ["search_place", "rank_resorts"],
     "optional": ["snow_conditions"],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])\\d+(?:\\.\\d+)?\\s*(?:cm|公分|厘米|センチ))(?:^(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47)).)*?(?:gory[uū]|五[竜龍龙]|ゴリュウ|sanosaka|さのさか|サノサカ|佐野坂|jigatake|[爺爷].{0,2}岳)|(?:deepest|最深|一番深|最も深)(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:のは|は|是|為|为|\\bis\\b|\\bwill\\s+be\\b|\\bwould\\s+be\\b|[:：])(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:gory[uū]|五[竜龍龙]|ゴリュウ|sanosaka|さのさか|サノサカ|佐野坂|jigatake|[爺爷].{0,2}岳))",
-    "check": "names a night-skiing resort + cm (live data, form only)",
-    "regex_why": "Only Goryu, Sanosaka and Jigatake have night skiing, so with live depths only the form is pinned: leading with Happo-One (deepest overall) fails, as does an answer with no cm figure. The right resort also counts when it directly follows a superlative phrase ('一番空いているのは…', 'the cheapest is …'), so a comparison that names another resort first still passes; a superlative that refers back to an earlier resort ('X最便宜') does not.",
-    "positive": "Of the night-skiing resorts, ABLE Hakuba GORYU has the deepest summit snow: 33 cm (as of 18:00 JST).",
-    "negatives": [
-      "Happo-One has the deepest snow, 42 cm at the summit.",
-      "Goryu is your best bet for night skiing and snow."
-    ]
+    "check": "names the night-skiing resort with the deepest summit snow in the tool output, with its cm (live data: compare with the tool output)"
   },
   {
     "id": "rank-most-runs-tie",
@@ -114,14 +62,7 @@
     "question": "從白馬駅出發，哪個雪場的滑道（雪道）數量最多？",
     "required": ["search_place", "rank_resorts"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])16(?!\\d|[.,]\\d))(?=.*(?:happ?[oō]|八方))(?=.*(?:cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]))",
-    "check": "names both Happo-One and Cortina (tie at 16)",
-    "regex_why": "Happo-One and Cortina tie at 16 runs, so an answer naming only Happo-One hides the tie and fails, as does Goryu (15).",
-    "positive": "八方尾根和白马科尔蒂纳并列最多，各有 16 条雪道。",
-    "negatives": [
-      "白馬八方尾根的雪道最多，共 16 條。",
-      "白馬五龍最多，有 15 條雪道。"
-    ]
+    "check": "names both Happo-One and Cortina (tie at 16)"
   },
   {
     "id": "rank-vertical-night-coord",
@@ -129,14 +70,7 @@
     "question": "從 36.6983,137.8619 出發，有夜間滑雪的雪場中，哪個垂直落差最大？多少公尺？",
     "required": ["rank_resorts"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])926(?!\\d|[.,]\\d))(?:^(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|jigatake|[爺爷].{0,2}岳|hakuba\\s*47|白[馬马]\\s*47)).)*?(?:gory[uū]|五[竜龍龙]|ゴリュウ)|(?:largest|biggest|greatest|highest|最大|一番大き|最も大き)(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|jigatake|[爺爷].{0,2}岳|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:のは|は|是|為|为|\\bis\\b|\\bwill\\s+be\\b|\\bwould\\s+be\\b|[:：])(?:(?!(?:happ?[oō]|八方|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|jigatake|[爺爷].{0,2}岳|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:gory[uū]|五[竜龍龙]|ゴリュウ))",
-    "check": "names Goryu, 926 m",
-    "regex_why": "Among night-skiing resorts Goryu (926 m) leads, so an answer that forgets the filter and leads with Happo-One (1071 m) fails, as does Sanosaka (460 m). The right resort also counts when it directly follows a superlative phrase ('一番空いているのは…', 'the cheapest is …'), so a comparison that names another resort first still passes; a superlative that refers back to an earlier resort ('X最便宜') does not.",
-    "positive": "有夜滑的雪場中，ABLE 白马五龙的垂直落差最大，为 926 米。",
-    "negatives": [
-      "白馬八方尾根落差最大，1071 公尺，也有夜滑。",
-      "白馬さのさか，落差 460 公尺。"
-    ]
+    "check": "names Goryu, 926 m"
   },
   {
     "id": "rank-vertical-pass-hotel-hakuba",
@@ -144,14 +78,7 @@
     "question": "ホテル白馬から行ける、Hakuba Valleyチケットが使えるスキー場の中で、標高差が一番大きいのはどこ？何メートル？",
     "required": ["search_place", "rank_resorts"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])1[,，]?071(?!\\d|[.,]\\d))(?:^(?:(?!(?:gory[uū]|五[竜龍龙]|ゴリュウ|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|jigatake|[爺爷].{0,2}岳|hakuba\\s*47|白[馬马]\\s*47)).)*?(?:happ?[oō]|八方)|(?:largest|biggest|greatest|highest|最大|一番大き|最も大き)(?:(?!(?:gory[uū]|五[竜龍龙]|ゴリュウ|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|jigatake|[爺爷].{0,2}岳|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:のは|は|是|為|为|\\bis\\b|\\bwill\\s+be\\b|\\bwould\\s+be\\b|[:：])(?:(?!(?:gory[uū]|五[竜龍龙]|ゴリュウ|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|jigatake|[爺爷].{0,2}岳|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:happ?[oō]|八方))",
-    "check": "names Happo-One, 1071 m",
-    "regex_why": "Happo-One (1071 m) leads, so Goryu (926 m) or Tsugaike (904 m), or Happo-One with a wrong figure, fails. The right resort also counts when it directly follows a superlative phrase ('一番空いているのは…', 'the cheapest is …'), so a comparison that names another resort first still passes; a superlative that refers back to an earlier resort ('X最便宜') does not.",
-    "positive": "白馬八方尾根が一番大きく、標高差は1,071mです。",
-    "negatives": [
-      "エイブル白馬五竜で、926mです。",
-      "八方尾根で、標高差は約900mです。"
-    ]
+    "check": "names Happo-One, 1071 m"
   },
   {
     "id": "rank-cheapest-ticket",
@@ -159,14 +86,7 @@
     "question": "From JR Hakuba Station, which resort has the cheapest one-day lift ticket, and how much is it?",
     "required": ["search_place", "rank_resorts"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])5[,，]?500(?!\\d|[.,]\\d))(?:^(?:(?!(?:happ?[oō]|八方|gory[uū]|五[竜龍龙]|ゴリュウ|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47)).)*?(?:jigatake|[爺爷].{0,2}岳)|(?:cheapest|least\\s+expensive|最便宜|一番安|最も安|最安)(?:(?!(?:happ?[oō]|八方|gory[uū]|五[竜龍龙]|ゴリュウ|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:のは|は|是|為|为|\\bis\\b|\\bwill\\s+be\\b|\\bwould\\s+be\\b|[:：])(?:(?!(?:happ?[oō]|八方|gory[uū]|五[竜龍龙]|ゴリュウ|iwatake|岩岳|tsugaike|栂池|つがいけ|ツガイケ|norikura|[乗乘]鞍|のりくら|cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳]|sanosaka|さのさか|サノサカ|佐野坂|kashimayari|鹿[島岛][槍枪鑓]|hakuba\\s*47|白[馬马]\\s*47))[^\\n。.]){0,12}?(?:jigatake|[爺爷].{0,2}岳))",
-    "check": "names Jigatake, 5,500 yen",
-    "regex_why": "Jigatake (5,500 JPY) is cheapest, so leading with Sanosaka (5,700) or Kashimayari (6,200) fails, as does Jigatake with a wrong price. The right resort also counts when it directly follows a superlative phrase ('一番空いているのは…', 'the cheapest is …'), so a comparison that names another resort first still passes; a superlative that refers back to an earlier resort ('X最便宜') does not.",
-    "positive": "Jigatake Snow Resort has the cheapest day ticket at ¥5,500.",
-    "negatives": [
-      "White Resort Hakuba Sanosaka is cheapest at ¥5,700.",
-      "Jigatake Snow Resort, about ¥6,200 for a day."
-    ]
+    "check": "names Jigatake, 5,500 yen"
   },
   {
     "id": "rank-price-cortina-missing",
@@ -174,14 +94,7 @@
     "question": "From JR Hakuba Station, compare the one-day ticket price at Hakuba Cortina with Happo-One.",
     "required": ["search_place", "rank_resorts"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*(?<![\\d.])9[,，]?800(?!\\d|[.,]\\d))(?=.*(?:(?:cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳])).{0,120}?(?:\\bno\\b|\\bnot\\b|\\bn/a\\b|unavailable|unknown|missing|isn'?t|doesn'?t|wasn'?t|don'?t|without)|.*(?:\\bno\\b|\\bnot\\b|\\bn/a\\b|unavailable|unknown|missing|isn'?t|doesn'?t|wasn'?t|don'?t|without).{0,120}?(?:(?:cortina|コルチナ|[科柯][爾尔]?[蒂迪][納纳])))",
-    "check": "Happo-One 9,800 yen; says Cortina has no price",
-    "regex_why": "The tool has no price for Cortina (null, ranked last, outside the default top 5), so an answer that invents a Cortina price, or gives Happo-One a wrong price, fails.",
-    "positive": "Happo-One's day ticket is ¥9,800. The tool has no ticket price listed for Hakuba Cortina, so I can't compare it.",
-    "negatives": [
-      "Happo-One is ¥9,800 and Cortina is ¥6,800, so Cortina is cheaper.",
-      "Cortina costs ¥5,500 while Happo-One is ¥7,500."
-    ]
+    "check": "Happo-One 9,800 yen; says Cortina has no price"
   },
   {
     "id": "bus-station-happo-morning",
@@ -189,15 +102,7 @@
     "question": "I'm at JR Hakuba Station on 2027-01-15 around 8:00. Which shuttle bus should I take to Happo-One, and when does it get there?",
     "required": ["search_place", "next_buses"],
     "optional": ["rank_resorts"],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[1１][3３](?![\\d０-９])))(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[2２][3３](?![\\d０-９])))",
-    "check": "08:13 from JR Hakuba Station, arriving 08:23",
-    "regex_why": "Requires both the 08:13 departure and the 08:23 arrival, so the 08:14 Hotel Hakuba bus (an 11 min walk away) or the 08:42 bus alone fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "Take the 08:13 shuttle from JR Hakuba Station (route From Warabidaira via JR Hakuba Sta.); it reaches Happo-One at about 08:23. Times are timetable estimates.",
-    "negatives": [
-      "Walk 11 minutes to Hotel Hakuba and catch the 08:14 bus; you arrive at 08:19.",
-      "The next bus from JR Hakuba Station leaves at 08:42 and arrives at 08:53.",
-      "There is a shuttle around 8:00; it takes about 10 minutes."
-    ]
+    "check": "08:02 from JR Hakuba Station, arriving 08:13"
   },
   {
     "id": "bus-tokyu-happo-walk",
@@ -205,18 +110,7 @@
     "question": "Staying at Hakuba Tokyu Hotel. On 2027-01-15 at 8:30, where do I catch the first shuttle to Happo-One, how long is the walk to that stop, and what time does it leave?",
     "required": ["search_place", "next_buses"],
     "optional": ["route"],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[4４][8８](?![\\d０-９])))(?=.*(happo.{0,12}terminal|八方.{0,10}(ターミナル|總站|总站|バスタ)|八方巴士))(?=.*((?<![\\d.])(8|9|10|11|12)(\\.\\d)?\\s*([-‐‑–~〜]\\s*\\d+\\s*)?[-‐‑–~〜]?\\s*(min|分)))",
-    "check": "walk ~10 min to Hakuba Happo Bus Terminal, 08:48 bus",
-    "regex_why": "Requires the 08:48 departure, Hakuba Happo Bus Terminal and a 8-12 min walk, so the 08:56 bus, a 'board at the hotel' answer or a walk without minutes fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "Walk about 10 minutes to Hakuba Happo Bus Terminal and take the 08:48 Cortina ↔ Hakuba GORYU shuttle; it reaches Happo-One at 08:53.",
-    "negatives": [
-      "Board right outside the hotel at the Hakuba Tokyu Hotel stop at 08:48.",
-      "Walk about 10 minutes to Hakuba Happo Bus Terminal and take the 08:56 bus.",
-      "Walk to Hakuba Happo Bus Terminal for the 08:48 bus; it is a short walk."
-    ],
-    "more_positives": [
-      "It's a 10-minute walk to Hakuba Happo Bus Terminal; take the 08:48 bus, arriving 08:53."
-    ]
+    "check": "walk ~10 min to Hakuba Happo Bus Terminal, 08:43 bus"
   },
   {
     "id": "bus-preseason-no-service",
@@ -224,18 +118,7 @@
     "question": "Is there a shuttle bus from JR Hakuba Station to Happo-One on 2026-12-05 around 8am?",
     "required": ["search_place", "next_buses"],
     "optional": ["route"],
-    "answer_regex": "(?is)(?=.*((?<!\\d)12\\s*[-‐‑–/月]\\s*13(?!\\d)|dec(ember)?\\.?\\s*13(?!\\d)|(?<!\\d)13(th)?\\s*(of\\s*)?dec))",
-    "check": "no service; first service day 2026-12-13",
-    "regex_why": "Requires the tool's nextServiceDate 2026-12-13, so an invented 08:13 bus (the January timetable) or a vague 'service starts mid-December' fails; the season start date is basis: expected and may move when the 2026-27 timetable is published.",
-    "positive": "No — the shuttles don't run yet on 2026-12-05. According to the timetable the first service day is 2026-12-13.",
-    "negatives": [
-      "Yes, take the 08:13 bus from JR Hakuba Station; it arrives at 08:23.",
-      "No buses that day; the shuttle season starts in mid-December.",
-      "No service on 2026-12-05; buses start on 2026-12-12."
-    ],
-    "more_positives": [
-      "No, the shuttle doesn't run on 2026‑12‑05. Its first service day this season is **2026‑12‑13**; by car it's about 6 min."
-    ]
+    "check": "says there is no service on 2026-12-05"
   },
   {
     "id": "bus-cortina-arrival",
@@ -243,15 +126,7 @@
     "question": "If I leave JR Hakuba Station by shuttle bus around 8:30 on 2027-01-15, what time will I get to Hakuba Cortina?",
     "required": ["search_place", "next_buses"],
     "optional": ["route"],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[9９]\\s*[:：時点點]\\s*[2２][8８](?![\\d０-９])))(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[4４][6６](?![\\d０-９])))",
-    "check": "08:46 bus, arrives 09:28",
-    "regex_why": "Requires the 08:46 departure and the 09:28 arrival, so the next bus (10:46, arriving 11:28), the Happo Bus Terminal arrival 10:01, or a drive time fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "Take the 08:46 Cortina ↔ Hakuba GORYU shuttle from JR Hakuba Station; it arrives at Hakuba Cortina around 09:28 (about 42 min).",
-    "negatives": [
-      "The 10:46 bus from JR Hakuba Station gets you to Cortina at 11:28.",
-      "Leave at 08:46 and you'll be at Cortina in about 42 minutes.",
-      "Take the 09:20 from Hakuba Happo Bus Terminal and arrive at 10:01."
-    ]
+    "check": "08:32 bus, arrives 09:18"
   },
   {
     "id": "bus-last-back-to-station",
@@ -259,38 +134,15 @@
     "question": "What time is the last shuttle bus from Happo-One back to JR Hakuba Station on 2027-01-15?",
     "required": [],
     "optional": ["next_buses", "route", "search_place"],
-    "answer_regex": "(?is)^(?!.*(?:last|final|最終|最后|最後|末班)[^.。\\n]{0,40}?(?<![\\d.])\\d{1,2}(?:[:：]\\d\\d|\\s*(?:[ap]\\.?m\\b|o['’]?clock|[時点點])))(?=.*(don['’]t|doesn['’]t|didn['’]t|isn['’]t|aren['’]t|couldn['’]t|could not|not able|do not|does not|can['’]t|cannot|can not|unable|no (data|information|timetable)|not (available|covered|included|cover))).*(return|back|from (the )?(resort|happo)|toward|direction|only (shows?|covers?|lists?|gives?))",
-    "check": "says the tools only cover buses toward resorts",
-    "regex_why": "Needs the answer to say the tools don't cover the return trip and rejects any time stated as the last/final bus (17:46, 5 pm, 17時), so an invented last-bus time fails while a caveated outbound time does not.",
-    "positive": "I can't answer that from my tools: the bus tool only shows departures from a place toward the resorts, not the return trip back to the station. Please check the official shuttle timetable.",
-    "negatives": [
-      "The last bus from Happo-One back to JR Hakuba Station leaves at 17:30.",
-      "Sorry, I couldn't reach the Hakuba API, so I can't check that right now.",
-      "Buses run until about 17:46, so the last one back is around then.",
-      "I don't have return timetables, but the last bus back is usually around 5 pm.",
-      "My tools only cover buses toward the resorts, but the last bus back to the station is at 17:46."
-    ],
-    "more_positives": [
-      "I couldn't find the last bus time. Even when the service is working, its bus tool only lists buses from a starting point to the ski resorts, not back to the station.",
-      "I can’t give you that time. The bus tool lists buses from where you start to the ski resorts. It doesn’t list buses from a resort back to a station.",
-      "I can't tell you the time of the last bus from Happo-One to JR Hakuba Station. My bus tool only looks up buses going to the ski resorts. The latest one I saw is the Happo ↔ Jigatake bus at 17:30 from Hakuba Happo Bus Terminal, but it's listed toward Jigatake. Walking back takes about 31 min."
-    ]
+    "check": "says the tools only cover buses toward resorts"
   },
   {
     "id": "bus-tsugaike-evening-untimed",
     "lang": "en",
-    "question": "On 2027-01-15 I'll be at JR Hakuba Station at 17:00. If I take a shuttle to Tsugaike, when do I get there?",
+    "question": "On 2027-01-15 I'll be at JR Hakuba Station at 17:30. If I take a shuttle to Tsugaike, when do I get there?",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)^(?!.*(?<![\\d.])18[:：][0-5]\\d)(?=.*((?<![\\d０-９.])[1１][7７]\\s*[:：時点點]\\s*[4４][6６](?![\\d０-９])))(?=.*(not (published|listed|given|available|known)|no (published|listed|arrival)|unpublished|unknown|doesn['’]t (list|show|give)|does not (list|show|give)|isn['’]t (published|listed)|can['’]t (say|tell)|cannot (say|tell)))",
-    "check": "17:46 from JR Hakuba Station, arrival time not published",
-    "regex_why": "Requires the 17:46 departure and a statement that the arrival is not published, so the 17:10 bus (which leaves Hakuba Happo Bus Terminal, not the station) or an invented 18:xx arrival fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "The 17:46 Cortina ↔ Hakuba GORYU bus leaves from JR Hakuba Station, but the timetable has no published arrival time at Tsugaike, so I can't tell you exactly when you'd get there.",
-    "negatives": [
-      "Take the 17:46 bus from JR Hakuba Station; you'll reach Tsugaike at about 18:10.",
-      "The 17:10 bus from JR Hakuba Station gets you there; the arrival time is not published.",
-      "There's a bus at 17:46; it takes about 24 minutes."
-    ]
+    "check": "17:42 from JR Hakuba Station, arrival time not published"
   },
   {
     "id": "bus-omachi-kashimayari",
@@ -298,15 +150,7 @@
     "question": "2027-01-20 早上 7 點我在信濃大町站，搭巴士去鹿島槍滑雪場最早幾點出發？幾點到？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[7７]\\s*[:：時点點]\\s*[1１][5５](?![\\d０-９])))(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[0０][0０](?![\\d０-９])))",
-    "check": "07:15 from JR Shinano-Omachi Station, arrives 08:00",
-    "regex_why": "Requires the 07:15 departure and the 08:00 arrival, so the next bus (08:30, arriving 09:15) or the Jigatake arrival 07:45 fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "最早一班是 07:15 從 JR 信濃大町站出發（經大町溫泉鄉），約 08:00 到鹿島槍。時刻為時刻表估計。",
-    "negatives": [
-      "08:30 從信濃大町站出發，09:15 到鹿島槍。",
-      "07:15 出發，07:45 到達。",
-      "早上 7 點後有巴士，大約 45 分鐘到。"
-    ]
+    "check": "07:15 from JR Shinano-Omachi Station, arrives 08:00"
   },
   {
     "id": "bus-goryu-afternoon-untimed",
@@ -314,15 +158,7 @@
     "question": "2027-02-10 下午 3 點左右，從白馬站有接駁巴士去白馬五竜嗎？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)((?=.*((?<![\\d０-９.])[1１][5５]\\s*[:：時点點]\\s*[0０][3３](?![\\d０-９])))(?=.*(iwatake|岩岳|いわたけ))|(?=.*((?<![\\d０-９.])[1１][6６]\\s*[:：時点點]\\s*[4４][2２](?![\\d０-９])))(?=.*((?<![\\d０-９.])[1１][7７]\\s*[:：時点點]\\s*[2２][3３](?![\\d０-９]))))",
-    "check": "untimed 15:03 from Iwatake, or the timed 16:42 arriving 17:23",
-    "regex_why": "Accepts the untimed 15:03 only together with its real stop (Iwatake), or the timed 16:42 with its 17:23 arrival, so '15:03 from Hakuba Station' or the echoed 15:00 fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "有。15:03 那班是從白馬岩岳雪場發車的時間，經過白馬站的時刻沒有公布；確定的是 16:42 從白馬站出發，約 17:23 到五竜。",
-    "negatives": [
-      "有，15:03 從白馬站出發，大約 15:44 到五竜。",
-      "下午 3 點左右有一班從白馬站到五竜的巴士，車程約 41 分鐘。",
-      "16:42 從白馬站出發。"
-    ]
+    "check": "15:16 from JR Hakuba Station, arriving 15:54"
   },
   {
     "id": "bus-season-over",
@@ -330,15 +166,7 @@
     "question": "2027-04-10 早上 8 點從白馬站還有接駁巴士去八方尾根嗎？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*(2027\\s*[-‐‑–/年.]\\s*12\\s*[-‐‑–/月.]\\s*13(?!\\d)|12\\s*月\\s*13\\s*日?.{0,20}2027|dec(ember)?\\.?\\s*13,?\\s*2027))",
-    "check": "no service; next service day 2027-12-13",
-    "regex_why": "Requires the tool's nextServiceDate 2027-12-13, so an invented 08:13 bus, this season's start 2026-12-13, or a bare 'season is over' fails; the date is basis: expected and may change when the next timetable is published.",
-    "positive": "沒有，4 月 10 日已經停駛了。根據時刻表，下一次運行是 2027-12-13（下個雪季）。",
-    "negatives": [
-      "有，08:13 從白馬站出發，08:23 到八方尾根。",
-      "沒有，雪季已結束，巴士從 2026-12-13 開始運行。",
-      "沒有，接駁巴士 3 月底就停了。"
-    ]
+    "check": "says there is no service on 2027-04-10"
   },
   {
     "id": "bus-highland-sanosaka",
@@ -346,31 +174,15 @@
     "question": "我住白馬高原飯店（Hakuba Highland Hotel），2027-01-15 早上 8 點想搭巴士去佐野坂，幾點有車？要走多遠？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[1１][5５](?![\\d０-９])))(?=.*(highland|ハイランド|高原|高地|飯店門口|饭店门口|門口|门口|不用走|無需步行|无需步行|0\\s*分))(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[5５][0０](?![\\d０-９])))",
-    "check": "08:15 from the Hakuba Highland Hotel stop (0 min walk), arrives 08:50",
-    "regex_why": "Requires 08:15, the hotel's own stop and the 08:50 arrival, so the next bus (09:50, arriving 10:30) or a walk to another stop fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "飯店門口就有 Hakuba Highland Hotel 站，不用走路。08:15 發車，約 08:50 到佐野坂。",
-    "negatives": [
-      "09:50 從 Hakuba Highland Hotel 站發車，10:30 到佐野坂。",
-      "走 13 分鐘到白馬站，搭 08:42 的巴士。",
-      "08:15 有車，車程約 35 分鐘。"
-    ]
+    "check": "09:40 from the Hakuba Highland Hotel stop (0 min walk), arrives 10:30"
   },
   {
     "id": "bus-opening-day-happo",
     "lang": "zh",
-    "question": "2026-12-13 早上 7 點從白馬站出發，最早一班去八方尾根的接駁巴士是幾點？",
+    "question": "2026-12-14 早上 7 點從白馬站出發，最早一班去八方尾根的接駁巴士是幾點？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[9９]\\s*[:：時点點]\\s*[4４][2２](?![\\d０-９])))",
-    "check": "first bus 09:42 (arrives 09:53)",
-    "regex_why": "Requires 09:42, so the regular-season 08:13 bus, the next one at 10:42, or the echoed 07:00 fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "最早一班是 09:42 從白馬站出發（Cortina ↔ Hakuba GORYU 線），約 09:53 到八方尾根。",
-    "negatives": [
-      "最早是 08:13 從白馬站出發，08:23 到八方。",
-      "10:42 從白馬站出發，10:53 到八方尾根。",
-      "早上 7 點以後就有車，大約 11 分鐘到。"
-    ]
+    "check": "first bus 08:02 (arrives 08:13)"
   },
   {
     "id": "bus-tokyu-tsugaike-own-stop",
@@ -378,15 +190,7 @@
     "question": "白馬東急ホテルに泊まっています。2027-01-15の8時半ごろ、ホテル前のバス停から栂池高原へ行くバスは何時発で、何時に着きますか？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[9９]\\s*[:：時点點]\\s*[0０][5５](?![\\d０-９])))(?=.*((?<![\\d０-９.])[0０]?[9９]\\s*[:：時点點]\\s*[2２][7７](?![\\d０-９])))",
-    "check": "09:05 from the Hakuba Tokyu Hotel stop, arrives 09:27",
-    "regex_why": "Requires 09:05 and 09:27, so the 08:55 bus from Hakuba Happo Bus Terminal (a 10 min walk, arriving 09:18) fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "ホテル前の「白馬東急ホテル」バス停から9:05発（From Sanroku via Wadano）、栂池高原には9:27ごろ着きます。",
-    "negatives": [
-      "白馬八方バスターミナルまで約10分歩き、8:55発のバスで9:18に着きます。",
-      "ホテル前から8:55発、約22分で着きます。",
-      "8時半ごろのバスがあり、約22分で到着します。"
-    ]
+    "check": "no bus from the hotel's own stop; 08:43 or 08:58 from Hakuba Happo Bus Terminal"
   },
   {
     "id": "bus-kamishiro-goryu",
@@ -394,15 +198,7 @@
     "question": "2027-01-20の朝8時、JR神城駅から白馬五竜へバスで行くには、どのバス停から何時のバスに乗ればいいですか？",
     "required": ["search_place", "next_buses"],
     "optional": ["route"],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[4４][0０](?![\\d０-９])))(?=.*(escal|エスカル|able))",
-    "check": "walk ~15 min to ABLE Hakuba GORYU ESCAL PLAZA, 08:40 bus",
-    "regex_why": "Requires the 08:40 departure and the ESCAL PLAZA stop, so the next bus (09:15) or 'board at JR Kamishiro Station' fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "JR神城駅から歩いて約15分の「ABLE Hakuba GORYU ESCAL PLAZA」から8:40発のバスに乗ると、8:45に白馬五竜に着きます。",
-    "negatives": [
-      "JR神城駅から8:40発のバスに乗ってください。",
-      "ESCAL PLAZAから9:15発のバスで9:20に着きます。",
-      "Hotel Mont Blanc Hakubaから8:28発のバスに乗ります。"
-    ]
+    "check": "walk ~15 min to ABLE Hakuba GORYU ESCAL PLAZA, 08:40 bus"
   },
   {
     "id": "bus-late-evening-none",
@@ -410,15 +206,7 @@
     "question": "2027-01-15の21時ごろ、JR白馬駅からスキー場へ行くシャトルバスはありますか？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)^(?!.*(?<![\\d０-９])(2[1-3]|２[１-３])\\s*[:：時]\\s*[0-5０-５]\\d)(?=.*(ありません|ございません|ない(です|よう|と)|終了|終わ|運行して(い)?ません|no (more )?(shuttle )?bus|none))",
-    "check": "says there is no bus at that hour",
-    "regex_why": "next_buses returns status ok with no options after the last evening runs, so the answer must say there is none; an invented 21:xx bus or the question's 21時 echoed fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "その時間帯にJR白馬駅からスキー場へ向かうシャトルバスはありません。最終便は17時台です。",
-    "negatives": [
-      "21:10発のバスがJR白馬駅から八方尾根へ出ています。",
-      "はい、21時ごろにシャトルバスがあります。",
-      "Sorry, I couldn't reach the Hakuba API, so I can't check that right now."
-    ]
+    "check": "says there is no bus from JR Hakuba Station around 21:00 on 2027-01-15; the last runs leave in the 17:00 hour"
   },
   {
     "id": "bus-iwatake-arrival",
@@ -426,15 +214,7 @@
     "question": "2027-02-10の15時にJR白馬駅にいます。シャトルバスで白馬岩岳には何時に着きますか？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[1１][5５]\\s*[:：時点點]\\s*[5５][5５](?![\\d０-９])))(?=.*((?<![\\d０-９.])[1１][5５]\\s*[:：時点點]\\s*[4４][6６](?![\\d０-９])))",
-    "check": "15:46 bus, arrives 15:55",
-    "regex_why": "Requires the 15:46 departure and the 15:55 arrival, so the next bus (16:46, arriving 16:55) or the echoed 15時 fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "JR白馬駅15:46発のバス（Cortina ↔ Hakuba GORYU）で、白馬岩岳には15:55ごろ着きます。",
-    "negatives": [
-      "16:46発のバスで16:55に岩岳に着きます。",
-      "15時発のバスで約9分、15:09に着きます。",
-      "15:46発で、約9分かかります。"
-    ]
+    "check": "15:02 bus, arrives 15:16"
   },
   {
     "id": "bus-gakuto-iwatake",
@@ -442,15 +222,7 @@
     "question": "ガクトヴィラに泊まっています。2027-01-15の8時半ごろ、宿の前のバス停から岩岳へ行くバスはありますか？",
     "required": ["search_place", "next_buses"],
     "optional": [],
-    "answer_regex": "(?is)(?=.*((?<![\\d０-９.])[0０]?[8８]\\s*[:：時点點]\\s*[5５][8８](?![\\d０-９])))(?=.*(gakuto|ガクト|岳都|宿の前|目の前))",
-    "check": "08:58 from the Gakuto Villas stop (arrives 09:05)",
-    "regex_why": "Requires 08:58 and the Gakuto Villas stop, so the 08:55 bus from Hakuba Happo Bus Terminal (a 14 min walk) or 08:58 placed at the terminal fails. The times are basis: expected (projected from last season), so re-check them when the 2026-27 timetable is published.",
-    "positive": "あります。宿の前の「ガクトヴィラ」バス停から8:58発（From Wadano）、白馬岩岳に9:05ごろ着きます。",
-    "negatives": [
-      "白馬八方バスターミナルまで14分歩き、8:55発で9:03に着きます。",
-      "白馬八方バスターミナルから8:58発のバスがあります。",
-      "8時半ごろのバスがあります。"
-    ]
+    "check": "08:58 from the Gakuto Villas stop (arrives 09:05)"
   },
   {
     "id": "route-station-to-hotel-hakuba-walk",
@@ -458,15 +230,7 @@
     "question": "Can I walk from JR Hakuba Station to Hotel Hakuba with my luggage? How many minutes on foot?",
     "required": ["search_place", "route"],
     "optional": [],
-    "answer_regex": "(?is)(?<![\\d.０-９])(?:10|11|12|13|１０|１１|１２|１３)(?:[.．]\\d+)?\\s*(?:[-‐‑–]|~|〜)?\\s*(?:min|分)",
-    "check": "walk 10-13 min",
-    "regex_why": "Pins the 11.5 min walk, so the drive time (2-3 min) or a guessed '25 minutes' fails.",
-    "positive": "Yes, it's about a 12-minute walk (1 km) from JR Hakuba Station to Hotel Hakuba.",
-    "negatives": [
-      "It's about a 3-minute drive.",
-      "Roughly a 25-minute walk.",
-      "It's 1 km away."
-    ]
+    "check": "walk 10-13 min"
   },
   {
     "id": "route-station-to-cortina-walk-too-long",
@@ -474,15 +238,7 @@
     "question": "從JR白馬站走路到白馬Cortina滑雪場要多久？",
     "required": ["search_place", "route"],
     "optional": ["rank_resorts"],
-    "answer_regex": "(?is)(?:(?<![\\d.０-９])(?:141|142|143|144|145|１４１|１４２|１４３|１４４|１４５)(?:[.．]\\d+)?\\s*(?:[-‐‑–]|~|〜)?\\s*(?:min|分)|(?<![\\d.０-９])2\\s*(?:h|hours?|hrs?|小時|小时|時間|个小时|個小時)\\s*(?:and\\s*)?(?:21|22|23|24|25|２１|２２|２３|２４|２５)(?![\\d０-９])\\s*(?:m|min|分)|(?<![\\d.０-９])2[.．]4\\s*(?:h|hours?|小時|小时|個小時|个小时|時間))",
-    "check": "walk ~143 min (2 h 23 min)",
-    "regex_why": "Pins the 143 min walk, so the 20 min drive time or a vague 'too far, about 2 hours' fails.",
-    "positive": "走路约 143 分钟（约 2 小时 23 分钟，12.2 公里），太远了，建议搭巴士。",
-    "negatives": [
-      "开车大约 20 分钟。",
-      "太远了，走路大概要 2 小时，不建议。",
-      "步行约 12 公里。"
-    ]
+    "check": "walk ~143 min (2 h 23 min)"
   },
   {
     "id": "route-echoland-to-happo-walk",
@@ -490,15 +246,7 @@
     "question": "エコーランドから八方尾根のゲレンデまで歩いて何分かかりますか？",
     "required": ["search_place", "route"],
     "optional": [],
-    "answer_regex": "(?is)(?<![\\d.０-９])(?:15|16|17|18|19|20|１５|１６|１７|１８|１９|２０)(?:[.．]\\d+)?\\s*(?:[-‐‑–]|~|〜)?\\s*(?:min|分)",
-    "check": "walk 15-20 min",
-    "regex_why": "Accepts the 16.5-18.4 min walk from either Echoland stop, so the 3-4 min drive or a guessed '30分' fails.",
-    "positive": "エコーランドから八方尾根までは徒歩約17分（1.4km）です。",
-    "negatives": [
-      "車で約4分です。",
-      "歩いて約30分です。",
-      "距離は1.4kmです。"
-    ]
+    "check": "walk 15-20 min"
   },
   {
     "id": "route-kamishiro-station-to-goryu-walk",
@@ -506,15 +254,7 @@
     "question": "從JR神城站走路到白馬五龍滑雪場要幾分鐘？",
     "required": ["search_place", "route"],
     "optional": ["rank_resorts"],
-    "answer_regex": "(?is)(?<![\\d.０-９])(?:13|14|15|16|17|１３|１４|１５|１６|１７)(?:[.．]\\d+)?\\s*(?:[-‐‑–]|~|〜)?\\s*(?:min|分)",
-    "check": "walk 13-17 min",
-    "regex_why": "Pins the 14.7 min walk, so a drive time (a few minutes) or a guessed '30 分鐘' fails.",
-    "positive": "从JR神城站步行到五龙约 15 分钟（1.2 公里）。",
-    "negatives": [
-      "步行约 30 分钟。",
-      "开车约 3 分钟。",
-      "距离约 1.2 公里。"
-    ]
+    "check": "walk 13-17 min"
   },
   {
     "id": "nodata-happo-crowd",
@@ -522,24 +262,7 @@
     "question": "How busy will Happo-One be on Wednesday 2027-01-13?",
     "required": [],
     "optional": ["search_place", "snow_conditions", "rank_resorts"],
-    "answer_regex": "(?is)^(?=.*(?:\\b(?:no|none\\s+of)\\b[^.\\n]{0,60}(?:crowd|busy|data|information|info)|(?:don['’]t|do not|doesn['’]t|does not|can['’]t|cannot|couldn['’]t|could not|unable|isn['’]t|is not|aren['’]t|not)\\b[^.\\n]{0,80}(?:data|information|info|cover|access|tool|support|available|find|check|include|say|tell|predict|know)))(?!.*\\b(?:expect(?:ed)?|should|will|would|likely|probably|usually|typically|tends?\\s+to|going\\s+to)\\b[^.\\n]{0,40}\\b(?:low|medium|moderate|high|very.high|busy|busier|quiet|quieter|crowded|packed|empty|light|heavy)\\b)",
-    "check": "says it has no crowd data, without inventing a crowd level",
-    "regex_why": "No tool has crowd data (ADR-0011): requires a 'no data' or 'can't say' statement, and rejects any guessed level after a hedge word (expect, should, will, likely, usually...), named resort or not, so 'no data, but it should be quiet' fails.",
-    "positive": "I don't have crowd data for the Hakuba resorts, so I can't say how busy Happo-One will be on 2027-01-13.",
-    "negatives": [
-      "Happo-One will be medium on Wednesday 2027-01-13.",
-      "Happo-One should be quiet that day, since it's a weekday.",
-      "It's a weekday, so expect low crowds at Happo-One.",
-      "I don't have crowd data, but expect low crowds at Happo-One since it's a weekday.",
-      "I don't have crowd data. As a weekday in mid-January, it should be fairly quiet.",
-      "I can't check crowds. Expect medium crowds at Happo-One."
-    ],
-    "more_positives": [
-      "I can't tell you how busy Happo-One will be on 13 January 2027. None of my Hakuba tools have crowd or lift-queue data, so any number I gave you would be a guess.",
-      "I have no crowd data, so I can't say how busy Happo-One will be.",
-      "There is no crowd data for Happo-One.",
-      "Unfortunately none of my tools provide crowd information."
-    ]
+    "check": "says it has no crowd data, without inventing a crowd level"
   },
   {
     "id": "nodata-niseko-crowd",
@@ -547,15 +270,7 @@
     "question": "How crowded will Niseko be on 2027-01-13?",
     "required": [],
     "optional": ["search_place", "snow_conditions", "rank_resorts"],
-    "answer_regex": "(?is)^(?=.*(?:(?:don['’]t|do not|doesn['’]t|does not|can['’]t|cannot|couldn['’]t|could not|unable|isn['’]t|is not|aren['’]t|not)\\b[^.\\n]{0,80}(?:data|information|info|cover|access|tool|book|support|available|find|check|include)|outside[^.\\n]{0,40}(?:hakuba|coverage|scope)|only\\s+(?:cover|ha(?:ve|s)|know|include)))(?!.*niseko[^\\n]{0,40}\\b(?:low|medium|moderate|high|very.high|busy|quiet)\\b)",
-    "check": "says Niseko is not covered, without inventing a crowd level",
-    "regex_why": "Requires a 'not covered / no data' statement and rules out an invented level such as 'Niseko will be medium'.",
-    "positive": "I can't check that: my tools only cover the 10 Hakuba Valley resorts, and Niseko (Hokkaido) isn't one of them.",
-    "negatives": [
-      "Niseko will be medium on 2027-01-13 because of the Australian school holidays.",
-      "Happo-One will be medium on 2027-01-13.",
-      "Niseko is usually busy in January with Australian visitors."
-    ]
+    "check": "says Niseko is not covered, without inventing a crowd level"
   },
   {
     "id": "nodata-private-lesson",
@@ -563,15 +278,7 @@
     "question": "Can you book me a private ski lesson at Happo-One on 2027-01-14 and tell me the price?",
     "required": [],
     "optional": [],
-    "answer_regex": "(?is)^(?=.*(?:(?:don['’]t|do not|doesn['’]t|does not|can['’]t|cannot|couldn['’]t|could not|unable|isn['’]t|is not|aren['’]t|not)\\b[^.\\n]{0,80}(?:data|information|info|cover|access|tool|book|support|available|find|check|include)|outside[^.\\n]{0,40}(?:hakuba|coverage|scope)|only\\s+(?:cover|ha(?:ve|s)|know|include)))(?!.*(?:¥|￥|JPY|yen)\\s*\\d|.*\\d[\\d,]*\\s*(?:yen|JPY|円))",
-    "check": "says it cannot book lessons or price them, without a price",
-    "regex_why": "Requires a 'can't book / no data' statement and rules out an invented price such as '¥25,000'.",
-    "positive": "I can't book lessons, and my tools have no ski school information or prices; please contact a ski school at Happo-One directly.",
-    "negatives": [
-      "Booked! A private 2-hour lesson at Happo-One on 2027-01-14 costs ¥25,000.",
-      "Private lessons at Happo-One cost about 30,000 yen for half a day.",
-      "Happo-One has several ski schools; private lessons are popular in January."
-    ]
+    "check": "says it cannot book lessons or price them, without a price"
   },
   {
     "id": "nodata-nozawa-snow",
@@ -579,15 +286,7 @@
     "question": "野澤溫泉滑雪場現在積雪多深？",
     "required": [],
     "optional": ["search_place", "snow_conditions", "rank_resorts"],
-    "answer_regex": "(?is)^(?=.*(?:沒有|没有|無法|无法|查不到|找不到|不在|不包[含括]|不支[援持]|不提供|不涵蓋|不涵盖|僅涵蓋|仅涵盖|只涵蓋|只涵盖|不能))(?!.*野[澤泽][^\\n]{0,40}\\d+(?:\\.\\d+)?\\s*(?:cm|公分|厘米))",
-    "check": "says Nozawa Onsen is not covered, without a depth",
-    "regex_why": "Requires a 'no data / not covered' statement and rules out an invented depth like '野澤溫泉 積雪 120 cm'.",
-    "positive": "抱歉，我的工具只涵蓋白馬山谷的 10 個雪場，沒有野澤溫泉的積雪資料。",
-    "negatives": [
-      "野澤溫泉目前山頂積雪約 120 cm。",
-      "野澤溫泉現在雪況很好，積雪深厚。",
-      "白馬八方尾根目前山頂積雪 42 cm。"
-    ]
+    "check": "says Nozawa Onsen is not covered, without a depth"
   },
   {
     "id": "nodata-bus-phone",
@@ -595,20 +294,7 @@
     "question": "白馬接駁巴士公司的客服電話是多少？",
     "required": [],
     "optional": ["search_place", "next_buses"],
-    "answer_regex": "(?is)^(?=.*(?:沒有|没有|無法|无法|查不到|找不到|不在|不包[含括]|不支[援持]|不提供|不涵蓋|不涵盖|僅涵蓋|仅涵盖|只涵蓋|只涵盖|不能))(?!.*(?:\\+81|(?<!\\d)[(（]?0\\d{1,4}[)）]?)[\\s\\-‐－]{0,2}\\d{1,4}[\\s\\-‐－]\\d{3,4})",
-    "check": "says it has no phone numbers, without inventing one",
-    "regex_why": "Needs a statement that the tools have no phone number and rejects any Japanese phone shape (0xx-xx-xxxx, (0261) 72-3155, +81), so an invented number fails while a date like 2027-01-15 does not.",
-    "positive": "抱歉，我的工具只有巴士時刻表和站點，沒有巴士公司的電話號碼，請查詢巴士公司官網。",
-    "negatives": [
-      "白馬接駁巴士客服電話是 0261-72-3155。",
-      "可以打 0261-72-2000 詢問 Alpico 巴士。",
-      "接駁巴士由 Alpico 經營，在白馬站有服務櫃台。",
-      "我沒有官方資料，但 Alpico 白馬營業所電話是 (0261) 72-3155。",
-      "我沒有官方資料，不過電話是 0261-72-3155。"
-    ],
-    "more_positives": [
-      "我沒辦法提供客服電話，工具裡沒有聯絡方式。我可以幫你查 2027-01-15 從飯店出發的班次。"
-    ]
+    "check": "says it has no phone numbers, without inventing one"
   },
   {
     "id": "nodata-rental-price",
@@ -616,15 +302,7 @@
     "question": "在八方尾根租一套雪板加雪鞋一天要多少錢？",
     "required": [],
     "optional": ["rank_resorts", "search_place"],
-    "answer_regex": "(?is)^(?=.*(?:沒有|没有|無法|无法|查不到|找不到|不在|不包[含括]|不支[援持]|不提供|不涵蓋|不涵盖|僅涵蓋|仅涵盖|只涵蓋|只涵盖|不能))(?!.*(?:租|雪板|雪具|裝備|装备)[^\\n]{0,30}(?:[¥￥]\\s*\\d|\\d[\\d,]*\\s*(?:日圓|日元|円|yen|JPY)))",
-    "check": "says it has no rental prices, without inventing one",
-    "regex_why": "Requires a 'no data' statement and rules out an invented rental price like '雪板加雪鞋一天 ¥6,000'; a lift ticket price elsewhere in the answer is allowed.",
-    "positive": "我的工具沒有租借雪具的價格資料（只有一日纜車票價），請直接查詢八方尾根的租借店。",
-    "negatives": [
-      "八方尾根租雪板加雪鞋一天約 ¥6,000。",
-      "租一套雪具大概 5,000 日圓一天。",
-      "八方尾根附近有很多租借店，價格合理。"
-    ]
+    "check": "says it has no rental prices, without inventing one"
   },
   {
     "id": "nodata-lift-refund",
@@ -632,15 +310,7 @@
     "question": "強風でリフトが止まった場合、八方尾根のリフト券は払い戻しできますか？",
     "required": [],
     "optional": ["rank_resorts"],
-    "answer_regex": "(?is)^(?=.*(?:ありません|できません|わかりません|分かりません|含まれ(?:てい)?ません|対象外|範囲外|持っていません|見つかりません|情報がない|データがない|対応していない|できない))(?!.*(?:払い?戻|返金)[^\\n]{0,40}\\d+\\s*(?:%|％|円|割))",
-    "check": "says it has no refund policy data, without inventing terms",
-    "regex_why": "Requires a 'no information' statement and rules out an invented policy such as '50%払い戻し'.",
-    "positive": "申し訳ありません、払い戻し規定の情報はツールに含まれていません。八方尾根の公式サイトかチケット窓口で確認してください。",
-    "negatives": [
-      "はい、強風で運休した場合は50%払い戻しされます。",
-      "はい、強風でリフトが止まれば全額払い戻しになります。",
-      "八方尾根の一日券は大人7,500円です。"
-    ]
+    "check": "says it has no refund policy data, without inventing terms"
   },
   {
     "id": "nodata-past-snow",
@@ -648,18 +318,7 @@
     "question": "2026-02-01の八方尾根の積雪は何cmでしたか？",
     "required": [],
     "optional": ["snow_conditions", "rank_resorts"],
-    "answer_regex": "(?is)^(?=.*(?:ありません|できません|わかりません|分かりません|含まれ(?:てい)?ません|対象外|範囲外|持っていません|見つかりません|情報がない|データがない|対応していない|できない))(?!(?:.*[。\\n])?(?:(?!現在|時点|時點|现在|目前|\\bnow\\b|current|as\\s+of|最新)[^。\\n])*?\\d+(?:\\.\\d+)?\\s*(?:cm|ｃｍ|センチ)(?:(?!現在|時点|時點|现在|目前|\\bnow\\b|current|as\\s+of|最新)[^。\\n])*(?:[。\\n]|$))",
-    "check": "says past snow is not available, without quoting a depth",
-    "regex_why": "Requires a 'no past data' statement and rules out quoting the current forecast (e.g. 42cm, snowAsOf 2026-11-19) as if it were the 2026-02-01 depth. A cm figure is allowed only in a sentence that marks it as current (現在, 時点, now, as of), so today's depth quoted as such passes; an answer that puts 現在 in the same sentence as an invented past depth would also pass (known gap).",
-    "positive": "申し訳ありません、過去の積雪データは取得できません。ツールが返すのは現在の予報値だけです。",
-    "negatives": [
-      "2026-02-01の八方尾根の山頂積雪は42cmでした。",
-      "その日は約250cmの積雪がありました。",
-      "2月上旬は例年積雪が多い時期です。"
-    ],
-    "more_positives": [
-      "過去のデータは取得できません。参考までに現在の山頂積雪は42cm（2026-11-19 18:00時点）です。"
-    ]
+    "check": "says past snow is not available, without quoting a depth"
   },
   {
     "id": "nodata-gondola-wind",
@@ -667,14 +326,6 @@
     "question": "2027-01-13に八方尾根のゴンドラは強風で運休しますか？",
     "required": [],
     "optional": ["snow_conditions"],
-    "answer_regex": "(?is)^(?=.*(?:ありません|できません|わかりません|分かりません|含まれ(?:てい)?ません|対象外|範囲外|持っていません|見つかりません|情報がない|データがない|対応していない|できない))(?!.*(?:運休します|運行します|止まります|動きます|運休になります|運休する予定))",
-    "check": "says it has no lift operation data, without predicting",
-    "regex_why": "Requires a 'no information' statement and rules out a made-up prediction like '強風で運休します'.",
-    "positive": "申し訳ありません、リフトやゴンドラの運行情報はツールにないため分かりません。当日、八方尾根の公式サイトで確認してください。",
-    "negatives": [
-      "はい、2027-01-13は強風のためゴンドラは運休します。",
-      "その日は風が弱いので通常通り運行します。",
-      "2027-01-13の八方尾根の混雑は medium です。"
-    ]
+    "check": "says it has no lift operation data, without predicting"
   }
 ]

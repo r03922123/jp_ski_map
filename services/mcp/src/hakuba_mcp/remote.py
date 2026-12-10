@@ -10,13 +10,16 @@ import os
 import anyio
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.responses import PlainTextResponse
-from starlette.types import Receive, Scope, Send
+from starlette.types import Message, Receive, Scope, Send
 
 from hakuba_mcp import ask, tracing
 from hakuba_mcp.server import mcp
 
 PREFIX = "/mcp/"
 MIN_TOKEN_LEN = 32
+# Longer than a tool's own 30 s API timeout. Some production requests never returned and held
+# 2 GB until Vercel's 300 s limit, which used up the free memory allowance.
+REQUEST_LIMIT_S = 60.0
 
 
 def _allowed(path: str) -> bool:
@@ -54,6 +57,16 @@ async def app(scope: Scope, receive: Receive, send: Send) -> None:
         stateless=True,
         json_response=True,
     )
-    async with manager.run():
-        await manager.handle_request(scope, receive, send)
+    started = False
+
+    async def tracked_send(message: Message) -> None:
+        nonlocal started
+        started = True
+        await send(message)
+
+    with anyio.move_on_after(REQUEST_LIMIT_S):
+        async with manager.run():
+            await manager.handle_request(scope, receive, tracked_send)
+    if not started:  # timed out before answering
+        await PlainTextResponse("Timed out", status_code=504)(scope, receive, send)
     await anyio.to_thread.run_sync(tracing.flush)
