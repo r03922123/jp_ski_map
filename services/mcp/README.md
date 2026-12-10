@@ -55,7 +55,7 @@ These 41 are the **dev** set. `evals/trip_questions_heldout.json` (35) is the **
 
 ```bash
 HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/check_heldout.py --live
-HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --questions evals/trip_questions_heldout.json --out evals/last_run_heldout.md
+HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --judge --questions evals/trip_questions_heldout.json --out evals/last_run_heldout.md
 ```
 
 To compare runs in MLflow (each question also gets a trace of its tool calls, with its pass/fail):

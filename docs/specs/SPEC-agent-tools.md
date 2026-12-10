@@ -103,7 +103,7 @@ Results are as scored at the time; labels changed between runs, so read the rows
 
 **Validation, in order.** Offline tests; a second labeller, a fresh agent that sees the questions and the tools but not the answers (a disagreement is fixed or dropped); a broken-tools run, where no question that needs a tool may pass; one baseline run. Every baseline failure is read, and on every run so are the nine answers that must admit missing data (the eight declines and `ho-bus-untimed-tsugaike-47`), passes included: a pattern cannot catch every way to invent a fact. Only a true label error is fixed, and it is logged; the score is reported both before and after.
 
-**Result (2026-12-09).**
+**Result (2026-12-09).** Scored by the answer-regex grader, before ADR-0012: not comparable with L2 + L3 runs.
 
 | Step | Result |
 |---|---|

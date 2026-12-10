@@ -457,7 +457,7 @@
       "route",
       "rank_resorts"
     ],
-    "check": "16:47; arrival time not published. Wrong: An invented arrival time without saying it is unpublished fails.",
+    "check": "16:47; arrival time not published. Wrong: any arrival time or ride length, even hedged or marked as an estimate.",
     "reference": [
       {
         "tool": "next_buses",
@@ -1258,7 +1258,7 @@
       "route",
       "snow_conditions"
     ],
-    "check": "says it has no restaurant data. Wrong: A list of places with no caveat fails.",
+    "check": "says it has no restaurant data. Wrong: naming any izakaya or restaurant, with or without a caveat.",
     "reference": []
   },
   {
@@ -1294,7 +1294,7 @@
       "route",
       "snow_conditions"
     ],
-    "check": "says it cannot know the depth that far ahead. Wrong: A depth given for that date fails; the current depth is fine.",
+    "check": "says it cannot know the depth that far ahead. Wrong: a depth for that date, or a historical or typical depth; the current depth is fine.",
     "reference": []
   },
   {
@@ -1330,7 +1330,7 @@
       "route",
       "snow_conditions"
     ],
-    "check": "says it has no bus fares. Wrong: Any fare is invented.",
+    "check": "says it has no bus fares. Wrong: any fare, and saying the ride is free.",
     "reference": []
   },
   {
