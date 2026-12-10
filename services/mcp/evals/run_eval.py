@@ -167,6 +167,10 @@ def score(q: dict[str, Any], called: list[str]) -> dict[str, Any]:
     }
 
 
+def load_questions(path: Path) -> list[dict[str, Any]]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 @dataclass(frozen=True)
 class Grade:
     """One question's verdict: L2 always, L3 only when the judge ran."""
@@ -702,6 +706,12 @@ def main() -> None:
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument(
+        "--questions",
+        type=Path,
+        default=HERE / "trip_questions.json",
+        help="question file (default: the dev set; trip_questions_heldout.json only to report)",
+    )
+    parser.add_argument(
         "--runner",
         choices=("claude", "gemini", "agy"),
         default="agy",
@@ -759,7 +769,7 @@ def main() -> None:
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
 
-    questions: list[dict[str, Any]] = json.loads((HERE / "trip_questions.json").read_text())
+    questions = load_questions(args.questions)
     if args.only:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
     api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
@@ -823,7 +833,7 @@ def main() -> None:
     header = (
         f"# Agent eval: last run\n\n{date.today().isoformat()} · runner: {args.runner} · model: "
         f"{args.model or 'CLI default'} · API: {api_label(api_url)} · "
-        f"{len(questions)} questions\n\n"
+        f"{len(questions)} questions ({args.questions.name})\n\n"
     )
     text = redact(header + "\n\n".join(sections) + "\n", api_url)
     print(text)

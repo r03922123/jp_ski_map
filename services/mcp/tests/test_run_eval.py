@@ -316,7 +316,11 @@ def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -
     assert [(x.name, x.value) for x in b.info.assessments] == [("passed", False)]
 
 
-QUESTIONS = json.loads((run_eval.HERE / "trip_questions.json").read_text())
+QUESTIONS = [
+    q
+    for name in ("trip_questions.json", "trip_questions_heldout.json")
+    for q in run_eval.load_questions(run_eval.HERE / name)
+]
 TOOLS = {"search_place", "rank_resorts", "next_buses", "route", "snow_conditions"}
 
 
