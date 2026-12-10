@@ -12,6 +12,7 @@ import math
 import statistics
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from run_eval import grade_one, load_questions, load_trajectories, wilson
 
@@ -55,6 +56,16 @@ def summary(grid: list[list[bool]]) -> Summary:
     )
 
 
+def split_by_coverage(
+    questions: list[dict[str, Any]], runs: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Questions every run answered, and the ids of those some run lacks: a partial run must
+    not quietly drop the questions it failed to reach."""
+    kept = [q for q in questions if all(q["id"] in r for r in runs)]
+    dropped = [q["id"] for q in questions if not all(q["id"] in r for r in runs)]
+    return kept, dropped
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--questions", type=Path, required=True)
@@ -64,7 +75,11 @@ def main() -> None:
 
     questions = load_questions(args.questions)
     runs = [{o.id: o for o in load_trajectories(p)} for p in args.runs]
-    questions = [q for q in questions if all(q["id"] in r for r in runs)]
+    questions, dropped = split_by_coverage(questions, runs)
+    if not questions:
+        parser.error("no question is in every run file")
+    if dropped:
+        print(f"Dropped {len(dropped)} questions missing from some run: {', '.join(dropped)}\n")
     grid: list[list[bool]] = []
     rows: list[str] = []
     l2_fail = 0
@@ -81,7 +96,7 @@ def main() -> None:
     k, n = s.k, s.n_questions
     first = round(s.single_runs[0] * n)
     low, high = wilson(first, n)
-    outs = [o for r in runs for o in r.values()]
+    outs = [r[q["id"]] for r in runs for q in questions]  # graded runs only
     costs = [o.cost_usd for o in outs if o.cost_usd]
     print(
         f"# {k} trials x {n} questions ({args.questions.name}), "

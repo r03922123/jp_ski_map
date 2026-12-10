@@ -29,3 +29,11 @@ def test_summary_counts_flaky_questions_and_single_runs() -> None:
     assert s.single_runs == [pytest.approx(2 / 4), pytest.approx(2 / 4), pytest.approx(2 / 4)]
     # SE over questions: the per-question means are 1, 0, 2/3, 1/3
     assert s.pass_at_1_se == pytest.approx(0.2152, abs=1e-4)
+
+
+def test_questions_missing_from_a_run_are_reported_not_hidden() -> None:
+    questions = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
+    runs = [{"a": 1, "b": 1}, {"a": 1, "c": 1}]
+    kept, dropped = trials.split_by_coverage(questions, runs)
+    assert [q["id"] for q in kept] == ["a"]
+    assert dropped == ["b", "c"]
