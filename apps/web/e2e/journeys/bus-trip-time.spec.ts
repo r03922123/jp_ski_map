@@ -582,8 +582,11 @@ test.describe("laptop 1280, odd dates", () => {
     await expect(leaveAfter(page)).toHaveValue("2026-12-12T00:00");
     await leaveAfter(page).fill("2150-01-15T08:00");
     await expect(leaveAfter(page)).toHaveValue("2027-03-31T23:59");
-    // never an API validation error (the API only takes 2000–2100)
-    await expect(page.getByText(/No shuttle service/)).toBeVisible({
+    // never an API validation error (the API only takes 2000–2100): the season's last
+    // minute has an answer of its own
+    await expect(
+      page.getByText(/No more departures after this time/),
+    ).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(
