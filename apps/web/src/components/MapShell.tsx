@@ -684,6 +684,7 @@ export function MapShell() {
                 />
               }
               // a failed ranking falls back to the plain picker: choosing a resort needs no ranking
+              rankingFailed={rankingState.status === "error"}
               rankingPanel={
                 rankingState.status === "error" ? undefined : (
                   <RankingPanel
@@ -764,8 +765,10 @@ export function MapShell() {
         />
       )}
       {!piloting && (
+        // only the buttons take pointers: the column's box (gaps, and the room beside the
+        // narrower buttons) is map, which a touch there should pan or long-press
         <div
-          className="pointer-events-auto fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] right-[max(0.625rem,var(--safe-right))] z-10 flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:479px)]:flex-row max-md:[@media(max-height:479px)]:items-center md:top-4 md:right-4"
+          className="pointer-events-none fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] [&>*]:pointer-events-auto right-[max(0.625rem,var(--safe-right))] z-10 flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:479px)]:flex-row max-md:[@media(max-height:479px)]:items-center md:top-4 md:right-4"
           style={
             { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
           }

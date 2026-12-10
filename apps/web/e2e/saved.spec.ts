@@ -12,6 +12,8 @@ test("a starred hotel stays saved after a reload and shows on the map", async ({
     .getByRole("option", { name: /Hotel Hakuba/ })
     .first()
     .click({ timeout: 15_000 });
+  // a picked place is only selected until it is made the start (#197)
+  await page.getByRole("button", { name: "Use as start" }).click();
 
   // no destination: the start's place card holds its Save star
   const card = page.getByRole("group", { name: "From here" });

@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Coord, Mode, Resort, Route } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { formatDistance, formatDuration } from "@/lib/format";
+import { useNow } from "@/lib/use-now";
 
 export type PanelMode = Mode | "bus";
 
@@ -49,6 +50,8 @@ export type ModePanelProps = {
   departAt?: Date;
   /** Walk mode: ranked resort list replacing the plain picker. */
   rankingPanel?: ReactNode;
+  /** Walk mode: the ranking failed, so the plain picker stands in and says why. */
+  rankingFailed?: boolean;
   /** Bus mode: shuttle options; the route shown is the walk to the chosen stop. */
   busPanel?: ReactNode;
   endpointTools?: ReactNode;
@@ -85,6 +88,7 @@ export function ModePanel({
   tripFirst = false,
   departAt,
   rankingPanel,
+  rankingFailed = false,
   busPanel,
   endpointTools,
   placeStrip,
@@ -92,6 +96,11 @@ export function ModePanel({
   startKind,
 }: ModePanelProps) {
   const touch = useCoarsePointer();
+  // with no chosen time (Walk), "Arrive ~" counts from now, and now moves on while the
+  // screen stays open (known C2). useNow reads the clock after mount (the epoch before),
+  // so render never reads it: Next flags that as an unstable value.
+  const now = useNow(departAt ? null : 30_000);
+  const walkStart = now.getTime() === 0 ? null : now;
   const directions =
     route.status === "success" ? (
       <DirectionsPanel
@@ -100,7 +109,7 @@ export function ModePanel({
         onSelectRoute={onSelectRoute}
         onHighlightStep={onHighlightStep}
         onSelectStep={onSelectStep}
-        departAt={departAt ?? new Date()}
+        departAt={departAt ?? walkStart}
         onStart={onStart}
         startKind={startKind}
       />
@@ -152,6 +161,11 @@ export function ModePanel({
         rankingPanel
       ) : (
         <div className="flex flex-col gap-1 text-sm font-medium">
+          {mode === "walk" && rankingFailed && (
+            <p role="alert" className="font-normal text-destructive">
+              Couldn't rank resorts right now. You can still choose one here.
+            </p>
+          )}
           <label htmlFor="resort-picker">Resort</label>
           <select
             id="resort-picker"

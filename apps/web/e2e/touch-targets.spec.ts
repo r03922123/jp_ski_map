@@ -126,6 +126,8 @@ test("avatar and Cams clear the trip header as its rows change", async ({
     .getByRole("option", { name: /Hotel Hakuba/ })
     .first()
     .click();
+  // a picked place is only selected until it is made the start (#197)
+  await page.getByRole("button", { name: "Use as start" }).click();
   const directions = page.getByRole("button", {
     name: "Directions",
     exact: true,

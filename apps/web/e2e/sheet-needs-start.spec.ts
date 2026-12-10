@@ -46,6 +46,8 @@ test.describe("phone", () => {
 
     await searchBox(page).fill("Hakuba Tokyu");
     await page.getByRole("option", { name: /Tokyu/ }).first().tap();
+    // a picked place is only selected until it is made the start (#197)
+    await page.getByRole("button", { name: "Use as start" }).tap();
 
     await expect(sheet(page)).toBeVisible();
     await expect(page.getByRole("tab", { name: /Bus/ })).toHaveAttribute(

@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { MARCH_20, onFixtureDay } from "../bus-fixture";
 
 /**
  * Journey: ONLY THE TRIP'S RESORT STAYS ON THE MAP (SPEC-web-app v1.12). The labels are
@@ -12,10 +12,6 @@ const STATION = "36.69877,137.86197"; // JR Hakuba Station
 const START = `/?from=${STATION}&mode=walk`;
 const TRIP = `${START}&resort=iwatake`;
 const ALL = 10; // data/resorts.json
-const MARCH_20 = readFileSync(
-  "e2e/fixtures/bus-options-2026-03-20.json",
-  "utf8",
-);
 
 const labels = (page: Page) => page.locator("[data-resort-marker]");
 const label = (page: Page, id: string) =>
@@ -55,7 +51,8 @@ for (const device of [
     }) => {
       await open(page, START);
       await expect(labels(page)).toHaveCount(ALL);
-      const badge = label(page, "iwatake").locator("img");
+      // the world badge leads the label; the snow badge (#189) adds its own weather icon
+      const badge = label(page, "iwatake").locator("img").first();
       const before = await badge.getAttribute("src");
 
       await open(page, TRIP);
@@ -156,6 +153,7 @@ for (const device of [
     test("bus: every label until a bus is chosen, then only its resort", async ({
       page,
     }) => {
+      await onFixtureDay(page);
       await page.route("**/api/bus/options**", (route) =>
         route.fulfill({ contentType: "application/json", body: MARCH_20 }),
       );
@@ -173,6 +171,7 @@ for (const device of [
     });
 
     test("bus: ticking Night bus brings every label back", async ({ page }) => {
+      await onFixtureDay(page);
       await page.route("**/api/bus/options**", (route) =>
         route.fulfill({ contentType: "application/json", body: MARCH_20 }),
       );
