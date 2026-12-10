@@ -178,6 +178,22 @@ def test_next_buses_keeps_an_untimed_option_without_arrival() -> None:
 
 
 @respx.mock
+def test_route_between_two_resorts_reads_the_resort_list_once() -> None:
+    # each call can take the full timeout, and a request must end inside its 60 s limit
+    resorts = respx.get(f"{API}/api/resorts").respond(
+        json=[
+            {"id": "happo-one", "accessPoints": [{"coord": {"lat": 36.70179, "lng": 137.83683}}]},
+            {"id": "goryu", "accessPoints": [{"coord": {"lat": 36.66, "lng": 137.83}}]},
+        ]
+    )
+    respx.get(f"{API}/api/route").respond(
+        json={"mode": "walk", "durationS": 60, "distanceM": 100, "summary": "x"}
+    )
+    s.route("happo-one", "goryu")
+    assert resorts.call_count == 1
+
+
+@respx.mock
 def test_route_resolves_resort_id_to_its_first_access_point() -> None:
     respx.get(f"{API}/api/resorts").respond(
         json=[{"id": "happo-one", "accessPoints": [{"coord": {"lat": 36.70179, "lng": 137.83683}}]}]
