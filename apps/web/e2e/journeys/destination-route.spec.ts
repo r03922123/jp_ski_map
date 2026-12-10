@@ -477,6 +477,11 @@ test.describe("ranked list · laptop 1440x900", () => {
   }) => {
     await open(page, PLAN);
     await page.locator("[data-resort-marker='tsugaike']").click();
+    // the marker opens the resort's card; its Directions makes it the destination (#197)
+    await page
+      .getByRole("group", { name: "Tsugaike Mountain Resort" })
+      .getByRole("button", { name: "Directions" })
+      .click();
     await expect(toBox(page)).toHaveValue(/Tsugaike/);
     await routeDrawn(page);
   });

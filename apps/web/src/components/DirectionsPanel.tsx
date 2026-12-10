@@ -16,7 +16,8 @@ export type DirectionsPanelProps = {
   onHighlightStep: (range: [number, number] | null) => void;
   /** Pan the map to a tapped step's location. */
   onSelectStep?: (coord: Coord, range: [number, number]) => void;
-  departAt: Date;
+  /** When the trip leaves; null until the clock has been read after mount. */
+  departAt: Date | null;
   /** Turn-by-turn navigation along the active route (SPEC-pilot). */
   onStart?: () => void;
   /** "preview" when the phone is known to be far from the route's start */
@@ -108,9 +109,11 @@ export function DirectionsPanel({
           {route.summary && (
             <p className="text-sm text-muted-foreground">{route.summary}</p>
           )}
-          <p className="text-sm">
-            Arrive ~ {formatArrival(departAt, route.durationS)}
-          </p>
+          {departAt && (
+            <p className="text-sm">
+              Arrive ~ {formatArrival(departAt, route.durationS)}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Typical road speeds, no live traffic or snow. Expect longer in
             winter.

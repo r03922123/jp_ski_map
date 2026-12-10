@@ -15,9 +15,10 @@ import { devOnly } from "../dev-only";
  * now and turns red (= "remove the marker") once the bug is fixed. Ids: review clusters
  * from docs/ux/2026-11-03-ux-review.md (C, F, G, H, M4, R…), new findings are B1, B2….
  *
- * Live timetables start 2026-12-13. In-season behaviour uses 2027-01-15 ("Expected",
- * projected from 2025-26); off-season uses a frozen 2026-11-03. Time is controlled with
- * Playwright's clock, never waited out.
+ * The published 2026-27 timetables run 2026-12-12 to 2027-03-31, and "Leave after" stays
+ * inside that season, never before today (#202). In-season behaviour uses 2027-01-15;
+ * off-season uses a frozen 2026-11-03. Time is controlled with Playwright's clock, never
+ * waited out.
  */
 
 // A dropped pin ~800 m from the Happo bus terminal: a walk, then a ride (Line V).
@@ -143,7 +144,6 @@ for (const [device, options] of Object.entries(DEVICES)) {
       // the default is "now" in Japan time
       await expect(leaveAfter(page)).toHaveValue("2027-01-14T20:00");
       await busAt(page, TOMORROW_8);
-      await expect(page.getByText("Expected", { exact: true })).toBeVisible();
 
       // within a resort the options are ordered by arrival (fastest first)
       const arrivals = (
@@ -156,8 +156,9 @@ for (const [device, options] of Object.entries(DEVICES)) {
 
       await chooseTsugaike(page);
       await expect(journey(page)).toContainText(/Walk \d+ min to /);
-      await expect(journey(page)).toContainText("Board 08:10");
-      await expect(journey(page)).toContainText("Arrive 08:33");
+      // the published 2026-27 Line V2 (the projected 2025-26 one boarded 08:10, arrived 08:33)
+      await expect(journey(page)).toContainText("Board 08:05");
+      await expect(journey(page)).toContainText("Arrive 08:41");
       await expect(
         journey(page).getByRole("list", { name: "Bus stops" }),
       ).toContainText("Tsugaike");
@@ -222,7 +223,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
     test("the bus headline is the door-to-door trip, not the walk to the stop", async ({
       page,
     }) => {
-      // known: G — the big "ETA ~ 10 min · 812 m" is only the walk; the trip is 08:00 → 08:33
+      // known: G — the big "ETA ~ 10 min · 812 m" is only the walk; the trip is 08:00 → 08:41
       test.fail(true, "known: G");
       await openBus(page, EVE);
       await busAt(page, TOMORROW_8);
@@ -255,7 +256,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
       await expect(leaveAfter(page)).toHaveValue(TOMORROW_8, {
         timeout: 15_000,
       });
-      await expect(journey(page)).toContainText("Arrive 08:33", {
+      await expect(journey(page)).toContainText("Arrive 08:41", {
         timeout: 20_000,
       });
     });
@@ -263,8 +264,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
     test('"Arrive ~" moves on while the screen stays open (5 min later)', async ({
       page,
     }) => {
-      // known: C2 — "Arrive ~" is computed from the page-load time and never updates
-      test.fail(true, "known: C2");
+      // fixed: C2 — "Arrive ~" was computed from the page-load time and never updated
       await page.clock.install({ time: new Date("2027-01-15T07:50:00+09:00") });
       await page.goto(TRIP);
       const arrive = page.getByText(/Arrive ~ \d\d:\d\d/).first();
@@ -292,12 +292,13 @@ for (const timezoneId of ["Asia/Taipei", "America/Los_Angeles"]) {
       test.use({ ...DEVICES[device], timezoneId });
 
       test("'today' and 'now' are Japan time", async ({ page }) => {
-        // 00:30 on Nov 4 in Japan = Nov 3 in Taipei (23:30) and Los Angeles (07:30)
-        await openBus(page, new Date("2026-11-04T00:30:00+09:00"));
-        await expect(leaveAfter(page)).toHaveValue("2026-11-04T00:30");
+        // 00:30 on Jan 15 in Japan = Jan 14 in Taipei (23:30) and Los Angeles (07:30);
+        // in season, so the earliest choice is today, in Japan
+        await openBus(page, new Date("2027-01-15T00:30:00+09:00"));
+        await expect(leaveAfter(page)).toHaveValue("2027-01-15T00:30");
         await expect(leaveAfter(page)).toHaveAttribute(
           "min",
-          "2026-11-04T00:00",
+          "2027-01-15T00:00",
         );
       });
 
@@ -328,7 +329,7 @@ for (const device of ["phone", "laptop 1440"]) {
     }) => {
       await openBus(page, OFF_SEASON);
       await expect(
-        page.getByText("No shuttle service on this date — next from Dec 13.", {
+        page.getByText("No shuttle service on this date — next from Dec 12.", {
           exact: false,
         }),
       ).toBeVisible({ timeout: 30_000 });
@@ -339,18 +340,17 @@ for (const device of ["phone", "laptop 1440"]) {
     });
 
     test("one tap jumps to the next service date", async ({ page }) => {
-      // known: M3 — "next from Dec 13" is plain text; nothing sets the date to Dec 13
-      test.fail(true, "known: M3");
+      // fixed: M3 — "next from Dec 12" was plain text; nothing set the date to Dec 12
       await openBus(page, OFF_SEASON);
-      await expect(page.getByText(/next from Dec 13/)).toBeVisible({
+      await expect(page.getByText(/next from Dec 12/)).toBeVisible({
         timeout: 30_000,
       });
       await page
-        .getByRole("button", { name: /Dec 13/ })
-        .or(page.getByRole("link", { name: /Dec 13/ }))
+        .getByRole("button", { name: /Dec 12/ })
+        .or(page.getByRole("link", { name: /Dec 12/ }))
         .first()
         .click({ timeout: 3_000 });
-      await expect(leaveAfter(page)).toHaveValue(/^2026-12-13T/);
+      await expect(leaveAfter(page)).toHaveValue(/^2026-12-12T/);
     });
 
     test("night bus off-season says there is no service on this date, not 'none nearby'", async ({
@@ -374,7 +374,6 @@ for (const device of ["phone", "laptop 1440"]) {
       await expect(page.getByText(/ towards /).first()).toBeVisible({
         timeout: 30_000,
       });
-      await expect(page.getByText("Expected", { exact: true })).toBeVisible();
     });
   });
 }
@@ -532,7 +531,7 @@ for (const device of ["phone", "laptop 1440"]) {
     test("after changing the time, the map no longer shows a trip that left the list", async ({
       page,
     }) => {
-      // known: B2 — the 08:10 journey stays drawn (walk,ride, "To: Hakuba Happo Bus Terminal") after switching to 10:00
+      // known: B2 — the 08:05 journey stays drawn (walk,ride, "To: Hakuba Happo Bus Terminal") after switching to 10:00
       test.fail(true, "known: B2");
       await openBus(page, EVE);
       await busAt(page, TOMORROW_8);
@@ -573,16 +572,21 @@ for (const device of ["phone", "laptop 1440"]) {
 test.describe("laptop 1280, odd dates", () => {
   test.use(DEVICES["laptop 1280"]);
 
-  test("a past or far-future date is pulled back into today … a year ahead", async ({
+  test("a past or far-future date is pulled back into the season", async ({
     page,
   }) => {
     await openBus(page, OFF_SEASON);
+    // a past date waits for the box to lose focus: mid-edit years pass through it (#195)
     await leaveAfter(page).fill("2020-01-15T08:00");
-    await expect(leaveAfter(page)).toHaveValue("2026-11-03T00:00");
+    await leaveAfter(page).blur();
+    await expect(leaveAfter(page)).toHaveValue("2026-12-12T00:00");
     await leaveAfter(page).fill("2150-01-15T08:00");
-    await expect(leaveAfter(page)).toHaveValue("2027-11-03T23:59");
-    // never an API validation error (the API only takes 2000–2100)
-    await expect(page.getByText(/No shuttle service/)).toBeVisible({
+    await expect(leaveAfter(page)).toHaveValue("2027-03-31T23:59");
+    // never an API validation error (the API only takes 2000–2100): the season's last
+    // minute has an answer of its own
+    await expect(
+      page.getByText(/No more departures after this time/),
+    ).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(
@@ -593,7 +597,7 @@ test.describe("laptop 1280, odd dates", () => {
   test("a clamped date says so instead of silently changing what was typed", async ({
     page,
   }) => {
-    // known: B3 — 2027-12-31 (in season) becomes 2027-11-03 23:59 (off-season) without a word
+    // known: B3 — 2027-12-31 becomes the season's last minute, 2027-03-31 23:59, without a word
     test.fail(true, "known: B3");
     await openBus(page, OFF_SEASON);
     await leaveAfter(page).fill("2027-12-31T08:00");

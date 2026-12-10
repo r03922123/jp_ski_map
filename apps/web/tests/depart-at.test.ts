@@ -29,6 +29,35 @@ describe("departRange", () => {
     });
   });
 
+  it("never offers a past day inside the season", () => {
+    // 2027-01-20 noon in Hakuba, mid-season
+    expect(
+      departRange(new Date("2027-01-20T03:00:00Z"), {
+        start: "2026-12-12",
+        end: "2027-03-31",
+      }),
+    ).toEqual({ min: "2027-01-20T00:00", max: "2027-03-31T23:59" });
+  });
+
+  it("offers the year ahead once the season is over, not only past days", () => {
+    // 2027-05-10: the API answers next season's dates as "Expected"
+    expect(
+      departRange(new Date("2027-05-10T03:00:00Z"), {
+        start: "2026-12-12",
+        end: "2027-03-31",
+      }),
+    ).toEqual({ min: "2027-05-10T00:00", max: "2028-05-10T23:59" });
+  });
+
+  it("keeps the season's last day open until it ends in Hakuba", () => {
+    expect(
+      departRange(new Date("2027-03-31T14:00:00Z"), {
+        start: "2026-12-12",
+        end: "2027-03-31",
+      }),
+    ).toEqual({ min: "2027-03-31T00:00", max: "2027-03-31T23:59" });
+  });
+
   it("falls back to today..+1yr when season span is malformed or inverted", () => {
     const now = new Date("2026-11-01T03:00:00Z");
     const fallback = { min: "2026-11-01T00:00", max: "2027-11-01T23:59" };

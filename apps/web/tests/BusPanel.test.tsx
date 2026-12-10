@@ -145,11 +145,12 @@ describe("BusPanel", () => {
     try {
       renderPanel({ selected: option, onStart: vi.fn() });
       expect(spy).toHaveBeenCalledWith({ block: "nearest" });
-      const target = spy.mock.contexts.at(-1) as HTMLElement;
-      expect(target).toContainElement(
+      const [trip, last] = spy.mock.contexts.slice(-2) as HTMLElement[];
+      expect(trip).toContainElement(
         screen.getByRole("list", { name: "Journey" }),
       );
-      expect(target).toContainElement(
+      // Start last, so a trip taller than the sheet still ends with Start on screen
+      expect(last).toBe(
         screen.getByRole("button", { name: "Start bus journey" }),
       );
     } finally {

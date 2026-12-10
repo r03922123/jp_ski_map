@@ -66,7 +66,9 @@ export function useBusTrip({
     queryFn: fetchBusSeason,
     enabled: mode === "bus",
     staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
+    // kept for the whole visit, so one failed fetch (a cold start, Vercel's bot check)
+    // would leave "Leave after" without the season's limits until a reload
+    retry: 2,
   });
 
   const busPlaceName = stopMatchName(busPlace?.name);

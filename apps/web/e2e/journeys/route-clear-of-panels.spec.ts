@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { MARCH_20, onFixtureDay } from "../bus-fixture";
 import { devOnly } from "../dev-only";
 
 /**
@@ -287,11 +287,6 @@ test.describe("resizing", () => {
   });
 });
 
-const MARCH_20 = readFileSync(
-  "e2e/fixtures/bus-options-2026-03-20.json",
-  "utf8",
-);
-
 for (const device of [
   { name: "phone", width: 390, height: 699, touch: true },
   { name: "laptop", width: 1280, height: 720, touch: false },
@@ -349,6 +344,7 @@ for (const device of [
     test("a chosen bus stays clear, its walk and its ride", async ({
       page,
     }) => {
+      await onFixtureDay(page);
       await page.route("**/api/bus/options**", (route) =>
         route.fulfill({ contentType: "application/json", body: MARCH_20 }),
       );

@@ -170,6 +170,25 @@ describe("cardPadding", () => {
     expect(p.bottom).toBeLessThanOrEqual(850 - 470 + 24);
   });
 
+  it("keeps a picked line clear of the map's buttons: a column moves the right edge in", () => {
+    // Cams, Lift lines, 3D and my location: a column about 100 px wide on a 390 x 844 phone
+    const at = { width: 390, height: 844, coverTop: 479 };
+    const p = cardPadding({ ...at, controls: { left: 286, bottom: 330 } });
+    expect(p.right).toBeGreaterThanOrEqual(390 - 286);
+    expect(p.top).toBe(cardPadding(at).top);
+    // still room for a resort's lines
+    expect(390 - p.left - p.right).toBeGreaterThanOrEqual(250);
+  });
+
+  it("keeps a picked line clear of the map's buttons: a row moves the top down", () => {
+    // a short phone: the buttons are one row across under the trip card
+    const at = { width: 375, height: 667, coverTop: 400 };
+    const p = cardPadding({ ...at, controls: { left: 30, bottom: 190 } });
+    expect(p.top).toBeGreaterThanOrEqual(190);
+    expect(p.right).toBe(cardPadding(at).right);
+    expect(667 - p.top - p.bottom).toBeGreaterThanOrEqual(16);
+  });
+
   it("moves the top by the status bar's inset", () => {
     const at = { width: 390, height: 844, coverTop: 479 };
     expect(cardPadding({ ...at, safe: { top: 47, bottom: 34 } }).top).toBe(

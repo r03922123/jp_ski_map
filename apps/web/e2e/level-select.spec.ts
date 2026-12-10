@@ -30,31 +30,25 @@ test.describe("level select", () => {
       .click({ timeout: 15_000 });
     await expect(happo).toContainText("★ stamped");
 
-    // another sort: a different order, the same world numbers
-    const worldsBefore = await list
-      .locator("[data-world]")
-      .evaluateAll((els) =>
-        Object.fromEntries(
+    // another sort: a different order, the same world numbers. Each card is keyed by
+    // its resort's name (the first line beside the world badge), not its text, which
+    // starts with the rank and so changes with the sort.
+    const worlds = () =>
+      list
+        .locator("[data-world]")
+        .evaluateAll((els) =>
           els.map((e) => [
-            e.closest("li")?.textContent?.slice(0, 30),
-            e.getAttribute("data-world"),
+            e.parentElement?.firstElementChild?.textContent ?? "",
+            e.getAttribute("data-world") ?? "",
           ]),
-        ),
-      );
+        );
+    const before = await worlds();
     await page.getByLabel("Sort by").selectOption("run_length");
     await expect
-      .poll(() =>
-        list
-          .locator("[data-world]")
-          .evaluateAll((els) =>
-            Object.fromEntries(
-              els.map((e) => [
-                e.closest("li")?.textContent?.slice(0, 30),
-                e.getAttribute("data-world"),
-              ]),
-            ),
-          ),
-      )
-      .toEqual(worldsBefore);
+      .poll(async () => (await worlds()).map(([name]) => name))
+      .not.toEqual(before.map(([name]) => name));
+    expect(Object.fromEntries(await worlds())).toEqual(
+      Object.fromEntries(before),
+    );
   });
 });

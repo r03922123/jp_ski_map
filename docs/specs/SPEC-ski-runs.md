@@ -181,6 +181,7 @@ No query parameters: the whole valley is 31 KB gzipped.
 - `minzoom` 10 since v1.3 (v1: 12); line names from zoom 14, along the line, Japanese name as
   given.
 - Both phone and laptop. Shown in every mode; while navigating (pilot) the runs stay under the route line.
+- Hidden until the map's "Lift lines" button is pressed (#197): runs, lifts, names and the tap layer together.
 - Credits: `MAP_ATTRIBUTION` (`apps/web/src/lib/map-config.ts`) gains `Runs: OpenSkiMap` linking to
   https://openskimap.org.
 

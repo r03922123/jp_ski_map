@@ -93,7 +93,7 @@ test.describe("a trip that ends at the base", () => {
     );
     // arrive where the route really ends (the walk ranking's nearest entrance, Nakiyama)
     const res = await page.request.get(
-      "http://127.0.0.1:8010/api/routes?mode=walk&from=36.70052,137.84132&to=36.69824,137.83881",
+      "/api/routes?mode=walk&from=36.70052,137.84132&to=36.69824,137.83881",
     );
     const line: [number, number][] = (await res.json()).primary.geometry
       .coordinates;

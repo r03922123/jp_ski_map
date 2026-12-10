@@ -1,14 +1,10 @@
-import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { MARCH_20, onFixtureDay } from "./bus-fixture";
 import { devOnly } from "./dev-only";
 
 // Bus options computed by the real query over the transcribed 2025-26 timetables with
 // review simulated (the committed timetables are reviewed=false, so the live API
 // answers awaiting_review until a human signs them off).
-const MARCH_20 = readFileSync(
-  "e2e/fixtures/bus-options-2026-03-20.json",
-  "utf8",
-);
 const HOTEL_HAKUBA = "/?from=36.69711,137.85393&mode=bus";
 
 test("bus tab lists next shuttles and draws the walk to the stop", async ({
@@ -21,6 +17,7 @@ test("bus tab lists next shuttles and draws the walk to the stop", async ({
     if (m.type() === "error" && /Maximum update depth|Warning:/.test(m.text()))
       reactErrors.push(m.text().slice(0, 120));
   });
+  await onFixtureDay(page);
   await page.route("**/api/bus/options**", (route) =>
     route.fulfill({ contentType: "application/json", body: MARCH_20 }),
   );
@@ -100,6 +97,7 @@ test("a chosen bus option shows every stop of the ride, board and alight named",
   page,
 }) => {
   devOnly("counts what MapLibre drew through the dev map handle");
+  await onFixtureDay(page);
   await page.route("**/api/bus/options**", (route) =>
     route.fulfill({ contentType: "application/json", body: MARCH_20 }),
   );
@@ -149,7 +147,10 @@ test("an off-season date is clamped to the official season span", async ({
 }) => {
   await page.goto(HOTEL_HAKUBA);
   const box = page.getByLabel("Leave after");
-  await expect(box).toHaveAttribute("min", "2026-12-12T00:00");
+  // the season comes in its own request after the panel shows
+  await expect(box).toHaveAttribute("min", "2026-12-12T00:00", {
+    timeout: 15_000,
+  });
   await expect(box).toHaveAttribute("max", "2027-03-31T23:59");
 
   await box.fill("2026-10-29T08:00");

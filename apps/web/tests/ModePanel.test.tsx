@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ModePanel, type ModePanelProps } from "@/components/ModePanel";
 import type { Resort, Route } from "@/lib/api";
@@ -81,6 +81,35 @@ function stubCoarse(matches: boolean) {
 }
 
 describe("ModePanel", () => {
+  // resilience: a failed /api/rank fell back to the plain picker without a word
+  it("says why the plain picker stands in when the ranking failed", () => {
+    renderPanel({ rankingFailed: true });
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /Couldn't rank resorts right now/,
+    );
+    expect(screen.getByLabelText("Resort")).toBeTruthy();
+  });
+
+  // known C2: with no chosen time, the arrival counted from page load and never moved on
+  it('moves "Arrive ~" on while the screen stays open', () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    try {
+      vi.setSystemTime(new Date("2027-01-15T07:50:00+09:00"));
+      renderPanel({
+        route: {
+          status: "success",
+          data: route({ mode: "walk", durationS: 10 * 60 }),
+        },
+      });
+      expect(screen.getByText("Arrive ~ 08:00")).toBeTruthy();
+
+      act(() => vi.advanceTimersByTime(5 * 60_000));
+      expect(screen.getByText("Arrive ~ 08:05")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // a mouse click drops a pin, whose card has Start here (BC-A1)
   it("asks for a starting point before anything else", () => {
     renderPanel({ hasOrigin: false, route: { status: "idle" } });

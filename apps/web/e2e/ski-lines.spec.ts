@@ -31,6 +31,10 @@ async function openMap(page: Page, url = "/") {
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 15_000,
   });
+  // runs and lifts are hidden until "Lift lines" is on (#197)
+  const toggle = page.getByRole("button", { name: "Lift lines" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
 }
 
 /** Features MapLibre drew from these layers at Happo-One, once the map is idle at this zoom. */
@@ -155,7 +159,9 @@ test("a click on a resort chip opens its card with OpenSkiMap's numbers", async 
   });
   await expect(card).toContainText("Downhill runs");
   await expect(card).toContainText("1 Gondola, 21 Chair lifts");
-  // it still picks the resort, as before
+  // since #197 the card only offers the resort: its Directions button makes it the destination
+  expect(new URL(page.url()).searchParams.get("resort")).toBeNull();
+  await card.getByRole("button", { name: "Directions" }).click();
   await expect
     .poll(() => new URL(page.url()).searchParams.get("resort"))
     .toBe("happo-one");

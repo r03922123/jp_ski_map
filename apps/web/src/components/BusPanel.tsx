@@ -149,6 +149,9 @@ function ChosenTrip({
     if (shown.current.has(revealKey)) return;
     shown.current.add(revealKey);
     ref.current?.scrollIntoView?.({ block: "nearest" });
+    // a trip taller than the sheet lines up at its top, which left Start just below a
+    // 360×740 screen: the last part (Start, or the note in its place) comes into view too
+    ref.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" });
   }, [revealKey]);
   return <div ref={ref}>{children}</div>;
 }
