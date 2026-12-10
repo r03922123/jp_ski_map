@@ -50,7 +50,7 @@ def leaks(heldout: list[dict[str, Any]], dev: list[dict[str, Any]]) -> list[str]
         for other in seen:
             if similarity(q["question"], other["question"]) >= MAX_SIMILARITY:
                 out.append(f"{q['id']}: nearly the same text as {other['id']}")
-            if q["scenario"] and q["scenario"] == other.get("scenario"):
+            if q.get("scenario") and q.get("scenario") == other.get("scenario"):
                 out.append(f"{q['id']}: same scenario as {other['id']}")
         seen.append(q)
     return out
@@ -70,7 +70,7 @@ DEV_SCENARIOS = [
     ["jr-hakuba", "goryu", "2027-02-10"],
     ["jr-hakuba", "happo-one", "2027-04-10"],
     ["hakuba-highland", "sanosaka", "2027-01-15"],
-    ["jr-hakuba", "happo-one", "2026-12-13"],
+    ["jr-hakuba", "happo-one", "2026-12-14"],
     ["hakuba-tokyu", "tsugaike", "2027-01-15"],
     ["jr-kamishiro", "goryu", "2027-01-20"],
     ["jr-hakuba", "iwatake", "2027-02-10"],
@@ -95,7 +95,7 @@ def problems(heldout: list[dict[str, Any]], dev: list[dict[str, Any]]) -> list[s
             out.append(f"{q['id']}: unknown reference tools {sorted(unknown)}")
         if q["required"] and not q["reference"]:
             out.append(f"{q['id']}: needs tools but stores no reference call")
-    return out or leaks(heldout, dev)
+    return out + leaks(heldout, dev)
 
 
 def matches(expected: Any, actual: Any, key: str = "") -> bool:

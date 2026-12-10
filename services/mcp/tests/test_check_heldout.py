@@ -64,6 +64,13 @@ def test_a_label_that_says_only_is_stale_once_another_row_appears() -> None:
     assert not ch.holds(no_b, {"resorts": [{"resortId": "a"}, {"resortId": "b"}]})
 
 
+def test_every_dated_dev_scenario_matches_a_dev_question() -> None:
+    # the list is kept by hand: a timetable update that moves a dev date must move it too
+    for _, _, when in ch.DEV_SCENARIOS:
+        if when != "walk":
+            assert any(when in d["question"] for d in DEV), when
+
+
 def test_the_checked_in_set_is_well_formed_and_does_not_leak() -> None:
     assert ch.problems(HELDOUT, DEV) == []
 

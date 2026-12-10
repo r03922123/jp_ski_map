@@ -1,5 +1,7 @@
 # Agent eval: held-out baseline
 
+Scored by the answer-regex grader, before ADR-0012: not comparable with L2 + L3 runs.
+
 2026-12-09 · runner: claude · model: CLI default · API: deployed API (HAKUBA_API_URL) · 35 questions (trip_questions_heldout.json)
 
 **34/35 passed** (0.97 ± 0.03 SE, 95% interval 0.85–0.99) · tool-call precision 0.98 (55/56) · recall 1.00 (32/32) · cost $1.53 ($0.044 per question, 35 of 35 reported) · median 8 s · tool errors 0
