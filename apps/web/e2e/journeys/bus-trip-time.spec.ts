@@ -156,8 +156,9 @@ for (const [device, options] of Object.entries(DEVICES)) {
 
       await chooseTsugaike(page);
       await expect(journey(page)).toContainText(/Walk \d+ min to /);
-      await expect(journey(page)).toContainText("Board 08:10");
-      await expect(journey(page)).toContainText("Arrive 08:33");
+      // the published 2026-27 Line V2 (the projected 2025-26 one boarded 08:10, arrived 08:33)
+      await expect(journey(page)).toContainText("Board 08:05");
+      await expect(journey(page)).toContainText("Arrive 08:41");
       await expect(
         journey(page).getByRole("list", { name: "Bus stops" }),
       ).toContainText("Tsugaike");
@@ -222,7 +223,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
     test("the bus headline is the door-to-door trip, not the walk to the stop", async ({
       page,
     }) => {
-      // known: G — the big "ETA ~ 10 min · 812 m" is only the walk; the trip is 08:00 → 08:33
+      // known: G — the big "ETA ~ 10 min · 812 m" is only the walk; the trip is 08:00 → 08:41
       test.fail(true, "known: G");
       await openBus(page, EVE);
       await busAt(page, TOMORROW_8);
@@ -255,7 +256,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
       await expect(leaveAfter(page)).toHaveValue(TOMORROW_8, {
         timeout: 15_000,
       });
-      await expect(journey(page)).toContainText("Arrive 08:33", {
+      await expect(journey(page)).toContainText("Arrive 08:41", {
         timeout: 20_000,
       });
     });
@@ -530,7 +531,7 @@ for (const device of ["phone", "laptop 1440"]) {
     test("after changing the time, the map no longer shows a trip that left the list", async ({
       page,
     }) => {
-      // known: B2 — the 08:10 journey stays drawn (walk,ride, "To: Hakuba Happo Bus Terminal") after switching to 10:00
+      // known: B2 — the 08:05 journey stays drawn (walk,ride, "To: Hakuba Happo Bus Terminal") after switching to 10:00
       test.fail(true, "known: B2");
       await openBus(page, EVE);
       await busAt(page, TOMORROW_8);
