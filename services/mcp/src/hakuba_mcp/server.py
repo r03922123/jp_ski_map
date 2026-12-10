@@ -18,9 +18,9 @@ from mcp.types import ToolAnnotations
 from hakuba_mcp import tracing
 
 API_URL = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010").rstrip("/")
-# a cold Valhalla matrix or Open-Meteo fetch takes several seconds; `route` makes up to 3
-# calls, and they must end inside remote.py's 60 s request limit, which cannot stop a thread
-TIMEOUT_S = 15.0
+# The API's snow fallback answers after its own 15 s Open-Meteo timeout, so allow 20 s. A tool
+# makes at most 2 calls, which must end inside remote.py's 60 s limit: it cannot stop a thread.
+TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 
 SortKey = Literal[
     "walk_time",
@@ -114,7 +114,7 @@ def _get(path: str, params: dict[str, Any] | None = None) -> Any:
     """GET the API; turn transport and HTTP errors into a ToolError the model can read."""
     query = {k: v for k, v in (params or {}).items() if v is not None}
     try:
-        r = httpx.get(f"{API_URL}{path}", params=query, timeout=TIMEOUT_S)
+        r = httpx.get(f"{API_URL}{path}", params=query, timeout=TIMEOUT)
     except httpx.HTTPError as e:
         raise ToolError(f"Hakuba API not reachable at {API_URL} ({type(e).__name__})") from e
     if r.is_error:
@@ -266,11 +266,10 @@ def next_buses(
     }
 
 
-def _resolve(place: str) -> str:
+def _resolve(place: str, resorts: list[dict[str, Any]]) -> str:
     """'lat,lng' passes through; a resort id becomes its main access point."""
     if "," in place:
         return place
-    resorts = _get("/api/resorts")
     for resort in resorts:
         if resort["id"] == place:
             return _coord(resort["accessPoints"][0]["coord"])
@@ -285,7 +284,11 @@ def route(origin: str, destination: str) -> dict[str, Any]:
     origin / destination: 'lat,lng', or a resort id (e.g. 'happo-one') for its main base.
     Returns mode ("walk"), durationMin, distanceKm and a one-line summary of the way.
     """
-    r = _get("/api/route", {"mode": "walk", "from": _resolve(origin), "to": _resolve(destination)})
+    resorts: list[dict[str, Any]] = (
+        [] if "," in origin and "," in destination else _get("/api/resorts")
+    )
+    endpoints = {"from": _resolve(origin, resorts), "to": _resolve(destination, resorts)}
+    r = _get("/api/route", {"mode": "walk", **endpoints})
     return {
         "mode": r["mode"],  # "walk": says so to a client whose tool list still offers drive
         "durationMin": _min(r["durationS"]),

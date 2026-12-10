@@ -17,8 +17,8 @@ from hakuba_mcp.server import mcp
 
 PREFIX = "/mcp/"
 MIN_TOKEN_LEN = 32
-# Longer than a tool's own 30 s API timeout. Some production requests never returned and held
-# 2 GB until Vercel's 300 s limit, which used up the free memory allowance.
+# Longer than a tool's API calls (at most 2, 20 s each). Some production requests never
+# returned and held 2 GB until Vercel's 300 s limit, which used up the free memory allowance.
 REQUEST_LIMIT_S = 60.0
 
 

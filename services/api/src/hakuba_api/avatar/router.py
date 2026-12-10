@@ -165,6 +165,8 @@ def _generate_with_gemini(
         if exc.code == 429:
             raise HTTPException(status_code=429, detail="rate_limited") from exc
         raise HTTPException(status_code=502, detail="avatar_generation_failed") from exc
+    except Exception as exc:  # the SDK passes HTTP timeouts and network errors through unwrapped
+        raise HTTPException(status_code=502, detail="avatar_generation_failed") from exc
 
     for part in response.parts or []:
         if part.inline_data is not None and part.inline_data.data:

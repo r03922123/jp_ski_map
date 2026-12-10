@@ -1,6 +1,7 @@
 import base64
 import io
 
+import httpx
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -8,6 +9,7 @@ from PIL import Image
 
 from hakuba_api.avatar.router import (
     AvatarGenerator,
+    _generate_with_gemini,  # pyright: ignore[reportPrivateUsage]
     build_genai_client,
     get_avatar_generator,
     reset_avatar_rate_limits,
@@ -188,6 +190,21 @@ def test_post_avatar_has_a_cap_shared_by_every_client(monkeypatch: pytest.Monkey
         assert codes == [200, 200, 429]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_gemini_timeout_is_a_clean_502(monkeypatch: pytest.MonkeyPatch) -> None:
+    # the SDK passes the HTTP library's timeout through unwrapped, which would be a bare 500
+    class _Models:
+        def generate_content(self, **_: object) -> object:
+            raise httpx.ReadTimeout("slow")
+
+    class _Client:
+        models = _Models()
+
+    monkeypatch.setattr("hakuba_api.avatar.router.build_genai_client", lambda **_: _Client())  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    with pytest.raises(HTTPException) as err:
+        _generate_with_gemini(_png_bytes(), "image/png")
+    assert (err.value.status_code, err.value.detail) == (502, "avatar_generation_failed")
 
 
 def test_build_genai_client_uses_wif_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
