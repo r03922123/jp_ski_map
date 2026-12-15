@@ -98,21 +98,12 @@ export function MapShell() {
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   }
-  function closeRouteSetup() {
+  function closeRouteSetup(reason: "back" | "cancel") {
     setRouteSetup(false);
     setMapEndpoint(null);
+    if (reason === "cancel") edit({ type: "tripCancelled" });
     requestAnimationFrame(() => {
-      if (planRouteButton.current) planRouteButton.current.focus();
-      else tripHeader.current?.focus();
-    });
-  }
-  function cancelTrip() {
-    setRouteSetup(false);
-    setMapEndpoint(null);
-    edit({ type: "tripCancelled" });
-    requestAnimationFrame(() => {
-      if (planRouteButton.current) planRouteButton.current.focus();
-      else tripHeader.current?.focus();
+      (planRouteButton.current ?? tripHeader.current)?.focus();
     });
   }
   const trip = useTrip();
@@ -313,7 +304,7 @@ export function MapShell() {
     if (explorePlace) {
       setExplorePlace(null);
       focusTripHeader();
-    } else closeRouteSetup();
+    } else closeRouteSetup("back");
   });
   // Picking the first destination on the map turns the picker entry into
   // the destination entry. Back can then clear To without closing setup.
@@ -466,7 +457,7 @@ export function MapShell() {
                   onClear={clearTo}
                 />
               }
-              onClose={cancelTrip}
+              onClose={() => closeRouteSetup("cancel")}
               swap={
                 <SwapButton
                   disabled={!canSwap}

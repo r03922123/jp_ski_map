@@ -1559,11 +1559,19 @@ describe("MapShell destination as shown", () => {
   });
 
   it("Close directions at top right cancels the trip and returns to one bar", async () => {
-    renderShell(`?from=${from}&mode=walk&resort=happo-one`);
+    vi.mocked(api.fetchPath).mockResolvedValue(walk);
+    renderShell(
+      `?from=${from}&mode=walk&resort=happo-one&stops=36.69000,137.84000`,
+    );
     await waitFor(() => expect(map().destination).toEqual(gondola));
+    expect(query().get("stops")).toBe("36.69000,137.84000");
     fireEvent.click(screen.getByRole("button", { name: "Close directions" }));
     expect(map().destination).toBeNull();
     expect(screen.queryByRole("combobox", { name: "To" })).toBeNull();
+    expect(query().get("stops")).toBeNull();
+    expect(map().origin).toEqual(fromCoord);
+    const plan = screen.getByRole("button", { name: "Plan route" });
+    await waitFor(() => expect(plan).toHaveFocus());
     await waitFor(() => expect(query().get("resort")).toBeNull());
   });
 

@@ -8,6 +8,15 @@ Plan: [plan.md](plan.md). Every task also has to meet the Definition of Done: qu
 no regressions, behavior checked at runtime, specs updated if a decision changed. The check commands are in
 `CLAUDE.md`.
 
+## Tidy · [Behavior-preserving refactor](plan-refactoring.md)
+
+- [x] 0. Fix the three calendar-dependent bus tests and check date boundaries.
+- [x] 1. Use the shared great-circle distance in place ranking (D9).
+- [x] 2. Retire the unused web search wrapper while keeping both endpoints.
+- [x] 3. Share GET and route POST decoding, then run the first regression checkpoint.
+- [x] 4. Extract bus sorting and the repeated empty-state action in separate commits.
+- [x] 5. Share route setup cleanup and focus restoration, then run the final checkpoint.
+
 ## Checkpoint K: Pilot (the user's phone walk)
 - [ ] User walks a short real route on their phone via `pnpm dev:https`
 
@@ -156,8 +165,6 @@ Promote a row to a task when it's worth doing. The daily retro (`.claude/skills/
   in fugashi may carry BSD/GPL/LGPL terms, unchecked (#123 review)
 - D8 UX panel 2026-11-23 (`docs/ux/2026-11-23-ux-panel.md`): 4 fixed (#143–#145, #147), 2 owner decisions
   and about 20 follow-ups listed there, most severe first (Back leaves the app, `at=` in the bus link, category search)
-- D9 `services/api`: the great-circle distance is written twice: `common/geo.py` `km` (2026-11-23) and a private
-  `_km` copy in `places/index.py`; move that caller to `km` and delete the copy (a refactor PR)
 
 ## Route endpoint selection
 

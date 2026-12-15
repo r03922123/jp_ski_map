@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common.geo import Coord, km
 from hakuba_api.places.index import Entry
 from hakuba_api.places.suggest import Suggestion, suggest
 
@@ -25,9 +25,7 @@ class CaseResult:
 
 
 def distance_m(a: Coord, b: tuple[float, float]) -> float:
-    from hakuba_api.places.index import _km  # pyright: ignore[reportPrivateUsage]
-
-    return _km(a, Coord(lat=b[0], lng=b[1])) * 1000
+    return km(a, Coord(lat=b[0], lng=b[1])) * 1000
 
 
 def judge(case: dict[str, object], top: Suggestion | None, tolerance_m: float) -> str:

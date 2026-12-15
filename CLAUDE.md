@@ -1,5 +1,6 @@
 # jp_ski_map
 Takeover phase: tidy (next when: the remaining architecture follow-ups are complete)
+- Parked branch `eval-2026-27-timetable` at `ba8ab2c` holds unfinished eval work. Leave it untouched.
 - Status: `tasks/todo.md` and the git log. `docs/specs/SPEC.md` is the module map; each module has its own `docs/specs/SPEC-*.md`.
 - How the agent loop works: `docs/harness.md`. `python3 scripts/check_docs.py` (CI job `docs`) fails on broken links
   and on paths a SPEC names that don't exist. Known gaps no task owns: the Debt list at the end of `tasks/todo.md`.

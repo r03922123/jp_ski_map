@@ -19,10 +19,9 @@ from typing import NotRequired, TypedDict
 
 import httpx
 
-from hakuba_api.common.geo import HAKUBA_BBOX, Coord
+from hakuba_api.common.geo import HAKUBA_BBOX, Coord, km
 from hakuba_api.data.paths import data_dir
 from hakuba_api.places.index import (
-    _km,  # pyright: ignore[reportPrivateUsage]
     _tokens,  # pyright: ignore[reportPrivateUsage]
     normalize,
 )
@@ -171,7 +170,7 @@ def _identity(name: str) -> set[str]:
 
 def _same_place(a: Place, b: Place) -> bool:
     """Nearby, and one name's identifying words contained in the other's (or equal names)."""
-    if _km(a.coord, b.coord) * 1000 > SAME_PLACE_M:
+    if km(a.coord, b.coord) * 1000 > SAME_PLACE_M:
         return False
     names_a = {normalize(n) for n in (a.name, a.name_ja) if n}
     names_b = {normalize(n) for n in (b.name, b.name_ja) if n}

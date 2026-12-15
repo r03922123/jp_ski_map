@@ -9,10 +9,13 @@ import type {
   PlaceBusResult,
   Resort,
 } from "@/lib/api";
+import { type BusSort, sortOptions, walkOf } from "@/lib/bus-sort";
 import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
 import { cn } from "@/lib/utils";
+
+export type { BusSort } from "@/lib/bus-sort";
 
 export const SHUTTLE_PAGE =
   "https://www.hakubavalley.com/en/access_en/shuttlebus_en/";
@@ -85,40 +88,6 @@ const walk = (s: number) => (s < 60 ? "<1 min" : formatDuration(s));
 
 const alightName = (option: BusOption) =>
   option.rideStops[alightIndexOf(option)]?.name ?? "";
-
-/** Walking at both ends of the ride (v1.35). */
-const walkOf = (o: BusOption) => o.walkS + (o.walkToPlaceS ?? 0);
-
-const arrivalOf = (o: BusOption) => o.doorArrivesAt ?? o.arrivesAt;
-
-export type BusSort = "arrival" | "walk";
-
-/** Compare by rank arrays: the first key, then the next on a tie. */
-const byRank =
-  (rank: (o: BusOption) => number[]) => (a: BusOption, b: BusOption) => {
-    const rb = rank(b);
-    return rank(a).reduce((d, x, i) => d || x - rb[i], 0);
-  };
-
-const arrivalRank = (o: BusOption) => [
-  Date.parse(arrivalOf(o) ?? o.departsAt),
-  walkOf(o),
-];
-
-const walkRank = (o: BusOption) => {
-  const at = arrivalOf(o);
-  return [walkOf(o), at ? 0 : 1, Date.parse(at ?? o.departsAt)];
-};
-
-// shortcut: sorts only the options the API returned (3 per resort, 5 to a place);
-// ask the API for a longer list if a farther trip with less walking should show up
-const sortOptions = (options: BusOption[], sort: BusSort) => {
-  if (sort === "walk") return [...options].sort(byRank(walkRank));
-  // A trip with no published arrival keeps its place in the API's order (by departure):
-  // it may still arrive before a later timed trip. The timed trips fill the other places.
-  const timed = options.filter(arrivalOf).sort(byRank(arrivalRank)).values();
-  return options.map((o) => (arrivalOf(o) ? (timed.next().value ?? o) : o));
-};
 
 /** The stops this option rides through, boarding to getting off. */
 export function rideStopRows(
@@ -398,6 +367,24 @@ function serviceNotice(
   return undefined;
 }
 
+type TomorrowProps = {
+  tomorrowMorning: string | null;
+  onJumpToDate: (value: string) => void;
+};
+
+function TomorrowButton({ tomorrowMorning, onJumpToDate }: TomorrowProps) {
+  if (!tomorrowMorning) return null;
+  return (
+    <button
+      type="button"
+      className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+      onClick={() => onJumpToDate(tomorrowMorning)}
+    >
+      Check tomorrow 08:00
+    </button>
+  );
+}
+
 function Results({
   resorts,
   result,
@@ -411,10 +398,8 @@ function Results({
   onJumpToDate,
   tomorrowMorning,
 }: RowProps &
-  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly"> & {
-    onJumpToDate: (value: string) => void;
-    tomorrowMorning: string | null;
-  }) {
+  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly"> &
+  TomorrowProps) {
   const notice = serviceNotice(result, onJumpToDate);
   if (notice !== undefined || result.status !== "success") return notice;
   const data = result.data;
@@ -427,15 +412,10 @@ function Results({
             ? "No free shuttles after this time today."
             : "No more departures after this time today."}
         </p>
-        {tomorrowMorning && (
-          <button
-            type="button"
-            className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
-            onClick={() => onJumpToDate(tomorrowMorning)}
-          >
-            Check tomorrow 08:00
-          </button>
-        )}
+        <TomorrowButton
+          tomorrowMorning={tomorrowMorning}
+          onJumpToDate={onJumpToDate}
+        />
       </div>
     );
   }
@@ -452,15 +432,10 @@ function Results({
             No {freeOnly ? "free" : "more"} shuttles to this resort after this
             time.
           </p>
-          {tomorrowMorning && (
-            <button
-              type="button"
-              className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
-              onClick={() => onJumpToDate(tomorrowMorning)}
-            >
-              Check tomorrow 08:00
-            </button>
-          )}
+          <TomorrowButton
+            tomorrowMorning={tomorrowMorning}
+            onJumpToDate={onJumpToDate}
+          />
         </div>
       )}
       {listed.map((r) => {
@@ -497,12 +472,11 @@ function PlaceResults({
   onJumpToDate,
   tomorrowMorning,
   ...rowProps
-}: RowProps & {
-  place: BusPlace;
-  freeOnly: boolean;
-  onJumpToDate: (value: string) => void;
-  tomorrowMorning: string | null;
-}) {
+}: RowProps &
+  TomorrowProps & {
+    place: BusPlace;
+    freeOnly: boolean;
+  }) {
   const toResorts = (
     <button
       type="button"
@@ -533,15 +507,10 @@ function PlaceResults({
             No {freeOnly ? "free" : "direct"} shuttle to this place after this
             time.
           </p>
-          {tomorrowMorning && (
-            <button
-              type="button"
-              className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
-              onClick={() => onJumpToDate(tomorrowMorning)}
-            >
-              Check tomorrow 08:00
-            </button>
-          )}
+          <TomorrowButton
+            tomorrowMorning={tomorrowMorning}
+            onJumpToDate={onJumpToDate}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-1">

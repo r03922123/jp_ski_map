@@ -2,6 +2,19 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-16 · tidy: Keep search, buses and route setup stable during cleanup
+
+- **Give calendar tests a clock.** A timetable test is like rehearsing a journey on
+  a specific day. By December 16 the test's December 13 bus was in the past. We
+  set the test date explicitly and also check the season's last evening.
+- **Share only the rules that agree.** Search ranking and lodging refresh can use
+  the same distance formula. Most web requests can share error handling, but avatar
+  uploads prefer a more specific explanation. Keeping that exception visible protects
+  the message a user sees.
+- **Check the result of each action.** Back and Close directions both return focus
+  to Plan route. Only Close directions clears the destination. A screenshot alone
+  could miss a lost destination or keyboard focus, so tests check both state and focus.
+
 ## 2026-11-11 · build new features: phone map first load, credits fold and the sheet waits for a start
 
 **1. Principle: a licence obligation sets the floor, the design works above it.**
