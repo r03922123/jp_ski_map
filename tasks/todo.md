@@ -11,7 +11,7 @@ no regressions, behavior checked at runtime, specs updated if a decision changed
 ## Tidy · [Behavior-preserving refactor](plan-refactoring.md)
 
 - [x] 0. Fix the three calendar-dependent bus tests and check date boundaries.
-- [ ] 1. Use the shared great-circle distance in place ranking (D9).
+- [x] 1. Use the shared great-circle distance in place ranking (D9).
 - [ ] 2. Retire the unused web search wrapper while keeping both endpoints.
 - [ ] 3. Share GET and route POST decoding, then run the first regression checkpoint.
 - [ ] 4. Extract bus sorting and the repeated empty-state action in separate commits.
@@ -165,8 +165,6 @@ Promote a row to a task when it's worth doing. The daily retro (`.claude/skills/
   in fugashi may carry BSD/GPL/LGPL terms, unchecked (#123 review)
 - D8 UX panel 2026-11-23 (`docs/ux/2026-11-23-ux-panel.md`): 4 fixed (#143–#145, #147), 2 owner decisions
   and about 20 follow-ups listed there, most severe first (Back leaves the app, `at=` in the bus link, category search)
-- D9 `services/api`: the great-circle distance is written twice: `common/geo.py` `km` (2026-11-23) and a private
-  `_km` copy in `places/index.py`; move that caller to `km` and delete the copy (a refactor PR)
 
 ## Route endpoint selection
 
