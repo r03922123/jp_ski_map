@@ -145,6 +145,8 @@ test("a chosen bus option shows every stop of the ride, board and alight named",
 test("an off-season date is clamped to the official season span", async ({
   page,
 }) => {
+  // Exercise the season start before today becomes the lower bound.
+  await page.clock.setFixedTime(new Date("2026-11-01T12:00:00+09:00"));
   await page.goto(HOTEL_HAKUBA);
   const box = page.getByLabel("Leave after");
   // the season comes in its own request after the panel shows
