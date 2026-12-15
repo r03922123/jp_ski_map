@@ -47,3 +47,27 @@ Use a dedicated E2E_BASE_URL and the shared Valhalla for routing. Record command
 output, blocked checks and screenshot locations. Update the learning log before
 merge. Obtain an independent fresh-context review. Push and merge require separate
 owner approval.
+
+## 2026-12-16 · Tidy checkpoint results
+
+All six passes complete locally. The fresh reviewer found no production regression.
+The review prompted one stronger check. Back retains the stop, while Close directions
+clears it and keeps the start. Both focused tests passed again after that addition.
+
+- API commands below use `uv run --directory services/api --frozen`. Both checkpoints
+  returned `646 passed, 19 deselected` for `pytest -q`, `data OK` for
+  `python -m hakuba_api.data.validate`, zero Pyright errors and clean Ruff checks.
+  The places suite reported 210 passed and 3 deselected. Comparing the IDs, scores,
+  spans and distances of 24 ranked hits from two origins with `cmp` found no change.
+  The OpenAPI response hash was unchanged across a server restart.
+- `pnpm --dir apps/web test` went from 699 passed and 3 failed to 711 passed.
+  `pnpm --dir apps/web typecheck` passed. `pnpm --dir apps/web exec biome ci`
+  exited 0 with 11 warnings in untouched files. No local build under the single
+  checkout rule. CI build and merge approval remain pending.
+- `E2E_BASE_URL=http://127.0.0.1:3045 pnpm --dir apps/web e2e e2e/route.spec.ts e2e/back-button.spec.ts e2e/search.spec.ts e2e/bus.spec.ts --workers=2`
+  returned 17 passed. The off-season browser check also needed a fixed test clock.
+  At 390 × 844 the bus list, empty list, setup and cancel screenshots were byte-identical
+  with variable map tiles and markers hidden. Local captures are under
+  `.playwright-mcp/parity-{before,after}-{bus,empty,setup,cancel}.png`.
+- `python3 scripts/check_docs.py` returned zero problems. `git diff --check 81edccb`
+  returned no output. Leave the parked branch and unrelated untracked files intact.
