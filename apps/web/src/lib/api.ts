@@ -120,9 +120,6 @@ export const fetchSuggestions = (q: string, near: Coord | null) =>
     `/api/places/suggest?q=${encodeURIComponent(q)}${near ? `&near=${latLng(near)}` : ""}`,
   );
 
-export const fetchPlaces = (q: string) =>
-  getJson<Place[]>(`/api/places/search?q=${encodeURIComponent(q)}`);
-
 export type Bbox = { south: number; west: number; north: number; east: number };
 
 export const fetchLodging = ({ south, west, north, east }: Bbox) =>
