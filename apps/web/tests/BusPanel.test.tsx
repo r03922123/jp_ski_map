@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   BusPanel,
   type BusPanelProps,
@@ -391,6 +391,14 @@ describe("BusPanel free shuttles only", () => {
   });
 });
 
+function onHakubaDay(day: string) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  vi.setSystemTime(new Date(`${day}T12:00:00+09:00`));
+}
+
 describe("BusPanel season copy", () => {
   const base: BusResult = {
     status: "ok",
@@ -476,6 +484,7 @@ describe("BusPanel season copy", () => {
   });
 
   it("names the next service day without a year and offers a one-tap jump", () => {
+    onHakubaDay("2026-12-12");
     const onDepartAtChange = vi.fn();
     renderPanel({
       onDepartAtChange,
@@ -497,7 +506,25 @@ describe("BusPanel season copy", () => {
     expect(onDepartAtChange).toHaveBeenCalledWith("2026-12-13T08:00");
   });
 
+  it("starts at today and hides tomorrow on the last evening of service", () => {
+    onHakubaDay("2027-03-31");
+    renderPanel({
+      departAt: "2027-03-31T20:00",
+      seasonSpan: { start: "2026-12-12", end: "2027-03-31" },
+      result: { status: "success", data: { ...base, resorts: [] } },
+    });
+    expect(screen.getByLabelText("Leave after")).toHaveAttribute(
+      "min",
+      "2027-03-31T00:00",
+    );
+    expect(screen.getByText(/No more departures/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Check tomorrow 08:00" }),
+    ).toBeNull();
+  });
+
   it("offers Check tomorrow 08:00 when no more departures remain today", () => {
+    onHakubaDay("2026-12-12");
     const onDepartAtChange = vi.fn();
     renderPanel({
       departAt: "2026-12-12T20:00",
@@ -777,6 +804,7 @@ describe("BusPanel date box (T78)", () => {
   });
 
   it("lets the user step month to January before bumping the year, then clamps on blur", () => {
+    onHakubaDay("2026-12-12");
     const props = renderPanel();
     const box = screen.getByLabelText("Leave after") as HTMLInputElement;
     const min = box.getAttribute("min") ?? "";
@@ -790,6 +818,7 @@ describe("BusPanel date box (T78)", () => {
   });
 
   it("constrains Leave after to the official season span when provided", () => {
+    onHakubaDay("2026-12-11");
     const props = renderPanel({
       seasonSpan: { start: "2026-12-12", end: "2027-03-31" },
     });

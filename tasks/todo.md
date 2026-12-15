@@ -10,7 +10,7 @@ no regressions, behavior checked at runtime, specs updated if a decision changed
 
 ## Tidy · [Behavior-preserving refactor](plan-refactoring.md)
 
-- [ ] 0. Fix the three calendar-dependent bus tests and check date boundaries.
+- [x] 0. Fix the three calendar-dependent bus tests and check date boundaries.
 - [ ] 1. Use the shared great-circle distance in place ranking (D9).
 - [ ] 2. Retire the unused web search wrapper while keeping both endpoints.
 - [ ] 3. Share GET and route POST decoding, then run the first regression checkpoint.
