@@ -367,6 +367,24 @@ function serviceNotice(
   return undefined;
 }
 
+type TomorrowProps = {
+  tomorrowMorning: string | null;
+  onJumpToDate: (value: string) => void;
+};
+
+function TomorrowButton({ tomorrowMorning, onJumpToDate }: TomorrowProps) {
+  if (!tomorrowMorning) return null;
+  return (
+    <button
+      type="button"
+      className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+      onClick={() => onJumpToDate(tomorrowMorning)}
+    >
+      Check tomorrow 08:00
+    </button>
+  );
+}
+
 function Results({
   resorts,
   result,
@@ -380,10 +398,8 @@ function Results({
   onJumpToDate,
   tomorrowMorning,
 }: RowProps &
-  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly"> & {
-    onJumpToDate: (value: string) => void;
-    tomorrowMorning: string | null;
-  }) {
+  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly"> &
+  TomorrowProps) {
   const notice = serviceNotice(result, onJumpToDate);
   if (notice !== undefined || result.status !== "success") return notice;
   const data = result.data;
@@ -396,15 +412,10 @@ function Results({
             ? "No free shuttles after this time today."
             : "No more departures after this time today."}
         </p>
-        {tomorrowMorning && (
-          <button
-            type="button"
-            className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
-            onClick={() => onJumpToDate(tomorrowMorning)}
-          >
-            Check tomorrow 08:00
-          </button>
-        )}
+        <TomorrowButton
+          tomorrowMorning={tomorrowMorning}
+          onJumpToDate={onJumpToDate}
+        />
       </div>
     );
   }
@@ -421,15 +432,10 @@ function Results({
             No {freeOnly ? "free" : "more"} shuttles to this resort after this
             time.
           </p>
-          {tomorrowMorning && (
-            <button
-              type="button"
-              className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
-              onClick={() => onJumpToDate(tomorrowMorning)}
-            >
-              Check tomorrow 08:00
-            </button>
-          )}
+          <TomorrowButton
+            tomorrowMorning={tomorrowMorning}
+            onJumpToDate={onJumpToDate}
+          />
         </div>
       )}
       {listed.map((r) => {
@@ -466,12 +472,11 @@ function PlaceResults({
   onJumpToDate,
   tomorrowMorning,
   ...rowProps
-}: RowProps & {
-  place: BusPlace;
-  freeOnly: boolean;
-  onJumpToDate: (value: string) => void;
-  tomorrowMorning: string | null;
-}) {
+}: RowProps &
+  TomorrowProps & {
+    place: BusPlace;
+    freeOnly: boolean;
+  }) {
   const toResorts = (
     <button
       type="button"
@@ -502,15 +507,10 @@ function PlaceResults({
             No {freeOnly ? "free" : "direct"} shuttle to this place after this
             time.
           </p>
-          {tomorrowMorning && (
-            <button
-              type="button"
-              className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
-              onClick={() => onJumpToDate(tomorrowMorning)}
-            >
-              Check tomorrow 08:00
-            </button>
-          )}
+          <TomorrowButton
+            tomorrowMorning={tomorrowMorning}
+            onJumpToDate={onJumpToDate}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-1">

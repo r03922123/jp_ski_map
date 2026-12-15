@@ -305,11 +305,16 @@ describe("BusPanel", () => {
   });
 
   it("says so when the resort in the To box has no bus left", () => {
-    renderPanel({ onlyResortId: "a-resort-with-no-bus" });
+    onHakubaDay("2026-03-20");
+    const props = renderPanel({ onlyResortId: "a-resort-with-no-bus" });
 
     expect(
       screen.getByText("No more shuttles to this resort after this time."),
     ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check tomorrow 08:00" }),
+    );
+    expect(props.onDepartAtChange).toHaveBeenCalledWith("2026-03-21T08:00");
   });
 });
 
@@ -762,11 +767,16 @@ describe("BusPanel shuttles to a place (v1.11)", () => {
   });
 
   it("says when no direct shuttle is left", () => {
-    renderPlace({ ...placeData, options: [] });
+    onHakubaDay("2026-03-20");
+    const { props } = renderPlace({ ...placeData, options: [] });
 
     expect(
       screen.getByText("No direct shuttle to this place after this time."),
     ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check tomorrow 08:00" }),
+    );
+    expect(props.onDepartAtChange).toHaveBeenCalledWith("2026-03-21T08:00");
   });
 
   it("explains out-of-season dates here too, and keeps the link", () => {
