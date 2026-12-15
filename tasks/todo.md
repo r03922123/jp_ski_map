@@ -15,7 +15,7 @@ no regressions, behavior checked at runtime, specs updated if a decision changed
 - [x] 2. Retire the unused web search wrapper while keeping both endpoints.
 - [x] 3. Share GET and route POST decoding, then run the first regression checkpoint.
 - [x] 4. Extract bus sorting and the repeated empty-state action in separate commits.
-- [ ] 5. Share route setup cleanup and focus restoration, then run the final checkpoint.
+- [x] 5. Share route setup cleanup and focus restoration, then run the final checkpoint.
 
 ## Checkpoint K: Pilot (the user's phone walk)
 - [ ] User walks a short real route on their phone via `pnpm dev:https`

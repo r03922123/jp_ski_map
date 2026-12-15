@@ -21,7 +21,8 @@ for checks and the [task list](../../tasks/todo.md) for progress.
 - Bus arrival sort leaves untimed entries in their slots. Shortest walk counts both
   ends. Keep tie order, the night view, selection, button visibility, wording and
   accessible names across all resorts, one resort and place results.
-- Closing route setup keeps the trip. Cancellation clears it exactly once. Both reset
+- Closing route setup keeps the trip. Cancellation keeps the origin and clears the
+  destination, stops and selected bus in one trip edit. Both reset
   map picking and restore focus on the next frame to Plan route or the trip header.
 - Keep public exports used by callers, deep links, storage and map interactions stable.
   Compare fixed inputs and browser states before and after each affected pass.
