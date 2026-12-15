@@ -36,8 +36,7 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path);
+async function decodeJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new ApiError(
@@ -46,6 +45,10 @@ async function getJson<T>(path: string): Promise<T> {
     );
   }
   return response.json() as Promise<T>;
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  return decodeJson<T>(await fetch(path));
 }
 
 const latLng = (c: Coord) => `${c.lat},${c.lng}`;
@@ -104,14 +107,7 @@ export async function fetchPath(
     // stopAtPoints: the middle points are a trip's stops, not a bus line's pass-throughs
     body: JSON.stringify({ mode, points, stopAtPoints }),
   });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new ApiError(
-      body.error ?? `http_${response.status}`,
-      response.status,
-    );
-  }
-  return response.json() as Promise<Route>;
+  return decodeJson<Route>(response);
 }
 
 /** Search-as-you-type: local index first, Photon when it comes up short, links handled. */
