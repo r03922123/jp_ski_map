@@ -8,6 +8,15 @@ Plan: [plan.md](plan.md). Every task also has to meet the Definition of Done: qu
 no regressions, behavior checked at runtime, specs updated if a decision changed. The check commands are in
 `CLAUDE.md`.
 
+## Tidy · [Behavior-preserving refactor](plan-refactoring.md)
+
+- [ ] 0. Fix the three calendar-dependent bus tests and check date boundaries.
+- [ ] 1. Use the shared great-circle distance in place ranking (D9).
+- [ ] 2. Retire the unused web search wrapper while keeping both endpoints.
+- [ ] 3. Share GET and route POST decoding, then run the first regression checkpoint.
+- [ ] 4. Extract bus sorting and the repeated empty-state action in separate commits.
+- [ ] 5. Share route setup cleanup and focus restoration, then run the final checkpoint.
+
 ## Checkpoint K: Pilot (the user's phone walk)
 - [ ] User walks a short real route on their phone via `pnpm dev:https`
 
