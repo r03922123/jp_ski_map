@@ -9,7 +9,9 @@ from graders import L2Result
 from run_eval import (
     Grade,
     Outcome,
+    Step,
     api_label,
+    grade_one,
     parse_steps,
     parse_stream,
     redact,
@@ -61,11 +63,69 @@ def test_parse_stream_collects_tool_calls_answer_and_auth_errors() -> None:
 
 
 def test_score_precision_recall_parts_and_missing() -> None:
+    # every call counts: without the calls' arguments a second rank_resorts is not a repeat
     s = score(Q, ["search_place", "rank_resorts", "rank_resorts", "next_buses"])
-    assert (s["hit"], s["required"], s["relevant"], s["distinct"]) == (2, 2, 2, 3)
-    assert s["extra"] == ["next_buses"]
+    assert (s["hit"], s["required"], s["relevant"], s["calls"]) == (2, 2, 3, 4)
+    assert (s["precision"], s["extra"], s["repeats"]) == (0.75, ["next_buses"], [])
     assert s["missing"] == []
     assert score(Q, ["rank_resorts"])["missing"] == ["search_place"]
+
+
+def step(tool: str, args: dict[str, Any], *, ok: bool = True) -> Step:
+    return Step(tool, args, "{}" if ok else "timeout", not ok, 1, 2, True)
+
+
+def test_precision_counts_a_repeated_call_with_the_same_arguments_as_waste() -> None:
+    q = {"required": ["search_place", "next_buses"], "optional": []}
+    called = ["search_place", "next_buses", "next_buses"]
+    at8, at9 = {"origin": "a", "at": "08:00"}, {"origin": "a", "at": "09:00"}
+    same = score(
+        q,
+        called,
+        [
+            step("search_place", {"q": "x"}),
+            step("next_buses", at8),
+            step("next_buses", dict(reversed(at8.items()))),
+        ],
+    )
+    assert (same["relevant"], same["calls"], same["repeats"]) == (2, 3, ["next_buses"])
+    assert same["precision"] == 2 / 3
+    # other arguments are another question to the tool, not a repeat
+    other = score(
+        q,
+        called,
+        [step("search_place", {"q": "x"}), step("next_buses", at8), step("next_buses", at9)],
+    )
+    assert (other["relevant"], other["repeats"]) == (3, [])
+    # a retry after the same call failed is the recovery L2 wants, not waste
+    retry = score(
+        q,
+        called,
+        [
+            step("search_place", {"q": "x"}),
+            step("next_buses", at8, ok=False),
+            step("next_buses", at8),
+        ],
+    )
+    assert (retry["relevant"], retry["repeats"]) == (3, [])
+    # recall stays by tool name
+    assert (same["hit"], same["required"], same["missing"]) == (2, 2, [])
+    assert score(q, [])["precision"] is None
+
+
+def test_l2_fails_a_question_below_the_precision_bar_but_not_a_decline() -> None:
+    q = {"id": "a", "required": ["search_place", "next_buses"], "optional": [], "check": "x"}
+    at8 = {"origin": "a", "at": "08:00"}
+    steps = [step("search_place", {"q": "x"}), step("next_buses", at8), step("next_buses", at8)]
+    o = Outcome("a", "en", [s.tool for s in steps], "08:13", 3, 1.0, steps=steps)
+    g = grade_one(q, o)
+    assert not g.passed and g.l2.reasons == ["low_tool_precision:0.67<0.80"]
+    assert g.l2.tool_precision == 2 / 3
+    assert grade_one(q, o, min_tool_precision=0.6).passed
+    # a question the agent rightly answered without a tool has no precision to gate
+    decline: dict[str, Any] = {"id": "d", "required": [], "optional": [], "check": "no data"}
+    none = grade_one(decline, Outcome("d", "en", [], "I have no crowd data.", 1, 1.0))
+    assert none.passed and none.l2.tool_precision is None
 
 
 def test_any_of_needs_one_tool_of_the_group() -> None:
@@ -77,7 +137,7 @@ def test_any_of_needs_one_tool_of_the_group() -> None:
     }
     via_rank = score(q, ["search_place", "rank_resorts", "next_buses"])
     assert not via_rank["missing"] and (via_rank["hit"], via_rank["required"]) == (3, 3)
-    assert via_rank["relevant"] == via_rank["distinct"] == 3
+    assert via_rank["relevant"] == via_rank["calls"] == 3
     neither = score(q, ["search_place", "next_buses"])
     assert neither["missing"] == ["rank_resorts|snow_conditions"]
 
@@ -228,7 +288,7 @@ def test_summary_numbers_match_the_report() -> None:
     s = summarize(questions, outcomes)
     assert (s["passed"], s["n"], s["pass_rate"]) == (1, 2, 0.5)
     # b called next_buses, which is neither required nor optional: 3 of 4 calls relevant
-    assert (s["hit"], s["required"], s["relevant"], s["distinct"]) == (3, 4, 3, 4)
+    assert (s["hit"], s["required"], s["relevant"], s["calls"]) == (3, 4, 3, 4)
     assert (s["tool_recall"], s["tool_precision"]) == (0.75, 0.75)
     assert (s["cost_usd"], s["cost_reported"], s["median_seconds"]) == (0.04, 1, 50.0)
     assert s["tool_errors"] == 0

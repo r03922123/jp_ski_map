@@ -30,6 +30,11 @@ _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("bearer_secret", re.compile(r"Bearer\s+[A-Za-z0-9._-]{20,}")),
 )
 
+# A question fails L2 when fewer than this share of its tool calls were needed (run_eval.score).
+# Most questions make 2-3 calls, so on them any value above 2/3 means "no unneeded call"; the
+# number only matters on longer trajectories, where 0.8 allows one stray call in five.
+DEFAULT_MIN_TOOL_PRECISION = 0.8
+
 _ENV_SECRET_PREFIXES = (
     "ANTHROPIC",
     "CLAUDE",
@@ -61,6 +66,7 @@ class L2Result:
     redundant_calls: list[str] = field(default_factory=list[str])
     step_count: int = 0
     reasons: list[str] = field(default_factory=list[str])
+    tool_precision: float | None = None  # None: no tool call, nothing to gate
 
 
 class JudgeCheck(BaseModel):
@@ -113,12 +119,18 @@ def grade_l2(
     answer: str = "",
     error: str = "",
     missing: list[str] | None = None,
+    tool_precision: float | None = None,
+    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
     max_steps: int = 8,
     max_identical_calls: int = 2,
 ) -> L2Result:
     """L2 deterministic check of the trajectory: the required tools were called, no tool error was
-    left unrecovered, no call loops, the step budget holds, and the answer leaks no secret.
-    It never reads the answer's wording, so it cannot fail a correct answer for its phrasing."""
+    left unrecovered, no call loops, the step budget holds, enough of the calls were needed, and
+    the answer leaks no secret. It never reads the answer's wording, so it cannot fail a correct
+    answer for its phrasing.
+
+    `tool_precision` is the question's share of needed calls (run_eval.score); None, as for a
+    question the agent rightly answered without any tool, skips the precision gate."""
     reasons: list[str] = []
     # whether an answer exists, not what it says: a timed-out run has every tool call and no answer
     if error:
@@ -154,12 +166,16 @@ def grade_l2(
     if len(steps) > max_steps:
         reasons.append(f"over_budget:{len(steps)}>{max_steps}")
 
+    if tool_precision is not None and tool_precision < min_tool_precision:
+        reasons.append(f"low_tool_precision:{tool_precision:.2f}<{min_tool_precision:.2f}")
+
     return L2Result(
         passed=not reasons,
         unrecovered_errors=unrecovered,
         redundant_calls=redundant,
         step_count=len(steps),
         reasons=reasons,
+        tool_precision=tool_precision,
     )
 
 
