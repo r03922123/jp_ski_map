@@ -77,6 +77,15 @@ def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
     assert stuck.unrecovered_errors == ["route"]
 
 
+def test_l2_gates_on_tool_precision_only_when_tools_were_called() -> None:
+    steps = [ToolStepRecord("next_buses", {}, "{}", False)]
+    assert grade_l2(steps, answer="08:13", tool_precision=0.8).passed  # 4 of 5: at the bar
+    low = grade_l2(steps, answer="08:13", tool_precision=0.5)
+    assert low.reasons == ["low_tool_precision:0.50<0.80"]
+    assert grade_l2(steps, answer="08:13", tool_precision=0.5, min_tool_precision=0).passed
+    assert grade_l2([], answer="No crowd data.", tool_precision=None).passed
+
+
 def test_l2_fails_a_timed_out_or_empty_run_even_after_every_tool_answered() -> None:
     steps = [ToolStepRecord("next_buses", {}, '{"options": []}', False)]
     assert not grade_l2(steps, answer="", error="timeout").passed

@@ -28,6 +28,7 @@ from typing import Any, cast
 from urllib.parse import urlsplit
 
 from graders import (
+    DEFAULT_MIN_TOOL_PRECISION,
     AblationRow,
     L2Result,
     L3Result,
@@ -143,12 +144,32 @@ def parse_steps(lines: list[str]) -> list[Step]:
     return list(steps.values())
 
 
-def score(q: dict[str, Any], called: list[str]) -> dict[str, Any]:
+def repeated_calls(called: list[str], steps: list[Step] | None) -> list[bool]:
+    """For each call, whether it repeats an earlier one: the same tool with the same arguments as
+    an earlier call that succeeded. A retry after a failed or unanswered call is not a repeat, it
+    is the recovery L2 asks for. Without each call's arguments (a trajectory saved without steps,
+    or steps that don't line up with `called`), no call counts as a repeat."""
+    if not steps or [s.tool for s in steps] != called:
+        return [False] * len(called)
+    done: set[tuple[str, str]] = set()
+    repeated: list[bool] = []
+    for s in steps:
+        key = (s.tool, json.dumps(s.input, sort_keys=True, ensure_ascii=False))
+        repeated.append(key in done)
+        if not s.is_error and s.answered:
+            done.add(key)
+    return repeated
+
+
+def score(q: dict[str, Any], called: list[str], steps: list[Step] | None = None) -> dict[str, Any]:
     """Per-question tool-call counts and the required tools that were not called.
 
-    recall = required tools called / required; precision = distinct calls that were
-    required or optional / distinct calls. An `any_of` group (e.g. snow_conditions or
-    rank_resorts, which both give snow) counts as one required tool, met by any member.
+    recall = required tools called / required, by tool name. An `any_of` group (e.g.
+    snow_conditions or rank_resorts, which both give snow) counts as one required tool, met by
+    any member.
+    precision = needed calls / every call. A call is needed when its tool is required, optional
+    or in an `any_of` group and it is not a repeat (`repeated_calls`), so calling next_buses
+    twice with the same arguments costs precision. `precision` is None when no tool was called.
     """
     required = set(q["required"])
     groups = [set(g) for g in q.get("any_of", [])]
@@ -157,13 +178,19 @@ def score(q: dict[str, Any], called: list[str]) -> dict[str, Any]:
     missing = sorted(required - distinct) + [
         "|".join(sorted(g)) for g in groups if not g & distinct
     ]
+    repeated = repeated_calls(called, steps)
+    relevant = sum(
+        1 for tool, again in zip(called, repeated, strict=True) if tool in allowed and not again
+    )
     return {
         "hit": len(distinct & required) + sum(1 for g in groups if g & distinct),
         "required": len(required) + len(groups),
-        "relevant": len(distinct & allowed),
-        "distinct": len(distinct),
+        "relevant": relevant,
+        "calls": len(called),
+        "precision": relevant / len(called) if called else None,
         "missing": missing,
         "extra": sorted(distinct - allowed),
+        "repeats": sorted(t for t, again in zip(called, repeated, strict=True) if again),
     }
 
 
@@ -190,10 +217,18 @@ def grade_one(
     run_l3: bool = False,
     judge_runner: str = "agy",
     judge_model: str | None = None,
+    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
 ) -> Grade:
     records = [ToolStepRecord(s.tool, s.input, s.output, s.is_error, s.answered) for s in o.steps]
-    missing = score(q, o.called)["missing"]
-    l2 = grade_l2(records, answer=o.answer, error=o.error, missing=missing)
+    s = score(q, o.called, o.steps)
+    l2 = grade_l2(
+        records,
+        answer=o.answer,
+        error=o.error,
+        missing=s["missing"],
+        tool_precision=s["precision"],
+        min_tool_precision=min_tool_precision,
+    )
     l3 = (
         grade_l3_judge(
             q["question"],
@@ -607,13 +642,13 @@ def summarize(
     grades: list[Grade] | None = None,
 ) -> dict[str, Any]:
     """The run's numbers, for the report's first line and for MLflow's metrics."""
-    hit = required = relevant = distinct = 0
+    hit = required = relevant = calls = 0
     grades = grades if grades is not None else grade_all(questions, outcomes)
     passes = [g.passed for g in grades]
     for q, o in zip(questions, outcomes, strict=True):
-        s = score(q, o.called)
+        s = score(q, o.called, o.steps)
         hit, required = hit + s["hit"], required + s["required"]
-        relevant, distinct = relevant + s["relevant"], distinct + s["distinct"]
+        relevant, calls = relevant + s["relevant"], calls + s["calls"]
     n, passed = len(outcomes), sum(passes)
     low, high = wilson(passed, n)
     # averaged over the runs that reported a cost: counting the others as $0 would make a
@@ -628,9 +663,10 @@ def summarize(
         "pass_se": statistics.stdev(passes) / math.sqrt(n) if n > 1 else 0.0,
         "pass_ci_low": low,
         "pass_ci_high": high,
-        "tool_precision": relevant / distinct if distinct else 0.0,
+        # every call counts, repeats included (score): a repeated call is a wasted one
+        "tool_precision": relevant / calls if calls else 0.0,
         "relevant": relevant,
-        "distinct": distinct,
+        "calls": calls,
         "tool_recall": hit / required if required else 0.0,
         "hit": hit,
         "required": required,
@@ -664,11 +700,12 @@ def report(
     details: list[str] = []
     grades = grades if grades is not None else grade_all(questions, outcomes)
     for q, o, g in zip(questions, outcomes, grades, strict=True):
-        s = score(q, o.called)
+        s = score(q, o.called, o.steps)
+        extra = s["extra"] + [f"repeat {t}" for t in s["repeats"]]
         l2 = "ok" if g.l2.passed else f"FAIL ({'; '.join(g.l2.reasons)})"
         rows.append(
             f"| {o.id} | {o.lang} | {'PASS' if g.passed else 'FAIL'} | "
-            f"{', '.join(o.called) or '-'} | {', '.join(s['extra']) or '-'} | {l2} | "
+            f"{', '.join(o.called) or '-'} | {', '.join(extra) or '-'} | {l2} | "
             f"{_l3_cell(g.l3)} | {q['check']} | {o.turns} | {o.seconds:.0f} | "
             f"{f'{o.cost_usd:.3f}' if o.cost_usd else '-'} |"
         )
@@ -678,7 +715,7 @@ def report(
     summary = (
         f"**{m['passed']}/{m['n']} passed** ({m['pass_rate']:.2f} ± {m['pass_se']:.2f} SE, "
         f"95% interval {m['pass_ci_low']:.2f}–{m['pass_ci_high']:.2f})"
-        f" · tool-call precision {m['tool_precision']:.2f} ({m['relevant']}/{m['distinct']}) · "
+        f" · tool-call precision {m['tool_precision']:.2f} ({m['relevant']}/{m['calls']} calls) · "
         f"recall {m['tool_recall']:.2f} ({m['hit']}/{m['required']}) · "
         f"cost ${m['cost_usd']:.2f} (${m['cost_per_question']:.3f} per question, "
         f"{m['cost_reported']} of {m['n']} reported) · "
@@ -755,6 +792,13 @@ def main() -> None:
         help="append a compact handoff summary line to eval_progress.txt",
     )
     parser.add_argument(
+        "--min-tool-precision",
+        type=float,
+        default=DEFAULT_MIN_TOOL_PRECISION,
+        help="L2 fails a question when a smaller share of its tool calls were needed "
+        f"(default {DEFAULT_MIN_TOOL_PRECISION}; 0 turns the gate off)",
+    )
+    parser.add_argument(
         "--save-trajectories",
         type=Path,
         help="save outcomes as JSONL for offline re-grading",
@@ -802,6 +846,7 @@ def main() -> None:
         run_l3=args.judge,
         judge_runner=args.judge_runner,
         judge_model=args.judge_model,
+        min_tool_precision=args.min_tool_precision,
     )
     sections = [report(questions, outcomes, grades)]
     base_metrics = summarize(questions, outcomes, grades)

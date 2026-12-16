@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Agent eval precision**: tool-call precision now counts every call, so a repeat of an earlier successful call with the same arguments is a wasted call, and L2 fails a question whose precision is below 0.8 (`--min-tool-precision`) with `low_tool_precision`. Questions with no tool call are not gated; recall is unchanged ([SPEC-agent-tools.md](docs/specs/SPEC-agent-tools.md)).
+
 ## [2026-12-02] — 2026–27 Shuttle Season & 2-VLM Timetable Pipeline
 
 ### Added
