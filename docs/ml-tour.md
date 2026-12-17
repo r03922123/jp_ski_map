@@ -143,7 +143,7 @@ The eval is built so it can fail ([SPEC-agent-tools.md](specs/SPEC-agent-tools.m
 
 | Practice | Source | In this repo |
 |---|---|---|
-| Launch without ML first | Google, [Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml) #1 | Lexical search served while semantic stays off |
+| Launch without ML first | Google, [Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml) #1 | Lexical search shipped first; semantic search waited until a held-out test showed a gain (SPEC-place-search v1.12) |
 | Report a model with its eval and limits | Google, [Model Cards](https://arxiv.org/abs/1810.03993) | Section 2; the Caveats in each `ml/*/README.md` |
 | Test data and model infrastructure, not only code | Google, [ML Test Score](https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/) | `python -m hakuba_api.data.validate` in CI; ETA equivalence suite; snapshot pinning (gaps D1–D3 in the todo Debt list) |
 | Error bars and paired differences | Anthropic, [statistical approach to evals](https://www.anthropic.com/research/statistical-approach-to-model-evals) | `mean_se`, `paired_diff`; the v1.6 and v1.7 tables in SPEC-place-search |
