@@ -24,7 +24,7 @@ flowchart LR
     val --> rank
   end
   lex -. "fewer than 3 hits" .-> photon["Photon geocoder"]
-  lex -. "only if HAKUBA_SEMANTIC_URL<br/>300 ms, else lexical only" .-> sem["Fine-tuned e5-small +<br/>CrossEncoder reranker (Stage 2)"]
+  lex -. "only if HAKUBA_SEMANTIC_URL<br/>300 ms, else lexical only" .-> sem["BGE-M3 on Workers AI<br/>(services/search-worker)"]
   snow["Open-Meteo + Weathernews"] --> rank
   poster["Bus poster"] -- "transcribed, human-reviewed" --> tt["Timetable JSON<br/>validator in CI"]
   poster --> vlm["2-VLM consensus<br/>PaddleOCR-VL + Qwen3-VL-4B"]

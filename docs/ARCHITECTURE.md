@@ -53,6 +53,7 @@ Paths are relative to `apps/web/src/` (web) and `services/api/src/hakuba_api/` (
 | [deploy](specs/SPEC-deploy.md) | Friends open it on their phones over HTTPS for $0 | `next.config.ts` (rewrite, headers) | `scripts/serve-public.sh`, `scripts/deploy-vercel.sh`, `vercel.json`, `infra/` | Phase A shipped; Phase B on Vercel live 2026-11-10 (ADR-0006), Funnel kept on as the standby |
 | [agent-tools](specs/SPEC-agent-tools.md) | Read-only MCP server and `/ask` endpoint for trip planning | — | `services/mcp/` (separate Vercel service) | Shipped |
 | [pipeline](specs/SPEC-pipeline.md) | Offline data-rebuild DAG (`crawl`, `timetables`) with snapshot replay | — | `pipeline/` + `ml/timetable_vlm/` (offline) | Active (`crawl`, `timetables`) |
+| `search-worker` | BGE-M3 semantic place search on Cloudflare Workers AI, called by the API ([SPEC v1.12](specs/SPEC-place-search.md)) | — | `services/search-worker/` | Shipped |
 | `ml/search` | Offline semantic search + Stage-2 CrossEncoder reranker & evals | — | `ml/search/` (offline; optional `HAKUBA_SEMANTIC_URL`) | Offline / optional |
 
 **Where the SPECs and the code disagree** (each one is a [follow-up](#follow-ups)):

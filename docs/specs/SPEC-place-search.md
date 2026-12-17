@@ -286,3 +286,20 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 **Decision:** production unchanged. The latest data is not committed until a refresh flags vanished known places for review. RRF stays an experiment: the gain is 1.8 standard errors on a set used once before, and its cross-encoder doesn't fit the free Vercel function (v1.7).
 
 `evaluate.matches` now scores coordinate cases (`expect`, 150 m), so `--cases eval_dev.json` no longer crashes on its 26 booking cases.
+
+## v1.12 — BGE-M3 semantic search in production (2026-12-18)
+
+**Why:** production was lexical only, because no embedding model fits the Vercel bundle (v1.7). Cloudflare Workers AI hosts BGE-M3, and a cutoff chosen on the hand-written dev set removes v1.7's blocker.
+
+**How:** `services/search-worker` embeds the query with `@cf/baai/bge-m3` and compares it with the places' vectors, which ship with it as int8 (`export_vectors.py`). It answers the v1.4 contract, so `suggest()` is unchanged: lexical hits first, semantic hits only in the empty slots and through the abstention gate, lexical alone after 300 ms. There is no cross-encoder. The API now reuses one connection.
+
+**Results** (the deployed Worker through production `suggest()`, Photon off; cosine ≥ 0.46, chosen on dev; ± is one standard error; differences are paired over all cases):
+
+| Set | Lexical | With BGE-M3 | Absent places right | Difference |
+|---|---|---|---|---|
+| `eval_dev.json`, n=78 + 20 | 36/78 | 52/78 | 20/20 → 20/20 | +0.163 ± 0.038 |
+| `eval_test_v3.json`, n=48 + 12 | 37/48 | 43/48 | 11/12 → 10/12 | +0.083 ± 0.043 |
+
+Latency of the semantic step from the API in `hnd1`, 77 queries on a preview: p50 78 ms, p95 153 ms, 1 over 300 ms.
+
+**Limits:** the test set has been used several times, so it is no longer blind, and its gain is about 2 standard errors. One absent hotel (Hakuba Velvet Moon Villa) now gets a look-alike. A place added to the index is not found by meaning until its vectors are exported and the Worker is deployed again. Search text goes to Cloudflare.

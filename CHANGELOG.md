@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Search by meaning**: place search now also finds Chinese, misspelled and translated names that share no word with our data, such as 鹿岛枪 for Kashimayari. Search text goes to Cloudflare Workers AI; if it is slow or down, search works as before ([SPEC-place-search.md](docs/specs/SPEC-place-search.md) v1.12).
+
 ### Changed
 - **Agent eval precision**: tool-call precision now counts every call, so a repeat of an earlier successful call with the same arguments is a wasted call, and L2 fails a question whose precision is below 0.8 (`--min-tool-precision`) with `low_tool_precision`. Questions with no tool call are not gated; recall is unchanged ([SPEC-agent-tools.md](docs/specs/SPEC-agent-tools.md)).
 

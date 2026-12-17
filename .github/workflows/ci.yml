@@ -129,6 +129,17 @@ jobs:
         run: pnpm build
       # E2E needs Valhalla (≈10 min tile build) and live upstreams; run locally with `pnpm e2e`.
 
+  search-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Cosine search, and the shipped vectors match their ids
+        run: node --test
+        working-directory: services/search-worker
+
   deploy-script:
     runs-on: ubuntu-latest
     steps:
