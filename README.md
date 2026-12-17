@@ -29,7 +29,7 @@ The first request after a quiet spell can take about 5 s while the server starts
 - **API:** FastAPI + Pydantic (Python 3.12, uv), in `services/api`; the web app talks only to `/api` (OpenAPI docs are disabled in production)
 - **Routing:** self-hosted [Valhalla](https://github.com/valhalla/valhalla) in Docker, on road tiles built only for Hakuba Valley (`infra/valhalla`)
 - **Data:** JSON files in `data/`, reviewed as git diffs and validated on every load. There's no database
-- **Place search & weather:** place search uses our own lexical index first (`"semantic": "off"` in production; fine-tuned weights are gitignored), with [Photon](https://photon.komoot.io) as a fallback; weather comes from [Open-Meteo](https://open-meteo.com). Core map, search, and routing use free/open sources; optional `/ask` (Ask Maps) uses Anthropic Claude when enabled.
+- **Place search & weather:** place search uses our own lexical index first, then BGE-M3 embeddings on Cloudflare Workers AI (`services/search-worker`) for what it misses, with [Photon](https://photon.komoot.io) as a fallback; weather comes from [Open-Meteo](https://open-meteo.com). Core map, search, and routing use free/open sources; optional `/ask` (Ask Maps) uses Anthropic Claude when enabled.
 
 ## Run it locally
 

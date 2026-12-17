@@ -1,4 +1,3 @@
-import os
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
@@ -17,6 +16,7 @@ from hakuba_api.common.geo import Coord
 from hakuba_api.common.timing import ServerTiming
 from hakuba_api.common.upstream import UpstreamBusyError, UpstreamError
 from hakuba_api.places.router import router as places_router
+from hakuba_api.places.semantic import base_url
 from hakuba_api.places.suggest import load_index
 from hakuba_api.ranking.router import router as ranking_router
 from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError, ValhallaClient
@@ -166,14 +166,14 @@ def readyz(valhalla: Annotated[ValhallaClient, Depends(get_valhalla)]) -> JSONRe
     except RoutingUnavailableError:
         valhalla_status = "unavailable"
 
-    semantic_url = os.environ.get("HAKUBA_SEMANTIC_URL")
+    semantic_url = base_url()
     if not semantic_url:
         semantic_status = "off"
     else:
         try:
-            r = httpx.get(f"{semantic_url.rstrip('/')}/health", timeout=0.5)
+            r = httpx.get(f"{semantic_url}/health", timeout=0.5)
             semantic_status = "ok" if r.is_success else "degraded"
-        except httpx.HTTPError:
+        except (httpx.HTTPError, httpx.InvalidURL):
             semantic_status = "degraded"
 
     healthy = valhalla_status == "ok" and entries_count > 0

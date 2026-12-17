@@ -1,0 +1,10 @@
+{
+  "name": "hakuba-search",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  // Chosen on eval_dev.json for BGE-M3 cosine. Another model needs its own value.
+  "vars": { "MIN_SCORE": "0.46" },
+  // Queries are user data: keep request logs off.
+  "observability": { "enabled": false }
+}
