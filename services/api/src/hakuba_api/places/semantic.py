@@ -1,4 +1,5 @@
-"""Optional semantic retrieval from the local embedding server (SPEC-place-search v1.4)."""
+"""Optional semantic retrieval from the embedding server at HAKUBA_SEMANTIC_URL
+(SPEC-place-search v1.4): services/search-worker in production, or ml/search locally."""
 
 import logging
 import os
@@ -12,6 +13,9 @@ log = logging.getLogger(__name__)
 
 TIMEOUT_S = 0.3  # typing must stay responsive; lexical results stand on their own
 
+# One client for every search: opening a connection each time costs more than the search itself.
+_client = httpx.Client(limits=httpx.Limits(keepalive_expiry=60))
+
 
 def semantic_hits(query: str, k: int) -> list[tuple[str, float]]:
     """(entry_id, cosine_score) pairs from the embedding server; [] when off, down or slow."""
@@ -21,7 +25,7 @@ def semantic_hits(query: str, k: int) -> list[tuple[str, float]]:
     start = time.perf_counter()
     try:
         with timed("semantic"):
-            resp = httpx.get(f"{base}/search", params={"q": query, "k": k}, timeout=TIMEOUT_S)
+            resp = _client.get(f"{base}/search", params={"q": query, "k": k}, timeout=TIMEOUT_S)
         resp.raise_for_status()
         hits = [(str(hit["id"]), float(hit.get("score", 0.0))) for hit in resp.json()]
     except (httpx.HTTPError, ValueError, TypeError, KeyError) as e:
