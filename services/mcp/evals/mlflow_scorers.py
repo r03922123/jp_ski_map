@@ -17,6 +17,7 @@ The old grader stays the source of truth for the report and CI until this one is
 
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import mlflow  # pyright: ignore[reportMissingImports]
@@ -319,3 +320,27 @@ def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
             f"{count(old_l3s, new_l3s)}, pass where it failed: {count(new_l3s, old_l3s)}."
         )
     return "\n".join(lines) + "\n"
+
+
+def grade_and_compare(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    grades: list[Grade],
+    trace_ids: dict[str, str],
+    *,
+    judge: bool,
+    judge_model: str | None,
+    min_tool_precision: float,
+    out: Path | None,
+) -> None:
+    """run_eval --mlflow-scorers: grade the logged traces with the MLflow scorers, then print and
+    log the old vs MLflow comparison (`grader_comparison.md` in the run)."""
+    judges = make_judges(judge_model) if judge else None
+    verdicts = evaluate(
+        questions, outcomes, trace_ids, judges=judges, min_tool_precision=min_tool_precision
+    )
+    text = "## Old grader vs MLflow scorers\n\n" + compare_graders(grades, verdicts)
+    mlflow.log_text(text, "grader_comparison.md")
+    print(text)
+    if out:
+        out.write_text(text)

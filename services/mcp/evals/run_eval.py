@@ -751,32 +751,6 @@ def redact(text: str, api_url: str) -> str:
     return text.replace(base, api_label(base)) if base else text
 
 
-def _mlflow_scorers(
-    questions: list[dict[str, Any]],
-    outcomes: list[Outcome],
-    grades: list[Grade],
-    trace_ids: dict[str, str],
-    *,
-    judge: bool,
-    judge_model: str | None,
-    min_tool_precision: float,
-    out: Path | None,
-) -> None:
-    """Grade the logged traces with the MLflow scorers and print the old vs MLflow comparison."""
-    import mlflow  # pyright: ignore[reportMissingImports]
-    import mlflow_scorers  # needs the eval group
-
-    judges = mlflow_scorers.make_judges(judge_model) if judge else None
-    verdicts = mlflow_scorers.evaluate(
-        questions, outcomes, trace_ids, judges=judges, min_tool_precision=min_tool_precision
-    )
-    text = "## Old grader vs MLflow scorers\n\n" + mlflow_scorers.compare_graders(grades, verdicts)
-    mlflow.log_text(text, "grader_comparison.md")  # pyright: ignore[reportUnknownMemberType]
-    print(text)
-    if out:
-        out.write_text(text)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
@@ -953,8 +927,10 @@ def main() -> None:
 
         on_traces = None
         if args.mlflow_scorers:
+            import mlflow_scorers  # needs the eval group
+
             on_traces = partial(
-                _mlflow_scorers,
+                mlflow_scorers.grade_and_compare,
                 questions,
                 outcomes,
                 grades,

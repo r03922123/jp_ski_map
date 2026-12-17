@@ -15,8 +15,8 @@ from run_eval import Grade, Outcome, Step
 
 mlflow = pytest.importorskip("mlflow")
 ms = pytest.importorskip("mlflow_scorers")
-from mlflow.entities import Feedback  # noqa: E402
-from mlflow.genai.scorers import scorer  # noqa: E402
+from mlflow.entities import Feedback  # noqa: E402  # pyright: ignore[reportMissingImports]
+from mlflow.genai.scorers import scorer  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 Q: dict[str, Any] = {
     "question": "Next bus from JR Hakuba to Happo?",
@@ -148,7 +148,7 @@ def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
     out = tmp_path / "compare.md"
 
     def hook(trace_ids: dict[str, str]) -> None:
-        run_eval._mlflow_scorers(  # pyright: ignore[reportPrivateUsage]
+        ms.grade_and_compare(
             questions,
             outcomes,
             grades,
