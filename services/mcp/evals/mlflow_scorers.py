@@ -1,0 +1,321 @@
+"""Grade the agent eval with MLflow GenAI evaluation (`mlflow.genai.evaluate`) instead of the
+hand-rolled loop in run_eval.grade_all.
+
+- L2 is a code scorer (`@scorer`) that reads the trajectory off the MLflow trace (one TOOL span per
+  call) and runs the same deterministic check as graders.grade_l2, with its reasons as rationale.
+- L3 is MLflow's built-in LLM judges: Correctness against the question's `check` (old rubric
+  R1_CORRECT) and a Guidelines judge for usefulness (old R3_USEFUL). The judge model is a
+  setting (`provider:/model`, e.g. `openai:/gpt-4.1-mini` or `anthropic:/claude-...`).
+- The per-layer pass rates and the L2 vs L2 + L3 ablation are logged as MLflow metrics.
+
+The old grader stays the source of truth for the report and CI until this one is chosen;
+`compare_graders` lines both up per question. Like mlflow_log.py it needs the `eval` group, and
+`basic` because without MLflow installed every MLflow type is unknown to strict mode.
+"""
+
+# pyright: basic
+
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+import mlflow  # pyright: ignore[reportMissingImports]
+import mlflow.genai  # pyright: ignore[reportMissingImports]
+from graders import (
+    DEFAULT_MIN_TOOL_PRECISION,
+    ToolStepRecord,
+    calibrate_judge,
+    grade_l2,
+    run_ablation_summary,
+)
+from mlflow.entities import Feedback, SpanType, Trace  # pyright: ignore[reportMissingImports]
+from mlflow.genai.scorers import (  # pyright: ignore[reportMissingImports]
+    Correctness,
+    Guidelines,
+    Scorer,
+    scorer,
+)
+from mlflow_log import log_trace
+from run_eval import Grade, Outcome, Step, score
+
+L2_NAME = "l2_trajectory"
+CORRECTNESS_NAME = "correctness"
+USEFUL_NAME = "useful"
+
+# The old judge's R3_USEFUL, as a Guidelines judge sees it: it reads the question and the answer.
+USEFUL_GUIDELINES = [
+    "The response is in the same language as the request (English, Chinese or Japanese).",
+    "A skier can act on the response: it gives the concrete times, stops, resorts or figures "
+    "the request asks for, or says clearly that the data is missing.",
+    "Bus times in the response are presented as timetable times or estimates, never as live "
+    "bus positions or real-time arrivals.",
+]
+
+
+def expectations_for(q: dict[str, Any]) -> dict[str, Any]:
+    """What a question expects, as MLflow expectations: the built-in Correctness judge reads
+    `expected_response`; the L2 scorer reads the tool lists."""
+    return {
+        "expected_response": q["check"],
+        "required_tools": list(q["required"]),
+        "optional_tools": list(q["optional"]),
+        "any_of_tools": [list(g) for g in q.get("any_of", [])],
+    }
+
+
+def replay_trace(trace: Trace) -> tuple[list[str], list[Step], str, str]:
+    """The trajectory as mlflow_log.log_trace recorded it: (called, steps, answer, error)."""
+    root = next(s for s in trace.data.spans if s.parent_id is None)
+    tool_spans = sorted(
+        trace.search_spans(span_type=SpanType.TOOL),  # pyright: ignore[reportArgumentType]
+        key=lambda s: (int(s.get_attribute("step") or 0), s.start_time_ns),
+    )
+    steps: list[Step] = []
+    for s in tool_spans:
+        failed = s.status.status_code == "ERROR"
+        is_error = s.get_attribute("is_error")
+        answered = s.get_attribute("answered")
+        output = s.outputs
+        steps.append(
+            Step(
+                s.name,
+                s.inputs or {},
+                output if isinstance(output, str) else json.dumps(output, ensure_ascii=False),
+                failed if is_error is None else is_error == "True",
+                s.start_time_ns,
+                s.end_time_ns or s.start_time_ns,
+                answered != "False",
+            )
+        )
+    called_attr = root.get_attribute("called")
+    called = json.loads(called_attr) if called_attr else [s.tool for s in steps]
+    out = root.outputs or {}
+    return called, steps, str(out.get("answer") or ""), str(out.get("error") or "")
+
+
+def make_l2_scorer(min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION) -> Scorer:
+    """L2 as an MLflow code scorer: graders.grade_l2 on the trajectory read from the trace."""
+
+    @scorer(name=L2_NAME)
+    def l2_trajectory(*, trace: Trace, expectations: dict[str, Any]) -> Feedback:
+        called, steps, answer, error = replay_trace(trace)
+        q = {
+            "required": expectations.get("required_tools", []),
+            "optional": expectations.get("optional_tools", []),
+            "any_of": expectations.get("any_of_tools", []),
+        }
+        s = score(q, called, steps)
+        records = [ToolStepRecord(x.tool, x.input, x.output, x.is_error, x.answered) for x in steps]
+        r = grade_l2(
+            records,
+            answer=answer,
+            error=error,
+            missing=s["missing"],
+            tool_precision=s["precision"],
+            min_tool_precision=min_tool_precision,
+        )
+        return Feedback(
+            value=r.passed,
+            rationale="; ".join(r.reasons) or "ok",
+            metadata={
+                "tool_precision": "-" if r.tool_precision is None else f"{r.tool_precision:.2f}",
+                "steps": str(r.step_count),
+            },
+        )
+
+    return l2_trajectory
+
+
+def make_judges(model: str | None = None) -> list[Scorer]:
+    """L3 as MLflow's built-in judges. `model` is `provider:/model`; None is MLflow's default."""
+    kwargs: dict[str, Any] = {"model": model} if model else {}
+    return [
+        Correctness(name=CORRECTNESS_NAME, **kwargs),
+        Guidelines(name=USEFUL_NAME, guidelines=USEFUL_GUIDELINES, **kwargs),
+    ]
+
+
+def _passed(value: Any) -> bool:
+    """A judge's value as pass/fail: `yes` (a CategoricalRating or the string) or True."""
+    if isinstance(value, bool):
+        return value
+    return str(getattr(value, "value", value)).strip().lower() in ("yes", "true")
+
+
+@dataclass(frozen=True)
+class MlflowVerdict:
+    """One question as the MLflow scorers graded it: L2 always, L3 only when judges ran."""
+
+    id: str
+    l2: bool
+    l2_rationale: str
+    judges: dict[str, bool] = field(default_factory=dict[str, bool])
+    rationales: dict[str, str] = field(default_factory=dict[str, str])
+    errors: dict[str, str] = field(default_factory=dict[str, str])
+
+    @property
+    def l3(self) -> bool | None:
+        return all(self.judges.values()) if self.judges else None
+
+    @property
+    def passed(self) -> bool:
+        return self.l2 and self.l3 is not False
+
+
+def evaluate(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    trace_ids: dict[str, str],
+    *,
+    judges: list[Scorer] | None = None,
+    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
+) -> list[MlflowVerdict]:
+    """Score the logged traces with `mlflow.genai.evaluate` and log the layer metrics.
+
+    Run it inside the MLflow run that holds the traces: evaluate reuses the active run, attaches
+    every scorer's feedback to its trace, and logs `<scorer>/mean` itself; this adds
+    `mlflow_l2_pass_rate`, `mlflow_l3_pass_rate`, `mlflow_pass_rate` and the ablation's
+    `ablation_l3_catches` (questions L2 passed and the judges failed)."""
+    rows = [
+        {
+            "trace": mlflow.get_trace(trace_ids[o.id]),
+            "inputs": {"question": q["question"]},
+            "outputs": o.answer,
+            "expectations": expectations_for(q),
+        }
+        for q, o in zip(questions, outcomes, strict=True)
+    ]
+    scorers = [make_l2_scorer(min_tool_precision), *(judges or [])]
+    result = mlflow.genai.evaluate(data=rows, scorers=scorers)
+    by_trace = _feedback_by_trace(result.run_id, [r["trace"].info.trace_id for r in rows])
+    verdicts = [_verdict(o.id, by_trace.get(trace_ids[o.id], {}), judges) for o in outcomes]
+    mlflow.log_metrics(layer_metrics(verdicts))
+    return verdicts
+
+
+def _feedback_by_trace(run_id: str, trace_ids: list[str]) -> dict[str, dict[str, Any]]:
+    """Each trace's newest feedback per scorer name, read back from the tracking store."""
+    out: dict[str, dict[str, Any]] = {}
+    for trace_id in trace_ids:
+        trace = mlflow.get_trace(trace_id, flush=True) if trace_id else None
+        if trace is None:
+            continue
+        latest: dict[str, Any] = {}
+        for a in sorted(trace.info.assessments or [], key=lambda a: a.create_time_ms or 0):
+            if a.feedback is not None:
+                latest[a.name] = a
+        out[trace_id] = latest
+    return out
+
+
+def _verdict(qid: str, feedback: dict[str, Any], judges: list[Scorer] | None) -> MlflowVerdict:
+    def err(a: Any) -> str:
+        e = getattr(a.feedback, "error", None)
+        return "" if e is None else str(getattr(e, "error_message", e))[:200]
+
+    l2 = feedback.get(L2_NAME)
+    judged: dict[str, bool] = {}
+    rationales: dict[str, str] = {}
+    errors: dict[str, str] = {}
+    for j in judges or []:
+        a = feedback.get(j.name)
+        if a is None:
+            judged[j.name], errors[j.name] = False, "no feedback"
+            continue
+        # a judge that errored has no value: count it as a fail, as graders.grade_l3_judge does
+        judged[j.name] = err(a) == "" and _passed(a.feedback.value)
+        rationales[j.name] = a.rationale or ""
+        if err(a):
+            errors[j.name] = err(a)
+    return MlflowVerdict(
+        id=qid,
+        l2=l2 is not None and err(l2) == "" and _passed(l2.feedback.value),
+        l2_rationale="no feedback" if l2 is None else (l2.rationale or err(l2)),
+        judges=judged,
+        rationales=rationales,
+        errors=errors,
+    )
+
+
+def layer_metrics(verdicts: list[MlflowVerdict]) -> dict[str, float]:
+    """Pass rate per layer and what L3 adds over L2 alone (the ablation), as MLflow metrics."""
+    n = len(verdicts)
+    if n == 0:
+        return {}
+    l2 = [v.l2 for v in verdicts]
+    metrics = {
+        "mlflow_l2_pass_rate": sum(l2) / n,
+        "mlflow_pass_rate": sum(v.passed for v in verdicts) / n,
+    }
+    l3 = [v.l3 for v in verdicts]
+    if all(x is not None for x in l3):
+        l3_passes = [bool(x) for x in l3]
+        _, both = run_ablation_summary(l2, l3_passes)
+        metrics |= {
+            "mlflow_l3_pass_rate": sum(l3_passes) / n,
+            "ablation_l2_only_pass_rate": sum(l2) / n,
+            "ablation_l2_l3_pass_rate": both.pass_rate,
+            "ablation_l3_catches": float(both.incremental_catches),
+        }
+    return metrics
+
+
+def log_traces(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> dict[str, str]:
+    """Log one trace per question and return question id -> trace id."""
+    ids = {o.id: log_trace(q, o) for q, o in zip(questions, outcomes, strict=True)}
+    mlflow.flush_trace_async_logging()
+    return ids
+
+
+def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
+    """Markdown: the old grader (run_eval.grade_one) and the MLflow scorers side by side, per
+    question, with agreement and Cohen's kappa per layer. Disagreements come first."""
+    rows: list[tuple[bool, str]] = []
+    for g, v in zip(grades, verdicts, strict=True):
+        old_l3 = None if g.l3 is None else g.l3.passed
+        agree = g.l2.passed == v.l2 and (old_l3 is None or v.l3 is None or old_l3 == v.l3)
+
+        def cell(x: bool | None) -> str:
+            return "-" if x is None else ("pass" if x else "FAIL")
+
+        why = "; ".join(
+            f"{name}: {v.errors.get(name) or v.rationales.get(name, '')}"[:160]
+            for name, ok in v.judges.items()
+            if not ok
+        )
+        rows.append(
+            (
+                agree,
+                f"| {v.id} | {cell(g.l2.passed)} | {cell(v.l2)} | {cell(old_l3)} | "
+                f"{cell(v.l3)} | {'yes' if agree else '**no**'} | "
+                f"{(why or v.l2_rationale if not v.l2 else why).replace('|', '/')} |",
+            )
+        )
+    lines = [
+        "| id | old L2 | MLflow L2 | old L3 | MLflow L3 | agree | MLflow rationale (fails) |",
+        "|---|---|---|---|---|---|---|",
+        *(r for _, r in sorted(rows, key=lambda r: r[0])),
+        "",
+    ]
+    n = len(verdicts)
+
+    def count(xs: list[bool], ys: list[bool]) -> int:  # xs pass where ys fail
+        return sum(x and not y for x, y in zip(xs, ys, strict=True))
+
+    old_l2 = [g.l2.passed for g in grades]
+    new_l2 = [v.l2 for v in verdicts]
+    l2_cal = calibrate_judge(new_l2, old_l2)
+    lines.append(
+        f"L2 agreement {l2_cal.agreement_rate:.0%} ({round(l2_cal.agreement_rate * n)}/{n}), "
+        f"κ {l2_cal.cohen_kappa:.2f}."
+    )
+    if all(g.l3 is not None for g in grades) and all(v.l3 is not None for v in verdicts):
+        old_l3s = [bool(g.l3 and g.l3.passed) for g in grades]
+        new_l3s = [bool(v.l3) for v in verdicts]
+        cal = calibrate_judge(new_l3s, old_l3s)
+        lines.append(
+            f"L3 agreement {cal.agreement_rate:.0%} ({round(cal.agreement_rate * n)}/{n}), "
+            f"κ {cal.cohen_kappa:.2f}; MLflow judges fail where the old judge passed: "
+            f"{count(old_l3s, new_l3s)}, pass where it failed: {count(new_l3s, old_l3s)}."
+        )
+    return "\n".join(lines) + "\n"

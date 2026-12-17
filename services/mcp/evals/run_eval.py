@@ -751,6 +751,32 @@ def redact(text: str, api_url: str) -> str:
     return text.replace(base, api_label(base)) if base else text
 
 
+def _mlflow_scorers(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    grades: list[Grade],
+    trace_ids: dict[str, str],
+    *,
+    judge: bool,
+    judge_model: str | None,
+    min_tool_precision: float,
+    out: Path | None,
+) -> None:
+    """Grade the logged traces with the MLflow scorers and print the old vs MLflow comparison."""
+    import mlflow  # pyright: ignore[reportMissingImports]
+    import mlflow_scorers  # needs the eval group
+
+    judges = mlflow_scorers.make_judges(judge_model) if judge else None
+    verdicts = mlflow_scorers.evaluate(
+        questions, outcomes, trace_ids, judges=judges, min_tool_precision=min_tool_precision
+    )
+    text = "## Old grader vs MLflow scorers\n\n" + mlflow_scorers.compare_graders(grades, verdicts)
+    mlflow.log_text(text, "grader_comparison.md")  # pyright: ignore[reportUnknownMemberType]
+    print(text)
+    if out:
+        out.write_text(text)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
@@ -790,6 +816,20 @@ def main() -> None:
     )
     parser.add_argument("--judge-model", help="model override for L3 Judge")
     parser.add_argument(
+        "--mlflow-scorers",
+        action="store_true",
+        help="also grade with MLflow GenAI scorers (L2 code scorer; with --judge, MLflow's "
+        "built-in judges) and write the old vs MLflow comparison; implies --mlflow",
+    )
+    parser.add_argument(
+        "--mlflow-judge-model",
+        help="judge model for the MLflow judges as provider:/model, e.g. openai:/gpt-4.1-mini "
+        "(default: MLflow's default); it reads that provider's API key from the environment",
+    )
+    parser.add_argument(
+        "--compare-out", type=Path, help="with --mlflow-scorers, also write the comparison here"
+    )
+    parser.add_argument(
         "--human-labels",
         type=Path,
         help="JSON mapping question_id -> bool for L3 calibration and ablation metrics",
@@ -822,6 +862,7 @@ def main() -> None:
         help="skip LLM execution and grade saved JSONL trajectories offline",
     )
     args = parser.parse_args()
+    args.mlflow = args.mlflow or args.mlflow_scorers
     if args.mlflow and importlib.util.find_spec("mlflow") is None:
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
@@ -910,7 +951,21 @@ def main() -> None:
         }
         from mlflow_log import log_mlflow  # needs the eval group
 
-        run_id = log_mlflow(questions, outcomes, params, text, uri, HERE.parent, grades)
+        on_traces = None
+        if args.mlflow_scorers:
+            on_traces = partial(
+                _mlflow_scorers,
+                questions,
+                outcomes,
+                grades,
+                judge=args.judge,
+                judge_model=args.mlflow_judge_model,
+                min_tool_precision=args.min_tool_precision,
+                out=args.compare_out,
+            )
+        run_id = log_mlflow(
+            questions, outcomes, params, text, uri, HERE.parent, grades, on_traces=on_traces
+        )
         print(f"MLflow run {run_id} in {uri}")
     if not gate_ok:
         sys.exit(1)

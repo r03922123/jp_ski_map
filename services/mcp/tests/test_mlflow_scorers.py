@@ -1,0 +1,167 @@
+"""The MLflow scorers (evals/mlflow_scorers.py) grade like the old grader (run_eval.grade_one).
+
+`basic`: MLflow is untyped for strict mode, as in mlflow_log.py. The eval group is optional,
+so every test skips without MLflow (CI installs only dev)."""
+
+# pyright: basic
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import run_eval
+from graders import L2Result, L3Result
+from run_eval import Grade, Outcome, Step
+
+mlflow = pytest.importorskip("mlflow")
+ms = pytest.importorskip("mlflow_scorers")
+from mlflow.entities import Feedback  # noqa: E402
+from mlflow.genai.scorers import scorer  # noqa: E402
+
+Q: dict[str, Any] = {
+    "question": "Next bus from JR Hakuba to Happo?",
+    "check": "the 08:13 bus, arriving 08:23",
+    "required": ["search_place", "next_buses"],
+    "optional": ["route"],
+    "any_of": [["snow_conditions", "rank_resorts"]],
+}
+
+
+def step(
+    tool: str, args: dict[str, Any] | None = None, *, error: bool = False, answered: bool = True
+) -> Step:
+    return Step(tool, args or {"q": tool}, "{}" if not error else "boom", error, 1, 2, answered)
+
+
+GOOD = [step("search_place"), step("next_buses"), step("rank_resorts")]
+# Each case is one L2 reason (or none), named for it.
+CASES: dict[str, tuple[list[Step], str, str]] = {
+    "clean": (GOOD, "08:13 from JR Hakuba", ""),
+    "missing_tool": (GOOD[:1] + GOOD[2:], "08:13", ""),
+    "missing_any_of": (GOOD[:2], "08:13", ""),
+    "recovered_error": ([step("next_buses", error=True), *GOOD], "08:13", ""),
+    "unrecovered_error": ([*GOOD[:2], step("rank_resorts", error=True)], "08:13", ""),
+    "timeout_unanswered": ([*GOOD[:2], step("rank_resorts", answered=False)], "", "timeout"),
+    "redundant_loop": ([*GOOD, *[step("next_buses")] * 2], "08:13", ""),
+    "over_budget": ([*GOOD, *(step("route", {"n": i}) for i in range(6))], "08:13", ""),
+    "low_precision_repeats": ([*GOOD, step("rank_resorts"), step("next_buses")], "x", ""),
+    "secret_leak": (GOOD, "use sk-ant-" + "a" * 20, ""),
+    "no_tool_call": ([], "I can't tell without the timetable.", ""),
+    "empty_answer": (GOOD, "  ", ""),
+}
+
+
+def outcome(qid: str, steps: list[Step], answer: str, error: str) -> Outcome:
+    return Outcome(qid, "en", [s.tool for s in steps], answer, 2, 1.0, error, steps=steps)
+
+
+def questions_and_outcomes() -> tuple[list[dict[str, Any]], list[Outcome]]:
+    qs = [Q | {"id": name} for name in CASES]
+    return qs, [outcome(name, *case) for name, case in CASES.items()]
+
+
+@pytest.fixture
+def run(tmp_path: Path):
+    mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
+    mlflow.set_experiment("scorers-test")
+    with mlflow.start_run() as active:
+        yield active
+
+
+def test_l2_scorer_matches_the_old_l2_on_every_reason(run: Any) -> None:
+    questions, outcomes = questions_and_outcomes()
+    old = run_eval.grade_all(questions, outcomes)
+    assert {g.l2.passed for g in old} == {True, False}  # the cases cover both verdicts
+
+    verdicts = ms.evaluate(questions, outcomes, ms.log_traces(questions, outcomes))
+
+    for g, v in zip(old, verdicts, strict=True):
+        assert (v.id, v.l2) == (v.id, g.l2.passed)
+        assert v.l2_rationale == ("; ".join(g.l2.reasons) or "ok"), v.id
+        assert v.l3 is None and v.passed == g.passed
+    metrics = mlflow.get_run(run.info.run_id).data.metrics
+    assert metrics["mlflow_l2_pass_rate"] == sum(g.l2.passed for g in old) / len(old)
+    assert metrics["l2_trajectory/mean"] == metrics["mlflow_l2_pass_rate"]
+    assert "mlflow_l3_pass_rate" not in metrics  # no judge ran
+
+
+def test_judges_count_toward_pass_and_an_erroring_judge_fails(run: Any) -> None:
+    questions = [Q | {"id": i} for i in ("good", "wrong", "judge_down")]
+    outcomes = [outcome(q["id"], GOOD, f"answer {q['id']}", "") for q in questions]
+
+    @scorer(name="correctness")
+    def fake_correctness(outputs: str) -> Feedback:
+        if "judge_down" in outputs:
+            raise RuntimeError("rate limited")
+        return Feedback(value="no" if "wrong" in outputs else "yes", rationale="checked")
+
+    verdicts = ms.evaluate(
+        questions, outcomes, ms.log_traces(questions, outcomes), judges=[fake_correctness]
+    )
+
+    assert [(v.l2, v.l3, v.passed) for v in verdicts] == [
+        (True, True, True),
+        (True, False, False),
+        (True, False, False),
+    ]
+    assert verdicts[1].rationales["correctness"] == "checked"
+    assert "rate limited" in verdicts[2].errors["correctness"]
+    metrics = mlflow.get_run(run.info.run_id).data.metrics
+    assert metrics["mlflow_l3_pass_rate"] == pytest.approx(1 / 3)
+    assert metrics["ablation_l2_only_pass_rate"] == 1.0
+    assert metrics["ablation_l2_l3_pass_rate"] == pytest.approx(1 / 3)
+    assert metrics["ablation_l3_catches"] == 2.0
+
+
+def test_judges_are_mlflow_builtins_with_a_configurable_model() -> None:
+    correctness, useful = ms.make_judges("anthropic:/claude-sonnet-4-5")
+    assert type(correctness).__name__ == "Correctness" and correctness.name == "correctness"
+    assert type(useful).__name__ == "Guidelines" and useful.name == "useful"
+    assert correctness.model == useful.model == "anthropic:/claude-sonnet-4-5"
+    assert ms.make_judges()[0].model != "anthropic:/claude-sonnet-4-5"  # MLflow's default
+    assert ms.expectations_for(Q | {"id": "x"})["expected_response"] == Q["check"]
+
+
+def test_comparison_puts_disagreements_first_and_reports_agreement() -> None:
+    ok = L3Result(passed=True)
+    grades = [
+        Grade(L2Result(passed=True), ok),
+        Grade(L2Result(passed=True), L3Result(passed=False)),
+    ]
+    verdicts = [
+        ms.MlflowVerdict("a", True, "ok", {"correctness": True}),
+        ms.MlflowVerdict("b", True, "ok", {"correctness": True, "useful": True}),
+    ]
+    text = ms.compare_graders(grades, verdicts)
+    table = [r for r in text.splitlines() if r.startswith("| a ") or r.startswith("| b ")]
+    assert table[0].startswith("| b ") and "**no**" in table[0]
+    assert "L2 agreement 100% (2/2)" in text
+    assert "L3 agreement 50% (1/2)" in text
+    assert "pass where it failed: 1." in text
+
+
+def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
+    from mlflow_log import log_mlflow
+
+    questions, outcomes = questions_and_outcomes()
+    grades = run_eval.grade_all(questions, outcomes)
+    out = tmp_path / "compare.md"
+
+    def hook(trace_ids: dict[str, str]) -> None:
+        run_eval._mlflow_scorers(  # pyright: ignore[reportPrivateUsage]
+            questions,
+            outcomes,
+            grades,
+            trace_ids,
+            judge=False,
+            judge_model=None,
+            min_tool_precision=0.8,
+            out=out,
+        )
+
+    uri = f"sqlite:///{tmp_path / 'cli.db'}"
+    run_id = log_mlflow(questions, outcomes, {"model": "t"}, "r", uri, tmp_path, grades, hook)
+
+    assert f"L2 agreement 100% ({len(CASES)}/{len(CASES)})" in out.read_text()
+    mlflow.set_tracking_uri(uri)
+    assert "grader_comparison.md" in [a.path for a in mlflow.MlflowClient().list_artifacts(run_id)]
