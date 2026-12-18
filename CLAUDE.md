@@ -1,5 +1,8 @@
 # jp_ski_map
 Takeover phase: tidy (next when: the remaining architecture follow-ups are complete)
+## Hard rules for every coding agent (Claude Code, Codex, Antigravity; `AGENTS.md` is this file)
+- No merge to main and no production deploy without the owner's (Jie) explicit OK. Test sets are scored once; tune on dev. Never print or commit keys (`GEMINI_API_KEY`, `HAKUBA_SEMANTIC_URL`, `HAKUBA_MCP_TOKEN`). Ask before paid runs, new installs or new accounts. Prefer open-source / standard tools. Full list and where each workstream stands: `docs/HANDOFF.md`; Claude skills in `.claude/skills/*/SKILL.md` are plain Markdown any agent can follow.
+Layout: `apps/web` (Next 16 + MapLibre), `services/api` (FastAPI), `services/mcp` (agent tools + evals), `services/search-worker` (BGE-M3 on Workers AI), `ml/search`, `ml/timetable_vlm`, `pipeline` (data build), `infra` (Valhalla), `docs/specs`, `docs/adr`, `docs/experiments`. Python projects use `uvx --from 'uv==0.9.30' uv ...`; web uses pnpm.
 - Parked branch `eval-2026-27-timetable` at `ba8ab2c` holds unfinished eval work. Leave it untouched.
 - Status: `tasks/todo.md` and the git log. `docs/specs/SPEC.md` is the module map; each module has its own `docs/specs/SPEC-*.md`.
 - How the agent loop works: `docs/harness.md`. `python3 scripts/check_docs.py` (CI job `docs`) fails on broken links
