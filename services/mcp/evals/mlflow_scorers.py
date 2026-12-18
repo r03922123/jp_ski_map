@@ -3,8 +3,9 @@ hand-rolled loop in run_eval.grade_all.
 
 - L2 is a code scorer (`@scorer`) that reads the trajectory off the MLflow trace (one TOOL span per
   call) and runs the same deterministic check as graders.grade_l2, with its reasons as rationale.
-- L3 is MLflow's built-in LLM judges: Correctness against the question's `check` (old rubric
-  R1_CORRECT) and a Guidelines judge for usefulness (old R3_USEFUL). The judge model is a
+- L3 is MLflow's built-in LLM judges: ExpectationsGuidelines with the question's `check` as its
+  per-question guideline (old rubric R1_CORRECT) and a Guidelines judge for usefulness (old
+  R3_USEFUL). The judge model is a
   setting (`provider:/model`, e.g. `openai:/gpt-4.1-mini` or `anthropic:/claude-...`).
 - The per-layer pass rates and the L2 vs L2 + L3 ablation are logged as MLflow metrics.
 
@@ -32,7 +33,7 @@ from graders import (
 from mlflow.entities import Feedback, SpanType, Trace  # pyright: ignore[reportMissingImports]
 from mlflow.genai.judges import meets_guidelines  # pyright: ignore[reportMissingImports]
 from mlflow.genai.scorers import (  # pyright: ignore[reportMissingImports]
-    Correctness,
+    ExpectationsGuidelines,
     Guidelines,
     Scorer,
     scorer,
@@ -60,18 +61,21 @@ USEFUL_GUIDELINES = [
 # a Guidelines judge that also sees the tool results read off the trace.
 GROUNDED_GUIDELINES = [
     "Every time, price, distance, duration, count or other figure in the response appears in "
-    "the tool_results or is computed directly from them.",
-    "The response adds no facts about places, buses, prices or services that the tool_results "
-    "do not contain. Saying that the data is missing, or that a figure is an estimate, is fine.",
+    "the tool_results or is computed directly from them; a rounded figure (13.6 min as about "
+    "14 min) or a sum or difference of tool figures counts as computed.",
+    "The response states no bus times, stops, routes, prices, distances, durations or resort "
+    "figures that the tool_results do not contain. Saying that the data is missing, that a "
+    "figure is an estimate, general travel advice, and telling the skier to check with an "
+    "official source are fine and are not facts that need tool support.",
 ]
 
 
 def expectations_for(q: dict[str, Any]) -> dict[str, Any]:
-    """What a question expects, as MLflow expectations: the built-in Correctness judge reads
-    `expected_response`; the L2 scorer reads the tool lists. Correctness wants every claim in it
-    to appear in the answer, so the grading notes after "Wrong:" are left out."""
+    """What a question expects, as MLflow expectations: ExpectationsGuidelines reads `guidelines`
+    and gets the whole `check`, its "Wrong:" grading notes included, as the old judge does; the
+    L2 scorer reads the tool lists."""
     return {
-        "expected_response": q["check"].split(" Wrong:")[0],
+        "guidelines": [f"The response meets this check from the question's author: {q['check']}"],
         "required_tools": list(q["required"]),
         "optional_tools": list(q["optional"]),
         "any_of_tools": [list(g) for g in q.get("any_of", [])],
@@ -163,11 +167,11 @@ def make_grounded_judge(model: str | None = None) -> Scorer:
 
 
 def make_judges(model: str | None = None) -> list[Scorer]:
-    """L3 as MLflow judges: the built-in Correctness and Guidelines, and a Guidelines judge for
+    """L3 as MLflow judges: the built-in ExpectationsGuidelines and Guidelines, and a judge for
     groundedness. `model` is `provider:/model`; None is MLflow's default."""
     kwargs: dict[str, Any] = {"model": model} if model else {}
     return [
-        Correctness(name=CORRECTNESS_NAME, **kwargs),
+        ExpectationsGuidelines(name=CORRECTNESS_NAME, **kwargs),
         Guidelines(name=USEFUL_NAME, guidelines=USEFUL_GUIDELINES, **kwargs),
         make_grounded_judge(model),
     ]

@@ -119,19 +119,27 @@ def test_one_judge_failing_is_a_verdict_even_if_the_other_errors() -> None:
     assert ms.MlflowVerdict("a", True, "", {"correctness": True, "useful": None}).l3 is None
 
 
-def test_grading_notes_do_not_reach_the_correctness_judge() -> None:
+def test_correctness_judge_gets_the_whole_check_with_its_grading_notes() -> None:
     q = Q | {"check": "12:31, arrives 12:48. Wrong: The 13:31 bus fails."}
-    assert ms.expectations_for(q)["expected_response"] == "12:31, arrives 12:48."
+    (guideline,) = ms.expectations_for(q)["guidelines"]
+    assert "12:31, arrives 12:48. Wrong: The 13:31 bus fails." in guideline
 
 
 def test_judges_are_mlflow_builtins_with_a_configurable_model() -> None:
     correctness, useful, grounded = ms.make_judges("anthropic:/claude-sonnet-4-5")
-    assert type(correctness).__name__ == "Correctness" and correctness.name == "correctness"
+    assert type(correctness).__name__ == "ExpectationsGuidelines"
+    assert correctness.name == "correctness"
     assert type(useful).__name__ == "Guidelines" and useful.name == "useful"
     assert grounded.name == "grounded"
     assert correctness.model == useful.model == "anthropic:/claude-sonnet-4-5"
     assert ms.make_judges()[0].model != "anthropic:/claude-sonnet-4-5"  # MLflow's default
-    assert ms.expectations_for(Q | {"id": "x"})["expected_response"] == Q["check"]
+    assert Q["check"] in ms.expectations_for(Q | {"id": "x"})["guidelines"][0]
+
+
+def test_grounded_guidelines_allow_rounding_and_general_advice() -> None:
+    first, second = ms.GROUNDED_GUIDELINES[:2]
+    assert "rounded" in first
+    assert "general" in second and "check with" in second
 
 
 def test_grounded_judge_sees_the_tool_results_from_the_trace(
