@@ -55,9 +55,10 @@ USEFUL_GUIDELINES = [
 
 def expectations_for(q: dict[str, Any]) -> dict[str, Any]:
     """What a question expects, as MLflow expectations: the built-in Correctness judge reads
-    `expected_response`; the L2 scorer reads the tool lists."""
+    `expected_response`; the L2 scorer reads the tool lists. Correctness wants every claim in it
+    to appear in the answer, so the grading notes after "Wrong:" are left out."""
     return {
-        "expected_response": q["check"],
+        "expected_response": q["check"].split(" Wrong:")[0],
         "required_tools": list(q["required"]),
         "optional_tools": list(q["optional"]),
         "any_of_tools": [list(g) for g in q.get("any_of", [])],
@@ -150,17 +151,21 @@ class MlflowVerdict:
     id: str
     l2: bool
     l2_rationale: str
-    judges: dict[str, bool] = field(default_factory=dict[str, bool])
+    judges: dict[str, bool | None] = field(default_factory=dict[str, bool | None])  # None: error
     rationales: dict[str, str] = field(default_factory=dict[str, str])
     errors: dict[str, str] = field(default_factory=dict[str, str])
 
     @property
     def l3(self) -> bool | None:
-        return all(self.judges.values()) if self.judges else None
+        """None when no judge ran, or when one errored and none of the others failed."""
+        values = self.judges.values()
+        if False in values:
+            return False
+        return None if not values or None in values else True
 
     @property
-    def passed(self) -> bool:
-        return self.l2 and self.l3 is not False
+    def passed(self) -> bool | None:
+        return self.l3 if self.l2 and self.judges else self.l2
 
 
 def evaluate(
@@ -215,16 +220,16 @@ def _verdict(qid: str, feedback: dict[str, Any], judges: list[Scorer] | None) ->
         return "" if e is None else str(getattr(e, "error_message", e))[:200]
 
     l2 = feedback.get(L2_NAME)
-    judged: dict[str, bool] = {}
+    judged: dict[str, bool | None] = {}
     rationales: dict[str, str] = {}
     errors: dict[str, str] = {}
     for j in judges or []:
         a = feedback.get(j.name)
         if a is None:
-            judged[j.name], errors[j.name] = False, "no feedback"
+            judged[j.name], errors[j.name] = None, "no feedback"
             continue
-        # a judge that errored has no value: count it as a fail, as graders.grade_l3_judge does
-        judged[j.name] = err(a) == "" and _passed(a.feedback.value)
+        # an error (a quota, a timeout) says nothing about the answer, so it is no verdict
+        judged[j.name] = None if err(a) else _passed(a.feedback.value)
         rationales[j.name] = a.rationale or ""
         if err(a):
             errors[j.name] = err(a)
@@ -243,18 +248,18 @@ def layer_metrics(verdicts: list[MlflowVerdict]) -> dict[str, float]:
     n = len(verdicts)
     if n == 0:
         return {}
-    l2 = [v.l2 for v in verdicts]
-    metrics = {
-        "mlflow_l2_pass_rate": sum(l2) / n,
-        "mlflow_pass_rate": sum(v.passed for v in verdicts) / n,
-    }
-    l3 = [v.l3 for v in verdicts]
-    if all(x is not None for x in l3):
-        l3_passes = [bool(x) for x in l3]
-        _, both = run_ablation_summary(l2, l3_passes)
+    metrics = {"mlflow_l2_pass_rate": sum(v.l2 for v in verdicts) / n}
+    if not any(v.judges for v in verdicts):
+        return metrics | {"mlflow_pass_rate": metrics["mlflow_l2_pass_rate"]}
+    judged = [v for v in verdicts if v.l3 is not None]  # the rates below are over these only
+    metrics["mlflow_l3_no_verdict"] = float(n - len(judged))
+    if judged:
+        l2, l3 = [v.l2 for v in judged], [bool(v.l3) for v in judged]
+        _, both = run_ablation_summary(l2, l3)
         metrics |= {
-            "mlflow_l3_pass_rate": sum(l3_passes) / n,
-            "ablation_l2_only_pass_rate": sum(l2) / n,
+            "mlflow_pass_rate": both.pass_rate,
+            "mlflow_l3_pass_rate": sum(l3) / len(judged),
+            "ablation_l2_only_pass_rate": sum(l2) / len(judged),
             "ablation_l2_l3_pass_rate": both.pass_rate,
             "ablation_l3_catches": float(both.incremental_catches),
         }
@@ -284,11 +289,12 @@ def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
             for name, ok in v.judges.items()
             if not ok
         )
+        new_l3 = "no verdict" if v.judges and v.l3 is None else cell(v.l3)
         rows.append(
             (
                 agree,
                 f"| {v.id} | {cell(g.l2.passed)} | {cell(v.l2)} | {cell(old_l3)} | "
-                f"{cell(v.l3)} | {'yes' if agree else '**no**'} | "
+                f"{new_l3} | {'yes' if agree else '**no**'} | "
                 f"{(why or v.l2_rationale if not v.l2 else why).replace('|', '/')} |",
             )
         )
@@ -310,12 +316,21 @@ def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
         f"L2 agreement {l2_cal.agreement_rate:.0%} ({round(l2_cal.agreement_rate * n)}/{n}), "
         f"κ {l2_cal.cohen_kappa:.2f}."
     )
-    if all(g.l3 is not None for g in grades) and all(v.l3 is not None for v in verdicts):
-        old_l3s = [bool(g.l3 and g.l3.passed) for g in grades]
-        new_l3s = [bool(v.l3) for v in verdicts]
+    for name in verdicts[0].judges if verdicts else ():
+        vs = [v.judges.get(name) for v in verdicts]
+        counts = f"{vs.count(True)} pass, {vs.count(False)} fail, {vs.count(None)} no verdict"
+        lines.append(f"MLflow {name}: {counts} (judge error).")
+    judged = [
+        (g.l3.passed, v.l3)
+        for g, v in zip(grades, verdicts, strict=True)
+        if g.l3 is not None and v.l3 is not None
+    ]
+    if judged:
+        old_l3s, new_l3s = [old for old, _ in judged], [new for _, new in judged]
         cal = calibrate_judge(new_l3s, old_l3s)
+        m = len(judged)
         lines.append(
-            f"L3 agreement {cal.agreement_rate:.0%} ({round(cal.agreement_rate * n)}/{n}), "
+            f"L3 agreement {cal.agreement_rate:.0%} ({round(cal.agreement_rate * m)}/{m}), "
             f"κ {cal.cohen_kappa:.2f}; MLflow judges fail where the old judge passed: "
             f"{count(old_l3s, new_l3s)}, pass where it failed: {count(new_l3s, old_l3s)}."
         )

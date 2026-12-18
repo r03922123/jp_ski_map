@@ -85,7 +85,7 @@ def test_l2_scorer_matches_the_old_l2_on_every_reason(run: Any) -> None:
     assert "mlflow_l3_pass_rate" not in metrics  # no judge ran
 
 
-def test_judges_count_toward_pass_and_an_erroring_judge_fails(run: Any) -> None:
+def test_judges_count_toward_pass_and_an_erroring_judge_gives_no_verdict(run: Any) -> None:
     questions = [Q | {"id": i} for i in ("good", "wrong", "judge_down")]
     outcomes = [outcome(q["id"], GOOD, f"answer {q['id']}", "") for q in questions]
 
@@ -102,15 +102,26 @@ def test_judges_count_toward_pass_and_an_erroring_judge_fails(run: Any) -> None:
     assert [(v.l2, v.l3, v.passed) for v in verdicts] == [
         (True, True, True),
         (True, False, False),
-        (True, False, False),
+        (True, None, None),
     ]
     assert verdicts[1].rationales["correctness"] == "checked"
     assert "rate limited" in verdicts[2].errors["correctness"]
     metrics = mlflow.get_run(run.info.run_id).data.metrics
-    assert metrics["mlflow_l3_pass_rate"] == pytest.approx(1 / 3)
+    assert metrics["mlflow_l3_no_verdict"] == 1.0
+    assert metrics["mlflow_l3_pass_rate"] == metrics["mlflow_pass_rate"] == 0.5
     assert metrics["ablation_l2_only_pass_rate"] == 1.0
-    assert metrics["ablation_l2_l3_pass_rate"] == pytest.approx(1 / 3)
-    assert metrics["ablation_l3_catches"] == 2.0
+    assert metrics["ablation_l2_l3_pass_rate"] == 0.5
+    assert metrics["ablation_l3_catches"] == 1.0
+
+
+def test_one_judge_failing_is_a_verdict_even_if_the_other_errors() -> None:
+    assert ms.MlflowVerdict("a", True, "", {"correctness": False, "useful": None}).l3 is False
+    assert ms.MlflowVerdict("a", True, "", {"correctness": True, "useful": None}).l3 is None
+
+
+def test_grading_notes_do_not_reach_the_correctness_judge() -> None:
+    q = Q | {"check": "12:31, arrives 12:48. Wrong: The 13:31 bus fails."}
+    assert ms.expectations_for(q)["expected_response"] == "12:31, arrives 12:48."
 
 
 def test_judges_are_mlflow_builtins_with_a_configurable_model() -> None:
@@ -138,6 +149,18 @@ def test_comparison_puts_disagreements_first_and_reports_agreement() -> None:
     assert "L2 agreement 100% (2/2)" in text
     assert "L3 agreement 50% (1/2)" in text
     assert "pass where it failed: 1." in text
+
+
+def test_comparison_leaves_judge_errors_out_of_agreement() -> None:
+    grades = [Grade(L2Result(passed=True), L3Result(passed=True))] * 2
+    verdicts = [
+        ms.MlflowVerdict("a", True, "ok", {"correctness": True}),
+        ms.MlflowVerdict("b", True, "ok", {"correctness": None}, errors={"correctness": "quota"}),
+    ]
+    text = ms.compare_graders(grades, verdicts)
+    assert "no verdict" in next(r for r in text.splitlines() if r.startswith("| b "))
+    assert "correctness: 1 pass, 0 fail, 1 no verdict" in text
+    assert "L3 agreement 100% (1/1)" in text
 
 
 def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
