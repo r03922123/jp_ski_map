@@ -17,6 +17,7 @@ The old grader stays the source of truth for the report and CI until this one is
 # pyright: basic
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,7 @@ from mlflow_log import log_trace
 from run_eval import Grade, Outcome, Step, score
 
 L2_NAME = "l2_trajectory"
+TIMES_NAME = "timetable_times_grounded"
 CORRECTNESS_NAME = "correctness"
 USEFUL_NAME = "useful"
 GROUNDED_NAME = "grounded"
@@ -146,6 +148,35 @@ def make_l2_scorer(min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION) -> Sc
         )
 
     return l2_trajectory
+
+
+_TIME = re.compile(r"(?<![\d~≈])([01]?\d|2[0-3])[:：]([0-5]\d)(?!\d)")
+
+
+def _times(text: str) -> set[str]:
+    return {f"{int(h):02d}:{m}" for h, m in _TIME.findall(text)}
+
+
+def make_times_scorer() -> Scorer:
+    """A domain rule as a code scorer: a bus time the answer lays out in a table must be a
+    time the tools returned (or the skier gave). Tables are where the agent lists timetable
+    rows; times marked ~ or ≈ are its own arithmetic (walk + bus) and are skipped. On the 200
+    saved dev and test answers of 2026-12-18 it fails none, so a fail is worth reading."""
+
+    @scorer(name=TIMES_NAME)
+    def timetable_times_grounded(*, inputs: dict[str, Any], outputs: str, trace: Trace) -> Feedback:
+        _, steps, _, _ = replay_trace(trace)
+        known = _times(str(inputs.get("question", "")))
+        for st in steps:
+            known |= _times(st.output) | _times(json.dumps(st.input, ensure_ascii=False))
+        rows = "\n".join(line for line in outputs.splitlines() if line.lstrip().startswith("|"))
+        unknown = sorted(_times(rows) - known)
+        return Feedback(
+            value=not unknown,
+            rationale="ok" if not unknown else "table times not in tool output: " + ", ".join(unknown),
+        )
+
+    return timetable_times_grounded
 
 
 def make_grounded_judge(model: str | None = None) -> Scorer:
@@ -260,7 +291,7 @@ def evaluate(
         }
         for q, o in zip(questions, outcomes, strict=True)
     ]
-    scorers = [make_l2_scorer(min_tool_precision), *(judges or [])]
+    scorers = [make_l2_scorer(min_tool_precision), make_times_scorer(), *(judges or [])]
     result = mlflow.genai.evaluate(data=rows, scorers=scorers)
     by_trace = _feedback_by_trace(result.run_id, [r["trace"].info.trace_id for r in rows])
     reused = reused or {}
