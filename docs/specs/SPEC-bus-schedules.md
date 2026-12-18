@@ -217,3 +217,49 @@ To precompute a fixed-order direction, run
 from the API environment. Save the JSON output under `data/bus/estimates/<season>/`
 using the timetable filename. The loader checks the three input hashes before use.
 Estimates use cumulative bus-road travel time and do not include dwell or live traffic.
+
+## v1.3: Own stop first, GTFS export, lines per stop (approved 2026-12-18)
+
+The operator published a stop-by-line chart, a line-by-stop chart and a digital map
+(SUPERゲレンデMAP, live bus positions). Checking our answers against that map found one bug
+and two gaps.
+
+**Own stop first.** With the hotel's name given, the hotel's own stop counts as 0 min walk,
+but options were ranked by arrival alone, so a paid bus a 15-minute walk away that arrives
+5 minutes sooner pushed the free shuttle from the hotel door out of the 3 options per
+resort. Now the best walk-0 option leads its resort's list; the rest stay earliest first.
+Regression test: Hotel Hakuba → Iwatake and Happo-One gives E2 at 08:14, Tokyu Hotel →
+Tsugaike gives T3 at 08:15 (2026-12-27 07:30), as the official map does.
+
+**GTFS export.** `python -m hakuba_api.bus.gtfs [--season] [--check]` writes the reviewed
+timetables of a season to `data/bus/gtfs/<season>/` as GTFS static files, the format
+transit apps and MobilityData's validator read, plus `<season>.report.json` with the
+coverage. One calendar service per timetable period (all lines run daily); ● board-only is
+`drop_off_type=1`, ▲ alight-only is `pickup_type=1`; `timepoint=1` only for printed times.
+A trip keeps its timed ends: a blank inner stop is served but untimed, so it is left out,
+and a trip with fewer than 2 timed stops is dropped and counted in the report. Credit:
+`attributions.txt` names the Hakuba Valley Promotion Board.
+
+Acceptance gates, all in CI: MobilityData `gtfs-validator` 7.1.0 reports no ERROR
+(job `gtfs`, jar pinned by SHA-256); Pandera schemas (known ids, times never go backwards
+along a trip, dates inside the season, no stop closed both ways); the committed feed equals
+a fresh export (`--check`); departures read off the official map are in the feed.
+
+2026-27 at merge: 267 of 374 trips (71%), 2186 printed stop times, 0 estimated. Of the 107
+dropped trips, 106 are the first-stop-only lines F1–F6 and G1–G9: their road-time estimates
+no longer match `bus_stops.json` (stale hashes), so they come back when the estimates are
+regenerated with Valhalla tiles. The other is the first N1 return trip, which prints only
+its first time.
+
+**Lines per stop.** `GET /api/bus/stops/{stopId}/lines?at=` lists every line at a stop with
+its direction, rule (board and alight, board only, drop-off only), next 3 times, last time,
+service period and fare; `GET /api/bus/lines/{routeId}?at=` lists a line's stops in order
+with first and last printed times. Both use the same day's timetables as `/options`. The
+MCP tools `stop_lines` and `line_stops` wrap them; Ask Maps keeps its 5 evaluated tools
+until an eval run includes the new ones. On the web, the chosen trip's boarding step opens
+"All lines at this stop" and links to the official map for live positions; we do not use
+that map's data feed (it publishes no terms).
+
+Open: Hotel Hakuba appears untimed on F3 (to Hakuba47) and G1 in our data, but the official
+map offers no direct ride from there to Hakuba47. Needs a look at the PDF.
+

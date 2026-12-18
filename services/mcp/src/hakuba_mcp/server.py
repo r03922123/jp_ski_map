@@ -266,6 +266,76 @@ def next_buses(
     }
 
 
+@mcp.tool(annotations=READ_ONLY)
+def stop_lines(stop_id: str, at: str | None = None) -> dict[str, Any]:
+    """Which shuttle lines stop at one bus stop, with the next times there.
+
+    stop_id: a stable stop id such as 'stop-hotel-hakuba' (next_buses gives boardStopId).
+    at: ISO time like 2027-01-12T08:00:00+09:00 (default now, JST).
+    Returns `basis` (published, or expected = projected from last season) and per line:
+    route, toward (the direction's last stop), rule (board_and_alight, board_only, or
+    alight_only = the bus only drops off here, so `nextTimes` are arrivals), nextTimes
+    (at most three, local HH:MM), lastTime, the service period, freeWithPass and adultJpy.
+    Lines you can board come first. Empty nextTimes = no time is printed at this stop.
+    """
+    res = _get(f"/api/bus/stops/{stop_id}/lines", {"at": at})
+    return {
+        "stop": res["name"],
+        "basis": res["basis"],
+        "lines": [
+            {
+                "routeId": line["routeId"],
+                "route": line["name"],
+                "toward": line["toward"],
+                "rule": line["rule"],
+                "nextTimes": line["nextTimes"],
+                "lastTime": line["lastTime"],
+                "service": f"{line['serviceFrom']}..{line['serviceTo']}",
+                "freeWithPass": line["freeWithPass"],
+                "adultJpy": line["adultJpy"],
+            }
+            for line in res["lines"]
+        ],
+    }
+
+
+@mcp.tool(annotations=READ_ONLY)
+def line_stops(route_id: str, at: str | None = None) -> dict[str, Any]:
+    """The stops one shuttle line serves, in order, per direction.
+
+    route_id: e.g. 'e2' (stop_lines and next_buses name it). at: ISO time (default now, JST),
+    which picks the timetable period in force that day.
+    Returns the route, `basis`, the service period, fare, and per direction the stops with
+    stopId, rule (board_and_alight, board_only, alight_only) and the first and last printed
+    time at each stop (null = no time printed there).
+    """
+    res = _get(f"/api/bus/lines/{route_id}", {"at": at})
+    return {
+        "routeId": res["routeId"],
+        "route": res["name"],
+        "basis": res["basis"],
+        "service": f"{res['serviceFrom']}..{res['serviceTo']}",
+        "freeWithPass": res["freeWithPass"],
+        "adultJpy": res["adultJpy"],
+        "directions": [
+            {
+                "id": d["id"],
+                "stops": [
+                    {
+                        "stopId": x["stopId"],
+                        "stop": x["name"],
+                        "rule": x["rule"],
+                        "first": x["first"],
+                        "last": x["last"],
+                    }
+                    for x in d["stops"]
+                ],
+            }
+            for d in res["directions"]
+        ],
+    }
+
+
 def _resolve(place: str, resorts: list[dict[str, Any]]) -> str:
     """'lat,lng' passes through; a resort id becomes its main access point."""
     if "," in place:

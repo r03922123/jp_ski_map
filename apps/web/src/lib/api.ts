@@ -18,6 +18,8 @@ export type PlaceBusResult = components["schemas"]["PlaceBusResult"];
 export type BusOption = components["schemas"]["BusOption"];
 export type NightDeparture = components["schemas"]["NightDeparture"];
 export type NightResult = components["schemas"]["NightResult"];
+export type StopLines = components["schemas"]["StopLines"];
+export type StopLine = components["schemas"]["StopLine"];
 export type Suggestion = components["schemas"]["Suggestion"];
 export type SortKey = NonNullable<
   NonNullable<
@@ -174,6 +176,12 @@ export function fetchBusToPlace(
 export const fetchNightBus = (from: Coord, departAt: string) =>
   getJson<NightResult>(
     `/api/bus/night?from=${latLng(from)}&at=${jst(departAt)}`,
+  );
+
+/** The lines that stop at one stop, with their next times from `at` (an ISO time). */
+export const fetchStopLines = (stopId: string, at: string) =>
+  getJson<StopLines>(
+    `/api/bus/stops/${encodeURIComponent(stopId)}/lines?at=${encodeURIComponent(at)}`,
   );
 
 export const fetchBusSeason = () =>

@@ -1,0 +1,61 @@
+stop_id,stop_name,stop_lat,stop_lon,tts_stop_name
+stop-3-parking,#3 Parking,36.699980,137.843600,八方第3駐車場
+stop-alpine-chalets,Alpine Chalets Hakuba,36.691210,137.849470,アルパインシャレー白馬
+stop-ana-kuroyon,ANA Holiday Inn Resort Shinano Omachi Kuroyon,36.529660,137.796190,ANAホリデイ・インリゾート信濃大町くろよん
+stop-cortina,Hakuba Cortina Snow Resort,36.777210,137.888320,白馬コルチナスキー場
+stop-courtyard-by-marriott-hakuba,Courtyard By Marriott Hakuba,36.691361,137.837502,コートヤード・バイ・マリオット白馬
+stop-echoland-main-st,Echoland Main Str.,36.691445,137.843964,エコーランドメイン通り
+stop-echoland-spicy,Echoland (Spicy),36.692140,137.845060,エコーランド（スパイシー）
+stop-gakuto-villas,Gakuto Villas,36.708670,137.837660,ガクトヴィラ
+stop-goryu-escal-plaza,ABLE Hakuba GORYU ESCAL PLAZA,36.662930,137.836670,エイブル白馬五竜エスカルプラザ
+stop-goryu-iimori,ABLE Hakuba GORYU IIMORI,36.668580,137.838950,エイブル白馬五竜いいもり
+stop-hakuba-amber-resort-by-jade-villa,Hakuba Amber Resort by Jade Villa,36.686610,137.838720,アンバーリゾート ジェイド ヴィラ
+stop-hakuba-highland-hotel,Hakuba Highland Hotel,36.690561,137.866559,白馬ハイランドホテル
+stop-hakuba-tokyu-hotel,Hakuba Tokyu Hotel,36.706057,137.839261,白馬東急ホテル
+stop-hakuba47,Hakuba 47 Winter Sports Park,36.684560,137.827730,Hakuba 47 ウインタースポーツパーク
+stop-happo-bus-terminal,Hakuba Happo Bus Terminal,36.701535,137.845610,白馬八方バスターミナル
+stop-happo-gondola,Happo Gondola Lift,36.701790,137.836830,八方ゴンドラリフト
+stop-happo-kokusai,Happo Kokusai Slope Evergreen,36.706530,137.834280,八方国際ゲレンデ・エバーグリーン
+stop-happo-nakiyama,Happo Nakiyama Slope,36.698240,137.838810,八方名木山ゲレンデ
+stop-happo-sakka,Happo Sakka Slope,36.710910,137.830630,八方咲花ゲレンデ
+stop-hotel-hakuba,Hotel Hakuba,36.697108,137.853926,ホテル白馬
+stop-hotel-oak-forest,Hotel Oak Forest,36.691177,137.833660,ホテル オークフォレスト
+stop-iwatake,Hakuba Iwatake Snow Field,36.717050,137.858620,白馬岩岳スノーフィールド
+stop-jade-chalet,Jade Chalet,36.685160,137.846170,ジェイド シャレー
+stop-jigatake,Jigatake Snow Resort,36.558070,137.802860,爺ガ岳スキー場
+stop-jr-hakuba,JR Hakuba Station,36.695682,137.863268,JR白馬駅
+stop-jr-shinano-omachi-station,JR Shinano-Omachi Station,36.499840,137.861160,JR信濃大町駅
+stop-kai-alps-hotel,Kai Alps Hotel,36.531550,137.807670,界アルプスホテル
+stop-kashimayari-central,Kashimayari (Central Slope),36.597100,137.825330,鹿島槍スキー場ファミリーパーク（中央ゲレンデ）
+stop-kashimayari-nakatsuna,Kashimayari (Nakatsuna Slope),36.594530,137.838260,鹿島槍スキー場ファミリーパーク（中綱ゲレンデ）
+stop-keyakino-ki,Keyakino-ki,36.709070,137.839030,けやきの樹
+stop-kirikubo-ent,Kirikubo Ent.,36.719530,137.861800,切久保入口
+stop-la-naige,La Naige,36.711120,137.834710,ラ・ネージュ
+stop-la-vigne-hakuba-north-parking,La Vigne Hakuba North Parking,36.692510,137.845030,ラ ヴィーニュ白馬 北駐車場
+stop-minamiya,Minamiya,36.695210,137.846100,みなみ家前
+stop-misorano-rotary,Misorano Rotary,36.690270,137.838750,みそら野ロータリー
+stop-misorano-ryusei-kaen,Misorano Ent. (Ryusei Kaen),36.683190,137.851210,みそらの入口（流星花園）
+stop-misorano-seven-eleven,Misorano Ent. (Seven Eleven),36.683270,137.851970,みそら野入口（セブンイレブン）
+stop-mominoki,Hakuba Mominoki Hotel,36.707011,137.836655,白馬樅の木ホテル
+stop-mount,Mount,36.701643,137.843633,マウント
+stop-norikura,Hakuba Norikura Onsen Snow Resort,36.765680,137.876980,白馬乗鞍温泉スキー場
+stop-ochikura-jizo-mae,Ochikura Jizo-mae,36.734881,137.865925,落倉 地蔵前
+stop-omachi-onsen-yakushinoyu,Omachi Onsen Yakushinoyu,36.526980,137.809910,大町温泉郷（くろべ路、薬師の湯）
+stop-omachi-onsenkyo,Omachi Onsenkyo,36.527489,137.811605,大町温泉郷
+stop-omachi-onsenkyo-ent,Omachi Onsenkyo Ent.,36.527489,137.811605,大町温泉郷入口
+stop-pension-minamijujisei,Pension Minamijujisei,36.685850,137.842370,ペンション南十字星
+stop-sanosaka,White Resort HAKUBA SANOSAKA,36.628200,137.841810,White Resort 白馬さのさか
+stop-satomi,Satomi,36.767238,137.883434,里見
+stop-shinden-kouminkan,Shinden Kouminkan,36.713840,137.867420,新田公民館
+stop-shirouma-pal-house,Shirouma Pal House,36.695225,137.849077,しろうまパルハウス
+stop-sierra-resort-hotel-hakuba,Sierra Resort Hotel Hakuba,36.734543,137.862141,ホテルシェラリゾート白馬
+stop-skala-inn,Skala Inn,36.691060,137.835480,スカラ イン
+stop-snowlines-lodge,Snowlines Lodge,36.694890,137.845780,スノーラインズロッジ
+stop-spicy-rental-wadano,Spicy Rental Wadano,36.707413,137.837281,スパイシーレンタル（和田野店）
+stop-suisha-goya,Suisha Goya,36.713839,137.867419,水車小屋
+stop-tateyama-prince,Tateyama Prince Hotel,36.530100,137.807780,立山プリンスホテル
+stop-the-gakusui,The Gakusui,36.713190,137.867390,
+stop-traumerai,Traumerai,36.687170,137.846610,トロイメライ
+stop-tsugaike-gondola,Tsugaike Mountain Resort (Gondola),36.749620,137.870840,つがいけマウンテンリゾート（ゴンドラ山麓駅）
+stop-tsugaike-kanenonaruoka,Tsugaike Mountain Resort (Kanenonaruoka),36.744950,137.871820,つがいけマウンテンリゾート（鐘の鳴る丘）
+stop-yupuru-kizakiko,Yupuru Kizakiko,36.542491,137.841597,ゆーぷる木崎湖

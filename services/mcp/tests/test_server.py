@@ -271,7 +271,7 @@ def test_tool_error_survives_mcp_call_tool() -> None:
         asyncio.run(s.mcp.call_tool("rank_resorts", {"origin": "abc"}))
 
 
-def test_server_lists_five_read_only_tools_and_the_prompt() -> None:
+def test_server_lists_seven_read_only_tools_and_the_prompt() -> None:
     tools = asyncio.run(s.mcp.list_tools())
     assert {t.name for t in tools} == {
         "search_place",
@@ -279,6 +279,8 @@ def test_server_lists_five_read_only_tools_and_the_prompt() -> None:
         "next_buses",
         "route",
         "snow_conditions",
+        "stop_lines",
+        "line_stops",
     }
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
     prompts = asyncio.run(s.mcp.list_prompts())
@@ -297,3 +299,50 @@ def test_sort_keys_match_the_api() -> None:
     assert isinstance(literal, ast.Subscript) and isinstance(literal.slice, ast.Tuple)
     api_keys = [ast.literal_eval(e) for e in literal.slice.elts]
     assert list(get_args(s.SortKey)) == api_keys
+
+
+@respx.mock
+def test_stop_lines_keeps_the_rule_and_next_times() -> None:
+    respx.get(f"{API}/api/bus/stops/stop-hotel-hakuba/lines").respond(
+        json={
+            "stopId": "stop-hotel-hakuba",
+            "name": "Hotel Hakuba",
+            "basis": "published",
+            "lines": [
+                {
+                    "routeId": "e2",
+                    "lineId": "line-e",
+                    "name": "Iwatake via Happo",
+                    "kind": "day",
+                    "toward": "Hakuba Iwatake Snow Field",
+                    "rule": "board_only",
+                    "nextTimes": ["08:14", "09:14", "10:14"],
+                    "lastTime": "10:14",
+                    "serviceFrom": "2026-12-19",
+                    "serviceTo": "2027-03-22",
+                    "freeWithPass": True,
+                    "adultJpy": 500,
+                    "sourceUrl": None,
+                }
+            ],
+        }
+    )
+    out = s.stop_lines("stop-hotel-hakuba", at="2027-01-12T08:00:00+09:00")
+    assert out["lines"][0] == {
+        "routeId": "e2",
+        "route": "Iwatake via Happo",
+        "toward": "Hakuba Iwatake Snow Field",
+        "rule": "board_only",
+        "nextTimes": ["08:14", "09:14", "10:14"],
+        "lastTime": "10:14",
+        "service": "2026-12-19..2027-03-22",
+        "freeWithPass": True,
+        "adultJpy": 500,
+    }
+
+
+@respx.mock
+def test_line_stops_reports_an_unknown_line_as_a_tool_error() -> None:
+    respx.get(f"{API}/api/bus/lines/zz9").respond(404, json={"detail": "no line 'zz9'"})
+    with pytest.raises(ToolError, match="no line"):
+        s.line_stops("zz9")

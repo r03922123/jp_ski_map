@@ -381,7 +381,15 @@ QUESTIONS = [
     for name in ("trip_questions.json", "trip_questions_heldout.json")
     for q in run_eval.load_questions(run_eval.HERE / name)
 ]
-TOOLS = {"search_place", "rank_resorts", "next_buses", "route", "snow_conditions"}
+TOOLS = {
+    "search_place",
+    "rank_resorts",
+    "next_buses",
+    "route",
+    "snow_conditions",
+    "stop_lines",
+    "line_stops",
+}
 
 
 def test_question_ids_are_unique_and_tools_are_real() -> None:

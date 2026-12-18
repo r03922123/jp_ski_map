@@ -204,6 +204,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bus/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bus Season */
+        get: operations["get_bus_season_api_bus_season_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bus/options": {
         parameters: {
             query?: never;
@@ -255,6 +272,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bus/stops/{stop_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stop Lines */
+        get: operations["get_stop_lines_api_bus_stops__stop_id__lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bus/lines/{route_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Line Stops */
+        get: operations["get_line_stops_api_bus_lines__route_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ski-lines": {
         parameters: {
             query?: never;
@@ -269,6 +320,23 @@ export interface paths {
         get: operations["get_ski_lines_api_ski_lines_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Avatar */
+        post: operations["create_avatar_api_avatar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -327,6 +395,21 @@ export interface components {
             coord: components["schemas"]["Coord"];
             /** Coordsource */
             coordSource: string;
+        };
+        /** AvatarResponse */
+        AvatarResponse: {
+            /** Avatardataurl */
+            avatarDataUrl: string;
+        };
+        /** Body_create_avatar_api_avatar_post */
+        Body_create_avatar_api_avatar_post: {
+            /** Photo */
+            photo: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** BusOption */
         BusOption: {
@@ -448,6 +531,66 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LineDirection */
+        LineDirection: {
+            /** Id */
+            id: string;
+            /** Stops */
+            stops: components["schemas"]["LineStop"][];
+        };
+        /** LineStop */
+        LineStop: {
+            /** Stopid */
+            stopId: string;
+            /** Name */
+            name: string;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "board_and_alight" | "board_only" | "alight_only";
+            /** First */
+            first: string | null;
+            /** Last */
+            last: string | null;
+        };
+        /** LineStops */
+        LineStops: {
+            /** Routeid */
+            routeId: string;
+            /** Lineid */
+            lineId: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "day" | "night";
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "published" | "expected";
+            /**
+             * Servicefrom
+             * Format: date
+             */
+            serviceFrom: string;
+            /**
+             * Serviceto
+             * Format: date
+             */
+            serviceTo: string;
+            /** Freewithpass */
+            freeWithPass: boolean;
+            /** Adultjpy */
+            adultJpy: number;
+            /** Sourceurl */
+            sourceUrl: string | null;
+            /** Directions */
+            directions: components["schemas"]["LineDirection"][];
         };
         /**
          * LiveCamera
@@ -796,6 +939,19 @@ export interface components {
             /** Alternates */
             alternates: components["schemas"]["Route"][];
         };
+        /** SeasonSpan */
+        SeasonSpan: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+        };
         /** SkiLine */
         SkiLine: {
             /**
@@ -906,6 +1062,61 @@ export interface components {
                 number,
                 number
             ];
+        };
+        /** StopLine */
+        StopLine: {
+            /** Routeid */
+            routeId: string;
+            /** Lineid */
+            lineId: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "day" | "night";
+            /** Toward */
+            toward: string;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "board_and_alight" | "board_only" | "alight_only";
+            /** Nexttimes */
+            nextTimes: string[];
+            /** Lasttime */
+            lastTime: string | null;
+            /**
+             * Servicefrom
+             * Format: date
+             */
+            serviceFrom: string;
+            /**
+             * Serviceto
+             * Format: date
+             */
+            serviceTo: string;
+            /** Freewithpass */
+            freeWithPass: boolean;
+            /** Adultjpy */
+            adultJpy: number;
+            /** Sourceurl */
+            sourceUrl: string | null;
+        };
+        /** StopLines */
+        StopLines: {
+            /** Stopid */
+            stopId: string;
+            /** Name */
+            name: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "published" | "expected";
+            /** Lines */
+            lines: components["schemas"]["StopLine"][];
         };
         /** Suggestion */
         Suggestion: {
@@ -1328,6 +1539,26 @@ export interface operations {
             };
         };
     };
+    get_bus_season_api_bus_season_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonSpan"] | null;
+                };
+            };
+        };
+    };
     get_bus_options_api_bus_options_get: {
         parameters: {
             query: {
@@ -1431,6 +1662,72 @@ export interface operations {
             };
         };
     };
+    get_stop_lines_api_bus_stops__stop_id__lines_get: {
+        parameters: {
+            query?: {
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                stop_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopLines"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_line_stops_api_bus_lines__route_id__get: {
+        parameters: {
+            query?: {
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                route_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineStops"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_ski_lines_api_ski_lines_get: {
         parameters: {
             query?: never;
@@ -1447,6 +1744,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkiLines"];
+                };
+            };
+        };
+    };
+    create_avatar_api_avatar_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-avatar-code"?: string | null;
+                "x-vercel-oidc-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_avatar_api_avatar_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvatarResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

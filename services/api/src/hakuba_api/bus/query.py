@@ -242,17 +242,26 @@ def bus_options(
     by_resort: dict[str, list[BusOption]] = {}
     for (_, _, _, resort), option in best.items():
         by_resort.setdefault(resort, []).append(option)
-    ranked = {
-        resort: sorted(opts, key=_rank)[:MAX_OPTIONS_PER_RESORT]
-        for resort, opts in by_resort.items()
-    }
+    ranked = {resort: _own_stop_first(opts) for resort, opts in by_resort.items()}
     # the resort you can reach soonest first (Google Maps transit orders by arrival);
     # the id breaks ties so the order is stable
     resorts = [
         ResortBusOptions(resort_id=resort, options=opts)
-        for resort, opts in sorted(ranked.items(), key=lambda kv: (_rank(kv[1][0]), kv[0]))
+        for resort, opts in sorted(ranked.items(), key=lambda kv: (min(map(_rank, kv[1])), kv[0]))
     ]
     return BusResult(status="ok", next_service_date=None, resorts=resorts, **meta)
+
+
+def _own_stop_first(options: list[BusOption]) -> list[BusOption]:
+    """Earliest first, except the best bus from your own stop (walk 0, your hotel) leads.
+
+    Without this a paid bus a 15-minute walk away that arrives 5 minutes sooner pushed
+    the free shuttle from the hotel door out of the short list (spec v1.3)."""
+    ranked = sorted(options, key=_rank)
+    own = next((o for o in ranked if o.walk_s == 0), None)
+    if own is not None:
+        ranked = [own, *(o for o in ranked if o is not own)]
+    return ranked[:MAX_OPTIONS_PER_RESORT]
 
 
 def _rank(o: BusOption) -> tuple[bool, datetime, int]:
