@@ -17,6 +17,11 @@ import {
   AlternateRoutes,
 } from "@/components/map/AlternateRoutes";
 import {
+  BUS_STOP_HIT_LAYER,
+  BusLinesLayer,
+  type BusStopPick,
+} from "@/components/map/BusLinesLayer";
+import {
   BoardingStop,
   RideLabel,
   RideLine,
@@ -135,6 +140,10 @@ export type MapViewProps = {
   showCams?: boolean;
   /** show runs and lift lines on the map */
   showSkiLines?: boolean;
+  /** show every shuttle line, coloured by line, and its stops (SPEC-bus-schedules v1.5) */
+  showBusLines?: boolean;
+  /** A tap or click on a stop of the bus layer. */
+  onSelectBusStop?: (stop: BusStopPick) => void;
   /** enable 3D terrain and pitched camera */
   show3D?: boolean;
 };
@@ -201,6 +210,8 @@ export default function MapView({
   onSelectCam,
   showCams = false,
   showSkiLines = true,
+  showBusLines = false,
+  onSelectBusStop,
   show3D = false,
   card = null,
   slimSheet = false,
@@ -218,6 +229,7 @@ export default function MapView({
     onDropPin,
     onMapTap,
     onSelectSkiLine,
+    onSelectBusStop,
   });
 
   // Fit the whole route set once per new search or picked option, clear of the directions
@@ -406,7 +418,13 @@ export default function MapView({
         // MapLibre's own cut-off is 640 px, but the sheet covers the corner up to `md`
         compact: window.innerWidth < MD_BREAKPOINT_PX || undefined,
       }}
-      interactiveLayerIds={[LODGING_LAYER, ALT_HIT_LAYER, SKI_HIT_LAYER]}
+      interactiveLayerIds={[
+        LODGING_LAYER,
+        ALT_HIT_LAYER,
+        SKI_HIT_LAYER,
+        // only while drawn: MapLibre complains about a layer that isn't there
+        ...(showBusLines ? [BUS_STOP_HIT_LAYER] : []),
+      ]}
       onLoad={(e) => {
         // e2e checks what is actually drawn (layer order, rendered stop dots)
         if (process.env.NODE_ENV !== "production") {
@@ -499,6 +517,7 @@ export default function MapView({
         selectedId={card?.kind === "line" ? card.id : null}
         selectedResortId={card?.kind === "resort" ? card.id : null}
       />
+      <BusLinesLayer visible={showBusLines} />
       <AlternateRoutes routes={routes} activeRoute={activeRoute} />
       {/* Route layers stay mounted, empty when unused, so MapLibre stacks them in this
           fixed order (it stacks by when a layer was added): bus line under the walk
