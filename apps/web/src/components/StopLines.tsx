@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   fetchStopLines,
   type StopLines as Lines,
@@ -23,15 +23,12 @@ const shortDate = (iso: string) =>
     timeZone: "Asia/Tokyo",
   });
 
-/**
- * Every line at the boarding stop, loaded when opened: the stop popup the official map
- * has, from the same timetables our trip answer uses, so the two never disagree.
- */
-export function StopLines({ stopId, at }: { stopId: string; at: string }) {
-  const [lines, setLines] = useState<
-    | { status: "idle" | "loading" | "error" }
-    | { status: "success"; data: Lines }
-  >({ status: "idle" });
+type Loaded =
+  | { status: "idle" | "loading" | "error" }
+  | { status: "success"; data: Lines };
+
+function useStopLines(stopId: string, at: string) {
+  const [lines, setLines] = useState<Loaded>({ status: "idle" });
   const load = () => {
     if (lines.status !== "idle" && lines.status !== "error") return;
     setLines({ status: "loading" });
@@ -40,29 +37,49 @@ export function StopLines({ stopId, at }: { stopId: string; at: string }) {
       () => setLines({ status: "error" }),
     );
   };
+  return { lines, load };
+}
+
+/**
+ * What passes a stop: each line in its map colour, where it goes, its next times, the days
+ * it runs and its fare; then where the data comes from (Hakuba Valley Promotion Board).
+ */
+function LinesList({
+  lines,
+  colors,
+}: {
+  lines: Loaded;
+  colors?: Record<string, string>;
+}) {
   return (
-    <details
-      className="text-xs"
-      onToggle={(e) => e.currentTarget.open && load()}
-      data-stop-lines={stopId}
-    >
-      <summary className="cursor-pointer text-teal-800 underline">
-        All lines at this stop
-      </summary>
+    <>
       {lines.status === "loading" && (
         <p className="text-muted-foreground">Loading…</p>
       )}
       {lines.status === "error" && (
         <p className="text-muted-foreground">Couldn't load the lines.</p>
       )}
-      {lines.status === "success" && (
+      {lines.status === "success" && lines.data.lines.length === 0 && (
+        <p className="text-muted-foreground">No line stops here that day.</p>
+      )}
+      {lines.status === "success" && lines.data.lines.length > 0 && (
         <ul
           aria-label="Lines at this stop"
           className="mt-1 flex flex-col gap-1"
         >
           {lines.data.lines.map((l) => (
             <li key={`${l.routeId}-${l.toward}-${l.rule}`}>
-              <span className="font-semibold">{l.routeId.toUpperCase()}</span>{" "}
+              <span
+                className="rounded px-1 font-semibold"
+                style={
+                  colors?.[l.routeId]
+                    ? { backgroundColor: colors[l.routeId], color: "#fff" }
+                    : undefined
+                }
+                data-line-badge={l.routeId}
+              >
+                {l.routeId.toUpperCase()}
+              </span>{" "}
               to {l.toward}
               {RULE[l.rule]}
               <br />
@@ -70,7 +87,7 @@ export function StopLines({ stopId, at }: { stopId: string; at: string }) {
                 {l.nextTimes.length > 0
                   ? `${l.rule === "alight_only" ? "Arrives" : "Next"} ${l.nextTimes.join(", ")}`
                   : "No time printed at this stop"}
-                {" · "}
+                {" · runs "}
                 {shortDate(l.serviceFrom)}–{shortDate(l.serviceTo)}
                 {l.freeWithPass
                   ? " · free with a Hakuba Valley pass"
@@ -81,6 +98,7 @@ export function StopLines({ stopId, at }: { stopId: string; at: string }) {
         </ul>
       )}
       <p className="mt-1 text-muted-foreground">
+        Times from the Hakuba Valley Promotion Board's published timetables.
         Live bus positions:{" "}
         <a
           className="underline"
@@ -91,6 +109,46 @@ export function StopLines({ stopId, at }: { stopId: string; at: string }) {
           Hakuba Valley Promotion Board map
         </a>
       </p>
+    </>
+  );
+}
+
+/** The lines at a stop, loaded as soon as it shows: the map's bus stop card. */
+export function StopLinesNow({
+  stopId,
+  at,
+  colors,
+}: {
+  stopId: string;
+  at: string;
+  colors?: Record<string, string>;
+}) {
+  const { lines, load } = useStopLines(stopId, at);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per stop
+  useEffect(load, [stopId]);
+  return (
+    <div className="text-xs" data-stop-lines={stopId}>
+      <LinesList lines={lines} colors={colors} />
+    </div>
+  );
+}
+
+/**
+ * Every line at the boarding stop, loaded when opened: the stop popup the official map
+ * has, from the same timetables our trip answer uses, so the two never disagree.
+ */
+export function StopLines({ stopId, at }: { stopId: string; at: string }) {
+  const { lines, load } = useStopLines(stopId, at);
+  return (
+    <details
+      className="text-xs"
+      onToggle={(e) => e.currentTarget.open && load()}
+      data-stop-lines={stopId}
+    >
+      <summary className="cursor-pointer text-teal-800 underline">
+        All lines at this stop
+      </summary>
+      <LinesList lines={lines} />
     </details>
   );
 }

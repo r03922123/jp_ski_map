@@ -2,6 +2,11 @@ import type { MapGeoJSONFeature } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { MapLayerMouseEvent, MapTouchEvent } from "react-map-gl/maplibre";
 import { ALT_HIT_LAYER } from "@/components/map/AlternateRoutes";
+import {
+  BUS_STOP_HIT_LAYER,
+  type BusStopPick,
+  busStopOf,
+} from "@/components/map/BusLinesLayer";
 import { LODGING_LAYER } from "@/components/map/LodgingLayer";
 import {
   SKI_HIT_LAYER,
@@ -32,6 +37,7 @@ export function useMapGestures({
   onDropPin,
   onMapTap,
   onSelectSkiLine,
+  onSelectBusStop,
 }: {
   piloting: boolean;
   placingStop: boolean;
@@ -40,6 +46,7 @@ export function useMapGestures({
   onDropPin?: (coord: Coord, name: string | null) => void;
   onMapTap?: () => void;
   onSelectSkiLine?: (line: SkiLine) => void;
+  onSelectBusStop?: (stop: BusStopPick) => void;
 }) {
   // A double-click (double-tap) zooms; its first click must not also drop a pin.
   // A pick waits out the double-click window, and a second click inside it cancels it.
@@ -126,6 +133,20 @@ export function useMapGestures({
     // the second click of a double-click: it zooms, nothing is picked
     if (cancelPick() || e.originalEvent.detail > 1) return;
     const byFinger = Date.now() - lastTouch.current < TOUCH_CLICK_MS;
+    // a bus stop opens its card (SPEC-bus-schedules v1.5), like a run or lift below
+    const stop =
+      feature?.layer.id === BUS_STOP_HIT_LAYER && !placingStop
+        ? busStopOf(feature)
+        : null;
+    if (stop && onSelectBusStop) {
+      if (byFinger) onSelectBusStop(stop);
+      else
+        pendingPick.current = setTimeout(() => {
+          pendingPick.current = null;
+          onSelectBusStop(stop);
+        }, DOUBLE_CLICK_MS);
+      return;
+    }
     // a run or lift says what it is (SPEC-ski-runs v1.1); an open stop box still takes
     // the point. A finger looks at once; a mouse waits out a double-click, which zooms
     const line =

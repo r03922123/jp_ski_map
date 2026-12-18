@@ -147,6 +147,7 @@ export function MapShell() {
   const [showNight, setShowNight] = useState(false);
   const [showCams, setShowCams] = useState(false);
   const [showSkiLines, setShowSkiLines] = useState(false);
+  const [showBusLines, setShowBusLines] = useState(false);
   const [show3D, setShow3D] = useState(false);
   const [tripHeaderHeight, setTripHeaderHeight] = useState(56);
   const {
@@ -734,6 +735,8 @@ export function MapShell() {
         onDropPin={mapEndpoint ? pickEndpoint : card.dropPin}
         onMapTap={card.close}
         onSelectSkiLine={card.selectLine}
+        showBusLines={showBusLines}
+        onSelectBusStop={card.selectBusStop}
         onSelectCam={card.openCam}
         showCams={showCams}
         showSkiLines={showSkiLines}
@@ -796,6 +799,20 @@ export function MapShell() {
           >
             <span aria-hidden="true">🚡</span>
             <span>Lift lines</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={showBusLines}
+            data-bus-lines-toggle
+            onClick={() => setShowBusLines((v) => !v)}
+            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
+              showBusLines
+                ? "border-white bg-slate-900 text-white"
+                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
+            }`}
+          >
+            <span aria-hidden="true">🚌</span>
+            <span>Bus lines</span>
           </button>
           <button
             type="button"

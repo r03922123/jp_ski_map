@@ -79,6 +79,20 @@ export const skiLinesQuery = queryOptions({
   retry: 1,
 });
 
+/** The bus layer's GeoJSON (SPEC-bus-schedules v1.5): the URL MapLibre fetched, so cached. */
+export const busMapQuery = queryOptions({
+  queryKey: ["bus-map"],
+  queryFn: () =>
+    getJson<{
+      features: {
+        geometry: { type: string };
+        properties: { routeId?: string; color?: string };
+      }[];
+    }>("/api/bus/map"),
+  staleTime: Number.POSITIVE_INFINITY,
+  retry: 1,
+});
+
 export const weatherQuery = queryOptions({
   queryKey: ["weather"],
   queryFn: () => getJson<WeatherSnapshot>("/api/weather"),

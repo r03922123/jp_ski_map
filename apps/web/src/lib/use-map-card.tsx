@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { BusStopCard } from "@/components/BusStopCard";
 import { LiveCamCard } from "@/components/LiveCamCard";
+import { type BusStopPick, lineColors } from "@/components/map/BusLinesLayer";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import { ResortCard } from "@/components/ResortCard";
 import { SkiLineCard } from "@/components/SkiLineCard";
 import {
+  busMapQuery,
   type Coord,
   type Resort,
   type ResortWeather,
@@ -27,7 +30,9 @@ export type Picked =
   | { kind: "line"; line: SkiLine; ring: Coord | null }
   // fromCard: opened from the run or lift card's resort name, which unmounts with it
   | { kind: "resort"; resortId: string; fromCard: boolean }
-  | { kind: "cam"; resortId: string };
+  | { kind: "cam"; resortId: string }
+  // a stop on the bus layer (SPEC-bus-schedules v1.5)
+  | { kind: "busStop"; stop: BusStopPick };
 
 /**
  * What the open card puts on the map (MapView's `card`): Google's red pin, or the run, lift
@@ -58,6 +63,12 @@ export function shownCard(
       card: picked,
       lines: [],
       onMap: { kind: "pin", at: picked.pin.coord },
+    };
+  if (picked.kind === "busStop")
+    return {
+      card: picked,
+      lines: [],
+      onMap: { kind: "pin", at: picked.stop.coord },
     };
   const id = picked.kind === "line" ? picked.line.id : picked.resortId;
   const own = lines.filter((f) =>
@@ -114,7 +125,12 @@ export function useMapCard({
   // for when the first one opens, then kept (a disabled query still hands back what it has)
   const skiLines = useQuery({
     ...skiLinesQuery,
-    enabled: picked !== null && picked.kind !== "pin",
+    enabled:
+      picked !== null && picked.kind !== "pin" && picked.kind !== "busStop",
+  });
+  const busMap = useQuery({
+    ...busMapQuery,
+    enabled: picked?.kind === "busStop",
   });
   const shown = shownCard(picked, {
     lines: skiLines.data?.features,
@@ -127,6 +143,14 @@ export function useMapCard({
     switch (card.kind) {
       case "pin":
         return pinCard(card.pin, close);
+      case "busStop":
+        return (
+          <BusStopCard
+            stop={card.stop}
+            colors={lineColors(busMap.data)}
+            onClose={close}
+          />
+        );
       case "line":
         return (
           <SkiLineCard
@@ -213,6 +237,7 @@ export function useMapCard({
     openResort: (resortId: string) =>
       setPicked({ kind: "resort", resortId, fromCard: false }),
     openCam: (resortId: string) => setPicked({ kind: "cam", resortId }),
+    selectBusStop: (stop: BusStopPick) => setPicked({ kind: "busStop", stop }),
     close,
   };
 }
