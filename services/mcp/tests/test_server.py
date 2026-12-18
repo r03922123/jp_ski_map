@@ -178,6 +178,35 @@ def test_next_buses_keeps_an_untimed_option_without_arrival() -> None:
 
 
 @respx.mock
+def test_next_buses_names_the_times_that_are_road_time_estimates() -> None:
+    # F/G print only their first stop's time; the API fills the rest from road time
+    estimated = {
+        "boardStopId": "meteor",
+        "boardStopName": "Meteor",
+        "firstStopName": "Meteor",
+        "walkS": 0,
+        "departsAt": "2026-12-20T08:05:00+09:00",
+        "arrivesAt": "2026-12-20T08:18:00+09:00",
+        "rideS": 780,
+        "routeName": "From Misorano",
+        "timed": True,
+        "departureTimeSource": "estimated",
+        "arrivalTimeSource": "estimated",
+    }
+    respx.get(f"{API}/api/bus/options").respond(
+        json={
+            "status": "ok",
+            "nextServiceDate": None,
+            "basis": "published",
+            "newerSourcePending": False,
+            "resorts": [{"resortId": "hakuba47", "options": [estimated]}],
+        }
+    )
+    opt = s.next_buses(ORIGIN)["resorts"][0]["options"][0]
+    assert opt["estimated"] == ["departs", "arrives"]
+
+
+@respx.mock
 def test_route_between_two_resorts_reads_the_resort_list_once() -> None:
     # each call can take the full timeout, and a request must end inside its 60 s limit
     resorts = respx.get(f"{API}/api/resorts").respond(

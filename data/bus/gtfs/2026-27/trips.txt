@@ -23,6 +23,112 @@ e4,line-e-e4,line-e-e4-outward-3,Hakuba Iwatake Snow Field,E4 #3,0
 e4,line-e-e4,line-e-e4-return-1,Hakuba Iwatake Snow Field,E4 #1,1
 e4,line-e-e4,line-e-e4-return-2,Hakuba Iwatake Snow Field,E4 #2,1
 e4,line-e-e4,line-e-e4-return-3,Hakuba Iwatake Snow Field,E4 #3,1
+f1,line-f-f1,line-f-f1-outward-1,Hakuba 47 Winter Sports Park,F1 #1,0
+f1,line-f-f1,line-f-f1-outward-2,Hakuba 47 Winter Sports Park,F1 #2,0
+f1,line-f-f1,line-f-f1-outward-3,Hakuba 47 Winter Sports Park,F1 #3,0
+f1,line-f-f1,line-f-f1-outward-4,Hakuba 47 Winter Sports Park,F1 #4,0
+f1,line-f-f1,line-f-f1-return-1,Hotel Oak Forest,F1 #1,1
+f1,line-f-f1,line-f-f1-return-2,Hotel Oak Forest,F1 #2,1
+f1,line-f-f1,line-f-f1-return-3,Hotel Oak Forest,F1 #3,1
+f1,line-f-f1,line-f-f1-return-4,Hotel Oak Forest,F1 #4,1
+f2,line-f-f2,line-f-f2-outward-1,Hakuba 47 Winter Sports Park,F2 #1,0
+f2,line-f-f2,line-f-f2-outward-2,Hakuba 47 Winter Sports Park,F2 #2,0
+f2,line-f-f2,line-f-f2-outward-3,Hakuba 47 Winter Sports Park,F2 #3,0
+f2,line-f-f2,line-f-f2-outward-4,Hakuba 47 Winter Sports Park,F2 #4,0
+f2,line-f-f2,line-f-f2-return-1,Skala Inn,F2 #1,1
+f2,line-f-f2,line-f-f2-return-2,Skala Inn,F2 #2,1
+f2,line-f-f2,line-f-f2-return-3,Skala Inn,F2 #3,1
+f2,line-f-f2,line-f-f2-return-4,Skala Inn,F2 #4,1
+f3,line-f-f3,line-f-f3-outward-1,Hakuba 47 Winter Sports Park,F3 #1,0
+f3,line-f-f3,line-f-f3-outward-2,Hakuba 47 Winter Sports Park,F3 #2,0
+f3,line-f-f3,line-f-f3-outward-3,Hakuba 47 Winter Sports Park,F3 #3,0
+f3,line-f-f3,line-f-f3-outward-4,Hakuba 47 Winter Sports Park,F3 #4,0
+f3,line-f-f3,line-f-f3-return-1,Shirouma Pal House,F3 #1,1
+f3,line-f-f3,line-f-f3-return-2,Shirouma Pal House,F3 #2,1
+f3,line-f-f3,line-f-f3-return-3,Shirouma Pal House,F3 #3,1
+f3,line-f-f3,line-f-f3-return-4,Shirouma Pal House,F3 #4,1
+f4,line-f-f4,line-f-f4-outward-1,Hakuba 47 Winter Sports Park,F4 #1,0
+f4,line-f-f4,line-f-f4-outward-2,Hakuba 47 Winter Sports Park,F4 #2,0
+f4,line-f-f4,line-f-f4-outward-3,Hakuba 47 Winter Sports Park,F4 #3,0
+f4,line-f-f4,line-f-f4-outward-4,Hakuba 47 Winter Sports Park,F4 #4,0
+f4,line-f-f4,line-f-f4-return-1,Lion Café,F4 #1,1
+f4,line-f-f4,line-f-f4-return-2,Lion Café,F4 #2,1
+f4,line-f-f4,line-f-f4-return-3,Lion Café,F4 #3,1
+f4,line-f-f4,line-f-f4-return-4,Lion Café,F4 #4,1
+f5,line-f-f5,line-f-f5-outward-1,Hakuba 47 Winter Sports Park,F5 #1,0
+f5,line-f-f5,line-f-f5-outward-2,Hakuba 47 Winter Sports Park,F5 #2,0
+f5,line-f-f5,line-f-f5-outward-3,Hakuba 47 Winter Sports Park,F5 #3,0
+f5,line-f-f5,line-f-f5-outward-4,Hakuba 47 Winter Sports Park,F5 #4,0
+f5,line-f-f5,line-f-f5-return-1,Koharu Resort Hotel & Suites,F5 #1,1
+f5,line-f-f5,line-f-f5-return-2,Koharu Resort Hotel & Suites,F5 #2,1
+f5,line-f-f5,line-f-f5-return-3,Koharu Resort Hotel & Suites,F5 #3,1
+f5,line-f-f5,line-f-f5-return-4,Koharu Resort Hotel & Suites,F5 #4,1
+f6,line-f-f6,line-f-f6-outward-1,Hakuba 47 Winter Sports Park,F6 #1,0
+f6,line-f-f6,line-f-f6-outward-2,Hakuba 47 Winter Sports Park,F6 #2,0
+f6,line-f-f6,line-f-f6-outward-3,Hakuba 47 Winter Sports Park,F6 #3,0
+f6,line-f-f6,line-f-f6-return-1,Hakuba Highland Hotel,F6 #1,1
+f6,line-f-f6,line-f-f6-return-2,Hakuba Highland Hotel,F6 #2,1
+g1,line-g-g1,line-g-g1-outward-1,ABLE Hakuba GORYU ESCAL PLAZA,G1 #1,0
+g1,line-g-g1,line-g-g1-outward-2,ABLE Hakuba GORYU ESCAL PLAZA,G1 #2,0
+g1,line-g-g1,line-g-g1-outward-3,ABLE Hakuba GORYU ESCAL PLAZA,G1 #3,0
+g1,line-g-g1,line-g-g1-return-1,Hakuba Highland Hotel,G1 #1,1
+g1,line-g-g1,line-g-g1-return-2,Hakuba Highland Hotel,G1 #2,1
+g1,line-g-g1,line-g-g1-return-3,Hakuba Highland Hotel,G1 #3,1
+g1,line-g-g1,line-g-g1-return-4,Hakuba Highland Hotel,G1 #4,1
+g2,line-g-g2,line-g-g2-outward-1,ABLE Hakuba GORYU ESCAL PLAZA,G2 #1,0
+g2,line-g-g2,line-g-g2-outward-2,ABLE Hakuba GORYU ESCAL PLAZA,G2 #2,0
+g2,line-g-g2,line-g-g2-outward-3,ABLE Hakuba GORYU ESCAL PLAZA,G2 #3,0
+g2,line-g-g2,line-g-g2-return-1,Hotel Oak Forest,G2 #1,1
+g2,line-g-g2,line-g-g2-return-2,Hotel Oak Forest,G2 #2,1
+g2,line-g-g2,line-g-g2-return-3,Hotel Oak Forest,G2 #3,1
+g2,line-g-g2,line-g-g2-return-4,Hotel Oak Forest,G2 #4,1
+g3,line-g-g3,line-g-g3-outward-1,ABLE Hakuba GORYU ESCAL PLAZA,G3 #1,0
+g3,line-g-g3,line-g-g3-outward-2,ABLE Hakuba GORYU ESCAL PLAZA,G3 #2,0
+g3,line-g-g3,line-g-g3-outward-3,ABLE Hakuba GORYU ESCAL PLAZA,G3 #3,0
+g3,line-g-g3,line-g-g3-return-1,Hakuba Happo Bus Terminal,G3 #1,1
+g3,line-g-g3,line-g-g3-return-2,Hakuba Happo Bus Terminal,G3 #2,1
+g3,line-g-g3,line-g-g3-return-3,Hakuba Happo Bus Terminal,G3 #3,1
+g3,line-g-g3,line-g-g3-return-4,Hakuba Happo Bus Terminal,G3 #4,1
+g4,line-g-g4,line-g-g4-outward-1,ABLE Hakuba GORYU ESCAL PLAZA,G4 #1,0
+g4,line-g-g4,line-g-g4-outward-2,ABLE Hakuba GORYU ESCAL PLAZA,G4 #2,0
+g4,line-g-g4,line-g-g4-outward-3,ABLE Hakuba GORYU ESCAL PLAZA,G4 #3,0
+g4,line-g-g4,line-g-g4-return-1,Keyakino-ki,G4 #1,1
+g4,line-g-g4,line-g-g4-return-2,Keyakino-ki,G4 #2,1
+g4,line-g-g4,line-g-g4-return-3,Keyakino-ki,G4 #3,1
+g4,line-g-g4,line-g-g4-return-4,Keyakino-ki,G4 #4,1
+g5,line-g-g5,line-g-g5-outward-1,ABLE Hakuba GORYU ESCAL PLAZA,G5 #1,0
+g5,line-g-g5,line-g-g5-outward-2,ABLE Hakuba GORYU ESCAL PLAZA,G5 #2,0
+g5,line-g-g5,line-g-g5-outward-3,ABLE Hakuba GORYU ESCAL PLAZA,G5 #3,0
+g5,line-g-g5,line-g-g5-return-1,Happo No.3 Parking B,G5 #1,1
+g5,line-g-g5,line-g-g5-return-2,Happo No.3 Parking B,G5 #2,1
+g5,line-g-g5,line-g-g5-return-3,Happo No.3 Parking B,G5 #3,1
+g5,line-g-g5,line-g-g5-return-4,Happo No.3 Parking B,G5 #4,1
+g6,line-g-g6,line-g-g6-outward-1,ABLE Hakuba GORYU IIMORI,G6 #1,0
+g6,line-g-g6,line-g-g6-outward-2,ABLE Hakuba GORYU IIMORI,G6 #2,0
+g6,line-g-g6,line-g-g6-outward-3,ABLE Hakuba GORYU IIMORI,G6 #3,0
+g6,line-g-g6,line-g-g6-return-1,Pension Minamijujisei,G6 #1,1
+g6,line-g-g6,line-g-g6-return-2,Pension Minamijujisei,G6 #2,1
+g6,line-g-g6,line-g-g6-return-3,Pension Minamijujisei,G6 #3,1
+g6,line-g-g6,line-g-g6-return-4,Pension Minamijujisei,G6 #4,1
+g7,line-g-g7,line-g-g7-outward-1,ABLE Hakuba GORYU IIMORI,G7 #1,0
+g7,line-g-g7,line-g-g7-outward-2,ABLE Hakuba GORYU IIMORI,G7 #2,0
+g7,line-g-g7,line-g-g7-outward-3,ABLE Hakuba GORYU IIMORI,G7 #3,0
+g7,line-g-g7,line-g-g7-outward-4,ABLE Hakuba GORYU IIMORI,G7 #4,0
+g7,line-g-g7,line-g-g7-return-1,Pals Inn Raicho,G7 #1,1
+g7,line-g-g7,line-g-g7-return-2,Pals Inn Raicho,G7 #2,1
+g7,line-g-g7,line-g-g7-return-3,Pals Inn Raicho,G7 #3,1
+g7,line-g-g7,line-g-g7-return-4,Pals Inn Raicho,G7 #4,1
+g8,line-g-g8,line-g-g8-outward-1,ABLE Hakuba GORYU IIMORI,G8 #1,0
+g8,line-g-g8,line-g-g8-outward-2,ABLE Hakuba GORYU IIMORI,G8 #2,0
+g8,line-g-g8,line-g-g8-outward-3,ABLE Hakuba GORYU IIMORI,G8 #3,0
+g8,line-g-g8,line-g-g8-return-1,Koharu Resort Hotel & Suites,G8 #1,1
+g8,line-g-g8,line-g-g8-return-2,Koharu Resort Hotel & Suites,G8 #2,1
+g8,line-g-g8,line-g-g8-return-3,Koharu Resort Hotel & Suites,G8 #3,1
+g8,line-g-g8,line-g-g8-return-4,Koharu Resort Hotel & Suites,G8 #4,1
+g9,line-g-g9,line-g-g9-outward-1,ABLE Hakuba GORYU ESCAL PLAZA,G9 #1,0
+g9,line-g-g9,line-g-g9-outward-2,ABLE Hakuba GORYU ESCAL PLAZA,G9 #2,0
+g9,line-g-g9,line-g-g9-return-1,ANA Holiday Inn Resort Shinano Omachi Kuroyon,G9 #1,1
+g9,line-g-g9,line-g-g9-return-2,ANA Holiday Inn Resort Shinano Omachi Kuroyon,G9 #2,1
 gurutto,line-gurutto,line-gurutto-to-hakuba-1,Hakuba Iwatake Snow Field,GURUTTO #1,0
 gurutto,line-gurutto,line-gurutto-to-omachi-2,JR Shinano-Omachi Station,GURUTTO #2,1
 h1,line-h-h1,line-h-h1-loop-1,Hakuba Happo Bus Terminal,H1 #1,0
@@ -61,9 +167,9 @@ i2,line-i-i2,line-i-i2-outward-1,Hakuba Iwatake Snow Field,I2 #1,0
 i2,line-i-i2,line-i-i2-outward-2,Hakuba Iwatake Snow Field,I2 #2,0
 i2,line-i-i2,line-i-i2-outward-3,Hakuba Iwatake Snow Field,I2 #3,0
 i2,line-i-i2,line-i-i2-outward-4,Hakuba Iwatake Snow Field,I2 #4,0
-i2,line-i-i2,line-i-i2-return-1,Hakuba Happo Bus Terminal,I2 #1,1
-i2,line-i-i2,line-i-i2-return-2,Hakuba Happo Bus Terminal,I2 #2,1
-i2,line-i-i2,line-i-i2-return-3,Hakuba Happo Bus Terminal,I2 #3,1
+i2,line-i-i2,line-i-i2-return-1,Tsugaike Mountain Resort (Gondola),I2 #1,1
+i2,line-i-i2,line-i-i2-return-2,Tsugaike Mountain Resort (Gondola),I2 #2,1
+i2,line-i-i2,line-i-i2-return-3,Tsugaike Mountain Resort (Gondola),I2 #3,1
 i2,line-i-i2,line-i-i2-return-4,Tsugaike Mountain Resort (Gondola),I2 #4,1
 i3,line-i-i3,line-i-i3-outward-1,Hakuba Iwatake Snow Field,I3 #1,0
 i3,line-i-i3,line-i-i3-outward-2,Hakuba Iwatake Snow Field,I3 #2,0
@@ -102,8 +208,9 @@ l1,line-l-l1,line-l-l1-south-9,ABLE Hakuba GORYU ESCAL PLAZA,L1 #9,1
 l1,line-l-l1,line-l-l1-south-10,ABLE Hakuba GORYU ESCAL PLAZA,L1 #10,1
 l1,line-l-l1,line-l-l1-south-11,ABLE Hakuba GORYU ESCAL PLAZA,L1 #11,1
 l1,line-l-l1,line-l-l1-south-12,ABLE Hakuba GORYU ESCAL PLAZA,L1 #12,1
-n1,line-n-n1,line-n-n1-outward-1,Hakuba Happo Bus Terminal,N1 #1,0
-n1,line-n-n1,line-n-n1-outward-2,Hakuba Happo Bus Terminal,N1 #2,0
+n1,line-n-n1,line-n-n1-outward-1,Hakuba Norikura Onsen Snow Resort,N1 #1,0
+n1,line-n-n1,line-n-n1-outward-2,Hakuba Norikura Onsen Snow Resort,N1 #2,0
+n1,line-n-n1,line-n-n1-return-1,La Vigne Hakuba North Parking,N1 #1,1
 o1,line-o-o1,line-o-o1-to-resorts-1,Kashimayari (Central Slope),O1 #1,0
 o1,line-o-o1,line-o-o1-to-resorts-2,Kashimayari (Central Slope),O1 #2,0
 o1,line-o-o1,line-o-o1-to-resorts-3,Kashimayari (Central Slope),O1 #3,0

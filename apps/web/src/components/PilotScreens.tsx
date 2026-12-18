@@ -52,7 +52,7 @@ export function PilotScreens({
           reroutes={reroutes}
           footnote={
             busPlan
-              ? `Then ${busPlan.option.routeName} from ${busPlan.stops[0].name} at ${formatArrival(new Date(busPlan.departsAtMs), 0)}`
+              ? `Then ${busPlan.option.routeName} from ${busPlan.stops[0].name} at ${busPlan.option.departureTimeSource === "estimated" ? "≈" : ""}${formatArrival(new Date(busPlan.departsAtMs), 0)}`
               : undefined
           }
           busStops={

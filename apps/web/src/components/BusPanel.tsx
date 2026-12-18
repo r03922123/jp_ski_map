@@ -152,7 +152,7 @@ function Journey({
         🚶 Walk {walk(option.walkS)} to {option.boardStopName}
       </li>
       <li>
-        🚏 Board {hhmm(option.departsAt)}
+        🚏 Board {timeOf(option.departsAt, option.departureTimeSource)}
         {!option.timed && ` (departs ${option.firstStopName})`}
         <StopLines
           key={`${option.boardStopId}-${option.departsAt}`}
@@ -168,17 +168,30 @@ function Journey({
         <>
           <li>
             🚏 Get off {alightName(option)}
-            {option.arrivesAt ? ` ${hhmm(option.arrivesAt)}` : ""}
+            {option.arrivesAt
+              ? ` ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`
+              : ""}
           </li>
           <li>
             🚶 Walk {walk(option.walkToPlaceS)} to {placeName}
             {option.doorArrivesAt
-              ? ` · arrive ${hhmm(option.doorArrivesAt)}`
+              ? ` · arrive ${timeOf(option.doorArrivesAt, option.arrivalTimeSource)}`
               : ""}
           </li>
         </>
       ) : (
-        <li>⛷ Arrive{option.arrivesAt ? ` ${hhmm(option.arrivesAt)}` : ""}</li>
+        <li>
+          ⛷ Arrive
+          {option.arrivesAt
+            ? ` ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`
+            : ""}
+        </li>
+      )}
+      {isEstimated(option) && (
+        <li className="text-muted-foreground">
+          ≈ estimated from road time: this line publishes only its first
+          stop&apos;s time.
+        </li>
       )}
       {option.sourceUrl && (
         <li>
@@ -200,6 +213,13 @@ function Journey({
     </ol>
   );
 }
+
+/** A road-time estimate, not a printed time, gets "≈" (SPEC-bus-schedules v1.4). */
+const timeOf = (iso: string, source: BusOption["arrivalTimeSource"]) =>
+  `${source === "estimated" ? "≈" : ""}${hhmm(iso)}`;
+
+const isEstimated = (o: BusOption) =>
+  o.departureTimeSource === "estimated" || o.arrivalTimeSource === "estimated";
 
 function OptionButton({
   option,
@@ -228,7 +248,7 @@ function OptionButton({
       <span className="flex flex-col gap-0.5 text-sm">
         {option.timed && option.arrivesAt ? (
           <span className="font-semibold tabular-nums">
-            {hhmm(option.departsAt)} → {hhmm(option.arrivesAt)}
+            {`${timeOf(option.departsAt, option.departureTimeSource)} → ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`}
             {option.rideS != null && (
               <span className="font-normal text-muted-foreground">
                 {" "}
@@ -239,7 +259,8 @@ function OptionButton({
         ) : (
           <span>
             <span className="font-semibold">
-              Departs {option.firstStopName} {hhmm(option.departsAt)}
+              Departs {option.firstStopName}{" "}
+              {timeOf(option.departsAt, option.departureTimeSource)}
             </span>
             <span className="text-muted-foreground">
               {" "}

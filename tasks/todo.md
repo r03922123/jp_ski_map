@@ -148,8 +148,10 @@ tools (`crowd_and_snow` is now `snow_conditions`) and specs.
 - [x] Register the official timetable and route-map PDF hashes and detect the new season's filenames.
 - [ ] Visually review the new tables and commit the dated timetable records. The source manifest's
   season stays at 2025–26 until the new records are ready.
-- [ ] Generate bus-road estimates for verified blanks and carry their provenance through the API,
-  map, MCP tool, and current-season evaluation.
+- [x] Generate bus-road estimates for verified blanks and carry their provenance through the API,
+  web journey, MCP tool and GTFS feed (SPEC-bus-schedules v1.4; 374/374 trips in the feed).
+- [ ] Current-season evaluation of the estimates: compare them with the operator's live bus
+  positions (SUPERゲレンデMAP) on a few F/G trips once the season runs.
 
 ## Debt (known gaps no task owns yet; from the 2026-11-18 review and the 2026-11-21 doc check)
 Promote a row to a task when it's worth doing. The daily retro (`.claude/skills/daily-retro`) reads this list.
