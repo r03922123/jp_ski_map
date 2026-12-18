@@ -141,3 +141,25 @@ Slices (hit@5, then absent right):
 Cascade's Chinese and Japanese misses (not analysed one by one): 栂池高原スキー場, いわたけ, ハクバ47, 岩岳雪場, 白馬火車站, 白馬高原大飯店, 八方空中纜車, 白馬綠色廣場飯店, 栂池滑雪度假区, 白马47滑雪场, 白马枞木酒店, 白马山之酒店, 界阿尔卑斯酒店, 白马太阳谷酒店, 白马公园酒店, 白马全景酒店.
 
 The dev v5 gain (+0.15 hit@5) shrank to +0.106 on test, as expected after tuning on dev; it still holds with a 95% CI above zero. BGE-M3 is the local fp32 model; production would call Workers AI (int8 place vectors, p50 78 ms from `hnd1`).
+
+## Vertex AI Search as a comparison arm (protocol written before any run)
+
+**Status: not run yet.** The protocol below is fixed before Vertex AI Search sees dev or test v5.
+
+Why: a managed commercial search service is the obvious "why not just use Google?" baseline. It is a comparison arm, **not ground truth**: Google's answers are scored against the same human labels as every other arm, and where it disagrees with a label it is just another system that may be wrong.
+
+| Item | Choice |
+|---|---|
+| Service | Vertex AI Search (Discovery Engine API v1), project `jp-ski-map`, location `global`, Standard edition, generic search app over one structured data store |
+| Records | the same 1,015 places from `load_index()`, fields `name`, `name_ja`, `aliases`, `detail`, plus `text` = `name \| name_ja \| aliases \| detail` (the exact text BGE-M3 embeds); all searchable, nothing boosted |
+| Settings | Google's defaults (spell correction and query expansion on auto); no synonyms, boosts or tuning |
+| Front door | production `clean_query` and out-of-region rule first, like every other arm |
+| Abstention ("no such place") | the request's own `relevanceThreshold`; an empty page means "not found". The level is chosen on **dev v5 only**, with the rule used for every other arm: best hit@5 that keeps every absent place empty (20/20), ties to the stricter level |
+| Test | test v5 run **once** with the frozen level (`frozen-vertex.json`); the script refuses a second run |
+| Scoring | `meili_eval.outcome`, top 5; hit@5 on 160, absent right on 40, all right on 200, Wilson 95% CI; slices by language, category and `doubt` |
+| Paired difference | vs the cascade (main comparison) and vs Meilisearch alone, same paired-difference CI as above. The cascade's pages are rebuilt from `raw-test-v5.json`, and the script stops unless they reproduce 180/200 (Meilisearch 165/200) |
+| Latency | wall time of each HTTPS call from the machine that runs it (a network round trip, unlike the local arms) |
+| Cost | list price $1.50 per 1,000 queries (Standard edition, pricing page 2026-12-18); about 460 dev and 180 test queries. The page also lists 10,000 free queries per account per month |
+| Label check (pooling) | queries where Vertex AI Search and the cascade return the **same top-1** and the label disagrees (including absent places where both return a page). These go to human review; no label is changed by this step |
+
+Script: [`vertex_v5.py`](../../ml/search/experiments/2026-12-18-search/vertex_v5.py) (`setup`, `dev`, `test`).
