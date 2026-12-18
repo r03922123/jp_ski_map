@@ -849,6 +849,13 @@ def main() -> None:
     if args.mlflow and importlib.util.find_spec("mlflow") is None:
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
+    if args.mlflow_judges:
+        from mlflow_scorers import judge_names  # needs the eval group, checked above
+
+        try:
+            args.mlflow_judges = judge_names(args.mlflow_judges)
+        except ValueError as e:
+            parser.error(str(e))
 
     questions = load_questions(args.questions)
     if args.only:
@@ -947,7 +954,7 @@ def main() -> None:
                 judge_model=args.mlflow_judge_model,
                 min_tool_precision=args.min_tool_precision,
                 out=args.compare_out,
-                only=args.mlflow_judges.split(",") if args.mlflow_judges else None,
+                only=args.mlflow_judges,
                 reuse_run=args.mlflow_reuse_run,
             )
         run_id = log_mlflow(

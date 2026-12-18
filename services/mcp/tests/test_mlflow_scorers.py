@@ -139,6 +139,7 @@ def test_unchanged_judges_are_reused_from_an_earlier_run(tmp_path: Path) -> None
             ms.log_traces(questions, outcomes),
             judges=[fake_correctness],
             reused=reused,
+            reused_names=["useful"],
         )
 
     assert [v.judges for v in verdicts] == [
@@ -146,6 +147,59 @@ def test_unchanged_judges_are_reused_from_an_earlier_run(tmp_path: Path) -> None
         {"correctness": True, "useful": False},
     ]
     assert verdicts[1].rationales["useful"] == "old useful"
+
+
+def test_a_reused_judge_missing_from_the_earlier_run_is_no_verdict(run: Any) -> None:
+    questions = [Q | {"id": "a"}]
+    outcomes = [outcome("a", GOOD, "answer a", "")]
+
+    @scorer(name="correctness")
+    def fake_correctness(outputs: str) -> Feedback:
+        return Feedback(value="yes")
+
+    (v,) = ms.evaluate(
+        questions,
+        outcomes,
+        ms.log_traces(questions, outcomes),
+        judges=[fake_correctness],
+        reused={"a": {}},  # the earlier run has no useful verdict for "a"
+        reused_names=["useful"],
+    )
+    assert v.judges == {"correctness": True, "useful": None}
+    assert v.errors["useful"] == "no feedback" and v.l3 is None
+
+
+def test_pass_rate_counts_an_l2_fail_whose_judge_errored() -> None:
+    verdicts = [
+        ms.MlflowVerdict("a", True, "ok", {"correctness": True}),
+        ms.MlflowVerdict("b", False, "missing", {"correctness": None}),
+    ]
+    assert ms.layer_metrics(verdicts)["mlflow_pass_rate"] == 0.5
+
+
+def test_an_old_judge_error_is_left_out_of_agreement() -> None:
+    grades = [
+        Grade(L2Result(passed=True), L3Result(passed=True)),
+        Grade(L2Result(passed=True), L3Result(passed=False, error="JUDGE_ERROR: quota")),
+    ]
+    verdicts = [
+        ms.MlflowVerdict("a", True, "ok", {"correctness": True}),
+        ms.MlflowVerdict("b", True, "ok", {"correctness": True}),
+    ]
+    text = ms.compare_graders(grades, verdicts)
+    assert "L3 agreement 100% (1/1)" in text
+    assert "| yes |" in next(r for r in text.splitlines() if r.startswith("| b "))
+
+
+def test_judge_names_are_checked_before_anything_runs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv = ["run_eval.py", "--mlflow-scorers", "--mlflow-judges", "correctness, usefull"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit):
+        run_eval.main()
+    assert "unknown judge: usefull" in capsys.readouterr().err
+    assert ms.judge_names(" correctness, useful ") == ["correctness", "useful"]
 
 
 def test_judges_can_be_picked_by_name() -> None:

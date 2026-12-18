@@ -20,7 +20,7 @@ Checked in the repo on 2026-12-18: branches, PR numbers and states, file paths. 
 |---|---|---|
 | Place search | PR #227, merged | test v5 scored once; cascade not deployed |
 | Vertex AI Search arm | PR #227, merged | test v5 scored once: 181/200, level with the cascade (180) |
-| Agent eval with MLflow scorers | PR #225 | MLflow built-in scorers are the grader: dev 95/100, test 97/100 |
+| Agent eval with MLflow scorers | PR #225 | MLflow built-in scorers grade the saved answers: dev 95/100, test 97/100; the old grader still decides the report and the CI gate |
 | Shuttle timetable / GTFS | PR #228, merged 2026-12-18 | in production; two open data items |
 | Frontend (MapLibre) | none yet | ideas listed, not all built |
 
@@ -63,7 +63,7 @@ Done when: the report has the Vertex AI Search numbers and the owner has the lab
 
 ## 3. Agent eval with MLflow GenAI scorers
 
-- Grader (PR #225): `mlflow.genai.evaluate` with MLflow built-ins only. `l2_trajectory` is a code scorer that checks the tool calls from the trace; `correctness` is `ExpectationsGuidelines` with each question's whole `check` as its guideline; `useful` is `Guidelines` (the user's language, actionable, timetable times not live positions). Code: `services/mcp/evals/mlflow_scorers.py`.
+- MLflow grading (PR #225; the old grader still decides the report and the CI gate): `mlflow.genai.evaluate` with MLflow built-ins only. `l2_trajectory` is a code scorer that checks the tool calls from the trace; `correctness` is `ExpectationsGuidelines` with each question's whole `check` as its guideline; `useful` is `Guidelines` (the user's language, actionable, timetable times not live positions). Code: `services/mcp/evals/mlflow_scorers.py`.
 - Scores on the saved 2026-12-18 answers, judge `vertex_ai:/gemini-3.8-flash` at default thinking: **dev 95/100, test 97/100** (test scored once). The old hand-written grader gave dev 92, test 94 ([`docs/experiments/2026-12-18-agent-eval-200.md`](experiments/2026-12-18-agent-eval-200.md)).
 - Limitation: no human labels, so these are automated scores, not calibrated accuracy. `correctness` passed 100/100 on dev, so it may be lenient.
 - `grounded` (a Guidelines judge over the tool output) is opt-in: `--mlflow-judges grounded`. Against the old judge it agreed on 34/100 at first, 75/100 after a guideline fix (kappa 0.06). Most of its remaining fails came from context it lacked (today's date, tool output past the 4,000-character cut), and with no human labels it could not be calibrated, so it was dropped from the default.

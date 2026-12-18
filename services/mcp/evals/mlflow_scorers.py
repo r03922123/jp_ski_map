@@ -169,6 +169,17 @@ def make_grounded_judge(model: str | None = None) -> Scorer:
     return grounded
 
 
+ALL_JUDGES = [CORRECTNESS_NAME, USEFUL_NAME, GROUNDED_NAME]
+
+
+def judge_names(text: str) -> list[str]:
+    """`--mlflow-judges` as a list of known judge names; ValueError on an unknown one."""
+    names = [n.strip() for n in text.split(",") if n.strip()]
+    if unknown := set(names) - set(ALL_JUDGES):
+        raise ValueError(f"unknown judge: {', '.join(sorted(unknown))}")
+    return names
+
+
 def make_judges(model: str | None = None, only: list[str] | None = None) -> list[Scorer]:
     """L3 as MLflow judges: the built-in ExpectationsGuidelines and Guidelines, and a judge for
     groundedness. `model` is `provider:/model`; None is MLflow's default. `only` picks judges
@@ -242,6 +253,7 @@ def evaluate(
     *,
     judges: list[Scorer] | None = None,
     reused: dict[str, dict[str, Any]] | None = None,
+    reused_names: list[str] | None = None,
     min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
 ) -> list[MlflowVerdict]:
     """Score the logged traces with `mlflow.genai.evaluate` and log the layer metrics.
@@ -250,7 +262,8 @@ def evaluate(
     every scorer's feedback to its trace, and logs `<scorer>/mean` itself; this adds
     `mlflow_l2_pass_rate`, `mlflow_l3_pass_rate`, `mlflow_pass_rate` and the ablation's
     `ablation_l3_catches` (questions L2 passed and the judges failed). `reused` (from
-    reused_feedback) adds the verdicts of judges not run this time."""
+    reused_feedback) adds the verdicts of the `reused_names` judges not run this time; one
+    missing there is no verdict, never a judge dropped from L3."""
     rows = [
         {
             "trace": mlflow.get_trace(trace_ids[o.id]),
@@ -265,7 +278,7 @@ def evaluate(
     by_trace = _feedback_by_trace(result.run_id, [r["trace"].info.trace_id for r in rows])
     reused = reused or {}
     names = [j.name for j in judges or []]
-    names += sorted({n for fb in reused.values() for n in fb} - set(names))
+    names += [n for n in reused_names or [] if n not in names]
     verdicts = [
         _verdict(o.id, by_trace.get(trace_ids[o.id], {}) | reused.get(o.id, {}), names)
         for o in outcomes
@@ -328,16 +341,18 @@ def layer_metrics(verdicts: list[MlflowVerdict]) -> dict[str, float]:
         return metrics | {"mlflow_pass_rate": metrics["mlflow_l2_pass_rate"]}
     judged = [v for v in verdicts if v.l3 is not None]  # the rates below are over these only
     metrics["mlflow_l3_no_verdict"] = float(n - len(judged))
+    decided = [v.passed for v in verdicts if v.passed is not None]  # an L2 fail is decided
     if judged:
         l2, l3 = [v.l2 for v in judged], [bool(v.l3) for v in judged]
         _, both = run_ablation_summary(l2, l3)
         metrics |= {
-            "mlflow_pass_rate": both.pass_rate,
             "mlflow_l3_pass_rate": sum(l3) / len(judged),
             "ablation_l2_only_pass_rate": sum(l2) / len(judged),
             "ablation_l2_l3_pass_rate": both.pass_rate,
             "ablation_l3_catches": float(both.incremental_catches),
         }
+    if decided:
+        metrics["mlflow_pass_rate"] = sum(decided) / len(decided)
     return metrics
 
 
@@ -348,12 +363,17 @@ def log_traces(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> dict
     return ids
 
 
+def _old_l3(g: Grade) -> bool | None:
+    """The old judge's L3 verdict; None when it did not run or errored (a quota, a timeout)."""
+    return None if g.l3 is None or g.l3.error else g.l3.passed
+
+
 def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
     """Markdown: the old grader (run_eval.grade_one) and the MLflow scorers side by side, per
     question, with agreement and Cohen's kappa per layer. Disagreements come first."""
     rows: list[tuple[bool, str]] = []
     for g, v in zip(grades, verdicts, strict=True):
-        old_l3 = None if g.l3 is None else g.l3.passed
+        old_l3 = _old_l3(g)
         agree = g.l2.passed == v.l2 and (old_l3 is None or v.l3 is None or old_l3 == v.l3)
 
         def cell(x: bool | None) -> str:
@@ -396,9 +416,9 @@ def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
         counts = f"{vs.count(True)} pass, {vs.count(False)} fail, {vs.count(None)} no verdict"
         lines.append(f"MLflow {name}: {counts} (judge error).")
     judged = [
-        (g.l3.passed, v.l3)
+        (old, v.l3)
         for g, v in zip(grades, verdicts, strict=True)
-        if g.l3 is not None and v.l3 is not None
+        if (old := _old_l3(g)) is not None and v.l3 is not None
     ]
     if judged:
         old_l3s, new_l3s = [old for old, _ in judged], [new for _, new in judged]
@@ -429,7 +449,7 @@ def grade_and_compare(
     log the old vs MLflow comparison (`grader_comparison.md` in the run). With `only`, the other
     judges' verdicts come from `reuse_run`."""
     judges = make_judges(judge_model, only) if judge else None
-    reused = None
+    reused, skipped = None, []
     if judges is not None and reuse_run:
         skipped = [n for n in DEFAULT_JUDGES if n not in (only or DEFAULT_JUDGES)]
         reused = reused_feedback(reuse_run, skipped)
@@ -439,6 +459,7 @@ def grade_and_compare(
         trace_ids,
         judges=judges,
         reused=reused,
+        reused_names=skipped,
         min_tool_precision=min_tool_precision,
     )
     text = "## Old grader vs MLflow scorers\n\n" + compare_graders(grades, verdicts)
