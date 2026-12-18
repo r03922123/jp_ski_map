@@ -2,7 +2,8 @@
 frozen config's dev result (67/80 findable, 20/20 absent). Dev only; test v5 is never rerun.
 
 Needs a local Meilisearch on :7700 (empty is fine; this builds the index) and the local BGE-M3
-server: `uv run python -m hakuba_search.server --port 8032 --min-score 0`.
+server: `uv run python -m hakuba_search.server --port 8032 --min-score 0 --model BAAI/bge-m3`
+(the server's default model is not BGE-M3). Result 2026-12-19: hit@5 67/80, absent 20/20.
 Run: HAKUBA_MEILI_URL=http://127.0.0.1:7700 HAKUBA_SEMANTIC_URL=http://127.0.0.1:8032 \
      uv run python experiments/2026-12-18-search/cascade_parity.py
 """
