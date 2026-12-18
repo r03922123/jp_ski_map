@@ -167,11 +167,10 @@ def test_correctness_judge_gets_the_whole_check_with_its_grading_notes() -> None
 
 
 def test_judges_are_mlflow_builtins_with_a_configurable_model() -> None:
-    correctness, useful, grounded = ms.make_judges("anthropic:/claude-sonnet-4-5")
+    correctness, useful = ms.make_judges("anthropic:/claude-sonnet-4-5")  # grounded is opt-in
     assert type(correctness).__name__ == "ExpectationsGuidelines"
     assert correctness.name == "correctness"
     assert type(useful).__name__ == "Guidelines" and useful.name == "useful"
-    assert grounded.name == "grounded"
     assert correctness.model == useful.model == "anthropic:/claude-sonnet-4-5"
     assert ms.make_judges()[0].model != "anthropic:/claude-sonnet-4-5"  # MLflow's default
     assert Q["check"] in ms.expectations_for(Q | {"id": "x"})["guidelines"][0]
@@ -196,7 +195,7 @@ def test_grounded_judge_sees_the_tool_results_from_the_trace(
     q = Q | {"id": "g"}
     steps = [Step("next_buses", {"q": "x"}, '{"depart": "08:13"}', False, 1, 2, True)]
     trace_id = ms.log_traces([q], [outcome("g", steps, "08:13 bus", "")])["g"]
-    judge = ms.make_judges("openai:/gpt-4.1-mini")[2]
+    (judge,) = ms.make_judges("openai:/gpt-4.1-mini", only=["grounded"])
     fb = judge(
         inputs={"question": Q["question"]}, outputs="08:13 bus", trace=mlflow.get_trace(trace_id)
     )

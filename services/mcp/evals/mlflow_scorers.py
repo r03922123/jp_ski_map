@@ -45,6 +45,9 @@ L2_NAME = "l2_trajectory"
 CORRECTNESS_NAME = "correctness"
 USEFUL_NAME = "useful"
 GROUNDED_NAME = "grounded"
+# The grounded judge is opt-in: without human labels it could not be checked, and on dev it
+# mostly failed answers for context it lacked (today's date, tool output past the cut below).
+DEFAULT_JUDGES = [CORRECTNESS_NAME, USEFUL_NAME]
 TOOL_OUTPUT_CHARS = 4000  # per call: keeps one judge prompt small on long timetables
 
 # The old judge's R3_USEFUL, as a Guidelines judge sees it: it reads the question and the answer.
@@ -169,15 +172,14 @@ def make_grounded_judge(model: str | None = None) -> Scorer:
 def make_judges(model: str | None = None, only: list[str] | None = None) -> list[Scorer]:
     """L3 as MLflow judges: the built-in ExpectationsGuidelines and Guidelines, and a judge for
     groundedness. `model` is `provider:/model`; None is MLflow's default. `only` picks judges
-    by name, so a re-run pays only for the judges whose prompt changed."""
+    by name (default DEFAULT_JUDGES), so a re-run pays only for the judges it needs."""
+    only = DEFAULT_JUDGES if only is None else only
     kwargs: dict[str, Any] = {"model": model} if model else {}
     judges = [
         ExpectationsGuidelines(name=CORRECTNESS_NAME, **kwargs),
         Guidelines(name=USEFUL_NAME, guidelines=USEFUL_GUIDELINES, **kwargs),
         make_grounded_judge(model),
     ]
-    if only is None:
-        return judges
     if unknown := set(only) - {j.name for j in judges}:
         raise ValueError(f"unknown judge: {', '.join(sorted(unknown))}")
     return [j for j in judges if j.name in only]
@@ -429,7 +431,7 @@ def grade_and_compare(
     judges = make_judges(judge_model, only) if judge else None
     reused = None
     if judges is not None and reuse_run:
-        skipped = [j.name for j in make_judges(judge_model) if j.name not in (only or [])]
+        skipped = [n for n in DEFAULT_JUDGES if n not in (only or DEFAULT_JUDGES)]
         reused = reused_feedback(reuse_run, skipped)
     verdicts = evaluate(
         questions,

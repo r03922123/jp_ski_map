@@ -805,7 +805,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--mlflow-judges",
-        help="comma-separated MLflow judges to run (correctness,useful,grounded; default all)",
+        help="comma-separated MLflow judges to run: correctness, useful, grounded (opt-in); "
+        "default correctness,useful",
     )
     parser.add_argument(
         "--mlflow-reuse-run",
