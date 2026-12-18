@@ -359,3 +359,55 @@ def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
     assert f"L2 agreement 100% ({len(CASES)}/{len(CASES)})" in out.read_text()
     mlflow.set_tracking_uri(uri)
     assert "grader_comparison.md" in [a.path for a in mlflow.MlflowClient().list_artifacts(run_id)]
+
+
+def test_a_table_time_no_tool_returned_fails_l2(run: Any) -> None:
+    """The domain rule as a code scorer: a bus time laid out in a table must come from a tool."""
+    steps = [Step("next_buses", {"q": "x"}, '{"depart": "08:13"}', False, 1, 2, True)]
+    q = Q | {"id": "t", "required": ["next_buses"], "any_of": []}
+    good = "| Bus | Departs |\n|---|---|\n| E1 | 08:13 |\nWalk ~08:05 to the stop."
+    made_up = "| Bus | Departs |\n|---|---|\n| E1 | 08:13 |\n| E1 | 09:13 |"
+    for answer, passed in ((good, True), (made_up, False)):
+        o = outcome("t", steps, answer, "")
+        (v,) = ms.evaluate([q], [o], ms.log_traces([q], [o]))
+        assert v.l2 is passed, answer
+    assert "timetable_times_grounded: table times not in tool output: 09:13" in v.l2_rationale
+
+
+def test_gate_and_report_reject_a_time_only_in_tool_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    root = Path(run_eval.__file__).parent
+    rows = [
+        json.loads(line)
+        for line in (root / "fixtures/ci_trajectories.jsonl").read_text().splitlines()
+    ]
+    rows[0]["steps"][-1]["input"]["time"] = "09:13"
+    rows[0]["answer"] = "| E1 | 09:13 |"
+    fixture = tmp_path / "bad.jsonl"
+    fixture.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    report = tmp_path / "report.md"
+    uri = f"sqlite:///{tmp_path / 'gate.db'}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "run_eval.py",
+            "--grade-only",
+            str(fixture),
+            "--baseline",
+            str(root / "baselines/main.json"),
+            "--out",
+            str(report),
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        run_eval.main()
+    assert exc.value.code == 1
+    assert "bus-to-happo | zh | FAIL" in report.read_text()
+    assert "09:13" in report.read_text()
+    experiment = mlflow.get_experiment_by_name("mcp-agent-eval")
+    runs = mlflow.search_runs(experiment_ids=[experiment.experiment_id], output_format="list")
+    assert any(r.data.metrics.get("pass_rate") == 2 / 3 for r in runs)

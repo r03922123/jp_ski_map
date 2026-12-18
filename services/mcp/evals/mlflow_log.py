@@ -1,7 +1,7 @@
 """Log an agent-eval run to MLflow: the summary, the report, and one trace per question.
 
-Kept apart from run_eval.py because MLflow is in the `eval` dependency group only: CI and the
-deployed server don't install it. `basic` because without MLflow installed every MLflow type is
+Kept apart from run_eval.py because MLflow is in the `eval` dependency group only: the
+deployed server doesn't install it. `basic` because without MLflow installed every MLflow type is
 unknown, which strict mode would report on each line.
 """
 
@@ -26,7 +26,7 @@ def log_mlflow(
     tracking_uri: str,
     artifacts: Path,
     grades: list[Grade] | None = None,
-    on_traces: Callable[[dict[str, str]], None] | None = None,
+    on_traces: Callable[[dict[str, str]], tuple[list[Grade], str] | None] | None = None,
 ) -> str:
     """Log the run (params, summary metrics, report, per-question table) and one trace per
     question: a root span for the question with a child span per tool call, plus the pass/fail
@@ -39,12 +39,19 @@ def log_mlflow(
     if mlflow.get_experiment_by_name(name) is None:
         mlflow.create_experiment(name, artifact_location=(artifacts / "mlruns").as_uri())
     mlflow.set_experiment(name)
-    scorer = AssessmentSource(source_type="CODE", source_id="run_eval.grade_one")
-    grades = grades if grades is not None else grade_all(questions, outcomes)
+    scorer = AssessmentSource(source_type="CODE", source_id="mlflow_scorers")
     verdicts: list[tuple[str, bool, str]] = []
     trace_ids: dict[str, str] = {}
     with mlflow.start_run(run_name=params.get("model")) as run:
         mlflow.log_params(params)
+        for q, o in zip(questions, outcomes, strict=True):
+            trace_ids[o.id] = log_trace(q, o)
+        mlflow.flush_trace_async_logging()
+        result = on_traces(trace_ids) if on_traces else None
+        if result is not None:
+            grades, report_text = result
+        if grades is None:
+            grades = grade_all(questions, outcomes)
         metrics = summarize(questions, outcomes, grades)
         mlflow.log_metrics({k: float(v) for k, v in metrics.items()})
         mlflow.log_text(report_text, "report.md")
@@ -65,18 +72,15 @@ def log_mlflow(
                 ("answer", o.answer),
             ):
                 table[key].append(value)
-            trace_id = trace_ids[o.id] = log_trace(q, o)
+            trace_id = trace_ids[o.id]
             l3 = "-" if g.l3 is None else ("ok" if g.l3.passed else g.l3.error or "FAIL")
             why = f"L2: {'; '.join(g.l2.reasons) or 'ok'}; L3: {l3}; expected: {q['check']}"
             verdicts.append((trace_id, g.passed, why))
         mlflow.log_table(table, "questions.json")
-        mlflow.flush_trace_async_logging()  # traces are written in the background
         for trace_id, passed, why in verdicts:
             mlflow.log_feedback(
                 trace_id=trace_id, name="passed", value=passed, source=scorer, rationale=why
             )
-        if on_traces is not None:
-            on_traces(trace_ids)
     return run.info.run_id
 
 

@@ -70,18 +70,21 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-      - run: uv sync --locked
+      # the eval group: the gate grades with MLflow's scorers, and their tests run too
+      - run: uv sync --locked --group eval
       - name: Lint
         run: uv run ruff check && uv run ruff format --check
       - name: Type check
         run: uv run pyright
       - name: Tests (respx, no network)
         run: uv run pytest -q
-      - name: Eval Gate (L2 trajectory checks, offline)
+      - name: Eval Gate (MLflow code scorers on saved trajectories, offline)
+        env:
+          MLFLOW_TRACKING_URI: sqlite:///${{ runner.temp }}/mlflow.db
         run: >-
           uv run python evals/run_eval.py
           --grade-only evals/fixtures/ci_trajectories.jsonl
-          --ablation
+          --mlflow-scorers
           --baseline evals/baselines/main.json
 
   pipeline:
