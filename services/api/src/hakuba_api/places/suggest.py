@@ -152,14 +152,14 @@ def suggest(
             return cached
 
     index = entries if entries is not None else load_index()
-    if entries is None and (ids := cascade.cascade_page(query, limit)) is not None:
+    # An address goes to the address lookup as before; Meilisearch would match its words partly.
+    cascade_on = entries is None and parse_hakuba_address(query) is None
+    if cascade_on and (ids := cascade.cascade_page(query, min(limit, cascade.PAGE))) is not None:
         known = {e.id: e for e in index}
-        page = [_from_entry(known[i]) for i in ids if i in known]
-        if not page and (parsed := parse_hakuba_address(query)) is not None:
-            return _address_suggestions(
-                parsed, near, limit, include_lodging=True, use_remote=use_photon
-            )[:limit]
-        if cache_key is not None:
+        local = [_from_entry(known[i]) for i in ids if i in known]
+        # restaurants and konbini are found through Photon only (ADR-0010), as on the lexical path
+        page = (local + (_photon_extra(query, limit, local) if use_photon else []))[:limit]
+        if cache_key is not None and (not use_photon or len(local) >= MIN_LOCAL_HITS):
             _suggest_cache.set(cache_key, page)
         return page
 

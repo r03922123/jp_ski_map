@@ -35,6 +35,7 @@ MEILI_SURE = 0.95  # at or above this best score, BGE-M3 is not asked
 BGE_MIN = 0.50  # BGE-M3 cosine kept on the page
 BGE_GAP = 0.05  # BGE-M3 abstains when its top two are closer than this
 DEPTH = 10  # candidates read from each engine
+PAGE = 5  # the frozen config was scored on the top 5; more places were never measured
 
 _client = httpx.Client(limits=httpx.Limits(keepalive_expiry=60))
 
@@ -95,6 +96,9 @@ def meili_hits(query: str, k: int) -> list[tuple[str, float]] | None:
 
 
 def _bge_ids(query: str) -> list[str]:
+    # The Worker drops hits under its MIN_SCORE (0.46), so when the second-best place is
+    # below that, the gap is measured against nothing and a lone hit is kept: a little
+    # less abstention than the frozen config (fp32, no floor) had.
     hits = semantic.semantic_hits(query, DEPTH)
     if not hits or hits[0][1] < BGE_MIN:
         return []

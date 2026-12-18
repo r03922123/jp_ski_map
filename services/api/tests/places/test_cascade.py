@@ -8,7 +8,7 @@ import pytest
 import respx
 
 from hakuba_api.common.geo import Coord
-from hakuba_api.places import cascade
+from hakuba_api.places import cascade, photon
 from hakuba_api.places import suggest as suggest_mod
 from hakuba_api.places.cascade import cascade_page, documents
 from hakuba_api.places.index import Entry
@@ -127,3 +127,26 @@ def test_documents_carry_the_id_and_normalized_names() -> None:
     assert doc["name"] == "happo bus terminal"
     assert doc["name_ja"] == "八方ばすたーみなる"
     assert doc["aliases"] == ["happo bt"]
+
+
+def test_page_stops_at_five_like_the_scored_config(
+    mock: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    many = [_entry(i, f"Hotel {i}") for i in range(8)]
+    monkeypatch.setattr(suggest_mod, "load_index", lambda: many)
+    _meili(mock, [(e.id, 0.99) for e in many])
+    assert len(suggest("hotel", NEAR, 8, use_photon=False)) == 5
+
+
+def test_photon_still_fills_a_short_cascade_page(mock: respx.MockRouter) -> None:
+    _meili(mock, [])
+    _bge(mock, [])
+    called = mock.get(photon.PHOTON_URL).respond(json={"features": []})
+    suggest("Lawson Hakuba", NEAR, 5)
+    assert called.call_count == 1
+
+
+def test_an_address_skips_meilisearch(mock: respx.MockRouter) -> None:
+    route = _meili(mock, [("lodging:0", 0.99)])
+    suggest("長野県北安曇郡白馬村北城3020", NEAR, 5, use_photon=False)
+    assert not route.calls
