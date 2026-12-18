@@ -117,10 +117,12 @@ def run(
         rows.append((case, hit_at(case, results, 1), hit_at(case, results, K), results[:1]))
     absent_misses: list[str] = []
     absent_ok = 0
+    absent_rows: list[tuple[dict[str, Any], bool]] = []
     for case in absent_cases:
         start = time.perf_counter()
         results = search(case["q"])
         ms.append((time.perf_counter() - start) * 1000)
+        absent_rows.append((case, not results))
         if not results:
             absent_ok += 1
         else:
@@ -144,6 +146,24 @@ def run(
     for group in sorted({c["group"] for c in present_cases}):
         sub = [r for r in rows if r[0]["group"] == group]
         out[f"hit5_{group}"] = sum(r[2] for r in sub) / len(sub)
+    # slices by language and by doubtful label: v5 cases carry `lang`, some carry `doubt`
+    tags: dict[str, Callable[[dict[str, Any]], list[str]]] = {
+        "lang": lambda c: [c["lang"]] if c.get("lang") else [],
+        "doubt": lambda c: c.get("doubt", []),
+    }
+    for label, of in tags.items():
+        for value in sorted({v for c in cases for v in of(c)}):
+            sub = [r for r in rows if value in of(r[0])]
+            if sub:
+                out[f"hit5_{label}_{value}"] = sum(r[2] for r in sub) / len(sub)
+                out[f"n_{label}_{value}"] = len(sub)
+            oks = [ok for c, ok in absent_rows if value in of(c)]
+            if oks:
+                out[f"absent_ok_{label}_{value}"] = sum(oks) / len(oks)
+    clean = [r for r in rows if not r[0].get("doubt")]
+    if len(clean) < len(rows):
+        out["hit5_clean"] = sum(r[2] for r in clean) / len(clean)
+        out["n_clean"] = len(clean)
     if mode != "semantic":  # the regression set goes through suggest(), as the API does
         verdicts = eval_search.summary(eval_search.evaluate())
         out["booking_hit"] = verdicts.get("hit", 0)

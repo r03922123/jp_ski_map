@@ -1,5 +1,5 @@
 {
-  "about": "Search dev set v4 (n=100): the 60 cases of eval_test_v3.json (retired from test once its results were used) plus 40 new cases. Use for tuning and error analysis. eval_dev.json stays the Stage-2 calibration set.",
+  "about": "SUPERSEDED by eval_dev_v5.json (2026-12-18); kept for comparison with earlier runs. Search dev set v4 (n=100): the 60 cases of eval_test_v3.json (retired from test once its results were used) plus 40 new cases. Use for tuning and error analysis. eval_dev.json stays the Stage-2 calibration set.",
   "cases": [
     {"q": "Hakuba Sanosaka", "group": "resort", "id_prefix": ["sanosaka"], "source": "eval_test_v3"},
     {"q": "佐野坂滑雪場", "group": "resort", "id_prefix": ["sanosaka"], "source": "eval_test_v3"},

@@ -13,10 +13,16 @@ def _place(pid: str, name: str, kind: str = "lodging"):
 def test_run_scores_present_and_absent_separately(tmp_path: Path) -> None:
     cases = {
         "cases": [
-            {"q": "Moment Chalet", "group": "lodging", "name_any": ["Moment Chalet"]},
-            {"q": "Echoland Main Street", "group": "stop", "id_prefix": ["stop-echoland-main-st"]},
-            {"q": "Rusutsu Resort Hotel", "group": "absent", "absent": True},
-            {"q": "Hakuba Velvet Moon Villa", "group": "absent", "absent": True},
+            {"q": "Moment Chalet", "group": "lodging", "name_any": ["Moment Chalet"], "lang": "en"},
+            {
+                "q": "Echoland Main Street",
+                "group": "stop",
+                "id_prefix": ["stop-echoland-main-st"],
+                "lang": "ja",
+                "doubt": ["dual_match"],
+            },
+            {"q": "Rusutsu Resort Hotel", "group": "absent", "absent": True, "lang": "en"},
+            {"q": "Hakuba Velvet Moon Villa", "group": "absent", "absent": True, "lang": "ja"},
         ]
     }
     cases_file = tmp_path / "cases.json"
@@ -43,6 +49,10 @@ def test_run_scores_present_and_absent_separately(tmp_path: Path) -> None:
     assert res["absent_ok"] == 1
     assert res["absent_misses"] == ["Hakuba Velvet Moon Villa"]
     assert res["present_queries"] == ["Moment Chalet", "Echoland Main Street"]
+    assert (res["hit5_lang_en"], res["hit5_lang_ja"]) == (1.0, 0.0)
+    assert (res["absent_ok_lang_en"], res["absent_ok_lang_ja"]) == (1.0, 0.0)
+    assert (res["hit5_doubt_dual_match"], res["n_doubt_dual_match"]) == (0.0, 1)
+    assert (res["hit5_clean"], res["n_clean"]) == (1.0, 1)
 
 
 def test_changed_queries() -> None:

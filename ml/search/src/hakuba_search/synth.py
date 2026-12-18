@@ -24,6 +24,7 @@ HELD_OUT = (
     EVALS / "eval_dev_v4.json",
     EVALS / "eval_test_v4.json",
     EVALS / "eval_test_v5.json",
+    EVALS / "eval_dev_v5.json",
 )
 
 # Japanese → Chinese (traditional) words and characters a Chinese-speaking visitor would type
