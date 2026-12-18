@@ -18,9 +18,9 @@ Checked in the repo on 2026-12-18: branches, PR numbers and states, file paths. 
 
 | Workstream | Branch / PR | State |
 |---|---|---|
-| Place search | `eval-expand-200`, draft PR #227 | test v5 scored once; cascade not deployed |
-| Vertex AI Search arm | `eval-expand-200`, draft PR #227 | script written, run on the Mac **(unverified)** |
-| Agent eval with MLflow scorers | `eval/mlflow-scorers`, draft PR #225 | trial; old grader is still in charge |
+| Place search | PR #227, merged | test v5 scored once; cascade not deployed |
+| Vertex AI Search arm | PR #227, merged | test v5 scored once: 181/200, level with the cascade (180) |
+| Agent eval with MLflow scorers | PR #225 | MLflow built-in scorers grade the saved answers: dev 95/100, test 97/100; the old grader still decides the report and the CI gate |
 | Shuttle timetable / GTFS | PR #228, merged 2026-12-18 | in production; two open data items |
 | Frontend (MapLibre) | none yet | ideas listed, not all built |
 
@@ -63,22 +63,15 @@ Done when: the report has the Vertex AI Search numbers and the owner has the lab
 
 ## 3. Agent eval with MLflow GenAI scorers
 
-- Old grader (in charge): dev 92/100, test 94/100 on the 100-question sets, US$9.87 in all ([`docs/experiments/2026-12-18-agent-eval-200.md`](experiments/2026-12-18-agent-eval-200.md)).
-- Draft PR #225, branch `eval/mlflow-scorers`: `services/mcp/evals/mlflow_scorers.py` (L2 code scorer from the trace; `Correctness`; `Guidelines` named `useful`; a `grounded` Guidelines judge that reads tool output from the trace), `--mlflow-scorers`, `--mlflow-judge-model`, `--compare-out` in `run_eval.py`, and `compare_graders()` with agreement and Cohen's kappa per layer.
-- **(unverified)** Old-vs-new judge comparison running on the owner's Mac through Vertex AI, project `jp-ski-map`, model `gemini-3.8-flash`, capped at about US$3. Its script and output are not in the repo.
+- MLflow grading (PR #225; the old grader still decides the report and the CI gate): `mlflow.genai.evaluate` with MLflow built-ins only. `l2_trajectory` is a code scorer that checks the tool calls from the trace; `correctness` is `ExpectationsGuidelines` with each question's whole `check` as its guideline; `useful` is `Guidelines` (the user's language, actionable, timetable times not live positions). Code: `services/mcp/evals/mlflow_scorers.py`.
+- Scores on the saved 2026-12-18 answers, judge `vertex_ai:/gemini-3.8-flash` at default thinking: **dev 95/100, test 97/100** (test scored once). The old hand-written grader gave dev 92, test 94 ([`docs/experiments/2026-12-18-agent-eval-200.md`](experiments/2026-12-18-agent-eval-200.md)).
+- Limitation: no human labels, so these are automated scores, not calibrated accuracy. `correctness` passed 100/100 on dev, so it may be lenient.
+- `grounded` (a Guidelines judge over the tool output) is opt-in: `--mlflow-judges grounded`. Against the old judge it agreed on 34/100 at first, 75/100 after a guideline fix (kappa 0.06). Most of its remaining fails came from context it lacked (today's date, tool output past the 4,000-character cut), and with no human labels it could not be calibrated, so it was dropped from the default.
+- `--mlflow-reuse-run RUN_ID` reuses unchanged judges' verdicts from an earlier MLflow run, so a re-run pays only for the judges it needs. Gemini thinking tokens were 82% of the judge cost; `thinkingLevel: low` flipped 1 of 3 trial verdicts, so it was not used.
+- Outputs and the metered run scripts live outside the repo, in `~/Desktop/projects/jp_ski_map_ml_artifacts/agent-eval-2026-12-18/` (`grader_comparison_v2_dev.md`, `grader_comparison_final_test.md`, `judge_run.sh`, `metered_run.py`).
+- Branch `wip/timetable-times-grounded` holds an unfinished code scorer that checks the answer's times against the tool output. It is untested and not part of PR #225.
 
-Next:
-1. Get the comparison output (`grader_comparison.md` or the `--compare-out` file) from the owner.
-2. Read agreement rate and kappa per layer. For each disagreement, decide whether the old or new judge is right, and tighten the `useful` / `grounded` guideline text in `mlflow_scorers.py` where the new judge is wrong.
-3. Run the unit tests (free):
-   ```sh
-   cd services/mcp
-   uvx --from 'uv==0.9.30' uv run pytest -q tests/test_mlflow_scorers.py
-   uvx --from 'uv==0.9.30' uv run ruff check && uvx --from 'uv==0.9.30' uv run pyright
-   ```
-4. A new judged run costs money: ask first. Then merging PR #225 waits for the owner's OK.
-
-Done when: the PR description has the agreement numbers and the guideline fixes, CI is green, and the owner has decided on the merge.
+Next: nothing required. Any new judged run costs money: ask the owner first. The test set is used; do not rerun it to choose a grader.
 
 ## 4. Shuttle timetable and GTFS
 

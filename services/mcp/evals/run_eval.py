@@ -790,6 +790,29 @@ def main() -> None:
     )
     parser.add_argument("--judge-model", help="model override for L3 Judge")
     parser.add_argument(
+        "--mlflow-scorers",
+        action="store_true",
+        help="also grade with MLflow GenAI scorers (L2 code scorer; with --judge, MLflow's "
+        "built-in judges) and write the old vs MLflow comparison; implies --mlflow",
+    )
+    parser.add_argument(
+        "--mlflow-judge-model",
+        help="judge model for the MLflow judges as provider:/model, e.g. openai:/gpt-4.1-mini "
+        "(default: MLflow's default); it reads that provider's API key from the environment",
+    )
+    parser.add_argument(
+        "--compare-out", type=Path, help="with --mlflow-scorers, also write the comparison here"
+    )
+    parser.add_argument(
+        "--mlflow-judges",
+        help="comma-separated MLflow judges to run: correctness, useful, grounded (opt-in); "
+        "default correctness,useful",
+    )
+    parser.add_argument(
+        "--mlflow-reuse-run",
+        help="with --mlflow-judges, take the other judges' verdicts from this MLflow run id",
+    )
+    parser.add_argument(
         "--human-labels",
         type=Path,
         help="JSON mapping question_id -> bool for L3 calibration and ablation metrics",
@@ -822,9 +845,19 @@ def main() -> None:
         help="skip LLM execution and grade saved JSONL trajectories offline",
     )
     args = parser.parse_args()
+    args.mlflow = args.mlflow or args.mlflow_scorers
     if args.mlflow and importlib.util.find_spec("mlflow") is None:
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
+    if (args.mlflow_judges or args.mlflow_reuse_run) and not args.mlflow_scorers:
+        parser.error("--mlflow-judges and --mlflow-reuse-run need --mlflow-scorers")
+    if args.mlflow_judges is not None:
+        from mlflow_scorers import judge_names  # needs the eval group, checked above
+
+        try:
+            args.mlflow_judges = judge_names(args.mlflow_judges)
+        except ValueError as e:
+            parser.error(str(e))
 
     questions = load_questions(args.questions)
     if args.only:
@@ -910,7 +943,26 @@ def main() -> None:
         }
         from mlflow_log import log_mlflow  # needs the eval group
 
-        run_id = log_mlflow(questions, outcomes, params, text, uri, HERE.parent, grades)
+        on_traces = None
+        if args.mlflow_scorers:
+            import mlflow_scorers  # needs the eval group
+
+            on_traces = partial(
+                mlflow_scorers.grade_and_compare,
+                questions,
+                outcomes,
+                grades,
+                judge=args.judge,
+                judge_model=args.mlflow_judge_model,
+                min_tool_precision=args.min_tool_precision,
+                out=args.compare_out,
+                only=args.mlflow_judges,
+                reuse_run=args.mlflow_reuse_run,
+                api_url=api_url,
+            )
+        run_id = log_mlflow(
+            questions, outcomes, params, text, uri, HERE.parent, grades, on_traces=on_traces
+        )
         print(f"MLflow run {run_id} in {uri}")
     if not gate_ok:
         sys.exit(1)

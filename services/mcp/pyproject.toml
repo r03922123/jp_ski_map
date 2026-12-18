@@ -30,6 +30,7 @@ dev = [
     "ruff>=0.17.3",
 ]
 eval = [
+    "litellm>=1.70",
     "mlflow>=3.18,<4",
 ]
 

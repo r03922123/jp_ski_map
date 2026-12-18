@@ -66,4 +66,12 @@ HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py
 uvx --from 'uv==0.9.30' uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 ```
 
+To grade with MLflow's own scorers as well and compare them with the grader above (L2 as a code scorer; with `--judge`, MLflow's built-in ExpectationsGuidelines and Guidelines judges, which call the judge model's API with its key from your environment):
+
+```bash
+OPENAI_API_KEY=... HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --judge --mlflow-scorers --mlflow-judge-model openai:/gpt-4.1-mini --questions evals/trip_questions_heldout.json --save-trajectories evals/heldout.jsonl --compare-out evals/grader_comparison.md
+```
+
+Add `--grade-only evals/heldout.jsonl` (in place of the run) to re-grade the saved answers without running the agent again.
+
 Last run: [evals/last_run.md](evals/last_run.md) (2026-11-26, deployed API, 41 questions: 40 of 41 passed, 0.98 ± 0.02 SE, 95% interval 0.87–1.00).
