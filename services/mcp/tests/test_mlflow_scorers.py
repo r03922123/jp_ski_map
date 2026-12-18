@@ -125,12 +125,36 @@ def test_grading_notes_do_not_reach_the_correctness_judge() -> None:
 
 
 def test_judges_are_mlflow_builtins_with_a_configurable_model() -> None:
-    correctness, useful = ms.make_judges("anthropic:/claude-sonnet-4-5")
+    correctness, useful, grounded = ms.make_judges("anthropic:/claude-sonnet-4-5")
     assert type(correctness).__name__ == "Correctness" and correctness.name == "correctness"
     assert type(useful).__name__ == "Guidelines" and useful.name == "useful"
+    assert grounded.name == "grounded"
     assert correctness.model == useful.model == "anthropic:/claude-sonnet-4-5"
     assert ms.make_judges()[0].model != "anthropic:/claude-sonnet-4-5"  # MLflow's default
     assert ms.expectations_for(Q | {"id": "x"})["expected_response"] == Q["check"]
+
+
+def test_grounded_judge_sees_the_tool_results_from_the_trace(
+    run: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: dict[str, Any] = {}
+
+    def fake_meets_guidelines(**kw: Any) -> Feedback:
+        seen.update(kw)
+        return Feedback(name=kw["name"], value="yes")
+
+    monkeypatch.setattr(ms, "meets_guidelines", fake_meets_guidelines)
+    q = Q | {"id": "g"}
+    steps = [Step("next_buses", {"q": "x"}, '{"depart": "08:13"}', False, 1, 2, True)]
+    trace_id = ms.log_traces([q], [outcome("g", steps, "08:13 bus", "")])["g"]
+    judge = ms.make_judges("openai:/gpt-4.1-mini")[2]
+    fb = judge(
+        inputs={"question": Q["question"]}, outputs="08:13 bus", trace=mlflow.get_trace(trace_id)
+    )
+    assert fb.value == "yes" and seen["model"] == "openai:/gpt-4.1-mini"
+    assert seen["context"]["request"] == Q["question"]
+    assert seen["context"]["response"] == "08:13 bus"
+    assert '[next_buses] {"depart": "08:13"}' in seen["context"]["tool_results"]
 
 
 def test_comparison_puts_disagreements_first_and_reports_agreement() -> None:

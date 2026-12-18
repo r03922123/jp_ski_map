@@ -30,6 +30,7 @@ from graders import (
     run_ablation_summary,
 )
 from mlflow.entities import Feedback, SpanType, Trace  # pyright: ignore[reportMissingImports]
+from mlflow.genai.judges import meets_guidelines  # pyright: ignore[reportMissingImports]
 from mlflow.genai.scorers import (  # pyright: ignore[reportMissingImports]
     Correctness,
     Guidelines,
@@ -42,6 +43,8 @@ from run_eval import Grade, Outcome, Step, score
 L2_NAME = "l2_trajectory"
 CORRECTNESS_NAME = "correctness"
 USEFUL_NAME = "useful"
+GROUNDED_NAME = "grounded"
+TOOL_OUTPUT_CHARS = 4000  # per call: keeps one judge prompt small on long timetables
 
 # The old judge's R3_USEFUL, as a Guidelines judge sees it: it reads the question and the answer.
 USEFUL_GUIDELINES = [
@@ -50,6 +53,16 @@ USEFUL_GUIDELINES = [
     "the request asks for, or says clearly that the data is missing.",
     "Bus times in the response are presented as timetable times or estimates, never as live "
     "bus positions or real-time arrivals.",
+]
+
+
+# The old judge's R2_GROUNDED. MLflow's own groundedness judge needs RETRIEVER spans, so this is
+# a Guidelines judge that also sees the tool results read off the trace.
+GROUNDED_GUIDELINES = [
+    "Every time, price, distance, duration, count or other figure in the response appears in "
+    "the tool_results or is computed directly from them.",
+    "The response adds no facts about places, buses, prices or services that the tool_results "
+    "do not contain. Saying that the data is missing, or that a figure is an estimate, is fine.",
 ]
 
 
@@ -128,12 +141,35 @@ def make_l2_scorer(min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION) -> Sc
     return l2_trajectory
 
 
+def make_grounded_judge(model: str | None = None) -> Scorer:
+    """Old R2_GROUNDED: MLflow's Guidelines judge, given the tool results as extra context."""
+
+    @scorer(name=GROUNDED_NAME)
+    def grounded(*, inputs: dict[str, Any], outputs: str, trace: Trace) -> Feedback:
+        _, steps, _, _ = replay_trace(trace)
+        tool_results = "\n\n".join(f"[{s.tool}] {s.output[:TOOL_OUTPUT_CHARS]}" for s in steps)
+        return meets_guidelines(
+            guidelines=GROUNDED_GUIDELINES,
+            context={
+                "request": str(inputs.get("question", "")),
+                "response": outputs,
+                "tool_results": tool_results or "(no tool was called)",
+            },
+            name=GROUNDED_NAME,
+            model=model,
+        )
+
+    return grounded
+
+
 def make_judges(model: str | None = None) -> list[Scorer]:
-    """L3 as MLflow's built-in judges. `model` is `provider:/model`; None is MLflow's default."""
+    """L3 as MLflow judges: the built-in Correctness and Guidelines, and a Guidelines judge for
+    groundedness. `model` is `provider:/model`; None is MLflow's default."""
     kwargs: dict[str, Any] = {"model": model} if model else {}
     return [
         Correctness(name=CORRECTNESS_NAME, **kwargs),
         Guidelines(name=USEFUL_NAME, guidelines=USEFUL_GUIDELINES, **kwargs),
+        make_grounded_judge(model),
     ]
 
 
