@@ -43,7 +43,9 @@ uvx --from 'uv==0.9.30' uv run pyright
 
 ## Eval
 Run `uv sync --group eval` first. MLflow grades and logs every run. The offline CI gate uses
-saved examples and no model. Adding `--judge` calls a model API and may incur charges.
+saved examples and no model. The default store is local SQLite. Other tracking URIs
+require `--mlflow` because evaluation traces include full tool inputs, results and answers.
+Use synthetic examples only. Adding `--judge` calls a model API and may incur charges.
 Select its model with `--mlflow-judge-model` or accept the provider default with `--mlflow-scorers`.
 
 `evals/trip_questions.json` has 100 dev questions (since 2026-12-18: the earlier 41, the 35 retired held-out questions and 24 new ones, rebalanced to English 40, Japanese 25, Traditional Chinese 18 and Simplified Chinese 17. It had 100 until 2026-11-25, when the 34 that asked for drive times, 13 that needed `nearby_pois`, and 12 crowd questions were dropped, ADR-0010 / ADR-0011), each with the tools it must call and its expected answer (`check`). `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then grades it with L2 (tool trajectory, including a tool-call precision of at least 0.8 counted over every call, in CI) and, with `--judge`, an L3 judge that compares the answer with `check` and the tool output ([ADR-0012](../../docs/adr/0012-agent-eval-l2-l3-only.md)).

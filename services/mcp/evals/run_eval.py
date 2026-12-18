@@ -20,7 +20,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from functools import partial
 from pathlib import Path
@@ -35,6 +35,7 @@ from graders import (
     ToolStepRecord,
     append_progress_log,
     compare_baseline,
+    detect_secret_leaks,
     format_ablation_markdown,
     grade_l2,
     grade_l3_judge,
@@ -770,7 +771,9 @@ def main() -> None:
     parser.add_argument("--model", help="CLI model override (default: the CLI's default)")
     parser.add_argument("--only", help="comma-separated question ids")
     parser.add_argument(
-        "--mlflow", action="store_true", help="compatibility flag, logging is automatic"
+        "--mlflow",
+        action="store_true",
+        help="allow a configured remote tracking store to receive full eval traces",
     )
     parser.add_argument(
         "--ablation",
@@ -852,6 +855,9 @@ def main() -> None:
         except ValueError as e:
             parser.error(str(e))
 
+    uri = os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{HERE.parent / 'mlflow.db'}")
+    if not uri.startswith("sqlite:///") and not args.mlflow:
+        parser.error("Non-local tracking requires --mlflow to share full evaluation traces.")
     questions = load_questions(args.questions)
     if args.only:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
@@ -876,14 +882,26 @@ def main() -> None:
                 outcomes = list(pool.map(run, questions))
         finally:
             mcp_config.unlink()
-        if args.save_trajectories:
-            save_trajectories(args.save_trajectories, outcomes)
+
+    # Protect every sink, including saved fixtures and trace inputs, before grading.
+    payload = json.dumps([questions, [asdict(o) for o in outcomes]], ensure_ascii=False)
+    if detect_secret_leaks(payload):
+        parser.error("Credential-like data in evaluation. No traces or report written.")
+    clean = redact(payload, api_url)
+    if clean != payload:
+        questions, records = json.loads(clean)
+        cleaned: list[Outcome] = []
+        for record in records:
+            record["steps"] = [Step(**step) for step in record["steps"]]
+            cleaned.append(Outcome(**record))
+        outcomes = cleaned
+    if args.save_trajectories and not args.grade_only:
+        save_trajectories(args.save_trajectories, outcomes)
 
     if not questions:
         parser.error("no matching questions")
     import mlflow_scorers
 
-    uri = os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{HERE.parent / 'mlflow.db'}")
     params = {
         "runner": args.runner,
         "model": args.model or "default",

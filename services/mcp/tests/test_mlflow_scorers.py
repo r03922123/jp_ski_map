@@ -1,7 +1,7 @@
 """The MLflow scorers (evals/mlflow_scorers.py) grade like the old grader (run_eval.grade_one).
 
 `basic`: MLflow is untyped for strict mode, as in mlflow_log.py. The eval group is optional,
-so every test skips without MLflow (CI installs only dev)."""
+so every test skips without MLflow (CI installs the eval group)."""
 
 # pyright: basic
 
@@ -411,3 +411,29 @@ def test_gate_and_report_reject_a_time_only_in_tool_arguments(
     experiment = mlflow.get_experiment_by_name("mcp-agent-eval")
     runs = mlflow.search_runs(experiment_ids=[experiment.experiment_id], output_format="list")
     assert any(r.data.metrics.get("pass_rate") == 2 / 3 for r in runs)
+
+
+def test_private_trajectory_is_blocked_before_logging(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import mlflow_log
+
+    fixture = tmp_path / "unsafe.jsonl"
+    source = Path(run_eval.__file__).parent / "fixtures/ci_trajectories.jsonl"
+    rows = run_eval.load_trajectories(source)
+    rows[0].steps[0].output = "Bearer " + "x" * 24
+    run_eval.save_trajectories(fixture, rows)
+    monkeypatch.setattr("sys.argv", ["run_eval.py", "--grade-only", str(fixture)])
+    monkeypatch.setattr(mlflow_log, "log_mlflow", lambda *a, **kw: pytest.fail("logged"))
+    with pytest.raises(SystemExit) as error:
+        run_eval.main()
+    assert error.value.code == 2
+
+
+def test_remote_tracking_needs_explicit_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "https://tracking.invalid")
+    monkeypatch.setattr("sys.argv", ["run_eval.py"])
+    monkeypatch.setattr(run_eval, "load_questions", lambda _: pytest.fail("started eval"))
+    with pytest.raises(SystemExit) as error:
+        run_eval.main()
+    assert error.value.code == 2

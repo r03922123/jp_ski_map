@@ -326,3 +326,9 @@ def test_agy_runner_reads_mcp_trace_and_sanitizes_env(
     assert len(outcome.steps) == 1 and "07:50" in outcome.steps[0].output
     assert "07:50" in outcome.answer
     assert load_mcp_trace_steps(tmp_path / "missing.jsonl") == []
+
+
+def test_tracking_credentials_stay_out_of_agent_processes(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in ("LANGFUSE_SECRET_KEY", "MLFLOW_TRACKING_PASSWORD"):
+        monkeypatch.setenv(key, "synthetic")
+        assert key not in sanitized_env()
