@@ -144,7 +144,7 @@ The dev v5 gain (+0.15 hit@5) shrank to +0.106 on test, as expected after tuning
 
 ## Vertex AI Search as a comparison arm (protocol written before any run)
 
-**Status: not run yet.** The protocol below is fixed before Vertex AI Search sees dev or test v5.
+**Status: run 2026-12-18; results below the protocol.** The protocol was fixed before Vertex AI Search saw dev or test v5.
 
 Why: a managed commercial search service is the obvious "why not just use Google?" baseline. It is a comparison arm, **not ground truth**: Google's answers are scored against the same human labels as every other arm, and where it disagrees with a label it is just another system that may be wrong.
 
@@ -163,3 +163,20 @@ Why: a managed commercial search service is the obvious "why not just use Google
 | Label check (pooling) | queries where Vertex AI Search and the cascade return the **same top-1** and the label disagrees (including absent places where both return a page). These go to human review; no label is changed by this step |
 
 Script: [`vertex_v5.py`](../../ml/search/experiments/2026-12-18-search/vertex_v5.py) (`setup`, `dev`, `test`).
+
+### Vertex AI Search results
+
+Dev v5 chose `relevanceThreshold` **MEDIUM** (hit@5 67/80, absent 20/20, 87/100; LOW kept only 14/20 absent places empty). The first test attempt hit Google's per-minute search quota (HTTP 429) before any page was saved or scored; the script now waits and retries on 429, and test v5 was rerun with the same frozen level, so it was still scored once (`frozen-vertex.json` records both).
+
+| Test v5 (n = 200) | hit@5 (160) | Absent right (40) | All right (200) | p50 / p95 |
+|---|---|---|---|---|
+| Meilisearch alone | 125 | 40 | 165 | 1.4 ms (local) |
+| Cascade (frozen) | 142 | 38 | 180 (0.84–0.94) | 41 ms (local) |
+| **Vertex AI Search, MEDIUM** | **141** (0.82–0.92) | **40** | **181** (0.86–0.94) | 154 / 417 ms (HTTPS from Taiwan) |
+
+- **Vertex vs cascade:** all right +0.005 (95% CI -0.044 to +0.054), hit@5 -0.006 (-0.065 to +0.053); 13 questions only Vertex gets, 12 only the cascade gets. No measurable difference.
+- **Vertex vs Meilisearch alone:** all right +0.080 (+0.022 to +0.138).
+- **By language (hit@5):** en 60/64, ja 36/40, zh-TW 25/28, zh-CN 20/28 (cascade: 62/64, 37/40, 23/28, 20/28); every absent place right in every language.
+- **Label check:** no question where Vertex and the cascade share a top-1 that the label disagrees with, so pooling flags no label for review.
+- **Cost:** 174 test + 460 dev queries, $0.95 at list price; within the 10,000 free queries a month listed on the pricing page.
+- Raw pages and the result file are kept outside the repo in `jp_ski_map_ml_artifacts/search-v5-2026-12-18/`.

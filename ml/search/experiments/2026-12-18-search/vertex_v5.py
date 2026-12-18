@@ -70,11 +70,16 @@ def call(method: str, path: str, body: Any = None) -> Any:
             "X-Goog-User-Project": PROJECT,
         },
     )
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.loads(r.read() or b"null")
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{method} {path}: {e.code} {e.read().decode()[:500]}") from None
+    for attempt in range(10):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 9:  # per-minute search quota: wait it out
+                time.sleep(30)
+                continue
+            raise RuntimeError(f"{method} {path}: {e.code} {e.read().decode()[:500]}") from None
+    raise AssertionError("unreachable")
 
 
 def wait_op(op: dict[str, Any]) -> dict[str, Any]:
