@@ -159,6 +159,20 @@ def test_report_gives_the_pass_rate_with_its_error_and_the_cost() -> None:
     assert lines[4].endswith("| 3 | 40 | 0.040 |")  # question a's own row
 
 
+def test_report_counts_passes_by_language_and_capability() -> None:
+    langs = {"a": "en", "b": "ja", "c": "zh-TW", "d": "zh-CN"}
+    questions = [
+        Q | {"id": i, "lang": lang, "capability": "rank", "check": "names Happo"}
+        for i, lang in langs.items()
+    ]
+    tools = ["search_place", "rank_resorts"]
+    outcomes = [Outcome(i, lang, tools, "Happo", 3, 40.0) for i, lang in langs.items()]
+    outcomes[3] = Outcome("d", "zh-CN", ["search_place"], "Goryu", 2, 40.0)  # no ranking
+    lines = report(questions, outcomes).splitlines()
+    assert "Passed by language: en 1/1 · ja 1/1 · zh-CN 0/1 · zh-TW 1/1" in lines
+    assert "Passed by capability: rank 3/4" in lines
+
+
 def test_a_run_that_reported_no_cost_is_left_out_of_the_average() -> None:
     questions = [Q | {"id": i, "check": "names Happo"} for i in ("a", "b", "c")]
     tools = ["search_place", "rank_resorts"]
@@ -398,7 +412,7 @@ def test_question_ids_are_unique_and_tools_are_real() -> None:
     for q in QUESTIONS:
         named = {*q["required"], *q["optional"], *(t for g in q.get("any_of", []) for t in g)}
         assert named <= TOOLS, q["id"]
-        assert q["lang"] in ("en", "zh", "ja"), q["id"]
+        assert q["lang"] in ("en", "ja", "zh-TW", "zh-CN"), q["id"]
 
 
 @pytest.mark.parametrize("q", QUESTIONS, ids=[q["id"] for q in QUESTIONS])

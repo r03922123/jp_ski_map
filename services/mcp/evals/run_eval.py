@@ -721,7 +721,20 @@ def report(
         f"{m['cost_reported']} of {m['n']} reported) · "
         f"median {m['median_seconds']:.0f} s · tool errors {m['tool_errors']}"
     )
-    return "\n".join([summary, "", *rows, "", "Answer excerpts:", "", *details, ""])
+    slices = [
+        f"Passed by language: {by_slice(questions, grades, 'lang')}",
+        f"Passed by capability: {by_slice(questions, grades, 'capability')}",
+    ]
+    return "\n".join([summary, "", *rows, "", *slices, "", "Answer excerpts:", "", *details, ""])
+
+
+def by_slice(questions: list[dict[str, Any]], grades: list[Grade], key: str) -> str:
+    """Passes per value of a question field, such as `lang`: the sets keep a language mix, so a
+    total can hide a language the agent does badly in."""
+    groups: dict[str, list[bool]] = {}
+    for q, g in zip(questions, grades, strict=True):
+        groups.setdefault(str(q.get(key) or "-"), []).append(g.passed)
+    return " · ".join(f"{k} {sum(v)}/{len(v)}" for k, v in sorted(groups.items())) or "-"
 
 
 def api_label(api_url: str) -> str:

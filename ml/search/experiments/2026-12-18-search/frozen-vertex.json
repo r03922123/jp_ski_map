@@ -1,0 +1,47 @@
+{
+ "relevanceThreshold": "MEDIUM",
+ "rule": "hit5, absent >= floor",
+ "dev": {
+  "RELEVANCE_THRESHOLD_UNSPECIFIED": {
+   "hit5": 78,
+   "n": 80,
+   "absent": 14,
+   "absent_n": 20,
+   "all": 92
+  },
+  "LOWEST": {
+   "hit5": 78,
+   "n": 80,
+   "absent": 9,
+   "absent_n": 20,
+   "all": 87
+  },
+  "LOW": {
+   "hit5": 78,
+   "n": 80,
+   "absent": 14,
+   "absent_n": 20,
+   "all": 92
+  },
+  "MEDIUM": {
+   "hit5": 67,
+   "n": 80,
+   "absent": 20,
+   "absent_n": 20,
+   "all": 87
+  },
+  "HIGH": {
+   "hit5": 51,
+   "n": 80,
+   "absent": 20,
+   "absent_n": 20,
+   "all": 71
+  }
+ },
+ "queries_sent": 460,
+ "first_test_attempt": {
+  "started": "2026-12-18T19:49:22+0800",
+  "stopped_by": "429 per-minute search quota before any page was saved or scored; rerun with the same frozen threshold"
+ },
+ "test_run_at": "2026-12-18T19:50:18+0800"
+}

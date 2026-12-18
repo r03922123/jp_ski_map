@@ -93,7 +93,7 @@ def test_no_hard_query_is_a_training_or_dev_query() -> None:
 
     pairs = make_pairs(load_index())
     seen = {normalize(p.query) for split in pairs.values() for p in split}
-    # all hand-written eval sets (hard_queries, heldout_v2, eval_dev, eval_test_v3) stay unseen
+    # all hand-written eval sets (hard_queries, heldout_v2, eval_dev, eval_test_v3, v4) stay unseen
     assert len(held_out()) >= 52 and not seen & held_out()
 
 

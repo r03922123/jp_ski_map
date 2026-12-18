@@ -1,0 +1,35 @@
+{
+ "lexical (reference)": {
+  "method": "lexical"
+ },
+ "meili": {
+  "method": "meili",
+  "v": "norm",
+  "t": 0.35
+ },
+ "bge": {
+  "method": "bge",
+  "rep": "single+detail",
+  "a": 0.3,
+  "g": 0.03
+ },
+ "cascade": {
+  "method": "cascade",
+  "v": "norm",
+  "t": 0.35,
+  "trig": 0.95,
+  "rep": "single+detail",
+  "a": 0.5,
+  "g": 0.05
+ },
+ "rrf": {
+  "method": "rrf",
+  "v": "norm",
+  "t": 0.35,
+  "rep": "single+detail",
+  "a": 0.5,
+  "g": 0.05,
+  "k": 10,
+  "wb": 0.5
+ }
+}

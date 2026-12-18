@@ -78,6 +78,6 @@ def test_the_checked_in_set_is_well_formed_and_does_not_leak() -> None:
 def test_the_set_covers_every_tool_language_and_declined_questions() -> None:
     tools = {t for h in HELDOUT for group in [h["required"], *h.get("any_of", [])] for t in group}
     assert tools == set(ch.TOOLS)
-    assert {h["lang"] for h in HELDOUT} == {"en", "zh", "ja"}
+    assert {h["lang"] for h in HELDOUT} == {"en", "ja", "zh-TW", "zh-CN"}
     declined = sum(h["capability"] == "decline" for h in HELDOUT) / len(HELDOUT)
     assert 0.2 <= declined <= 0.35
