@@ -15,6 +15,8 @@ Mapping:
 - stops a trip skips, and blanks that the timetable says are not served, are left out
 - a trip whose first or last served stop has no time at all is trimmed to its timed ends;
   if fewer than two stops remain it is left out and counted in the report
+- route_color is our colour per line letter (bus/shapes.py); shapes.txt is each direction's
+  Valhalla road path from data/bus/shapes/<season>.geojson, when that file exists
 """
 
 import argparse
@@ -25,6 +27,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from hakuba_api.bus import shapes as bus_shapes
 from hakuba_api.bus.estimates import EstimateArtifact, digest
 from hakuba_api.bus.models import BusStop, Direction, Timetable, Trip
 from hakuba_api.data.paths import data_dir
@@ -147,6 +150,13 @@ def build(season: str) -> Feed:
     tables = [(p, t) for p, t in tables if t.reviewed and not t.discontinued]
     report.timetables = len(tables)
 
+    collection = bus_shapes.load(season)
+    geometry = {
+        f["properties"]["shapeId"]: f["geometry"]["coordinates"]
+        for f in (collection or {}).get("features", [])
+    }
+    shape_rows: Rows = []
+    used_shapes: set[str] = set()
     routes: dict[str, dict[str, str]] = {}
     calendar: Rows = []
     trips: Rows = []
@@ -181,6 +191,8 @@ def build(season: str) -> Feed:
                 "route_short_name": t.route_id.upper(),
                 "route_long_name": t.name.en,
                 "route_type": "3",
+                "route_color": bus_shapes.line_color(t.line_id),
+                "route_text_color": bus_shapes.TEXT_COLOR,
             },
         )
         offsets = _offsets(t, path)
@@ -200,6 +212,18 @@ def build(season: str) -> Feed:
                 if len(rows) < len(served):
                     report.trips_trimmed += 1
                 report.trips_exported += 1
+                sid = bus_shapes.shape_id(service_id, d.id)
+                if sid in geometry and sid not in used_shapes:
+                    used_shapes.add(sid)
+                    shape_rows += [
+                        {
+                            "shape_id": sid,
+                            "shape_pt_lat": f"{lat:.5f}",
+                            "shape_pt_lon": f"{lng:.5f}",
+                            "shape_pt_sequence": str(n),
+                        }
+                        for n, (lng, lat) in enumerate(geometry[sid])
+                    ]
                 trips.append(
                     {
                         "route_id": t.route_id,
@@ -208,6 +232,7 @@ def build(season: str) -> Feed:
                         "trip_headsign": stops[rows[-1][1]].name.en,
                         "trip_short_name": f"{t.route_id.upper()} #{trip.n}",
                         "direction_id": str(direction_index % 2),
+                        "shape_id": sid if sid in geometry else "",
                     }
                 )
                 for seq, (k, stop_id, secs, published) in enumerate(rows, start=1):
@@ -262,6 +287,7 @@ def build(season: str) -> Feed:
         "trips.txt": trips,
         "stop_times.txt": stop_times,
         "calendar.txt": calendar,
+        "shapes.txt": shape_rows,
         "feed_info.txt": [
             {
                 "feed_publisher_name": "jp_ski_map (unofficial)",

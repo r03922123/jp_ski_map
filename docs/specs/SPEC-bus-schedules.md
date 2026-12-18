@@ -287,3 +287,29 @@ silently drops the estimates (that is how F/G fell out of the v1.3 feed).
 
 2026-27: 374 of 374 trips exported, 2293 printed and 667 estimated stop times, 0 untimed;
 gtfs-validator 7.1.0 reports no notices.
+
+## v1.5: Bus lines on the map (2026-12-19)
+
+**Why.** The official map draws every line in its own colour and opens a stop's lines on a tap. Ours
+only drew the one ride of a planned trip.
+
+**What.**
+- `python -m hakuba_api.bus.shapes <tiles.tar>` routes each direction of each reviewed timetable through
+  its located stops with Valhalla (`ValhallaClient.path`, bus costing) and writes
+  `data/bus/shapes/<season>.geojson`: one LineString per direction (`shapeId` = `<line file>-<direction>`)
+  with the line's colour from `LINE_COLORS`, close to the official map's.
+- The GTFS export uses it: `routes.txt` gains `route_color` and `route_text_color`, `trips.txt` gains
+  `shape_id`, and `shapes.txt` is new. gtfs-validator 7.1.0 (`-c jp`): 0 errors; one warning,
+  `stop_has_too_many_matches_for_shape` (2), where a loop passes the same stop twice.
+- `GET /api/bus/map` returns those lines plus every located stop the season's reviewed timetables
+  serve, as one FeatureCollection, cached for an hour. `deploy-vercel.sh` ships `data/bus/shapes`.
+- Web: a "Bus lines" toggle draws them (`BusLinesLayer`, under the hotel pins). A tap on a stop opens
+  `BusStopCard`: each line in its map colour, where it goes, the next times from now, the days it runs,
+  the fare, and the credit to the Hakuba Valley Promotion Board with a link to its live map. Like every
+  map card it is a bottom sheet on a phone and a card on a wide screen.
+
+**Checks.** `tests/bus/test_shapes.py` (shapes, colours, every GTFS `shape_id` has a shape, the
+endpoint), `tests/BusLinesLayer.test.ts`, and a phone-viewport screenshot of a tapped stop.
+
+**Not covered.** The paths are Valhalla's guess at the road between stops, not the operator's own
+route; a stop without coordinates is skipped, so a line can cut a corner there.
