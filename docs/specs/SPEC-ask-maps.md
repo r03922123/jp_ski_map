@@ -48,7 +48,7 @@ ads, a vector database (1,000 places fit in one matrix; see SPEC-place-search v1
 trimmed for context and return errors the model can act on; through Claude Code's default model
 they pass the agent-tools eval 12/12 (that says nothing yet about Haiku, see Eval). Ask calls them
 through `await mcp.call_tool(name, args)`, not the bare functions, so argument validation, the
-Langfuse tool span and `ToolError` handling stay identical to the connector's; a `ToolError`
+MLflow tool span (SPEC-agent-tools v4) and `ToolError` handling stay identical to the connector's; a `ToolError`
 goes back as a `tool_result` with `is_error: true`. One tool surface serves Claude chat and the
 app. (The tools still reach the API over HTTP, as on the connector; fine at this scale.)
 
@@ -123,7 +123,7 @@ estimates and snow is as of `snowAsOf`, answer in the user's language, keep it t
 Per question, the request adds the user's start (`My hotel` or the map pin) and the local time as a
 mid-conversation system message, so the cached prefix stays the same.
 
-**Privacy.** Question text, places and coordinates never go to Langfuse (the agent-tools v3 rule):
+**Privacy.** Question text, places and coordinates never go to a trace (the agent-tools v3 rule, kept in v4):
 spans hold tool names, argument names, token counts, cost, latency and the grounding check. The
 conversation stays in the browser (`localStorage`, like saved places) and is sent back with each
 follow-up.

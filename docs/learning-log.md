@@ -2,6 +2,17 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-19 · tidy: Use the same MLflow grades in CI and the report
+
+- **One decision per answer.** Like a teacher entering a mark once, we use the same verdict
+  in the report, MLflow and CI. Keeping a separate grade for comparison used to let a
+  bad answer look green in the report. The comparison is now diagnostic only.
+- **Check the source of each time.** An agent can type 09:13 into a search. Only the
+  question or a successful result can support that time in a table. This cheap check
+  still misses a real departure attached to the wrong route.
+- **Keep traces small.** Tool names, durations and status help diagnose failures without
+  storing hotel names. Production tracing stays off until a tracking server is configured.
+
 ## 2026-12-16 · tidy: Keep search, buses and route setup stable during cleanup
 
 - **Give calendar tests a clock.** A timetable test is like rehearsing a journey on

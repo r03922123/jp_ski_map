@@ -137,7 +137,7 @@ The eval is built so it can fail ([SPEC-agent-tools.md](specs/SPEC-agent-tools.m
 - Every answer regex is unit-tested against a right answer, 2 or more wrong ones, the question echoed back and a
   no-data reply.
 - A broken-tools control run let only 2 of 91 tool questions pass, both by echoing the question's time.
-- Production traces in Langfuse record argument names, never values, since the values are friends' hotels.
+- Tool traces in MLflow record argument names, never values, since the values are friends' hotels (on only with an MLflow server named).
 
 ## 4. Practices and where to see them
 

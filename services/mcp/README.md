@@ -30,8 +30,8 @@ Production also serves these tools over Streamable HTTP at `https://<production 
 
 On claude.ai: Settings → Connectors → Add custom connector → paste the full link, no OAuth settings. Connectors added on the web also work in the desktop and phone apps. A Free plan allows one custom connector.
 
-## Production traces (Langfuse)
-With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set (Vercel only), every tool call is sent to Langfuse as a `tool` observation: name, duration, argument names, and on failure the error type, the invalid argument names and the API status. Argument values, results and error messages are never sent. Without the keys nothing is sent. Details: SPEC-agent-tools v3.
+## Tool traces (MLflow)
+With `MLFLOW_TRACKING_URI` set (and optionally `MLFLOW_EXPERIMENT_ID`, default 0), every tool call is sent to that MLflow server as a trace with one `TOOL` span: name, duration, argument names, and on failure the error type, the invalid argument names and the API status. Argument values, results and error messages are never sent. Without the URI nothing is sent; production sets none, so it sends nothing. Details: SPEC-agent-tools v4.
 
 ## Checks
 ```bash
@@ -42,10 +42,16 @@ uvx --from 'uv==0.9.30' uv run pyright
 ```
 
 ## Eval
+Run `uv sync --group eval` first. MLflow grades and logs every run. The offline CI gate uses
+saved examples and no model. The default store is local SQLite. Other tracking URIs
+require `--mlflow` because evaluation traces include full tool inputs, results and answers.
+Use synthetic examples only. Adding `--judge` calls a model API and may incur charges.
+Select its model with `--mlflow-judge-model` or accept the provider default with `--mlflow-scorers`.
+
 `evals/trip_questions.json` has 100 dev questions (since 2026-12-18: the earlier 41, the 35 retired held-out questions and 24 new ones, rebalanced to English 40, Japanese 25, Traditional Chinese 18 and Simplified Chinese 17. It had 100 until 2026-11-25, when the 34 that asked for drive times, 13 that needed `nearby_pois`, and 12 crowd questions were dropped, ADR-0010 / ADR-0011), each with the tools it must call and its expected answer (`check`). `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then grades it with L2 (tool trajectory, including a tool-call precision of at least 0.8 counted over every call, in CI) and, with `--judge`, an L3 judge that compares the answer with `check` and the tool output ([ADR-0012](../../docs/adr/0012-agent-eval-l2-l3-only.md)).
 
 ```bash
-uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --judge --ablation --out evals/last_run.md
+uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --ablation --out evals/last_run.md
 ```
 
 - It uses your Claude Code subscription login (run `claude` and `/login` once if it says "Login expired"). It removes `ANTHROPIC_*` variables first, so it never bills API credit.
@@ -55,7 +61,7 @@ These 100 are the **dev** set. `evals/trip_questions_heldout.json` (200 new ques
 
 ```bash
 HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/check_heldout.py --live
-HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --judge --questions evals/trip_questions_heldout.json --out evals/last_run_heldout.md
+HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --questions evals/trip_questions_heldout.json --out evals/last_run_heldout.md
 ```
 
 To compare runs in MLflow (each question also gets a trace of its tool calls, with its pass/fail):
@@ -66,7 +72,7 @@ HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py
 uvx --from 'uv==0.9.30' uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 ```
 
-To grade with MLflow's own scorers as well and compare them with the grader above (L2 as a code scorer; with `--judge`, MLflow's built-in ExpectationsGuidelines and Guidelines judges, which call the judge model's API with its key from your environment):
+**The grader is MLflow's** (since 2026-12-19): L2 is two code scorers (the trajectory check and the domain rule `timetable_times_grounded`: a bus time in an answer's table must come from the question or a successful tool response), and with `--judge` L3 is MLflow's built-in ExpectationsGuidelines (`correctness`) and Guidelines (`useful`) judges, which call the judge model's API with its key from your environment. Their pass rate is the report's and the CI gate's (`--baseline`), and the old CLI judge doesn't run. The comparison file lines them up with the old L2:
 
 ```bash
 OPENAI_API_KEY=... HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --judge --mlflow-scorers --mlflow-judge-model openai:/gpt-4.1-mini --questions evals/trip_questions_heldout.json --save-trajectories evals/heldout.jsonl --compare-out evals/grader_comparison.md

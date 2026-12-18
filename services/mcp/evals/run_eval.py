@@ -5,7 +5,7 @@ API directly. Usage (from services/mcp):
 
     uv run python evals/run_eval.py [--out evals/last_run.md] [--workers 3] [--model sonnet]
 
-Add `--mlflow` (after `uv sync --group eval`) to log the run, plus one trace per question with its
+Install the eval group with `uv sync --group eval`. MLflow records each question and its
 tool calls, to the local MLflow store: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 """
 
@@ -20,7 +20,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from functools import partial
 from pathlib import Path
@@ -35,6 +35,7 @@ from graders import (
     ToolStepRecord,
     append_progress_log,
     compare_baseline,
+    detect_secret_leaks,
     format_ablation_markdown,
     grade_l2,
     grade_l3_judge,
@@ -770,7 +771,9 @@ def main() -> None:
     parser.add_argument("--model", help="CLI model override (default: the CLI's default)")
     parser.add_argument("--only", help="comma-separated question ids")
     parser.add_argument(
-        "--mlflow", action="store_true", help="log to MLflow (uv sync --group eval)"
+        "--mlflow",
+        action="store_true",
+        help="allow a configured remote tracking store to receive full eval traces",
     )
     parser.add_argument(
         "--ablation",
@@ -783,17 +786,9 @@ def main() -> None:
         help="run the independent L3 LLM-as-a-Judge on every answer (counts toward pass)",
     )
     parser.add_argument(
-        "--judge-runner",
-        choices=("agy", "gemini"),
-        default="agy",
-        help="CLI used for independent L3 Judge (default: agy)",
-    )
-    parser.add_argument("--judge-model", help="model override for L3 Judge")
-    parser.add_argument(
         "--mlflow-scorers",
         action="store_true",
-        help="also grade with MLflow GenAI scorers (L2 code scorer; with --judge, MLflow's "
-        "built-in judges) and write the old vs MLflow comparison; implies --mlflow",
+        help="MLflow grading is automatic. With --judge, allow the default judge model.",
     )
     parser.add_argument(
         "--mlflow-judge-model",
@@ -845,12 +840,13 @@ def main() -> None:
         help="skip LLM execution and grade saved JSONL trajectories offline",
     )
     args = parser.parse_args()
-    args.mlflow = args.mlflow or args.mlflow_scorers
-    if args.mlflow and importlib.util.find_spec("mlflow") is None:
+    if not importlib.util.find_spec("mlflow") or not importlib.util.find_spec("mlflow.genai"):
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
     if (args.mlflow_judges or args.mlflow_reuse_run) and not args.mlflow_scorers:
         parser.error("--mlflow-judges and --mlflow-reuse-run need --mlflow-scorers")
+    if args.judge and not (args.mlflow_scorers or args.mlflow_judge_model):
+        parser.error("--judge calls a model API. Set --mlflow-judge-model or use --mlflow-scorers.")
     if args.mlflow_judges is not None:
         from mlflow_scorers import judge_names  # needs the eval group, checked above
 
@@ -859,6 +855,9 @@ def main() -> None:
         except ValueError as e:
             parser.error(str(e))
 
+    uri = os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{HERE.parent / 'mlflow.db'}")
+    if not uri.startswith("sqlite:///") and not args.mlflow:
+        parser.error("Non-local tracking requires --mlflow to share full evaluation traces.")
     questions = load_questions(args.questions)
     if args.only:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
@@ -883,35 +882,91 @@ def main() -> None:
                 outcomes = list(pool.map(run, questions))
         finally:
             mcp_config.unlink()
-        if args.save_trajectories:
-            save_trajectories(args.save_trajectories, outcomes)
 
-    grades = grade_all(
-        questions,
-        outcomes,
-        run_l3=args.judge,
-        judge_runner=args.judge_runner,
-        judge_model=args.judge_model,
-        min_tool_precision=args.min_tool_precision,
-    )
-    sections = [report(questions, outcomes, grades)]
-    base_metrics = summarize(questions, outcomes, grades)
-    gate_metrics: dict[str, float] = {"pass_rate": float(base_metrics["pass_rate"])}
-    labels: dict[str, bool] | None = (
-        json.loads(args.human_labels.read_text(encoding="utf-8")) if args.human_labels else None
-    )
-    ab_metrics, ab_rows = grade_outcomes(
-        grades, human_labels=[labels.get(q["id"], True) for q in questions] if labels else None
-    )
-    gate_metrics.update(ab_metrics)
-    if args.ablation:
-        sections.append("## Ablation Study (L2 / L2 + L3)\n\n" + format_ablation_markdown(ab_rows))
+    # Protect every sink, including saved fixtures and trace inputs, before grading.
+    payload = json.dumps([questions, [asdict(o) for o in outcomes]], ensure_ascii=False)
+    if detect_secret_leaks(payload):
+        parser.error("Credential-like data in evaluation. No traces or report written.")
+    clean = redact(payload, api_url)
+    if clean != payload:
+        questions, records = json.loads(clean)
+        cleaned: list[Outcome] = []
+        for record in records:
+            record["steps"] = [Step(**step) for step in record["steps"]]
+            cleaned.append(Outcome(**record))
+        outcomes = cleaned
+    if args.save_trajectories and not args.grade_only:
+        save_trajectories(args.save_trajectories, outcomes)
 
-    gate_ok, gate_summary = (True, "no baseline")
-    if args.baseline:
-        gate_ok, gate_summary = compare_baseline(gate_metrics, args.baseline)
-        sections.append(f"## Baseline Gate\n\n{gate_summary}")
+    if not questions:
+        parser.error("no matching questions")
+    import mlflow_scorers
 
+    params = {
+        "runner": args.runner,
+        "model": args.model or "default",
+        "api": api_label(api_url),
+        "questions": ",".join(q["id"] for q in questions),
+        "git_sha": subprocess.run(  # -dirty: uncommitted changes
+            ["git", "describe", "--always", "--dirty"], capture_output=True, text=True
+        ).stdout.strip(),
+    }
+    from mlflow_log import log_mlflow  # needs the eval group
+
+    gate_ok, gate_summary = True, "no baseline"
+    gate_metrics: dict[str, float] = {}
+
+    def on_traces(trace_ids: dict[str, str]) -> tuple[list[Grade], str]:
+        nonlocal gate_ok, gate_summary, gate_metrics
+        reference = grade_all(questions, outcomes, min_tool_precision=args.min_tool_precision)
+        verdicts = mlflow_scorers.grade_and_compare(
+            questions,
+            outcomes,
+            reference,
+            trace_ids,
+            judge=args.judge,
+            judge_model=args.mlflow_judge_model,
+            min_tool_precision=args.min_tool_precision,
+            out=args.compare_out,
+            only=args.mlflow_judges,
+            reuse_run=args.mlflow_reuse_run,
+            api_url=api_url,
+        )
+
+        grades = [v.as_grade() for v in verdicts]
+        sections = [report(questions, outcomes, grades)]
+        base_metrics = summarize(questions, outcomes, grades)
+        gate_metrics = {"pass_rate": float(base_metrics["pass_rate"])}
+        labels: dict[str, bool] | None = (
+            json.loads(args.human_labels.read_text(encoding="utf-8")) if args.human_labels else None
+        )
+        ab_metrics, ab_rows = grade_outcomes(
+            grades, human_labels=[labels.get(q["id"], True) for q in questions] if labels else None
+        )
+        gate_metrics.update(ab_metrics)
+        if args.ablation:
+            sections.append(
+                "## Ablation Study (L2 / L2 + L3)\n\n" + format_ablation_markdown(ab_rows)
+            )
+
+        gate_ok, gate_summary = (True, "no baseline")
+        if args.baseline:
+            gate_ok, gate_summary = compare_baseline(gate_metrics, args.baseline)
+            sections.append(f"## Baseline Gate\n\n{gate_summary}")
+
+        header = (
+            f"# Agent eval: last run\n\n{date.today().isoformat()} · runner: {args.runner} · "
+            f"model: {args.model or 'CLI default'} · API: {api_label(api_url)} · "
+            f"{len(questions)} questions ({args.questions.name})\n\n"
+        )
+        text = redact(header + "\n\n".join(sections) + "\n", api_url)
+        print(text)
+        if args.out:
+            args.out.write_text(text)
+        return grades, text
+
+    run_id = log_mlflow(questions, outcomes, params, "", uri, HERE.parent, on_traces=on_traces)
+    print(f"MLflow run {run_id}")
     if args.progress_log:
         append_progress_log(
             args.progress_log,
@@ -920,50 +975,6 @@ def main() -> None:
             metrics=gate_metrics,
             gate_summary=gate_summary,
         )
-
-    header = (
-        f"# Agent eval: last run\n\n{date.today().isoformat()} · runner: {args.runner} · model: "
-        f"{args.model or 'CLI default'} · API: {api_label(api_url)} · "
-        f"{len(questions)} questions ({args.questions.name})\n\n"
-    )
-    text = redact(header + "\n\n".join(sections) + "\n", api_url)
-    print(text)
-    if args.out:
-        args.out.write_text(text)
-    if args.mlflow:
-        uri = os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{HERE.parent / 'mlflow.db'}")
-        params = {
-            "runner": args.runner,
-            "model": args.model or "default",
-            "api": api_label(api_url),
-            "questions": ",".join(q["id"] for q in questions),
-            "git_sha": subprocess.run(  # -dirty: uncommitted changes
-                ["git", "describe", "--always", "--dirty"], capture_output=True, text=True
-            ).stdout.strip(),
-        }
-        from mlflow_log import log_mlflow  # needs the eval group
-
-        on_traces = None
-        if args.mlflow_scorers:
-            import mlflow_scorers  # needs the eval group
-
-            on_traces = partial(
-                mlflow_scorers.grade_and_compare,
-                questions,
-                outcomes,
-                grades,
-                judge=args.judge,
-                judge_model=args.mlflow_judge_model,
-                min_tool_precision=args.min_tool_precision,
-                out=args.compare_out,
-                only=args.mlflow_judges,
-                reuse_run=args.mlflow_reuse_run,
-                api_url=api_url,
-            )
-        run_id = log_mlflow(
-            questions, outcomes, params, text, uri, HERE.parent, grades, on_traces=on_traces
-        )
-        print(f"MLflow run {run_id} in {uri}")
     if not gate_ok:
         sys.exit(1)
 

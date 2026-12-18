@@ -1,40 +1,28 @@
-"""Each MCP tool call as one Langfuse `tool` observation (SPEC-agent-tools v3).
+"""Each MCP tool call as one MLflow trace with one TOOL span (SPEC-agent-tools v4).
 
-On only where both Langfuse keys are set (the Vercel deploy); local runs, tests and CI send
-nothing. A span keeps the tool name, its duration, the names of the declared arguments the agent
-passed and, on failure, a summary of the error. Argument values, results and error messages stay
-out, because they are friends' hotels and coordinates (an argument error quotes them all).
+On only where `MLFLOW_TRACKING_URI` is set (an MLflow server you run, e.g. for an eval;
+`MLFLOW_EXPERIMENT_ID` picks the experiment, default 0). The Vercel deploy, local runs, tests
+and CI send nothing. A span keeps the tool name, its duration, the names of the declared
+arguments the agent passed and, on failure, a summary of the error. Argument values, results
+and error messages stay out, because they are friends' hotels and coordinates (an argument
+error quotes them all). Production needs only the `mlflow-tracing` SDK; the eval group has
+full MLflow.
 """
 
 import os
 import re
 from collections.abc import Generator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
 
-from opentelemetry import context as otel_context
 from pydantic import ValidationError
 
-if TYPE_CHECKING:
-    from langfuse import Langfuse
-
-_client: "Langfuse | None" = None
+ERROR_ATTRIBUTE = "error"
+_destination_set = False
 
 
-def client() -> "Langfuse | None":
-    """The Langfuse client, or None when its keys are not set."""
-    global _client
-    if not (os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY")):
-        return None
-    if _client is None:
-        # imported here: the SDK adds ~0.2 s to a cold start that sends nothing
-        from langfuse import Langfuse
-        from opentelemetry.sdk.trace import TracerProvider
-
-        # a provider of its own, not the global one: on the global one the MCP SDK's own span
-        # would be exported too, a second span per call that also carries the client's _meta
-        _client = Langfuse(tracer_provider=TracerProvider())
-    return _client
+def enabled() -> bool:
+    """Tracing is on only with a tracking server named."""
+    return bool(os.environ.get("MLFLOW_TRACKING_URI"))
 
 
 def error_summary(e: Exception) -> str:
@@ -51,31 +39,41 @@ def error_summary(e: Exception) -> str:
 
 @contextmanager
 def tool_span(name: str, arg_names: list[str]) -> Generator[None]:
-    lf = client()
-    if lf is None:
+    if not enabled():
         yield
         return
+    # imported here: the SDK adds to a cold start that sends nothing
+    import mlflow
+    from mlflow.entities import SpanStatusCode, SpanType
+
+    global _destination_set
+    if not _destination_set:
+        # the tracing-only SDK can't look an experiment up by itself: name it
+        from mlflow.entities.trace_location import MlflowExperimentLocation
+        from mlflow.tracing import set_destination
+
+        experiment = os.environ.get("MLFLOW_EXPERIMENT_ID", "0")
+        set_destination(MlflowExperimentLocation(experiment_id=experiment))
+        _destination_set = True
     failure: Exception | None = None
-    # a fresh trace: no parent, trace id or baggage from the request's _meta
-    token = otel_context.attach(otel_context.Context())
-    try:
-        with lf.start_as_current_observation(
-            name=name, as_type="tool", metadata={"args": arg_names}
-        ) as span:
-            try:
-                yield
-            except Exception as e:
-                # caught inside: an exception leaving the span would be recorded with its message
-                failure = e
-                span.update(level="ERROR", status_message=error_summary(e))
-    finally:
-        otel_context.detach(token)
+    # MLflow keeps its own context, so the MCP SDK's span (and the request's _meta trace id)
+    # never becomes this span's parent: each call is a trace of its own
+    with mlflow.start_span(name=name, span_type=SpanType.TOOL) as span:
+        span.set_attribute("args", arg_names)
+        try:
+            yield
+        except Exception as e:
+            # caught inside: an exception leaving the span would be recorded with its message
+            failure = e
+            span.set_attribute(ERROR_ATTRIBUTE, error_summary(e))
+            span.set_status(SpanStatusCode.ERROR)
     if failure is not None:
         raise failure
 
 
 def flush() -> None:
     """Send the spans now: a serverless function may be frozen right after it answers."""
-    lf = client()
-    if lf is not None:
-        lf.flush()
+    if enabled():
+        import mlflow
+
+        mlflow.flush_trace_async_logging()

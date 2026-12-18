@@ -41,7 +41,8 @@ _ENV_SECRET_PREFIXES = (
     "OPENAI",
     "HAKUBA_MCP_TOKEN",
     "VERCEL",
-    "LANGFUSE",
+    "LANGFUSE",  # legacy credentials may still be exported
+    "MLFLOW_TRACKING_",
     "AWS_",
     "GH_TOKEN",
     "GITHUB_TOKEN",

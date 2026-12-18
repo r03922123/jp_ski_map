@@ -23,13 +23,40 @@ Live at **https://jp-ski-map.vercel.app** (free hosting, best on a phone). Each 
 
 The first request after a quiet spell can take about 5 s while the server starts.
 
-## Stack
+## Architecture
 
-- **Web:** Next.js 16, React 19, MapLibre GL (via react-map-gl), Tailwind, TanStack Query, in `apps/web`
-- **API:** FastAPI + Pydantic (Python 3.12, uv), in `services/api`; the web app talks only to `/api` (OpenAPI docs are disabled in production)
-- **Routing:** self-hosted [Valhalla](https://github.com/valhalla/valhalla) in Docker, on road tiles built only for Hakuba Valley (`infra/valhalla`)
-- **Data:** JSON files in `data/`, reviewed as git diffs and validated on every load. There's no database
-- **Place search & weather:** place search uses our own lexical index first, then BGE-M3 embeddings on Cloudflare Workers AI (`services/search-worker`) for what it misses, with [Photon](https://photon.komoot.io) as a fallback; weather comes from [Open-Meteo](https://open-meteo.com). Core map, search, and routing use free/open sources; optional `/ask` (Ask Maps) uses Anthropic Claude when enabled.
+```mermaid
+flowchart LR
+  U[Phone / browser] --> W[Next.js 16 + MapLibre GL<br/>apps/web on Vercel]
+  C[Claude chat / Claude Code] --> M[MCP tools<br/>services/mcp on Vercel]
+  W --> A[FastAPI<br/>services/api on Vercel]
+  M --> A
+  A --> V[Valhalla, in-process<br/>Hakuba road tiles]
+  A --> MS[Meilisearch 1.57<br/>Cloud Run, scale to zero]
+  A --> B[BGE-M3 embeddings<br/>Cloudflare Workers AI]
+  A --> D[(data/: JSON + GTFS<br/>reviewed as git diffs)]
+  P[pipeline/ + ml/timetable_vlm<br/>offline only] --> D
+  E[MLflow GenAI evals<br/>offline + CI gate] -.grades.-> M
+```
+
+| Component | Why this one | Checked by |
+|---|---|---|
+| Next.js 16 + MapLibre GL | Open-source WebGL map, no per-view fee; a phone-first bottom sheet like Google Maps | 717 Vitest tests, ~330 Playwright journeys on phone and laptop sizes |
+| FastAPI + Pydantic | One typed contract (OpenAPI) shared with the web app's generated types; data validated on every load | `pytest -q` (≈680 tests), `pyright`, `python -m hakuba_api.data.validate` |
+| Place search: Meilisearch → BGE-M3 cascade | Meilisearch answers names and typos fast; BGE-M3 is asked only when Meilisearch is unsure, for meaning and Japanese/English mixes | hit@5 on 200 held-out queries (test v5, scored once): cascade 180/200, Meilisearch 165, BGE-M3 157, old lexical 132; Vertex AI Search as a comparison arm 181/200 |
+| Valhalla (in-process) | Open-source router with walking and bus costing, on tiles cut to Hakuba only | In-process times and distances equal the Valhalla server's on 100 sampled routes and 7,380 matrix cells |
+| Shuttle data: printed times + Valhalla estimates, GTFS feed | The operator prints only first-stop times for F/G lines; road time fills the rest, marked as estimates | MobilityData gtfs-validator 7.1.0: 0 errors; Pandera checks; 374/374 trips exported (2,293 printed, 667 estimated stop times) |
+| Timetable extraction (2 VLMs, offline) | Drafts a timetable from the official poster for a person to review; never served | Cell and stop accuracy against hand-checked crops (zero-shot Qwen2.5-VL-3B: 0.77 / 0.72 on 4 routes) |
+| MCP tools (`services/mcp`) | Claude can plan a ski day with the same API the app uses | Agent eval, 100 dev + 100 test questions, graded with MLflow GenAI scorers (dev 95/100, test 97/100) |
+
+Core map, search and routing use free or open sources; weather comes from [Open-Meteo](https://open-meteo.com), and Photon fills in shops and restaurants. Optional `/ask` (Ask Maps) uses Anthropic Claude when enabled.
+
+### Could do next
+
+- Real-time bus positions (the operator's live map has no public feed yet).
+- Fine-tune the timetable VLM on real crops (the LoRA run stopped after 1 of 40 steps on the 16 GB Mac).
+- Learn bus dwell and traffic from observed arrivals, instead of road time alone.
+- More regions: the data model doesn't hard-code Hakuba.
 
 ## Run it locally
 

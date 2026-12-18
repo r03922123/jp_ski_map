@@ -360,7 +360,8 @@ def test_plain_string_content_is_skipped_not_a_crash() -> None:
 
 
 def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -> None:
-    mlflow = pytest.importorskip("mlflow")  # the eval group; CI installs only dev
+    pytest.importorskip("mlflow.genai")  # full MLflow (eval group), not the tracing SDK
+    mlflow = pytest.importorskip("mlflow")
     from mlflow_log import log_mlflow
 
     uri = f"sqlite:///{tmp_path / 'mlflow.db'}"

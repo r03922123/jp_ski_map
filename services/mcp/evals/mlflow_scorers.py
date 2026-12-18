@@ -1,22 +1,26 @@
 """Grade the agent eval with MLflow GenAI evaluation (`mlflow.genai.evaluate`) instead of the
 hand-rolled loop in run_eval.grade_all.
 
-- L2 is a code scorer (`@scorer`) that reads the trajectory off the MLflow trace (one TOOL span per
-  call) and runs the same deterministic check as graders.grade_l2, with its reasons as rationale.
+- L2 is two code scorers (`@scorer`) on the MLflow trace (one TOOL span per call): the same
+  deterministic check as graders.grade_l2, with its reasons as rationale, and the domain rule
+  `timetable_times_grounded` (a bus time in an answer's table must come from a tool). A question
+  passes L2 only if both pass.
 - L3 is MLflow's built-in LLM judges: ExpectationsGuidelines with the question's `check` as its
   per-question guideline (old rubric R1_CORRECT) and a Guidelines judge for usefulness (old
   R3_USEFUL). The judge model is a
   setting (`provider:/model`, e.g. `openai:/gpt-4.1-mini` or `anthropic:/claude-...`).
 - The per-layer pass rates and the L2 vs L2 + L3 ablation are logged as MLflow metrics.
 
-The old grader stays the source of truth for the report and CI until this one is chosen;
-`compare_graders` lines both up per question. Like mlflow_log.py it needs the `eval` group, and
+These scorers are the grader: with `--mlflow-scorers` their pass rate is the report's and the CI
+gate's (run_eval), and the old CLI judge doesn't run. `compare_graders` still lines up the old
+L2 per question. Like mlflow_log.py it needs the `eval` group, and
 `basic` because without MLflow installed every MLflow type is unknown to strict mode.
 """
 
 # pyright: basic
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -25,6 +29,9 @@ import mlflow  # pyright: ignore[reportMissingImports]
 import mlflow.genai  # pyright: ignore[reportMissingImports]
 from graders import (
     DEFAULT_MIN_TOOL_PRECISION,
+    JudgeVerdict,
+    L2Result,
+    L3Result,
     ToolStepRecord,
     calibrate_judge,
     grade_l2,
@@ -42,6 +49,7 @@ from mlflow_log import log_trace
 from run_eval import Grade, Outcome, Step, redact, score
 
 L2_NAME = "l2_trajectory"
+TIMES_NAME = "timetable_times_grounded"
 CORRECTNESS_NAME = "correctness"
 USEFUL_NAME = "useful"
 GROUNDED_NAME = "grounded"
@@ -148,6 +156,38 @@ def make_l2_scorer(min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION) -> Sc
     return l2_trajectory
 
 
+_TIME = re.compile(r"(?<![\d~≈])([01]?\d|2[0-3])[:：]([0-5]\d)(?!\d)")
+
+
+def _times(text: str) -> set[str]:
+    return {f"{int(h):02d}:{m}" for h, m in _TIME.findall(text)}
+
+
+def make_times_scorer() -> Scorer:
+    """A domain rule as a code scorer: a bus time the answer lays out in a table must be a
+    time the tools returned (or the skier gave). Tables are where the agent lists timetable
+    rows; times marked ~ or ≈ are its own arithmetic (walk + bus) and are skipped. On the 200
+    saved dev and test answers of 2026-12-18 it fails none, so a fail is worth reading."""
+
+    @scorer(name=TIMES_NAME)
+    def timetable_times_grounded(*, inputs: dict[str, Any], outputs: str, trace: Trace) -> Feedback:
+        _, steps, _, _ = replay_trace(trace)
+        known = _times(str(inputs.get("question", "")))
+        for st in steps:
+            if st.answered and not st.is_error:
+                known |= _times(st.output)
+        rows = "\n".join(line for line in outputs.splitlines() if line.lstrip().startswith("|"))
+        unknown = sorted(_times(rows) - known)
+        return Feedback(
+            value=not unknown,
+            rationale="ok"
+            if not unknown
+            else "table times not in tool output: " + ", ".join(unknown),
+        )
+
+    return timetable_times_grounded
+
+
 def make_grounded_judge(model: str | None = None) -> Scorer:
     """Old R2_GROUNDED: MLflow's Guidelines judge, given the tool results as extra context."""
 
@@ -241,6 +281,24 @@ class MlflowVerdict:
     rationales: dict[str, str] = field(default_factory=dict[str, str])
     errors: dict[str, str] = field(default_factory=dict[str, str])
 
+    def as_grade(self) -> Grade:
+        """Adapt the scorers' decisions for the existing report and calibration tables."""
+        l2 = L2Result(self.l2, reasons=[] if self.l2 else [self.l2_rationale])
+        if not self.judges:
+            return Grade(l2)
+        if None in self.judges.values():
+            raise ValueError(f"Incomplete judge feedback for {self.id}. Check the MLflow trace.")
+        verdict = JudgeVerdict.model_validate(
+            {
+                "overall_pass": self.l3,
+                "checks": [
+                    {"id": name, "pass": ok, "evidence": self.rationales.get(name) or name}
+                    for name, ok in self.judges.items()
+                ],
+            }
+        )
+        return Grade(l2, L3Result(verdict.overall_pass, verdict))
+
     @property
     def l3(self) -> bool | None:
         """None when no judge ran, or when one errored and none of the others failed."""
@@ -281,7 +339,7 @@ def evaluate(
         }
         for q, o in zip(questions, outcomes, strict=True)
     ]
-    scorers = [make_l2_scorer(min_tool_precision), *(judges or [])]
+    scorers = [make_l2_scorer(min_tool_precision), make_times_scorer(), *(judges or [])]
     result = mlflow.genai.evaluate(data=rows, scorers=scorers)
     by_trace = _feedback_by_trace(result.run_id, [r["trace"].info.trace_id for r in rows])
     reused = reused or {}
@@ -329,10 +387,17 @@ def _verdict(qid: str, feedback: dict[str, Any], names: list[str]) -> MlflowVerd
         rationales[name] = a.rationale or ""
         if err(a):
             errors[name] = err(a)
+    times = feedback.get(TIMES_NAME)
+    trajectory_ok = l2 is not None and err(l2) == "" and _passed(l2.feedback.value)
+    times_ok = times is not None and err(times) == "" and _passed(times.feedback.value)
+    rationale = "no feedback" if l2 is None else (l2.rationale or err(l2))
+    if not times_ok:
+        why = "no feedback" if times is None else (times.rationale or err(times))
+        rationale = f"{rationale}; {TIMES_NAME}: {why}"
     return MlflowVerdict(
         id=qid,
-        l2=l2 is not None and err(l2) == "" and _passed(l2.feedback.value),
-        l2_rationale="no feedback" if l2 is None else (l2.rationale or err(l2)),
+        l2=trajectory_ok and times_ok,
+        l2_rationale=rationale,
         judges=judged,
         rationales=rationales,
         errors=errors,
@@ -457,7 +522,7 @@ def grade_and_compare(
     only: list[str] | None = None,
     reuse_run: str | None = None,
     api_url: str = "",
-) -> None:
+) -> list[MlflowVerdict]:
     """run_eval --mlflow-scorers: grade the logged traces with the MLflow scorers, then print and
     log the old vs MLflow comparison (`grader_comparison.md` in the run). With `only`, the other
     judges' verdicts come from `reuse_run`."""
@@ -481,3 +546,4 @@ def grade_and_compare(
     print(text)
     if out:
         out.write_text(text)
+    return verdicts

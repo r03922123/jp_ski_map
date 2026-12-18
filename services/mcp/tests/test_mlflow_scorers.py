@@ -1,7 +1,7 @@
 """The MLflow scorers (evals/mlflow_scorers.py) grade like the old grader (run_eval.grade_one).
 
 `basic`: MLflow is untyped for strict mode, as in mlflow_log.py. The eval group is optional,
-so every test skips without MLflow (CI installs only dev)."""
+so every test skips without MLflow (CI installs the eval group)."""
 
 # pyright: basic
 
@@ -13,6 +13,7 @@ import run_eval
 from graders import L2Result, L3Result
 from run_eval import Grade, Outcome, Step
 
+pytest.importorskip("mlflow.genai")  # full MLflow (eval group), not the tracing SDK
 mlflow = pytest.importorskip("mlflow")
 ms = pytest.importorskip("mlflow_scorers")
 from mlflow.entities import Feedback  # noqa: E402  # pyright: ignore[reportMissingImports]
@@ -358,3 +359,81 @@ def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
     assert f"L2 agreement 100% ({len(CASES)}/{len(CASES)})" in out.read_text()
     mlflow.set_tracking_uri(uri)
     assert "grader_comparison.md" in [a.path for a in mlflow.MlflowClient().list_artifacts(run_id)]
+
+
+def test_a_table_time_no_tool_returned_fails_l2(run: Any) -> None:
+    """The domain rule as a code scorer: a bus time laid out in a table must come from a tool."""
+    steps = [Step("next_buses", {"q": "x"}, '{"depart": "08:13"}', False, 1, 2, True)]
+    q = Q | {"id": "t", "required": ["next_buses"], "any_of": []}
+    good = "| Bus | Departs |\n|---|---|\n| E1 | 08:13 |\nWalk ~08:05 to the stop."
+    made_up = "| Bus | Departs |\n|---|---|\n| E1 | 08:13 |\n| E1 | 09:13 |"
+    for answer, passed in ((good, True), (made_up, False)):
+        o = outcome("t", steps, answer, "")
+        (v,) = ms.evaluate([q], [o], ms.log_traces([q], [o]))
+        assert v.l2 is passed, answer
+    assert "timetable_times_grounded: table times not in tool output: 09:13" in v.l2_rationale
+
+
+def test_gate_and_report_reject_a_time_only_in_tool_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    root = Path(run_eval.__file__).parent
+    rows = [
+        json.loads(line)
+        for line in (root / "fixtures/ci_trajectories.jsonl").read_text().splitlines()
+    ]
+    rows[0]["steps"][-1]["input"]["time"] = "09:13"
+    rows[0]["answer"] = "| E1 | 09:13 |"
+    fixture = tmp_path / "bad.jsonl"
+    fixture.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    report = tmp_path / "report.md"
+    uri = f"sqlite:///{tmp_path / 'gate.db'}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "run_eval.py",
+            "--grade-only",
+            str(fixture),
+            "--baseline",
+            str(root / "baselines/main.json"),
+            "--out",
+            str(report),
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        run_eval.main()
+    assert exc.value.code == 1
+    assert "bus-to-happo | zh | FAIL" in report.read_text()
+    assert "09:13" in report.read_text()
+    experiment = mlflow.get_experiment_by_name("mcp-agent-eval")
+    runs = mlflow.search_runs(experiment_ids=[experiment.experiment_id], output_format="list")
+    assert any(r.data.metrics.get("pass_rate") == 2 / 3 for r in runs)
+
+
+def test_private_trajectory_is_blocked_before_logging(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import mlflow_log
+
+    fixture = tmp_path / "unsafe.jsonl"
+    source = Path(run_eval.__file__).parent / "fixtures/ci_trajectories.jsonl"
+    rows = run_eval.load_trajectories(source)
+    rows[0].steps[0].output = "Bearer " + "x" * 24
+    run_eval.save_trajectories(fixture, rows)
+    monkeypatch.setattr("sys.argv", ["run_eval.py", "--grade-only", str(fixture)])
+    monkeypatch.setattr(mlflow_log, "log_mlflow", lambda *a, **kw: pytest.fail("logged"))
+    with pytest.raises(SystemExit) as error:
+        run_eval.main()
+    assert error.value.code == 2
+
+
+def test_remote_tracking_needs_explicit_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "https://tracking.invalid")
+    monkeypatch.setattr("sys.argv", ["run_eval.py"])
+    monkeypatch.setattr(run_eval, "load_questions", lambda _: pytest.fail("started eval"))
+    with pytest.raises(SystemExit) as error:
+        run_eval.main()
+    assert error.value.code == 2
