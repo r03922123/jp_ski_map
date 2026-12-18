@@ -39,7 +39,7 @@ from mlflow.genai.scorers import (  # pyright: ignore[reportMissingImports]
     scorer,
 )
 from mlflow_log import log_trace
-from run_eval import Grade, Outcome, Step, score
+from run_eval import Grade, Outcome, Step, redact, score
 
 L2_NAME = "l2_trajectory"
 CORRECTNESS_NAME = "correctness"
@@ -175,6 +175,8 @@ ALL_JUDGES = [CORRECTNESS_NAME, USEFUL_NAME, GROUNDED_NAME]
 def judge_names(text: str) -> list[str]:
     """`--mlflow-judges` as a list of known judge names; ValueError on an unknown one."""
     names = [n.strip() for n in text.split(",") if n.strip()]
+    if not names:
+        raise ValueError("no judge named")
     if unknown := set(names) - set(ALL_JUDGES):
         raise ValueError(f"unknown judge: {', '.join(sorted(unknown))}")
     return names
@@ -196,9 +198,12 @@ def make_judges(model: str | None = None, only: list[str] | None = None) -> list
     return [j for j in judges if j.name in only]
 
 
-def reused_feedback(run_id: str, names: list[str]) -> dict[str, dict[str, Any]]:
+def reused_feedback(
+    run_id: str, names: list[str], answers: dict[str, str] | None = None
+) -> dict[str, dict[str, Any]]:
     """Question id -> the newest feedback per judge in `names` from an earlier run's traces, to
-    reuse the verdicts of judges that did not change (same prompt, same model, same answers)."""
+    reuse the verdicts of judges that did not change (same prompt, same model, same answers).
+    With `answers` (question id -> current answer), a trace whose answer differs gives none."""
     out: dict[str, dict[str, Any]] = {}
     experiment = mlflow.get_run(run_id).info.experiment_id  # may differ from the active one
     for trace in mlflow.search_traces(
@@ -206,6 +211,9 @@ def reused_feedback(run_id: str, names: list[str]) -> dict[str, dict[str, Any]]:
     ):
         qid = trace.info.tags.get("question_id")
         if qid is None:
+            continue
+        if answers is not None and replay_trace(trace)[2] != answers.get(qid):
+            out[qid] = {}  # graded a different answer: its verdict says nothing about this one
             continue
         latest: dict[str, Any] = {}
         for a in sorted(trace.info.assessments or [], key=lambda a: a.create_time_ms or 0):
@@ -374,7 +382,11 @@ def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
     rows: list[tuple[bool, str]] = []
     for g, v in zip(grades, verdicts, strict=True):
         old_l3 = _old_l3(g)
-        agree = g.l2.passed == v.l2 and (old_l3 is None or v.l3 is None or old_l3 == v.l3)
+        comparable = old_l3 is not None and v.l3 is not None
+        agree = g.l2.passed == v.l2 and (not comparable or old_l3 == v.l3)
+        # "-": L2 agrees but one side has no L3 verdict, so L3 agreement is unknown
+        no_l3 = old_l3 is None and not v.judges
+        agree_cell = "**no**" if not agree else ("yes" if comparable or no_l3 else "-")
 
         def cell(x: bool | None) -> str:
             return "-" if x is None else ("pass" if x else "FAIL")
@@ -389,7 +401,7 @@ def compare_graders(grades: list[Grade], verdicts: list[MlflowVerdict]) -> str:
             (
                 agree,
                 f"| {v.id} | {cell(g.l2.passed)} | {cell(v.l2)} | {cell(old_l3)} | "
-                f"{new_l3} | {'yes' if agree else '**no**'} | "
+                f"{new_l3} | {agree_cell} | "
                 f"{(why or v.l2_rationale if not v.l2 else why).replace('|', '/')} |",
             )
         )
@@ -444,6 +456,7 @@ def grade_and_compare(
     out: Path | None,
     only: list[str] | None = None,
     reuse_run: str | None = None,
+    api_url: str = "",
 ) -> None:
     """run_eval --mlflow-scorers: grade the logged traces with the MLflow scorers, then print and
     log the old vs MLflow comparison (`grader_comparison.md` in the run). With `only`, the other
@@ -452,7 +465,7 @@ def grade_and_compare(
     reused, skipped = None, []
     if judges is not None and reuse_run:
         skipped = [n for n in DEFAULT_JUDGES if n not in (only or DEFAULT_JUDGES)]
-        reused = reused_feedback(reuse_run, skipped)
+        reused = reused_feedback(reuse_run, skipped, {o.id: o.answer for o in outcomes})
     verdicts = evaluate(
         questions,
         outcomes,
@@ -462,7 +475,8 @@ def grade_and_compare(
         reused_names=skipped,
         min_tool_precision=min_tool_precision,
     )
-    text = "## Old grader vs MLflow scorers\n\n" + compare_graders(grades, verdicts)
+    table = compare_graders(grades, verdicts)
+    text = redact("## Old grader vs MLflow scorers\n\n" + table, api_url)
     mlflow.log_text(text, "grader_comparison.md")
     print(text)
     if out:

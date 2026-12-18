@@ -849,7 +849,9 @@ def main() -> None:
     if args.mlflow and importlib.util.find_spec("mlflow") is None:
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
-    if args.mlflow_judges:
+    if (args.mlflow_judges or args.mlflow_reuse_run) and not args.mlflow_scorers:
+        parser.error("--mlflow-judges and --mlflow-reuse-run need --mlflow-scorers")
+    if args.mlflow_judges is not None:
         from mlflow_scorers import judge_names  # needs the eval group, checked above
 
         try:
@@ -956,6 +958,7 @@ def main() -> None:
                 out=args.compare_out,
                 only=args.mlflow_judges,
                 reuse_run=args.mlflow_reuse_run,
+                api_url=api_url,
             )
         run_id = log_mlflow(
             questions, outcomes, params, text, uri, HERE.parent, grades, on_traces=on_traces

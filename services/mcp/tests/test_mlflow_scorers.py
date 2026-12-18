@@ -188,7 +188,7 @@ def test_an_old_judge_error_is_left_out_of_agreement() -> None:
     ]
     text = ms.compare_graders(grades, verdicts)
     assert "L3 agreement 100% (1/1)" in text
-    assert "| yes |" in next(r for r in text.splitlines() if r.startswith("| b "))
+    assert "| - |" in next(r for r in text.splitlines() if r.startswith("| b "))  # unknown
 
 
 def test_judge_names_are_checked_before_anything_runs(
@@ -200,6 +200,50 @@ def test_judge_names_are_checked_before_anything_runs(
         run_eval.main()
     assert "unknown judge: usefull" in capsys.readouterr().err
     assert ms.judge_names(" correctness, useful ") == ["correctness", "useful"]
+    with pytest.raises(ValueError, match="no judge named"):
+        ms.judge_names(" , ")
+    monkeypatch.setattr("sys.argv", ["run_eval.py", "--mlflow-judges", "correctness"])
+    with pytest.raises(SystemExit):
+        run_eval.main()
+    assert "need --mlflow-scorers" in capsys.readouterr().err
+
+
+def test_a_reused_verdict_for_a_different_answer_is_dropped(tmp_path: Path) -> None:
+    mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
+    mlflow.set_experiment("reuse-answer-test")
+    questions = [Q | {"id": "a"}]
+
+    @scorer(name="useful")
+    def fake_useful(outputs: str) -> Feedback:
+        return Feedback(value="yes")
+
+    old = [outcome("a", GOOD, "old answer", "")]
+    with mlflow.start_run() as earlier:
+        ms.evaluate(questions, old, ms.log_traces(questions, old), judges=[fake_useful])
+    run_id = earlier.info.run_id
+    assert ms.reused_feedback(run_id, ["useful"], {"a": "old answer"})["a"]
+    assert ms.reused_feedback(run_id, ["useful"], {"a": "new answer"}) == {"a": {}}
+
+
+def test_a_row_with_no_verdict_is_not_shown_as_agreeing() -> None:
+    grades = [Grade(L2Result(passed=True), L3Result(passed=True))]
+    verdicts = [ms.MlflowVerdict("b", True, "ok", {"correctness": None})]
+    row = next(r for r in ms.compare_graders(grades, verdicts).splitlines() if r.startswith("| b "))
+    assert "| yes |" not in row and "| - |" in row
+
+
+def test_the_comparison_file_redacts_the_api_url(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = "https://api.example.test"
+    monkeypatch.setattr(ms, "evaluate", lambda *a, **k: [])
+    monkeypatch.setattr(ms, "compare_graders", lambda g, v: f"not reachable at {url}/route\n")
+    monkeypatch.setattr(ms.mlflow, "log_text", lambda *a: None)
+    out = tmp_path / "compare.md"
+    ms.grade_and_compare(
+        [], [], [], {}, judge=False, judge_model=None, min_tool_precision=0.8, out=out, api_url=url
+    )
+    assert url not in out.read_text() and "deployed API (HAKUBA_API_URL)" in out.read_text()
 
 
 def test_judges_can_be_picked_by_name() -> None:
