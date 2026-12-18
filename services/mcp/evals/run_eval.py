@@ -804,6 +804,14 @@ def main() -> None:
         "--compare-out", type=Path, help="with --mlflow-scorers, also write the comparison here"
     )
     parser.add_argument(
+        "--mlflow-judges",
+        help="comma-separated MLflow judges to run (correctness,useful,grounded; default all)",
+    )
+    parser.add_argument(
+        "--mlflow-reuse-run",
+        help="with --mlflow-judges, take the other judges' verdicts from this MLflow run id",
+    )
+    parser.add_argument(
         "--human-labels",
         type=Path,
         help="JSON mapping question_id -> bool for L3 calibration and ablation metrics",
@@ -938,6 +946,8 @@ def main() -> None:
                 judge_model=args.mlflow_judge_model,
                 min_tool_precision=args.min_tool_precision,
                 out=args.compare_out,
+                only=args.mlflow_judges.split(",") if args.mlflow_judges else None,
+                reuse_run=args.mlflow_reuse_run,
             )
         run_id = log_mlflow(
             questions, outcomes, params, text, uri, HERE.parent, grades, on_traces=on_traces

@@ -166,15 +166,40 @@ def make_grounded_judge(model: str | None = None) -> Scorer:
     return grounded
 
 
-def make_judges(model: str | None = None) -> list[Scorer]:
+def make_judges(model: str | None = None, only: list[str] | None = None) -> list[Scorer]:
     """L3 as MLflow judges: the built-in ExpectationsGuidelines and Guidelines, and a judge for
-    groundedness. `model` is `provider:/model`; None is MLflow's default."""
+    groundedness. `model` is `provider:/model`; None is MLflow's default. `only` picks judges
+    by name, so a re-run pays only for the judges whose prompt changed."""
     kwargs: dict[str, Any] = {"model": model} if model else {}
-    return [
+    judges = [
         ExpectationsGuidelines(name=CORRECTNESS_NAME, **kwargs),
         Guidelines(name=USEFUL_NAME, guidelines=USEFUL_GUIDELINES, **kwargs),
         make_grounded_judge(model),
     ]
+    if only is None:
+        return judges
+    if unknown := set(only) - {j.name for j in judges}:
+        raise ValueError(f"unknown judge: {', '.join(sorted(unknown))}")
+    return [j for j in judges if j.name in only]
+
+
+def reused_feedback(run_id: str, names: list[str]) -> dict[str, dict[str, Any]]:
+    """Question id -> the newest feedback per judge in `names` from an earlier run's traces, to
+    reuse the verdicts of judges that did not change (same prompt, same model, same answers)."""
+    out: dict[str, dict[str, Any]] = {}
+    experiment = mlflow.get_run(run_id).info.experiment_id  # may differ from the active one
+    for trace in mlflow.search_traces(
+        run_id=run_id, locations=[experiment], return_type="list", max_results=10_000
+    ):
+        qid = trace.info.tags.get("question_id")
+        if qid is None:
+            continue
+        latest: dict[str, Any] = {}
+        for a in sorted(trace.info.assessments or [], key=lambda a: a.create_time_ms or 0):
+            if a.feedback is not None and a.name in names:
+                latest[a.name] = a
+        out[qid] = latest
+    return out
 
 
 def _passed(value: Any) -> bool:
@@ -214,6 +239,7 @@ def evaluate(
     trace_ids: dict[str, str],
     *,
     judges: list[Scorer] | None = None,
+    reused: dict[str, dict[str, Any]] | None = None,
     min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
 ) -> list[MlflowVerdict]:
     """Score the logged traces with `mlflow.genai.evaluate` and log the layer metrics.
@@ -221,7 +247,8 @@ def evaluate(
     Run it inside the MLflow run that holds the traces: evaluate reuses the active run, attaches
     every scorer's feedback to its trace, and logs `<scorer>/mean` itself; this adds
     `mlflow_l2_pass_rate`, `mlflow_l3_pass_rate`, `mlflow_pass_rate` and the ablation's
-    `ablation_l3_catches` (questions L2 passed and the judges failed)."""
+    `ablation_l3_catches` (questions L2 passed and the judges failed). `reused` (from
+    reused_feedback) adds the verdicts of judges not run this time."""
     rows = [
         {
             "trace": mlflow.get_trace(trace_ids[o.id]),
@@ -234,7 +261,13 @@ def evaluate(
     scorers = [make_l2_scorer(min_tool_precision), *(judges or [])]
     result = mlflow.genai.evaluate(data=rows, scorers=scorers)
     by_trace = _feedback_by_trace(result.run_id, [r["trace"].info.trace_id for r in rows])
-    verdicts = [_verdict(o.id, by_trace.get(trace_ids[o.id], {}), judges) for o in outcomes]
+    reused = reused or {}
+    names = [j.name for j in judges or []]
+    names += sorted({n for fb in reused.values() for n in fb} - set(names))
+    verdicts = [
+        _verdict(o.id, by_trace.get(trace_ids[o.id], {}) | reused.get(o.id, {}), names)
+        for o in outcomes
+    ]
     mlflow.log_metrics(layer_metrics(verdicts))
     return verdicts
 
@@ -254,7 +287,7 @@ def _feedback_by_trace(run_id: str, trace_ids: list[str]) -> dict[str, dict[str,
     return out
 
 
-def _verdict(qid: str, feedback: dict[str, Any], judges: list[Scorer] | None) -> MlflowVerdict:
+def _verdict(qid: str, feedback: dict[str, Any], names: list[str]) -> MlflowVerdict:
     def err(a: Any) -> str:
         e = getattr(a.feedback, "error", None)
         return "" if e is None else str(getattr(e, "error_message", e))[:200]
@@ -263,16 +296,16 @@ def _verdict(qid: str, feedback: dict[str, Any], judges: list[Scorer] | None) ->
     judged: dict[str, bool | None] = {}
     rationales: dict[str, str] = {}
     errors: dict[str, str] = {}
-    for j in judges or []:
-        a = feedback.get(j.name)
+    for name in names:
+        a = feedback.get(name)
         if a is None:
-            judged[j.name], errors[j.name] = None, "no feedback"
+            judged[name], errors[name] = None, "no feedback"
             continue
         # an error (a quota, a timeout) says nothing about the answer, so it is no verdict
-        judged[j.name] = None if err(a) else _passed(a.feedback.value)
-        rationales[j.name] = a.rationale or ""
+        judged[name] = None if err(a) else _passed(a.feedback.value)
+        rationales[name] = a.rationale or ""
         if err(a):
-            errors[j.name] = err(a)
+            errors[name] = err(a)
     return MlflowVerdict(
         id=qid,
         l2=l2 is not None and err(l2) == "" and _passed(l2.feedback.value),
@@ -387,12 +420,24 @@ def grade_and_compare(
     judge_model: str | None,
     min_tool_precision: float,
     out: Path | None,
+    only: list[str] | None = None,
+    reuse_run: str | None = None,
 ) -> None:
     """run_eval --mlflow-scorers: grade the logged traces with the MLflow scorers, then print and
-    log the old vs MLflow comparison (`grader_comparison.md` in the run)."""
-    judges = make_judges(judge_model) if judge else None
+    log the old vs MLflow comparison (`grader_comparison.md` in the run). With `only`, the other
+    judges' verdicts come from `reuse_run`."""
+    judges = make_judges(judge_model, only) if judge else None
+    reused = None
+    if judges is not None and reuse_run:
+        skipped = [j.name for j in make_judges(judge_model) if j.name not in (only or [])]
+        reused = reused_feedback(reuse_run, skipped)
     verdicts = evaluate(
-        questions, outcomes, trace_ids, judges=judges, min_tool_precision=min_tool_precision
+        questions,
+        outcomes,
+        trace_ids,
+        judges=judges,
+        reused=reused,
+        min_tool_precision=min_tool_precision,
     )
     text = "## Old grader vs MLflow scorers\n\n" + compare_graders(grades, verdicts)
     mlflow.log_text(text, "grader_comparison.md")

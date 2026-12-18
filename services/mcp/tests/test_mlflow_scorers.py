@@ -114,6 +114,47 @@ def test_judges_count_toward_pass_and_an_erroring_judge_gives_no_verdict(run: An
     assert metrics["ablation_l3_catches"] == 1.0
 
 
+def test_unchanged_judges_are_reused_from_an_earlier_run(tmp_path: Path) -> None:
+    mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
+    mlflow.set_experiment("reuse-test")
+    questions = [Q | {"id": i} for i in ("a", "b")]
+    outcomes = [outcome(q["id"], GOOD, f"answer {q['id']}", "") for q in questions]
+
+    @scorer(name="useful")
+    def fake_useful(outputs: str) -> Feedback:
+        return Feedback(value="no" if "b" in outputs else "yes", rationale="old useful")
+
+    @scorer(name="correctness")
+    def fake_correctness(outputs: str) -> Feedback:
+        return Feedback(value="yes", rationale="new")
+
+    with mlflow.start_run() as earlier:
+        ms.evaluate(questions, outcomes, ms.log_traces(questions, outcomes), judges=[fake_useful])
+    mlflow.set_experiment("a-later-experiment")  # the earlier run's traces live elsewhere
+    reused = ms.reused_feedback(earlier.info.run_id, ["useful"])
+    with mlflow.start_run():
+        verdicts = ms.evaluate(
+            questions,
+            outcomes,
+            ms.log_traces(questions, outcomes),
+            judges=[fake_correctness],
+            reused=reused,
+        )
+
+    assert [v.judges for v in verdicts] == [
+        {"correctness": True, "useful": True},
+        {"correctness": True, "useful": False},
+    ]
+    assert verdicts[1].rationales["useful"] == "old useful"
+
+
+def test_judges_can_be_picked_by_name() -> None:
+    picked = ms.make_judges("openai:/gpt-4.1-mini", only=["correctness", "grounded"])
+    assert [j.name for j in picked] == ["correctness", "grounded"]
+    with pytest.raises(ValueError, match="unknown judge"):
+        ms.make_judges(only=["usefull"])
+
+
 def test_one_judge_failing_is_a_verdict_even_if_the_other_errors() -> None:
     assert ms.MlflowVerdict("a", True, "", {"correctness": False, "useful": None}).l3 is False
     assert ms.MlflowVerdict("a", True, "", {"correctness": True, "useful": None}).l3 is None
