@@ -57,3 +57,14 @@ def test_map_endpoint_serves_lines_and_stops() -> None:
     assert kinds == {"LineString", "Point"}
     stop = next(f for f in body["features"] if f["geometry"]["type"] == "Point")
     assert set(stop["properties"]) == {"stopId", "name", "nameJa"}
+
+
+def _luminance(hex_color: str) -> float:
+    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def test_white_line_badges_are_readable() -> None:
+    for color in [*shapes.LINE_COLORS.values(), shapes.DEFAULT_COLOR]:
+        assert 1.05 / (_luminance(color) + 0.05) >= 4.5, color

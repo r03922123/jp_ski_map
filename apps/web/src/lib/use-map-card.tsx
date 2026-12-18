@@ -238,6 +238,8 @@ export function useMapCard({
       setPicked({ kind: "resort", resortId, fromCard: false }),
     openCam: (resortId: string) => setPicked({ kind: "cam", resortId }),
     selectBusStop: (stop: BusStopPick) => setPicked({ kind: "busStop", stop }),
+    /** a bus stop's card is open (it closes with the bus layer) */
+    isBusStop: picked?.kind === "busStop",
     close,
   };
 }

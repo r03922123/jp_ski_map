@@ -37,11 +37,11 @@ describe("bus layer helpers (SPEC-bus-schedules v1.5)", () => {
         features: [
           {
             geometry: { type: "LineString" },
-            properties: { routeId: "line-f", color: "#E91E63" },
+            properties: { routeId: "f1", color: "#E91E63" },
           },
           { geometry: { type: "Point" }, properties: {} },
         ],
       }),
-    ).toEqual({ "line-f": "#E91E63" });
+    ).toEqual({ f1: "#E91E63" });
   });
 });

@@ -804,7 +804,11 @@ export function MapShell() {
             type="button"
             aria-pressed={showBusLines}
             data-bus-lines-toggle
-            onClick={() => setShowBusLines((v) => !v)}
+            onClick={() => {
+              // a stop card is about a drawn stop: it goes with the layer
+              if (showBusLines && card.isBusStop) card.close();
+              setShowBusLines((v) => !v);
+            }}
             className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
               showBusLines
                 ? "border-white bg-slate-900 text-white"

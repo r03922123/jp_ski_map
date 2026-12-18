@@ -98,7 +98,9 @@ function LinesList({
         </ul>
       )}
       <p className="mt-1 text-muted-foreground">
-        Times from the Hakuba Valley Promotion Board's published timetables.
+        {lines.status === "success" && lines.data.basis === "expected"
+          ? "Times expected from last season's Hakuba Valley Promotion Board timetables; this season's aren't out yet."
+          : "Times from the Hakuba Valley Promotion Board's published timetables."}{" "}
         Live bus positions:{" "}
         <a
           className="underline"

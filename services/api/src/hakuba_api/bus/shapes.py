@@ -14,6 +14,7 @@ operator's colours.
 """
 
 import argparse
+import functools
 import json
 import sys
 from collections.abc import Callable
@@ -24,18 +25,19 @@ from hakuba_api.bus.models import BusStop, Timetable
 from hakuba_api.common.geo import Coord
 from hakuba_api.data.paths import data_dir
 
-# One colour per line (Timetable.line_id). Distinct on the light base map; text is white.
+# One colour per line (Timetable.line_id). Distinct on the light base map, and dark enough for
+# white text at WCAG AA (4.5:1), which tests/bus/test_shapes.py checks.
 LINE_COLORS: dict[str, str] = {
     "line-e": "1F77B4",
     "line-f": "D62728",
-    "line-g": "2CA02C",
-    "line-h": "9467BD",
-    "line-i": "FF7F0E",
+    "line-g": "1E7B1E",
+    "line-h": "7B4FA6",
+    "line-i": "B05000",
     "line-l": "8C564B",
-    "line-n": "E377C2",
-    "line-o": "17BECF",
-    "line-r": "BCBD22",
-    "line-t": "7F7F7F",
+    "line-n": "B3407F",
+    "line-o": "0C7C88",
+    "line-r": "6E6F00",
+    "line-t": "666666",
     "line-v": "0B3C5D",
     "line-gurutto": "AD1457",
     "line-konayuki": "283593",
@@ -106,8 +108,10 @@ def shapes_path(season: str) -> Path:
     return data_dir() / "bus" / "shapes" / f"{season}.geojson"
 
 
+@functools.cache
 def load(season: str) -> dict[str, Any] | None:
-    """The committed shapes of a season, or None when they were never built."""
+    """The committed shapes of a season, or None when they were never built. Read once per
+    process: the API serves it on every map load. Callers must not change it."""
     p = shapes_path(season)
     return json.loads(p.read_bytes()) if p.is_file() else None
 

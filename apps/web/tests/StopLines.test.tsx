@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { OFFICIAL_MAP, StopLines } from "@/components/StopLines";
+import { OFFICIAL_MAP, StopLines, StopLinesNow } from "@/components/StopLines";
 import * as api from "@/lib/api";
 
 afterEach(() => vi.restoreAllMocks());
@@ -58,4 +58,16 @@ it("loads the stop's lines only when opened and says which are drop-off only", a
   expect(
     screen.getByRole("link", { name: /Promotion Board map/ }),
   ).toHaveProperty("href", `${OFFICIAL_MAP}`);
+});
+
+it("says when the times are expected from last season, not published", async () => {
+  vi.spyOn(api, "fetchStopLines").mockResolvedValue({
+    stopId: "stop-happo",
+    name: "Happo",
+    basis: "expected",
+    lines: [line({})],
+  });
+  render(<StopLinesNow stopId="stop-happo" at="2027-01-12T08:00:00+09:00" />);
+  await waitFor(() => screen.getByText(/expected from last season/));
+  expect(screen.queryByText(/published timetables/)).toBeNull();
 });
