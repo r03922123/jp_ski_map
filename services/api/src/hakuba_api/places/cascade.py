@@ -1,4 +1,4 @@
-"""Meilisearch first, BGE-M3 only when Meilisearch is unsure (SPEC-place-search v1.5).
+"""Meilisearch first, BGE-M3 only when Meilisearch is unsure (SPEC-place-search v1.13).
 
 The config is the one frozen on dev v5 and scored once on test v5 (180/200 vs 165 for Meilisearch
 alone): `ml/search/experiments/2026-12-18-search/frozen-v5.json`, report

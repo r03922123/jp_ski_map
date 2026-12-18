@@ -1,4 +1,4 @@
-"""Meilisearch → BGE-M3 cascade (SPEC-place-search v1.5), config frozen on dev v5."""
+"""Meilisearch → BGE-M3 cascade (SPEC-place-search v1.13), config frozen on dev v5."""
 
 import json
 from collections.abc import Iterator

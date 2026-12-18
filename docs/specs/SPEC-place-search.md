@@ -303,3 +303,15 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 Latency of the semantic step from the API in `hnd1`, 77 queries on a preview: p50 78 ms, p95 153 ms, 1 over 300 ms.
 
 **Limits:** the test set has been used several times, so it is no longer blind, and its gain is about 2 standard errors. One absent hotel (Hakuba Velvet Moon Villa) now gets a look-alike. A place added to the index is not found by meaning until its vectors are exported and the Worker is deployed again. Search text goes to Cloudflare.
+
+## v1.13 — Meilisearch → BGE-M3 cascade in production (2026-12-19)
+
+**Why:** on test v5 (200 queries, scored once) the cascade answered 180/200, Meilisearch alone 165, BGE-M3 alone 157, the lexical matcher 132 ([report](../experiments/2026-12-18-search-preprocessing-dev-v5.md)).
+
+**How:** `places/cascade.py` asks Meilisearch first and keeps hits with ranking score ≥ 0.35. If its best score is under 0.95, BGE-M3 (the v1.12 Worker) adds hits with cosine ≥ 0.50, but only when its top two differ by ≥ 0.05. The page has at most 5 places. The numbers come from `ml/search/experiments/2026-12-18-search/frozen-v5.json`. `clean_query`, the out-of-region rule and the address lookup (used when the cascade finds nothing) are unchanged.
+
+- On when `HAKUBA_MEILI_URL` and `HAKUBA_MEILI_KEY` (a search-only key) are set. If Meilisearch is off, down or slower than 300 ms, search takes the v1.12 lexical path.
+- Meilisearch 1.57 runs on Cloud Run in Tokyo (`infra/meilisearch/`). The index is baked into the image as a Meilisearch dump, so the service holds no state. It scales to zero with at most one instance, which keeps it in the free tier. After an idle period, the first search waits for a cold start and falls back to the lexical path.
+- Rebuild after the place data changes: `infra/meilisearch/deploy.sh`.
+
+**Parity:** the production code on dev v5 with fp32 BGE-M3 gives the frozen config's result exactly: hit@5 67/80, absent 20/20 (`cascade_parity.py`). Production calls the Worker's int8 vectors, whose scores can differ slightly.
