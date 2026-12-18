@@ -233,7 +233,9 @@ def next_buses(
     When `timed` is false the timetable has no time at the boarding stop or at the resort:
     `departs` is the time at `departsFrom`, which can be an earlier stop (the bus reaches the
     boarding stop later, at an unpublished time), and arrives/rideMin are null; don't
-    estimate them, the stop order may vary. Times are timetable estimates, not live positions.
+    estimate them, the stop order may vary. `estimated` lists the times (departs, arrives)
+    that are road-time estimates because the line prints only its first stop's time: say
+    "about". Times are timetable estimates, not live positions.
     """
     res = _get("/api/bus/options", {"from": origin, "at": at, "name": origin_name})
     return {
@@ -258,12 +260,23 @@ def next_buses(
                     # untimed only: firstStopName is spelled as in the timetable file, so on a
                     # timed option it can differ from boardStop for the same stop
                     | ({} if o["timed"] else {"departsFrom": o["firstStopName"]})
+                    | _estimated(o)
                     for o in r["options"][:per_resort]
                 ],
             }
             for r in res["resorts"]
         ],
     }
+
+
+def _estimated(option: dict[str, Any]) -> dict[str, list[str]]:
+    """Which times of an option are road-time estimates (SPEC-bus-schedules v1.4)."""
+    names = [
+        name
+        for name, key in (("departs", "departureTimeSource"), ("arrives", "arrivalTimeSource"))
+        if option.get(key) == "estimated"
+    ]
+    return {"estimated": names} if names else {}
 
 
 @mcp.tool(annotations=READ_ONLY)

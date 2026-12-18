@@ -120,6 +120,26 @@ describe("BusPanel", () => {
     ).toBeInTheDocument();
   });
 
+  // F/G publish only the first stop's time; road-time estimates fill the rest (v1.4)
+  it("marks road-time estimates as estimated, in the row and the journey", () => {
+    const data = structuredClone(fixture as BusResult);
+    const option = data.resorts.find((r) => r.resortId === "hakuba47")
+      ?.options[0];
+    if (!option) throw new Error("fixture has no Hakuba47 option");
+    option.departureTimeSource = "estimated";
+    option.arrivalTimeSource = "estimated";
+    renderPanel({ result: { status: "success", data }, selected: option });
+
+    const card = screen.getByRole("region", {
+      name: "Hakuba47 Mountain Resort",
+    });
+    expect(within(card).getByText("≈08:11 → ≈08:39")).toBeInTheDocument();
+    const journey = screen.getByRole("list", { name: "Journey" });
+    expect(journey).toHaveTextContent(/Board ≈08:11/);
+    expect(journey).toHaveTextContent(/Arrive ≈08:39/);
+    expect(journey).toHaveTextContent(/≈ estimated from road time/);
+  });
+
   it("shows no timetable link when the operator's page no longer has it", () => {
     const data = structuredClone(fixture as BusResult);
     for (const r of data.resorts) for (const o of r.options) o.sourceUrl = null;
