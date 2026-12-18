@@ -66,7 +66,7 @@ def _write_eval_trace(
 
 
 class TracedServer(MCPServer):
-    """MCPServer that wraps every tool call in a Langfuse span when tracing is on."""
+    """MCPServer that wraps every tool call in an MLflow span when tracing is on."""
 
     async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
         tool = self._tool_manager.get_tool(name)

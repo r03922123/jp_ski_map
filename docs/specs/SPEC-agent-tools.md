@@ -140,7 +140,7 @@ The one failure was a false pass: `ho-no-drive-time` said it had no drive times,
 - [ ] The site's production smoke suite still passes after the deploy.
 - [ ] Owner check: the connector works in the phone app.
 
-## Production tool traces in Langfuse (v3, 2026-11-16)
+## Production tool traces in Langfuse (v3, 2026-11-16; replaced by v4)
 **Goal:** see how the deployed tools are used: calls per tool, latency (p50/p95), error rate, and which optional arguments the agents pass. That is the step after the eval: the eval says whether an agent *can* pick the right tools on a fixed question set, production traces say what friends' agents actually do. Done when a tool call from claude.ai shows in the Langfuse project as a `tool` observation with its duration.
 
 **Decisions.**
@@ -156,6 +156,23 @@ The one failure was a false pass: `ho-no-drive-time` said it had no drive times,
 **Acceptance.**
 - [x] Tests (spans in memory, no network): a tool call is one `tool` observation named after the tool with its argument names and none of their values; a failed call is level `ERROR` with the summary, not the message; a `tools/call` over HTTP with a missing argument, an undeclared key and a client `traceparent`/`baggage` exports exactly one span, with no argument value in its attributes, status or events and a trace id of its own; the real client is not on the global provider; with no keys there is no client and tools still work; each answered remote request flushes once, a refused one never. The two privacy tests fail on the first version of this change.
 - [ ] On a deploy with the keys: a `tools/call` shows in Langfuse within a minute, and the site's production smoke suite still passes.
+
+## Tool traces in MLflow (v4, 2026-12-19)
+**Why:** one tool for evals and traces. The eval already logs to MLflow; v3's Langfuse was a second
+service, account and SDK for the same question.
+
+- `hakuba_mcp/tracing.py` uses the MLflow tracing SDK (`mlflow-tracing`, the tracing-only package
+  of MLflow 3.18; the eval group keeps full MLflow). Each tool call is one trace with one `TOOL`
+  span: the tool name (or `unknown_tool`), duration, the declared argument names (`args`), and on
+  failure `error` (type, invalid argument names, API status) with status ERROR. The v3 privacy rule
+  is unchanged: no argument values, results or error messages; the request's `_meta` trace id and
+  baggage never reach the span (MLflow keeps its own context).
+- On only when `MLFLOW_TRACKING_URI` is set; `MLFLOW_EXPERIMENT_ID` names the experiment (default
+  0), because the tracing-only SDK can't look one up. Tests and CI remove the URI (autouse fixture).
+- Production sets no URI, so it records nothing: there is no MLflow server to send to, and hosting
+  one is in "Could do next". The `LANGFUSE_*` Vercel variables are removed.
+- Checks: `tests/test_tracing.py` catches each trace where MLflow would upload it and asserts the
+  span's fields and that no coordinate, hotel name or client trace id is in the trace's JSON.
 
 ## Boundaries
 - Always: read-only GETs; trim responses; docstrings say when to use the tool and its units.

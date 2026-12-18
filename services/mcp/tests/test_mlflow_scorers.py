@@ -13,6 +13,7 @@ import run_eval
 from graders import L2Result, L3Result
 from run_eval import Grade, Outcome, Step
 
+pytest.importorskip("mlflow.genai")  # full MLflow (eval group), not the tracing SDK
 mlflow = pytest.importorskip("mlflow")
 ms = pytest.importorskip("mlflow_scorers")
 from mlflow.entities import Feedback  # noqa: E402  # pyright: ignore[reportMissingImports]

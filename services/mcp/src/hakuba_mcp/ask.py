@@ -1,7 +1,7 @@
 """Ask Maps: POST /ask answers a skier's question with the MCP tools and pins what it cites.
 
 SPEC-ask-maps.md. A bounded tool loop on Claude: every tool runs through `mcp.call_tool`, so
-validation, the Langfuse span and `ToolError` handling match the connector. Each list item a
+validation, the MLflow span and `ToolError` handling match the connector. Each list item a
 tool returns goes back as its own `search_result` block with citations on, and the pins are
 exactly the sources the final answer cites: a place the model names without a citation is
 never pinned.

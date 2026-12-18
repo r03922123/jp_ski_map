@@ -846,7 +846,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     args.mlflow = args.mlflow or args.mlflow_scorers
-    if args.mlflow and importlib.util.find_spec("mlflow") is None:
+    if args.mlflow and importlib.util.find_spec("mlflow.genai") is None:
         # fail now, not after the eval has spent its quota
         parser.error("--mlflow needs MLflow: uvx --from 'uv==0.9.30' uv sync --group eval")
     if (args.mlflow_judges or args.mlflow_reuse_run) and not args.mlflow_scorers:
