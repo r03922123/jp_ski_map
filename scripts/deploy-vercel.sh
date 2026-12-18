@@ -90,6 +90,8 @@ for item in resorts.json bus_stops.json bus/timetables bus/sources.json lodging_
   [[ -s $STAGE/data/$item ]] || die "runtime data missing or empty in this commit: data/$item"
   cp -R "$STAGE/data/$item" "$API/data/$item"
 done
+# Road-time estimates are optional; bus/store.py serves them only if they ship (SPEC-bus-schedules v1.4).
+if [[ -d $STAGE/data/bus/estimates ]]; then cp -R "$STAGE/data/bus/estimates" "$API/data/bus/estimates"; fi
 # bus/store.py reads timetables/<season>/*.json, so a folder without those means no buses at all.
 [[ -n $(find "$API/data/bus/timetables" -mindepth 2 -maxdepth 2 -name '*.json') ]] ||
   die "no timetables in this commit: data/bus/timetables/<season>/*.json"
