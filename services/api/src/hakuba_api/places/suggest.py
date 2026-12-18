@@ -1,4 +1,5 @@
-"""Search-as-you-type: L1 prefix cache, local index, Photon (1.5s), and Stage-2 semantic rerank."""
+"""Search-as-you-type: L1 prefix cache, then the Meilisearch → BGE-M3 cascade when it is on;
+otherwise the local index, Photon (1.5s), and Stage-2 semantic rerank."""
 
 import logging
 import re
@@ -8,7 +9,7 @@ from hakuba_api.common.cache import TtlCache
 from hakuba_api.common.geo import Coord, in_hakuba
 from hakuba_api.common.models import ApiModel
 from hakuba_api.common.upstream import UpstreamError
-from hakuba_api.places import semantic
+from hakuba_api.places import cascade, semantic
 from hakuba_api.places.address import (
     ParsedAddress,
     match_lodging_by_address,
@@ -151,6 +152,17 @@ def suggest(
             return cached
 
     index = entries if entries is not None else load_index()
+    # An address goes to the address lookup as before; Meilisearch would match its words partly.
+    cascade_on = entries is None and parse_hakuba_address(query) is None
+    if cascade_on and (ids := cascade.cascade_page(query, min(limit, cascade.PAGE))) is not None:
+        known = {e.id: e for e in index}
+        local = [_from_entry(known[i]) for i in ids if i in known]
+        # restaurants and konbini are found through Photon only (ADR-0010), as on the lexical path
+        page = (local + (_photon_extra(query, limit, local) if use_photon else []))[:limit]
+        if cache_key is not None and (not use_photon or len(local) >= MIN_LOCAL_HITS):
+            _suggest_cache.set(cache_key, page)
+        return page
+
     hits = rank(index, query, near, limit)
     if not hits and _CHINESE_HOTEL.search(query):
         retry = _CHINESE_HOTEL.sub("ホテル", query)
