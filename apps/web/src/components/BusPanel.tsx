@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { StopLines } from "@/components/StopLines";
 import { StopList } from "@/components/StopList";
 import type {
   BusOption,
@@ -153,6 +154,11 @@ function Journey({
       <li>
         🚏 Board {hhmm(option.departsAt)}
         {!option.timed && ` (departs ${option.firstStopName})`}
+        <StopLines
+          key={`${option.boardStopId}-${option.departsAt}`}
+          stopId={option.boardStopId}
+          at={option.departsAt}
+        />
       </li>
       <li>
         🚌 Line {line} · {ride}

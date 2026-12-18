@@ -162,10 +162,16 @@ async def _call(
 # ---- the loop ---------------------------------------------------------------------------------
 
 
+# The tools Ask Maps was evaluated with (dev 92/100, test 94/100). stop_lines and line_stops
+# are for MCP clients; they join Ask Maps only after an eval run that includes them.
+ASK_TOOLS = ("search_place", "rank_resorts", "next_buses", "route", "snow_conditions")
+
+
 async def _tools() -> list[ToolParam]:
     tools: list[ToolParam] = [
         {"name": t.name, "description": t.description or "", "input_schema": t.input_schema}
         for t in await mcp.list_tools()
+        if t.name in ASK_TOOLS
     ]
     tools[-1]["cache_control"] = {"type": "ephemeral"}  # tools + system: the stable prefix
     return tools

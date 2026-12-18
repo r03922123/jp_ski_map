@@ -68,6 +68,8 @@ def test_tools_list_with_token(token: str) -> None:
         "next_buses",
         "route",
         "snow_conditions",
+        "stop_lines",
+        "line_stops",
     }
 
 

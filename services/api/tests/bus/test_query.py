@@ -134,6 +134,45 @@ def test_at_most_three_options_per_resort_sorted_by_arrival() -> None:
         assert arrivals == sorted(arrivals)  # type: ignore[type-var]
 
 
+# Production probe (2026-12-18): from Hotel Hakuba the free E2 at the hotel door was missing;
+# paid V2 buses an 11-19 minute walk away arrive a few minutes sooner and filled the list.
+# The official map (gelandemap) lists E2 08:14 -> Iwatake 08:32 for the same search.
+NEAR_HOTEL_HAKUBA = {
+    "stop-hotel-hakuba": 0,
+    "stop-jr-hakuba": 684,
+    "stop-happo-bus-terminal": 714,
+    "stop-snowlines-lodge": 912,
+    "stop-echoland-spicy": 1146,
+}
+NEAR_TOKYU = {
+    "stop-hakuba-tokyu-hotel": 0,
+    "stop-happo-bus-terminal": 420,
+    "stop-jr-hakuba": 1080,
+}
+
+
+@pytest.mark.parametrize(
+    ("walks", "resort", "expected"),
+    [
+        (NEAR_HOTEL_HAKUBA, "iwatake", ("e2", "stop-hotel-hakuba", "08:14")),
+        (NEAR_HOTEL_HAKUBA, "happo-one", ("e2", "stop-hotel-hakuba", "08:14")),
+        (NEAR_TOKYU, "tsugaike", ("t3", "stop-hakuba-tokyu-hotel", "08:15")),
+    ],
+)
+def test_the_shuttle_from_your_own_stop_comes_first(
+    walks: dict[str, int], resort: str, expected: tuple[str, str, str]
+) -> None:
+    at = datetime(2026, 12, 27, 7, 30, tzinfo=JST)
+
+    result = options(walks, load_timetables(), at=at)
+
+    found = next(r for r in result.resorts if r.resort_id == resort).options
+    first = found[0]
+    assert (first.route_id, first.board_stop_id, hhmm(first.departs_at)) == expected
+    rest = [o.arrives_at for o in found[1:]]
+    assert rest == sorted(rest)  # type: ignore[type-var]
+
+
 # Live iPhone QA (2026-11-02): resorts came alphabetically (Cortina, 48 min, first). Like
 # Google Maps transit, the resort you can reach soonest comes first.
 def test_resorts_are_listed_by_their_earliest_arrival() -> None:
