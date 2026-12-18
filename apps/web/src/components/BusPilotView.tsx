@@ -27,7 +27,9 @@ export function BusPilotView({
   const { option, stops } = plan;
   const board = stops[0];
   const alight = stops[plan.alightIndex];
-  const departs = formatArrival(new Date(plan.departsAtMs), 0);
+  const estimated = option.departureTimeSource === "estimated";
+  // a road-time estimate is never shown as a printed time (SPEC-bus-schedules v1.4)
+  const departs = `${estimated ? "≈" : ""}${formatArrival(new Date(plan.departsAtMs), 0)}`;
   const minutes = Math.round((plan.departsAtMs - now.getTime()) / 60_000);
   const countdown =
     minutes > 0
@@ -39,7 +41,9 @@ export function BusPilotView({
   const timesLabel =
     basis === "expected"
       ? "Expected times (based on last season)"
-      : "Scheduled times";
+      : estimated
+        ? "≈ estimated from road time"
+        : "Scheduled times";
 
   return (
     <div

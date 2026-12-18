@@ -39,3 +39,10 @@ def test_stop_without_coordinates_is_routed_past_not_a_dead_end() -> None:
     legs = {(0, 2): 300, (2, 3): 120}
     offsets = estimate_offsets(trip, lambda a, b: legs[a, b], unlocated={1})
     assert offsets == {2: 300, 3: 420}
+
+
+def test_no_estimates_when_the_first_printed_stop_has_no_coordinates() -> None:
+    # the API and GTFS add offsets to the first printed time; counting from a later stop
+    # would put every estimate early
+    trip = Trip(n=1, times=["08:00", "08:10", None])
+    assert estimate_offsets(trip, lambda a, b: 300, unlocated={0}) == {}

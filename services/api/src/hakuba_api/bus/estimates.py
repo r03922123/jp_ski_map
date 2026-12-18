@@ -26,7 +26,8 @@ def estimate_offsets(
     """
     served = [i for i in range(len(trip.times)) if i not in trip.skips and i not in unlocated]
     first = trip.times[served[0]] if served else None
-    if first is None:
+    # callers add offsets to the trip's first printed time, so count from that stop or not at all
+    if first is None or first != next((t for t in trip.times if t is not None), None):
         return {}
 
     start = _seconds(first)

@@ -259,7 +259,8 @@ function OptionButton({
         ) : (
           <span>
             <span className="font-semibold">
-              Departs {option.firstStopName} {hhmm(option.departsAt)}
+              Departs {option.firstStopName}{" "}
+              {timeOf(option.departsAt, option.departureTimeSource)}
             </span>
             <span className="text-muted-foreground">
               {" "}
