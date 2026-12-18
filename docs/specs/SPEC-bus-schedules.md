@@ -153,7 +153,7 @@ Lines F/G (and N's return) publish only first-stop departures. The bus query lis
 
 **One row per departure of first-stop-only buses.** Several G routes leave the same stop at the same minute, each to different hotels, and could fill every row and hide later timed buses (from Goryu Escal to JR Hakuba at 14:30, all five rows left at 15:00). So first-stop-only trips keep one row per boarding stop and departure minute: the shortest walk from the stop. Timed trips are never thinned, because their different arrivals are a real choice.
 
-**First-stop-only rows.** "Departs <first stop> HH:MM · stop times not published", with `arrivesAt` and `doorArrivesAt` null. We never estimate an arrival. The operator also says the order of stops may vary, so the row names the stop and the walk and says so.
+**First-stop-only rows.** "Departs <first stop> HH:MM · stop times not published", with `arrivesAt` and `doorArrivesAt` null. We never estimate an arrival. The operator also says the order of stops may vary, so the row names the stop and the walk and says so. (Since v1.4 this applies only to directions marked `variableStopOrder`; fixed-order ones get road-time estimates, marked ≈.)
 
 **Known gaps.**
 - N's outward trip publishes no arrival at Norikura, so it is not offered as a way to reach a lodging there; V2 covers that area.
@@ -245,7 +245,8 @@ Acceptance gates, all in CI: MobilityData `gtfs-validator` 7.1.0 reports no ERRO
 along a trip, dates inside the season, no stop closed both ways); the committed feed equals
 a fresh export (`--check`); departures read off the official map are in the feed.
 
-2026-27 at merge: 267 of 374 trips (71%), 2186 printed stop times, 0 estimated. Of the 107
+2026-27 at merge: 267 of 374 trips (71%), 2186 printed stop times, 0 estimated (v1.4: 374
+of 374, see below). Of the 107
 dropped trips, 106 are the first-stop-only lines F1–F6 and G1–G9: their road-time estimates
 no longer match `bus_stops.json` (stale hashes), so they come back when the estimates are
 regenerated with Valhalla tiles. The other is the first N1 return trip, which prints only
@@ -263,3 +264,26 @@ that map's data feed (it publishes no terms).
 Open: Hotel Hakuba appears untimed on F3 (to Hakuba47) and G1 in our data, but the official
 map offers no direct ride from there to Hakuba47. Needs a look at the PDF.
 
+## v1.4: Road-time estimates for F/G (2026-12-19)
+
+F1–F6 and G1–G9 print only their first stop's time. Their reviewed directions have a fixed
+stop order, so `python -m hakuba_api.bus.estimates` fills each blank with cumulative Valhalla
+bus-road time from the local tiles (`infra/valhalla/hakuba-tiles.sha256`). Two rules changed:
+
+- **Re-anchor at every printed time.** Time after a printed stop counts from that printed
+  time, not from the first one, so a road-time underestimate before it doesn't carry over.
+  (I2 return printed Happo 14:40 but was estimated at Tsugaike 14:44 via Iwatake; now 14:53.)
+- **Route past a stop without coordinates.** Such a stop gets no estimate, but the legs on
+  either side are joined instead of ending the trip there (G4's Rakuten STAY VILLA).
+
+An estimate is never shown as a printed time. GTFS: `timepoint=0`. API: `departureTimeSource`
+or `arrivalTimeSource` is `estimated`. Web: the time gets a "≈" and the journey says
+"estimated from road time". MCP `next_buses`: `estimated` lists `departs` and/or `arrives`.
+Estimates are cumulative road time with no dwell or traffic, and the API only uses them when
+`VALHALLA_TILES` is set and all three input hashes match (production has the tiles).
+
+Regenerate all of a season after `bus_stops.json` or a timetable changes; a stale hash
+silently drops the estimates (that is how F/G fell out of the v1.3 feed).
+
+2026-27: 374 of 374 trips exported, 2293 printed and 667 estimated stop times, 0 untimed;
+gtfs-validator 7.1.0 reports no notices.
