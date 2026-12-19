@@ -70,10 +70,9 @@ official MCP Inspector called all seven successfully. Claude detected anonymous
 access and seven read-only tools. OpenAI required publisher verification before
 upload. Track actual approval separately in the publisher portals.
 
-Claude confirmed receipt and shows **In review** for `hakuba-ski-map`.
-The refreshed scan captured seven read-only tools with no title warnings.
-Check the [publisher dashboard](https://claude.ai/directory/manage/hakuba-ski-map)
-for approval and listing visibility before announcing availability.
+Claude approved the submission. The [publisher dashboard](https://claude.ai/directory/manage/hakuba-ski-map)
+shows **Published**, but the [public listing](https://claude.ai/directory/hakuba-ski-map)
+initially returned an unavailable message. Verify discovery before promoting it.
 OpenAI blocks even a draft upload on individual developer verification.
 The owner paused this submission at the payment prompt. Leave billing unchanged.
 
