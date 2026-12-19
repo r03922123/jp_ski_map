@@ -63,16 +63,17 @@ local. A later deploy from main can replace both releases.
 
 - [x] Check tool titles, annotations, privacy, help and listing assets.
 - [x] Submit to Claude for directory review.
-- [ ] Check for approval and public visibility on each platform.
+- [x] Verify Claude directory search while signed out and test both tools in a signed-in chat.
 
 Production build `39e62c9` exposes both title fields for all seven tools. The
 official MCP Inspector called all seven successfully. Claude detected anonymous
 access and seven read-only tools. OpenAI required publisher verification before
 upload. Track actual approval separately in the publisher portals.
 
-Claude approved the submission. The [publisher dashboard](https://claude.ai/directory/manage/hakuba-ski-map)
-shows **Published**, but the [public listing](https://claude.ai/directory/hakuba-ski-map)
-initially returned an unavailable message. Verify discovery before promoting it.
+Searching for Hakuba while signed out returned the [public listing](https://claude.ai/directory/hakuba-ski-map)
+first with **Sign in to add**. The existing account used the place and shuttle
+tools successfully. First-time installation on another account remains untested.
+The map tour passed the 360 px playback check and all nine connector and winter tests.
 OpenAI blocks even a draft upload on individual developer verification.
 The owner paused this submission at the payment prompt. Leave billing unchanged.
 

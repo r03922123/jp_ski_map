@@ -3,6 +3,7 @@
 import { Check, Copy, MountainSnow } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ClaudeHint } from "@/components/ClaudeHint";
 
 export default function ConnectPage() {
   const [url, setUrl] = useState("");
@@ -47,8 +48,11 @@ export default function ConnectPage() {
           Give your assistant access to seven read-only tools for places,
           walking routes, snow, resorts and shuttle schedules in Hakuba Valley.
         </p>
+        <div className="mt-5">
+          <ClaudeHint />
+        </div>
         <section className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-          <h2 className="font-bold">Add a remote MCP server</h2>
+          <h2 className="font-bold">Manual setup for other apps</h2>
           <p className="mt-2 text-sm text-slate-700">
             In a compatible app, choose Streamable HTTP and set authentication
             to None.
@@ -89,23 +93,13 @@ export default function ConnectPage() {
           <p>
             <a
               className="font-semibold text-primary underline"
-              href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-            >
-              Claude
-            </a>{" "}
-            · Open Settings → Connectors → Add custom connector. Name it Hakuba,
-            paste the URL and enable it in your chat.
-          </p>
-          <p>
-            <a
-              className="font-semibold text-primary underline"
               href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
             >
               ChatGPT
             </a>{" "}
-            · On the web, look for Settings → Apps → Create. Add Hakuba with the
-            URL above and select it in a chat. Availability depends on your plan
-            and workspace permissions.
+            · On the web, look for Plugins → + → Add custom MCP server. Add
+            Hakuba with the URL above and select it in a chat. Availability
+            depends on your plan and workspace permissions.
           </p>
           <p>
             Other apps need support for remote MCP. Pasting the URL into a

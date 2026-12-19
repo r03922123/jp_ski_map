@@ -6,12 +6,16 @@ Tools: `search_place`, `rank_resorts`, `next_buses`, `route`, `snow_conditions`,
 
 ## Connect your AI chat
 
-Open the [map's live demo](../../README.md) and choose **Explore Hakuba** →
+In Claude, search the directory for [Hakuba Ski Map](https://claude.ai/directory/hakuba-ski-map)
+by jie-hong-lin. Sign in, add it and select **Try in chat**. Workspace policies
+may limit access. The map also offers **Explore Hakuba** → **Watch tour**.
+
+For manual setup, open the [map's live demo](../../README.md) and choose **Explore Hakuba** →
 **Connect an AI assistant**. The setup page at `/connect` gives you the public
 server URL. It ends in `/mcp`. Select Streamable HTTP and no authentication.
 
 - [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) users can add a custom connector in Settings → Connectors.
-- [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) users with access can create an app in Settings → Apps on the web.
+- [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) users with access can create an app in Plugins → + → Add custom MCP server on the web.
 - Enable Hakuba in a chat and ask “From Hotel Hakuba, which shuttle goes to Happo-One tomorrow at 8 am Japan time?”
 
 Your app must support custom remote MCP servers. Account or workspace restrictions

@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ClaudeHint } from "@/components/ClaudeHint";
 import {
   type Coord,
   fetchRoute,
@@ -202,6 +203,7 @@ export function VillageGuide({
               ))}
             </div>
           )}
+          {!incoming && section === "Rentals" && <ClaudeHint />}
           {section === "Passport" && (
             <>
               <h3 className="font-semibold">

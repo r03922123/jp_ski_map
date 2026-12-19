@@ -201,3 +201,12 @@ Publish documentation, support and connector privacy details. Package only
 the public HTTPS endpoint and approved listing assets. Verify the package
 and live tools before submitting through each publisher account. Track
 submission, review and public availability separately.
+
+### Claude directory tour · 2026-12-19
+
+Explore Hakuba and the connector setup page offer a direct link to the public
+[Hakuba Ski Map listing](https://claude.ai/directory/hakuba-ski-map). No trip data
+is attached to the link. A phone user can see a sample prompt and open an optional
+silent tour with a text equivalent. Keep the map usable without loading the video,
+preserve manual setup for other apps and avoid distracting from shared meetings.
+Check at 360 px with the connector browser suite, including playback and closing.
