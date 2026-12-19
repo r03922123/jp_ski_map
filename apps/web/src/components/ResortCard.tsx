@@ -1,6 +1,6 @@
 "use client";
 
-import { CornerUpRight } from "lucide-react";
+import { CornerUpRight, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import { MapCard } from "@/components/MapCard";
 import { PixelSprite } from "@/components/PixelSprite";
@@ -92,6 +92,19 @@ export function ResortCard({
               Wind {Math.round(weather.windSpeedMs)} m/s
             </span>
           )}
+          {weather.asOf && (
+            <time className="text-muted-foreground" dateTime={weather.asOf}>
+              Updated{" "}
+              {new Date(weather.asOf).toLocaleString("en-GB", {
+                timeZone: "Asia/Tokyo",
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}{" "}
+              JST
+            </time>
+          )}
           {weather.isOpen !== null && (
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -163,7 +176,7 @@ export function ResortCard({
               onClick={onOpenCam}
               className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border bg-background px-4 text-sm font-medium text-primary hover:bg-muted"
             >
-              <span aria-hidden="true">📹</span>
+              <Video size={16} aria-hidden />
               <span>Live Cams ({liveCamerasCount})</span>
             </button>
           )}

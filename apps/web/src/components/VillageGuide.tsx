@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Compass,
   Flag,
+  MapPin,
   MountainSnow,
   Share2,
   X,
@@ -39,6 +40,7 @@ export function VillageGuide({
   resorts,
   origin,
   onRoute,
+  onShow,
   onContinue,
   onwardName,
   onAdd,
@@ -48,6 +50,7 @@ export function VillageGuide({
   resorts: Resort[];
   origin: Coord | null;
   onContinue: (p: Suggestion, at: string) => void;
+  onShow: (place: Suggestion) => void;
   onwardName?: string;
   onAdd?: (p: Suggestion) => void;
   onRoute: (place: Suggestion, at?: string) => void;
@@ -145,7 +148,7 @@ export function VillageGuide({
           type="button"
           aria-label="Explore Hakuba"
           onClick={() => setSection("Rentals")}
-          className={`fixed z-[4] flex min-h-11 items-center gap-2 bg-[#10324a] text-white shadow-lg rounded-full ${compact ? "top-[calc(var(--safe-top)+1rem+var(--trip-header-height))] left-3 px-3 max-md:[@media(max-height:479px)]:hidden" : "bottom-[calc(6.4rem+var(--safe-bottom))] left-3 px-4"} md:top-auto md:bottom-10 md:left-5 md:px-4`}
+          className={`fixed z-[4] flex min-h-11 items-center gap-2 bg-[#10324a] text-white shadow-lg rounded-full ${compact ? "top-[calc(var(--safe-top)+1rem+var(--trip-header-height))] left-3 px-3 max-md:[@media(max-height:479px)]:hidden" : "bottom-[calc(6.4rem+var(--safe-bottom))] left-3 px-4"} md:top-auto md:bottom-10 md:left-auto md:right-16 md:px-4`}
         >
           <Compass size={19} aria-hidden />
           <span className="font-semibold text-sm">
@@ -356,7 +359,12 @@ export function VillageGuide({
             </label>
           )}
           {list
-            .map((p, i) => ({ p, i, walk: walks[i].data, gear: carry[i].data }))
+            .map((p, i) => ({
+              p,
+              i,
+              walk: walks[i].data,
+              gear: section === "Rentals" ? carry[i].data : undefined,
+            }))
             .sort(
               (a, b) =>
                 (a.gear?.durationS ?? Infinity) -
@@ -364,10 +372,23 @@ export function VillageGuide({
             )
             .map(({ p, i, walk }) => (
               <article key={p.id} className="space-y-2 border-t pt-3">
-                <h3 className="font-bold">
-                  {p.name}{" "}
-                  <span className="text-xs font-normal">{p.nameJa}</span>
-                </h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold">
+                    {p.name}{" "}
+                    <span className="text-xs font-normal">{p.nameJa}</span>
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label={`Show ${p.name} on map`}
+                    className="inline-flex items-center min-h-11 px-2 text-sm text-primary font-semibold"
+                    onClick={() => {
+                      onShow(p);
+                      close();
+                    }}
+                  >
+                    <MapPin size={16} aria-hidden /> Map
+                  </button>
+                </div>
                 <p className="text-sm text-slate-600">{p.detail}</p>
                 <p className="text-sm font-medium text-sky-900">
                   {walk && `From start ~${formatDuration(walk.durationS)} `}

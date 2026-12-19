@@ -341,7 +341,10 @@ export function MapShell() {
     resorts: resorts.data,
     weather: weather.data,
     piloting,
-    onResortDirections: chooseResort,
+    onResortDirections: (id) => {
+      chooseResort(id);
+      if (!origin) setRouteSetup(true);
+    },
     onBusStop: (stop, from) => {
       setExplorePlace(null);
       setSavedOpen(false);
@@ -427,6 +430,10 @@ export function MapShell() {
       <VillageGuide
         resorts={resorts.data ?? []}
         origin={origin}
+        onShow={(p) => {
+          setLayersOpen(false);
+          card.dropPin(p.coord, p.name);
+        }}
         onwardName={toPlace?.name ?? fromPlace?.name}
         onContinue={(place, at) => {
           if (!toPlace && fromPlace)

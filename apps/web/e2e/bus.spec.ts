@@ -168,7 +168,7 @@ test("night bus toggle switches to night departures", async ({ page }) => {
 
   await expect(page.getByText(/night bus/i).first()).toBeVisible();
   await expect(
-    page.getByText(/no night bus from nearby stops|towards/i),
+    page.getByText(/no night bus from nearby stops|towards/i).first(),
   ).toBeVisible({
     timeout: 15_000,
   });
