@@ -318,7 +318,7 @@ route; a stop without coordinates is skipped, so a line can cut a corner there.
 ## Source watch at closeout (2026-12-19)
 
 The operator now links route PNGs and individual stop PDFs without a season PDF.
-`check_sources` reports this layout as changed (exit 1) and refuses `--accept` (exit 2).
-The workflow warns that hashes were not compared. An unreadable upstream also exits 2
+`check_sources` blocks comparison and `--accept` (exit 2) for this layout.
+The scheduled watch fails explicitly until the source can be verified. An unreadable upstream also exits 2
 and fails the job. Keep the reviewed manifest until a person verifies the season and
 the new source mapping. An upload date alone cannot establish service dates.

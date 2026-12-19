@@ -211,7 +211,7 @@ def test_a_new_low_season_pdf_alone_is_not_a_new_season(
     assert "NEW SEASON" not in capsys.readouterr().out
 
 
-def test_route_images_without_a_season_are_a_change_not_a_new_season(
+def test_unversioned_route_images_block_comparison_and_acceptance(
     data: Path, site: respx.MockRouter, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from hakuba_api.bus import check_sources
@@ -228,8 +228,8 @@ def test_route_images_without_a_season_are_a_change_not_a_new_season(
             'shuttlebus-21.pdf">Hotel Hakuba</a>'
         )
     )
-    assert check_sources.main([]) == 1
-    assert "CHANGED" in capsys.readouterr().out
+    assert check_sources.main([]) == 2
+    assert "Cannot verify the season" in capsys.readouterr().err
     assert check_sources.main(["--accept"]) == 2
     assert manifest.read_bytes() == before
 

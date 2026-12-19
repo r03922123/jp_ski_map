@@ -32,12 +32,12 @@ test or human calibration of judge scores. No release blocker surfaced in the ch
 
 The [December 18 watch](https://github.com/r03922123/jp_ski_map/actions/runs/50222065285)
 reported success despite an upstream exception. The page now lists individual stop PDFs
-without a season link. The patched check reported a layout change against the live page,
-with no manifest write. Local API tests passed 689 cases (19 deselected), including
+without a season link. The patched CLI exits 2 against the live page and leaves the manifest untouched.
+The separate scheduled watch will fail until manual source mapping is complete. Local API tests passed 689 cases (19 deselected), including
 the two new cases. Six simulated workflow status checks passed. No new issue was filed.
 Until the layout is verified, compare sources manually. The existing
 [issue #66](https://github.com/r03922123/jp_ski_map/issues/66) can suppress another alert.
-A green watch means the job ran, not that the published schedules match.
+Read the change report even when the watch successfully creates an issue.
 The [daily probe](../.github/workflows/prod-probe.yml) checks availability separately.
 
 ## Maintenance procedure

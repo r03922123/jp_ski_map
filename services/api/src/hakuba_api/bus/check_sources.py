@@ -97,10 +97,6 @@ def _line_resorts(page: str) -> dict[str, list[str]]:
     return mapping
 
 
-class UnversionedTimetables(UpstreamError):
-    """The operator replaced the season PDFs with route images and stop PDFs."""
-
-
 def parse_page(page: str) -> ShuttlePage:
     urls = sorted(set(_UPLOAD_LINK.findall(page)))
     seasons = [f"{m.group(1)}-{m.group(2)[2:]}" for u in urls if (m := _SEASON.search(u))]
@@ -115,7 +111,7 @@ def parse_page(page: str) -> ShuttlePage:
         if "/shuttlebus/timetable/line-" in page and any(
             re.search(r"/shuttlebus-(?:hv-)?[0-9]+[.]pdf$", url) for url in urls
         ):
-            raise UnversionedTimetables(
+            raise UpstreamError(
                 "hakubavalley",
                 "route images and stop PDFs replaced the season links. "
                 "Review the source layout manually. Cannot verify the season or accept hashes.",
@@ -228,10 +224,6 @@ def main(argv: list[str]) -> int:
     accept = "--accept" in argv
     try:
         return run(accept=accept)
-    except UnversionedTimetables as exc:
-        # An upload month is not a service period. Preserve the last reviewed manifest.
-        print(f"CHANGED  {exc}")
-        return 2 if accept else 1
     except UpstreamError as exc:
         print(exc, file=sys.stderr)
         return 2

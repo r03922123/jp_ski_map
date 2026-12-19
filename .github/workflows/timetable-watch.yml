@@ -30,9 +30,9 @@ jobs:
           if [[ "$status" == 1 ]] && ! grep -Eq '^(NEW|CHANGED|REMOVED) ' report.txt; then
             status=2
           fi
-          if grep -q '^CHANGED  hakubavalley: route images' report.txt; then
-            echo "::warning::Unversioned shuttle page. Manual review required before hash checks resume."
-            echo "Route images and stop PDFs have no season link. The manifest was not compared." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" != 0 && "$status" != 1 ]]; then
+            echo "::error::Shuttle sources could not be compared. Review the operator page manually."
+            echo "Verify the season and route mapping against the operator's stop sheets. Preserve the reviewed manifest." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "status=$status" >> "$GITHUB_OUTPUT"
           if grep -q '^NEW SEASON' report.txt; then
