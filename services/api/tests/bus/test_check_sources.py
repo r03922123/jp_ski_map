@@ -209,3 +209,35 @@ def test_a_new_low_season_pdf_alone_is_not_a_new_season(
     run(accept=False)
 
     assert "NEW SEASON" not in capsys.readouterr().out
+
+
+def test_route_images_without_a_season_are_a_change_not_a_new_season(
+    data: Path, site: respx.MockRouter, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from hakuba_api.bus import check_sources
+
+    run(accept=True)
+    manifest = data / "bus/sources.json"
+    before = manifest.read_bytes()
+    capsys.readouterr()
+    site.get(PAGE_URL).respond(
+        text=(
+            '<a href="https://www.hakubavalley.com/cms/wp-content/themes/hv_themes/'
+            'common/img/shuttlebus/timetable/line-f.png">F</a>'
+            '<a href="https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/'
+            'shuttlebus-21.pdf">Hotel Hakuba</a>'
+        )
+    )
+    assert check_sources.main([]) == 1
+    assert "CHANGED" in capsys.readouterr().out
+    assert check_sources.main(["--accept"]) == 2
+    assert manifest.read_bytes() == before
+
+
+def test_unreadable_page_is_not_a_change(site: respx.MockRouter) -> None:
+    from hakuba_api.bus import check_sources
+
+    site.get(PAGE_URL).respond(text="<html>maintenance</html>")
+    assert check_sources.main([]) == 2
+    site.get(PAGE_URL).respond(status_code=503)
+    assert check_sources.main([]) == 2

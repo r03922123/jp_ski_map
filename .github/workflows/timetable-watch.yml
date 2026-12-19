@@ -25,7 +25,16 @@ jobs:
         run: |
           set +e
           uv run --project services/api python -m hakuba_api.bus.check_sources | tee report.txt
-          echo "status=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          status=${PIPESTATUS[0]}
+          # Python also exits 1 on an uncaught exception. Require a change record.
+          if [[ "$status" == 1 ]] && ! grep -Eq '^(NEW|CHANGED|REMOVED) ' report.txt; then
+            status=2
+          fi
+          if grep -q '^CHANGED  hakubavalley: route images' report.txt; then
+            echo "::warning::Unversioned shuttle page. Manual review required before hash checks resume."
+            echo "Route images and stop PDFs have no season link. The manifest was not compared." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
           if grep -q '^NEW SEASON' report.txt; then
             echo "title=New shuttle season $(grep -o '^NEW SEASON [0-9-]*' report.txt | cut -d' ' -f3) published" >> "$GITHUB_OUTPUT"
           else

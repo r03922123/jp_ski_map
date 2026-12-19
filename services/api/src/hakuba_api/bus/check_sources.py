@@ -5,7 +5,7 @@ Usage: `python -m hakuba_api.bus.check_sources [--accept]`.
 Fetches the official shuttle page, downloads every timetable image/PDF it links to
 data/bus/raw/<season>/ (gitignored), and compares sha256 hashes with
 data/bus/sources.json. Exit 1 when anything is new, changed or removed, so the
-images can be (re)transcribed; `--accept` records the current state.
+images can be (re)transcribed. Exit 2 for an unreadable source or unsafe acceptance.
 """
 
 import hashlib
@@ -97,6 +97,10 @@ def _line_resorts(page: str) -> dict[str, list[str]]:
     return mapping
 
 
+class UnversionedTimetables(UpstreamError):
+    """The operator replaced the season PDFs with route images and stop PDFs."""
+
+
 def parse_page(page: str) -> ShuttlePage:
     urls = sorted(set(_UPLOAD_LINK.findall(page)))
     seasons = [f"{m.group(1)}-{m.group(2)[2:]}" for u in urls if (m := _SEASON.search(u))]
@@ -108,6 +112,14 @@ def parse_page(page: str) -> ShuttlePage:
         and (int(m[1]) + 1) % 100 == int(m[3])
     )
     if not seasons:
+        if "/shuttlebus/timetable/line-" in page and any(
+            re.search(r"/shuttlebus-(?:hv-)?[0-9]+[.]pdf$", url) for url in urls
+        ):
+            raise UnversionedTimetables(
+                "hakubavalley",
+                "route images and stop PDFs replaced the season links. "
+                "Review the source layout manually. Cannot verify the season or accept hashes.",
+            )
         raise UpstreamError("hakubavalley", "no season PDF found on the shuttle page")
     return ShuttlePage(
         season=max(seasons),  # the map and timetable PDFs may be updated on different days
@@ -212,5 +224,18 @@ def run(accept: bool) -> int:
     return 1 if changed_files or new_season else 0
 
 
+def main(argv: list[str]) -> int:
+    accept = "--accept" in argv
+    try:
+        return run(accept=accept)
+    except UnversionedTimetables as exc:
+        # An upload month is not a service period. Preserve the last reviewed manifest.
+        print(f"CHANGED  {exc}")
+        return 2 if accept else 1
+    except UpstreamError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(run(accept="--accept" in sys.argv[1:]))
+    sys.exit(main(sys.argv[1:]))
