@@ -51,5 +51,10 @@ proposed first-time user study remain unverified.
 
 ## Public MCP · tidy
 
-- [ ] Test anonymous access, private compatibility and abuse controls.
-- [ ] Publish connector instructions and verify a live client and the map.
+- [x] Test anonymous access, private compatibility and abuse controls.
+- [x] Publish connector instructions and verify a live client and the map.
+
+Production build `53d15e5` includes the winter map and anonymous MCP. All seven
+tools answered a credential-free SDK client. Five deployed smoke tests and the
+phone connector test passed. The MCP suite passed 439 tests. This branch is
+local. A later deploy from main can replace both releases.
