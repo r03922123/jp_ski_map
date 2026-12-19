@@ -42,6 +42,7 @@ import { DestinationBox, TripPanel } from "@/components/TripPanel";
 import { VillageGuide } from "@/components/VillageGuide";
 import {
   type Bbox,
+  busMapQuery,
   type Coord,
   resortsQuery,
   type Suggestion,
@@ -163,6 +164,15 @@ export function MapShell() {
   const [showCams, setShowCams] = useState(false);
   const [showSkiLines, setShowSkiLines] = useState(false);
   const [showBusLines, setShowBusLines] = useState(false);
+  const [routeFilter, setRouteFilter] = useState("");
+  const network = useQuery({ ...busMapQuery, enabled: showBusLines });
+  const routeIds = [
+    ...new Set(
+      network.data?.features.flatMap((f) =>
+        f.properties.routeId ? [f.properties.routeId] : [],
+      ) ?? [],
+    ),
+  ].sort();
   const [show3D, setShow3D] = useState(false);
   const [tripHeaderHeight, setTripHeaderHeight] = useState(56);
   const {
@@ -875,6 +885,7 @@ export function MapShell() {
           setLayersOpen(false);
         }}
         onSelectSkiLine={card.selectLine}
+        routeFilter={routeFilter}
         showBusLines={showBusLines}
         onSelectBusStop={card.selectBusStop}
         onSelectCam={card.openCam}
@@ -920,7 +931,13 @@ export function MapShell() {
               aria-expanded={layersOpen}
               onClick={() => setLayersOpen(!layersOpen)}
             >
-              <Layers size={21} aria-hidden />
+              {showBusLines && routeFilter ? (
+                <span className="font-bold text-sm text-primary">
+                  {routeFilter.toUpperCase()}
+                </span>
+              ) : (
+                <Layers size={21} aria-hidden />
+              )}
               {(showBusLines || showCams || showSkiLines || show3D) && (
                 <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
               )}
@@ -969,6 +986,28 @@ export function MapShell() {
                     {label}
                   </button>
                 ))}
+                {showBusLines && (
+                  <label className="col-span-2 text-xs font-semibold mt-1">
+                    Shuttle route
+                    <select
+                      className="block w-full rounded-lg border px-2 text-sm min-h-11"
+                      value={routeFilter}
+                      onChange={(e) => setRouteFilter(e.target.value)}
+                    >
+                      <option value="">All routes</option>
+                      {routeIds.map((id) => (
+                        <option key={id} value={id}>
+                          {id.toUpperCase()}
+                        </option>
+                      ))}
+                    </select>
+                    {routeFilter && (
+                      <span className="text-muted-foreground font-normal">
+                        All stop pins remain visible.
+                      </span>
+                    )}
+                  </label>
+                )}
                 <div className="col-span-2 mt-2 flex rounded-xl bg-slate-100 p-1">
                   {["Alpine", "Relief", "Sport"].map((t) => (
                     <button

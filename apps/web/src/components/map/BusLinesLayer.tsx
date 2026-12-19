@@ -8,7 +8,11 @@ export const BUS_STOP_HIT_LAYER = "bus-stops-hit";
 /** Lines and stops as GeoJSON; the browser caches it for an hour. */
 export const BUS_MAP_URL = "/api/bus/map";
 
-const isLine: FilterSpecification = ["==", ["geometry-type"], "LineString"];
+const isLine = [
+  "==",
+  ["geometry-type"],
+  "LineString",
+] satisfies FilterSpecification;
 const isStop: FilterSpecification = ["==", ["geometry-type"], "Point"];
 
 export type BusStopPick = {
@@ -59,7 +63,16 @@ export function lineColors(map: BusMap | undefined): Record<string, string> {
  * (SPEC-bus-schedules v1.5). Under the hotel pins and the trip's own route, like the
  * lift lines. Loaded only once the layer is first turned on.
  */
-export function BusLinesLayer({ visible }: { visible: boolean }) {
+export function BusLinesLayer({
+  visible,
+  routeId,
+}: {
+  visible: boolean;
+  routeId?: string;
+}) {
+  const lines: FilterSpecification = routeId
+    ? ["all", isLine, ["==", ["get", "routeId"], routeId]]
+    : isLine;
   // mounted from the first time it is shown, then hidden by visibility: no refetch
   const [wanted, setWanted] = useState(visible);
   if (visible && !wanted) setWanted(true);
@@ -71,7 +84,7 @@ export function BusLinesLayer({ visible }: { visible: boolean }) {
         id="bus-lines-casing"
         type="line"
         beforeId={LODGING_LAYER}
-        filter={isLine}
+        filter={lines}
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": "#ffffff",
@@ -83,7 +96,7 @@ export function BusLinesLayer({ visible }: { visible: boolean }) {
         id="bus-lines"
         type="line"
         beforeId={LODGING_LAYER}
-        filter={isLine}
+        filter={lines}
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": ["get", "color"],
@@ -95,7 +108,7 @@ export function BusLinesLayer({ visible }: { visible: boolean }) {
         id="shuttle-codes"
         type="symbol"
         beforeId={LODGING_LAYER}
-        filter={isLine}
+        filter={lines}
         minzoom={12}
         layout={{
           visibility,

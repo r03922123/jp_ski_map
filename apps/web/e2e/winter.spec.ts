@@ -110,3 +110,26 @@ test("view a village place on the map without changing the trip", async ({
   await expect(page.locator("[data-map-card]")).toContainText("Rhythm Happo");
   await expect(page).toHaveURL(/from=36.69711/);
 });
+
+test("isolate a shuttle and switch terrain without losing the route", async ({
+  page,
+}, info) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const layers = page.getByRole("button", { name: "Map layers" });
+  await layers.click();
+  await page.getByRole("button", { name: "Bus lines" }).click();
+  const picker = page.getByLabel("Shuttle route");
+  await expect(picker).toBeVisible({ timeout: 6000 });
+  await picker.selectOption("e2");
+  await page.getByRole("button", { name: "Sport", exact: true }).click();
+  await expect(picker).toHaveValue("e2");
+  await layers.click();
+  await expect(page.locator("main")).toHaveAttribute("data-theme", "Sport");
+  await expect(page.locator("[data-map-loaded=true]")).toBeAttached({
+    timeout: 30000,
+  });
+  await expect(page.getByText("E2", { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("line.png") });
+});

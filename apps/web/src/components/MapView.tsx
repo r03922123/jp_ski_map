@@ -142,6 +142,7 @@ export type MapViewProps = {
   showSkiLines?: boolean;
   /** show every shuttle line, coloured by line, and its stops (SPEC-bus-schedules v1.5) */
   terrainStyle?: string;
+  routeFilter?: string;
   showBusLines?: boolean;
   /** A tap or click on a stop of the bus layer. */
   onSelectBusStop?: (stop: BusStopPick) => void;
@@ -212,6 +213,7 @@ export default function MapView({
   showCams = false,
   showSkiLines = true,
   terrainStyle = "Alpine",
+  routeFilter,
   showBusLines = false,
   onSelectBusStop,
   show3D = false,
@@ -545,7 +547,7 @@ export default function MapView({
         selectedId={card?.kind === "line" ? card.id : null}
         selectedResortId={card?.kind === "resort" ? card.id : null}
       />
-      <BusLinesLayer visible={showBusLines} />
+      <BusLinesLayer visible={showBusLines} routeId={routeFilter} />
       <AlternateRoutes routes={routes} activeRoute={activeRoute} />
       {/* Route layers stay mounted, empty when unused, so MapLibre stacks them in this
           fixed order (it stacks by when a layer was added): bus line under the walk
@@ -560,7 +562,9 @@ export default function MapView({
       <RideStops stops={ride?.stops} />
       <ResortMarkers
         resorts={resorts}
-        shownResortIds={shownResortIds}
+        shownResortIds={
+          showBusLines && routeFilter && !shownResortIds ? [] : shownResortIds
+        }
         selectedResortId={selectedResortId}
         openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
