@@ -2,6 +2,18 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-19 · tidy: Close active development with reproducible evidence
+
+- **Keep the denominator visible.** A good directory leaves unknown names blank.
+  The cascade found 142 of 160 targets and rejected 38 of 40 absent queries. Calling
+  the combined 180 hits would hide the cost of false suggestions.
+- **Separate the grader from the agent.** Marking the same paper with a new rubric
+  changes the score without changing the answer. The 97/100 result predates the
+  timetable rule. Reusing the test set would weaken the evidence.
+- **Make failed monitoring visible.** The old watch treated an exception like a
+  changed file. The new page has no season link. Preserve the reviewed schedule
+  and flag the missing comparison rather than infer dates from an upload month.
+
 ## 2026-12-19 · tidy: Use the same MLflow grades in CI and the report
 
 - **One decision per answer.** Like a teacher entering a mark once, we use the same verdict

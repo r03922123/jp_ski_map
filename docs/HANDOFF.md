@@ -9,7 +9,7 @@ records the evidence. [Open limitations](../tasks/todo.md) are deferred, not a s
 
 The reference deployment is [34796a8](https://github.com/r03922123/jp_ski_map/commit/34796a8).
 [All 12 jobs](https://github.com/r03922123/jp_ski_map/actions/runs/50412865512) passed,
-including staging, smoke checks and promotion. This closeout changes documentation only.
+including staging, smoke checks and promotion. The closeout also corrects the offline source watch. The deployed planning logic is unchanged.
 
 | Verified | Evidence and scope |
 |---|---|
@@ -20,13 +20,25 @@ including staging, smoke checks and promotion. This closeout changes documentati
 | MCP | All seven tools returned data. `search_place` found Hotel Hakuba. `route` returned 1.7 km and 19.8 minutes to Happo-One. `rank_resorts` ranked Happo-One first by vertical drop. `snow_conditions` returned 10 resorts. For 2027-01-12 at 08:00 JST, `next_buses` returned published service with estimates marked, `stop_lines` returned Hotel Hakuba lines and `line_stops` returned E2 directions. These are sample responses. |
 | Other checks | CI passed 687 API tests (19 deselected), 30 search tests, 19 timetable tests (one skipped), seven pipeline tests and the web and worker jobs. [#230](https://github.com/r03922123/jp_ski_map/pull/230) addressed the dependency alerts. The open Dependabot alert query returned an empty list at acceptance. Main was protected. |
 
-The [operator PDF](https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/26-27-New-Timetable_v2.pdf)
+The [stop sheet](https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/shuttlebus-21.pdf) confirms both routes. The [operator PDF](https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/26-27-New-Timetable_v2.pdf)
 lists Hotel Hakuba on the outward paths to Hakuba47 (F3) and Goryu (G1).
 The interactive map previously omitted the direct Hakuba47 option. The PDF supports the
 stop order. It does not verify the intermediate minutes or actual operation.
 
 **Unverified.** No physical iPhone walk, live timing comparison, load test, penetration
 test or human calibration of judge scores. No release blocker surfaced in the checks above.
+
+## Source monitoring
+
+The [December 18 watch](https://github.com/r03922123/jp_ski_map/actions/runs/50222065285)
+reported success despite an upstream exception. The page now lists individual stop PDFs
+without a season link. The patched check reported a layout change against the live page,
+with no manifest write. Local API tests passed 689 cases (19 deselected), including
+the two new cases. Six simulated workflow status checks passed. No new issue was filed.
+Until the layout is verified, compare sources manually. The existing
+[issue #66](https://github.com/r03922123/jp_ski_map/issues/66) can suppress another alert.
+A green watch means the job ran, not that the published schedules match.
+The [daily probe](../.github/workflows/prod-probe.yml) checks availability separately.
 
 ## Maintenance procedure
 
