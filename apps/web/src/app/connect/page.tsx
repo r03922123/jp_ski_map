@@ -122,6 +122,16 @@ export default function ConnectPage() {
           to Hakuba Ski Map. Use a nearby public landmark for privacy. Bus times
           are timetable estimates. Public access is rate limited.
         </p>
+        <h2 className="mt-7 font-bold">Help and privacy</h2>
+        <p className="mt-2 text-sm">
+          Hakuba Ski Map is an independent trip planner by jie-hong-lin. If a
+          tool is busy, wait a minute and retry. To report a problem, include
+          the tool name and approximate time without your private location.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-5 font-semibold text-primary">
+          <a href="mailto:csam020410@gmail.com">Email support</a>
+          <Link href="/privacy">Privacy policy</Link>
+        </div>
       </div>
     </main>
   );

@@ -26,3 +26,20 @@ test("visitors can copy the public endpoint without sharing their trip", async (
   ).toBeLessThanOrEqual(360);
   await page.screenshot({ path: info.outputPath("connect.png") });
 });
+
+test("the connector explains support and location privacy", async ({
+  page,
+}) => {
+  await page.goto("/connect");
+  await expect(
+    page.getByRole("link", { name: "Email support" }),
+  ).toHaveAttribute("href", /^mailto:/);
+  await page.getByRole("link", { name: "Privacy policy" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Connector privacy policy" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Photon/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Email support" }),
+  ).toHaveAttribute("href", /^mailto:/);
+});
