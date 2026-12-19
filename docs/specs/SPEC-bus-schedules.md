@@ -261,8 +261,9 @@ until an eval run includes the new ones. On the web, the chosen trip's boarding 
 "All lines at this stop" and links to the official map for live positions; we do not use
 that map's data feed (it publishes no terms).
 
-Open: Hotel Hakuba appears untimed on F3 (to Hakuba47) and G1 in our data, but the official
-map offers no direct ride from there to Hakuba47. Needs a look at the PDF.
+Verified 2026-12-19 against the [Hotel Hakuba stop sheet](https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/shuttlebus-21.pdf).
+It lists F3 to Hakuba47 and G1 to Goryu. Keep the stops and the road-estimate labels.
+The earlier interactive map result did not offer F3.
 
 ## v1.4: Road-time estimates for F/G (2026-12-19)
 
@@ -313,3 +314,11 @@ endpoint), `tests/BusLinesLayer.test.ts`, and a phone-viewport screenshot of a t
 
 **Not covered.** The paths are Valhalla's guess at the road between stops, not the operator's own
 route; a stop without coordinates is skipped, so a line can cut a corner there.
+
+## Source watch at closeout (2026-12-19)
+
+The operator now links route PNGs and individual stop PDFs without a season PDF.
+`check_sources` blocks comparison and `--accept` (exit 2) for this layout.
+The scheduled watch fails explicitly until the source can be verified. An unreadable upstream also exits 2
+and fails the job. Keep the reviewed manifest until a person verifies the season and
+the new source mapping. An upload date alone cannot establish service dates.
