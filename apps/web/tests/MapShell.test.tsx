@@ -1581,6 +1581,7 @@ describe("MapShell destination as shown", () => {
     expect(map().showSkiLines).toBe(false);
     expect(map().show3D).toBe(false);
 
+    fireEvent.click(screen.getByRole("button", { name: "Map layers" }));
     fireEvent.click(screen.getByRole("button", { name: /lift lines/i }));
     expect(map().showSkiLines).toBe(true);
 

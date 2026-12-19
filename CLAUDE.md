@@ -32,7 +32,7 @@ Layout: `apps/web` (Next 16 + MapLibre), `services/api` (FastAPI), `services/mcp
   and `daily-retro` (06:00 via launchd, `scripts/daily-retro/install.sh`: MLE, AI-engineer, full-stack and UX reviewers,
   a tech writer and a PM step, on Opus, write proposals and article drafts to the gitignored `.ops/`). Production runs only on
   Vercel; `scripts/serve-public.sh --funnel` makes the Mac public, so ask the owner first.
-- MCP for Claude chat: production serves the tools at `/mcp/<HAKUBA_MCP_TOKEN>` (SPEC-agent-tools v2). The token lives
+- Public MCP for AI chats runs at `/mcp` with setup at `/connect`. Legacy private links still work (SPEC-agent-tools). The token lives
   only in Vercel's env and the owner's `~/.config/jp_ski_map/mcp-connector-url.txt`; never commit or print it (the repo
   is public). The production URL itself is public in the README (ADR-0008). `.claude/hooks/guard_mcp_token.py` denies reading that file and committing a
   token-shaped path.

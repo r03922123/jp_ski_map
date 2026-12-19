@@ -110,11 +110,13 @@ export function useMapCard({
   piloting,
   pinCard,
   onResortDirections,
+  onBusStop,
 }: {
   resorts: Resort[] | undefined;
   weather?: WeatherSnapshot | null;
   piloting: boolean;
   pinCard: (pin: TripPoint, close: () => void) => ReactNode;
+  onBusStop?: (stop: BusStopPick, from: boolean) => void;
   onResortDirections?: (resortId: string) => void;
 }) {
   const weatherByResort = new Map<string, ResortWeather>(
@@ -147,6 +149,14 @@ export function useMapCard({
         return (
           <BusStopCard
             stop={card.stop}
+            onRoute={
+              onBusStop
+                ? (from) => {
+                    onBusStop(card.stop, from);
+                    close();
+                  }
+                : undefined
+            }
             colors={lineColors(busMap.data)}
             onClose={close}
           />

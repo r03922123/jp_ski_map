@@ -2,6 +2,27 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-19 · tidy: Let visitors use Hakuba from their own AI chat
+
+- **Give the public service a separate address.** A public timetable needs
+  no guest list. Existing private links still have their own token checks.
+- **Limit bursts.** Several people can share a chat provider's network address.
+  They can also share a limit. Separate server instances count independently,
+  so this limits bursts without guaranteeing a monthly budget.
+- **Test both ends.** Copying a server URL checks the setup page. Having a fresh
+  MCP client find Hotel Hakuba proves the service answers without credentials.
+
+## 2026-12-19 · tidy: Make the winter map easier to read
+
+- **Show one line at a time.** Like tracing a route on a paper timetable, choosing
+  E2 makes its path easier to follow. Stop pins still cover the entire network,
+  so riders need to check the stop card before boarding.
+- **Count the wait.** A five-minute ride after a twenty-minute wait takes at
+  least twenty-five minutes. Elapsed time makes walking a fair comparison.
+- **Share the meeting point.** A meeting link works like an invitation with a
+  place and time. Each guest supplies their own starting point, so the sender's
+  hotel stays private. Anyone with the link can see the meeting details.
+
 ## 2026-12-19 · tidy: Close active development with reproducible evidence
 
 - **Keep the denominator visible.** A good directory leaves unknown names blank.

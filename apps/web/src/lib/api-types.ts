@@ -306,6 +306,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bus/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bus Map
+         * @description GeoJSON for the map's bus layer (SPEC-bus-schedules v1.5): each line's road path,
+         *     coloured by line, and every located stop a reviewed timetable serves this season.
+         */
+        get: operations["get_bus_map_api_bus_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ski-lines": {
         parameters: {
             query?: never;
@@ -320,23 +341,6 @@ export interface paths {
         get: operations["get_ski_lines_api_ski_lines_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/avatar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Avatar */
-        post: operations["create_avatar_api_avatar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -395,21 +399,6 @@ export interface components {
             coord: components["schemas"]["Coord"];
             /** Coordsource */
             coordSource: string;
-        };
-        /** AvatarResponse */
-        AvatarResponse: {
-            /** Avatardataurl */
-            avatarDataUrl: string;
-        };
-        /** Body_create_avatar_api_avatar_post */
-        Body_create_avatar_api_avatar_post: {
-            /** Photo */
-            photo: string;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
         };
         /** BusOption */
         BusOption: {
@@ -1728,6 +1717,28 @@ export interface operations {
             };
         };
     };
+    get_bus_map_api_bus_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     get_ski_lines_api_ski_lines_get: {
         parameters: {
             query?: never;
@@ -1744,42 +1755,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkiLines"];
-                };
-            };
-        };
-    };
-    create_avatar_api_avatar_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "x-avatar-code"?: string | null;
-                "x-vercel-oidc-token"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_create_avatar_api_avatar_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AvatarResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

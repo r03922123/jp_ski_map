@@ -43,7 +43,7 @@ export function MapCard({
     <fieldset
       data-map-card
       aria-labelledby={titleId}
-      className="surface fixed right-(--safe-right) bottom-0 left-(--safe-left) z-30 m-0 flex min-w-0 flex-col gap-2 rounded-t-[16px] border-0 px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] md:bottom-[calc(1rem+var(--safe-bottom))] md:right-[calc(1rem+var(--safe-right))] md:left-[calc(26rem+var(--safe-left))] md:max-w-96 md:rounded-[16px] md:pb-3"
+      className="surface fixed right-(--safe-right) bottom-0 left-(--safe-left) z-30 max-h-[75dvh] overflow-y-auto m-0 flex min-w-0 flex-col gap-2 rounded-t-[16px] border-0 px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] md:bottom-[calc(1rem+var(--safe-bottom))] md:right-[calc(1rem+var(--safe-right))] md:left-[calc(26rem+var(--safe-left))] md:max-w-96 md:rounded-[16px] md:pb-3"
     >
       {/* a heading, not a <legend>: WebKit draws even a floated legend on the top edge,
           above the card. It names the card, so ✕ stays outside it */}

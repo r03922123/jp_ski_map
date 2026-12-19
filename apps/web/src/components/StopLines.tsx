@@ -86,7 +86,11 @@ function LinesList({
               <span className="text-muted-foreground">
                 {l.nextTimes.length > 0
                   ? `${l.rule === "alight_only" ? "Arrives" : "Next"} ${l.nextTimes.join(", ")}`
-                  : "No time printed at this stop"}
+                  : l.lastTime
+                    ? "Service ended"
+                    : "No time printed at this stop"}
+                {l.lastTime &&
+                  ` · Last ${l.rule === "alight_only" ? "arrival" : "departure"} ${l.lastTime}`}
                 {" · runs "}
                 {shortDate(l.serviceFrom)}–{shortDate(l.serviceTo)}
                 {l.freeWithPass

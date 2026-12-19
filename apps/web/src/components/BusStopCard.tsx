@@ -12,10 +12,12 @@ import { StopLinesNow } from "@/components/StopLines";
 export function BusStopCard({
   stop,
   colors,
+  onRoute,
   onClose,
 }: {
   stop: BusStopPick;
   /** route id → its line's colour on the map */
+  onRoute?: (from: boolean) => void;
   colors: Record<string, string>;
   onClose: () => void;
 }) {
@@ -27,6 +29,24 @@ export function BusStopCard({
       }
       onClose={onClose}
     >
+      {onRoute && (
+        <div className="flex gap-2 text-sm font-semibold">
+          <button
+            type="button"
+            className="min-h-11 rounded-xl bg-primary text-white px-3"
+            onClick={() => onRoute(true)}
+          >
+            Buses from here
+          </button>
+          <button
+            type="button"
+            className="min-h-11 rounded-xl bg-sky-50 text-primary px-3"
+            onClick={() => onRoute(false)}
+          >
+            Go here
+          </button>
+        </div>
+      )}
       <StopLinesNow
         key={stop.stopId}
         stopId={stop.stopId}

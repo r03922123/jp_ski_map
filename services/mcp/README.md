@@ -2,7 +2,26 @@
 
 An MCP server that lets an AI agent plan a Hakuba ski day with tools: find a place, check snow, rank resorts, get the next shuttle bus and a walking ETA. Each tool is a thin, read-only wrapper over the Hakuba Ski Map HTTP API that trims the response to ids, names, minutes and cm. Spec: [SPEC-agent-tools.md](../../docs/specs/SPEC-agent-tools.md).
 
-Tools: `search_place`, `rank_resorts`, `next_buses`, `route`, `snow_conditions`. Prompt: `plan_ski_day`.
+Tools: `search_place`, `rank_resorts`, `next_buses`, `route`, `snow_conditions`, `stop_lines`, `line_stops`. Prompt: `plan_ski_day`.
+
+## Connect your AI chat
+
+Open the [map's live demo](../../README.md) and choose **Explore Hakuba** →
+**Connect an AI assistant**. The setup page at `/connect` gives you the public
+server URL. It ends in `/mcp`. Select Streamable HTTP and no authentication.
+
+- [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) users can add a custom connector in Settings → Connectors.
+- [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) users with access can create an app in Settings → Apps on the web.
+- Enable Hakuba in a chat and ask “From Hotel Hakuba, which shuttle goes to Happo-One tomorrow at 8 am Japan time?”
+
+Your app must support custom remote MCP servers. Account or workspace restrictions
+may apply. The service receives the tool inputs your assistant sends, including
+any coordinates. Existing private links still work and should stay private.
+
+Public traffic has a burst allowance of 30 requests per IP and 80 per instance,
+refilling at one and eight requests per second respectively. Clients behind the
+same proxy can share a limit. On HTTP 429, wait before retrying. Instance limits
+reset on cold starts and cannot enforce a global spending ceiling.
 
 ## Setup
 The Mac's own uv 0.5.9 is too old for this lock, so use uv 0.9.30 through uvx:
@@ -14,6 +33,11 @@ uvx --from 'uv==0.9.30' uv sync
 
 The server reads `HAKUBA_API_URL` (default `http://127.0.0.1:8010`, the dev API from SPEC.md's commands). To use the deployed API, set it to the production URL.
 
+For local HTTP tests, start the API on port 8010 and run
+`.venv/bin/uvicorn hakuba_mcp.remote:app --host 127.0.0.1 --port 8011` here.
+From the repository root run `services/mcp/.venv/bin/python scripts/smoke-public-mcp.py`.
+Set `PROD_URL` to the site's base URL to test a deployment instead.
+
 ## Use it from Claude Code
 Register it for your user only (no repo `.mcp.json`, so other sessions in this repo aren't prompted):
 
@@ -24,11 +48,6 @@ claude mcp add hakuba --scope user \
 ```
 
 Then ask, for example, "I'm at JR Hakuba Station on 2026-12-26, which resort and which bus?" or run the `plan_ski_day` prompt.
-
-## Use it from Claude chat (desktop and phone)
-Production also serves these tools over Streamable HTTP at `https://<production URL>/mcp/<HAKUBA_MCP_TOKEN>` (`src/hakuba_mcp/remote.py`, SPEC-agent-tools v2). The token lives only in Vercel's environment (make one with `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` and pipe it in with `printf %s`, so no `?`, `#`, `%` or newline ends up in it); whoever has the full link can use the tools, so share it only with friends.
-
-On claude.ai: Settings → Connectors → Add custom connector → paste the full link, no OAuth settings. Connectors added on the web also work in the desktop and phone apps. A Free plan allows one custom connector.
 
 ## Tool traces (MLflow)
 With `MLFLOW_TRACKING_URI` set (and optionally `MLFLOW_EXPERIMENT_ID`, default 0), every tool call is sent to that MLflow server as a trace with one `TOOL` span: name, duration, argument names, and on failure the error type, the invalid argument names and the API status. Argument values, results and error messages are never sent. Without the URI nothing is sent; production sets none, so it sends nothing. Details: SPEC-agent-tools v4.

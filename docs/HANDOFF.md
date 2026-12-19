@@ -5,7 +5,19 @@ demo, investigate regressions and refresh seasonal data when verified sources ch
 [Architecture](ARCHITECTURE.md) explains the runtime. [Experiment summary](EXPERIMENT_SUMMARY.md)
 records the evidence. [Open limitations](../tasks/todo.md) are deferred, not a sprint plan.
 
-## Production acceptance
+## Winter map milestone · 2026-12-19
+
+Production build `39e62c9` adds walking and waiting time to shuttle comparisons,
+village errands, rental comparisons, meeting links and a bundled bear avatar.
+The public MCP serves seven read-only tools. Directory reviews are tracked
+[separately](../tasks/todo.md#directory-publication--tidy).
+
+The live site passed all five production smoke checks and all eight winter and
+connector browser checks. The anonymous MCP smoke test found Hotel Hakuba.
+For a repeatable example, compare Hotel Hakuba to Hakuba47 at 08:00 JST on
+20 January 2027. The [screenshot](screenshots/winter-journey.png) shows three options.
+
+## Earlier production acceptance
 
 The reference deployment is [34796a8](https://github.com/r03922123/jp_ski_map/commit/34796a8).
 [All 12 jobs](https://github.com/r03922123/jp_ski_map/actions/runs/50412865512) passed,

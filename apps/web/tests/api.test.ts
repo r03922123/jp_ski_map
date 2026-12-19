@@ -5,7 +5,6 @@ import {
   fetchBusToPlace,
   fetchPath,
   fetchSuggestions,
-  generateAvatar,
 } from "@/lib/api";
 
 describe("fetchBusOptions", () => {
@@ -112,24 +111,6 @@ describe("API responses", () => {
       const result = request();
       await expect(result).rejects.toBeInstanceOf(ApiError);
       await expect(result).rejects.toMatchObject({ code, status: 502 });
-    });
-  });
-
-  it("prefers detail for avatar errors", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          Response.json(
-            { error: "bad_photo", detail: "too large" },
-            { status: 413 },
-          ),
-        ),
-    );
-    await expect(generateAvatar(new Blob())).rejects.toMatchObject({
-      code: "too large",
-      status: 413,
     });
   });
 });

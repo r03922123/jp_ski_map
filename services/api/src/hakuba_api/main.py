@@ -7,8 +7,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from hakuba_api.avatar.router import AVATAR_MAX_UPLOAD_BYTES
-from hakuba_api.avatar.router import router as avatar_router
 from hakuba_api.bus.router import router as bus_router
 from hakuba_api.catalog.router import router as catalog_router
 from hakuba_api.common import ratelimit
@@ -50,11 +48,7 @@ class BodyLimit:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        max_bytes = (
-            AVATAR_MAX_UPLOAD_BYTES + 64 * 1024
-            if scope.get("path") == "/api/avatar" and scope.get("method") == "POST"
-            else self.max_bytes
-        )
+        max_bytes = self.max_bytes
         length = dict(scope["headers"]).get(b"content-length")
         if length is not None and (not length.isdigit() or int(length) > max_bytes):
             await JSONResponse({"error": "body_too_large"}, status_code=413)(scope, receive, send)
@@ -92,7 +86,6 @@ app.include_router(weather_router)
 app.include_router(ranking_router)
 app.include_router(bus_router)
 app.include_router(skiruns_router)
-app.include_router(avatar_router)
 
 
 @app.middleware("http")

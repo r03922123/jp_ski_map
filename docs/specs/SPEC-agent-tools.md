@@ -179,3 +179,25 @@ service, account and SDK for the same question.
 - Always: read-only GETs; trim responses; docstrings say when to use the tool and its units.
 - Never: call the Anthropic API from the MCP tools themselves (Ask Maps' loop is the one capped exception, ADR-0007; the eval uses the Claude Code subscription and strips `ANTHROPIC_*` env vars); add a root `.mcp.json` (it would prompt every session in this repo); add an agent framework on top of the SDK.
 - Cost: $0.
+
+## Public connector · supersedes the v2 access decision
+
+Anyone with a Streamable HTTP client can use the seven read-only tools at
+`/mcp` or `/mcp/` without credentials. Existing token links keep their checks.
+The map provides a copyable public endpoint. No new paid service, public Ask
+route, directory submission or changes to private clients.
+
+Check anonymous initialization, tool discovery and an actual hotel lookup.
+Reject foreign browser origins, requests above 64 KiB and excessive traffic
+before tool dispatch. Limit by client and instance, bound memory and retain
+the request timeout. These are local limits, not a global spending cap.
+Test legacy paths, the copy action and production smoke journeys.
+
+## Directory publication
+
+Keep the seven public tool names and inputs stable. Advertise a distinct title,
+read-only and non-destructive behavior, and access to public data for each tool.
+Publish documentation, support and connector privacy details. Package only
+the public HTTPS endpoint and approved listing assets. Verify the package
+and live tools before submitting through each publisher account. Track
+submission, review and public availability separately.

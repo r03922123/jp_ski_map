@@ -15,7 +15,7 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
     >
       <i
         data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
+        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.12,"hillshade-shadow-color":"#426989","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#92b5ce"}}"
       />
     </div>
     <div
@@ -142,12 +142,12 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -156,7 +156,7 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
             width="16"
           />
           <span>
-            Hakuba Happo-One
+            Happo-One
           </span>
         </span>
       </button>
@@ -169,12 +169,12 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -183,7 +183,7 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
             width="16"
           />
           <span>
-            Hakuba Goryu
+            Goryu
           </span>
         </span>
       </button>
@@ -233,7 +233,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
     >
       <i
         data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
+        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.04,"hillshade-shadow-color":"#426989","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#92b5ce"}}"
       />
     </div>
     <div
@@ -360,12 +360,12 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -374,7 +374,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
             width="16"
           />
           <span>
-            Hakuba Happo-One
+            Happo-One
           </span>
         </span>
       </button>
@@ -387,12 +387,12 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -401,7 +401,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
             width="16"
           />
           <span>
-            Hakuba Goryu
+            Goryu
           </span>
         </span>
       </button>
@@ -416,7 +416,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
         class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="walk"
         height="48"
-        src="/default-avatar.webp"
+        src="/monta-bear.webp"
         width="48"
       />
     </div>
@@ -541,7 +541,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
     >
       <i
         data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
+        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.04,"hillshade-shadow-color":"#426989","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#92b5ce"}}"
       />
     </div>
     <div
@@ -668,12 +668,12 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -682,7 +682,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
             width="16"
           />
           <span>
-            Hakuba Happo-One
+            Happo-One
           </span>
         </span>
       </button>
@@ -695,12 +695,12 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -709,7 +709,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
             width="16"
           />
           <span>
-            Hakuba Goryu
+            Goryu
           </span>
         </span>
       </button>
@@ -724,7 +724,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
         class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="walk"
         height="48"
-        src="/default-avatar.webp"
+        src="/monta-bear.webp"
         width="48"
       />
     </div>
@@ -849,7 +849,7 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
     >
       <i
         data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
+        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.04,"hillshade-shadow-color":"#426989","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#92b5ce"}}"
       />
     </div>
     <div
@@ -976,12 +976,12 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -990,7 +990,7 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
             width="16"
           />
           <span>
-            Hakuba Happo-One
+            Happo-One
           </span>
         </span>
       </button>
@@ -1003,12 +1003,12 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="flex items-center gap-1 font-semibold leading-tight"
         >
           <img
             alt=""
@@ -1017,7 +1017,7 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
             width="16"
           />
           <span>
-            Hakuba Goryu
+            Goryu
           </span>
         </span>
       </button>
@@ -1142,7 +1142,7 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
         class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="idle"
         height="48"
-        src="/default-avatar.webp"
+        src="/monta-bear.webp"
         width="48"
       />
     </div>

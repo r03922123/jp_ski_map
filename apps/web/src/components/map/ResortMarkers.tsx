@@ -60,13 +60,13 @@ export function ResortMarkers({
             aria-label={r.name.en}
             aria-pressed={selected || cardOpen}
             data-resort-marker={r.id}
-            className={`flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] ${
+            className={`resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs ${
               selected || cardOpen
                 ? "bg-primary text-primary-foreground"
                 : "bg-card/95 text-card-foreground backdrop-blur-xs"
             }`}
           >
-            <span className="flex items-center gap-1 font-medium leading-tight">
+            <span className="flex items-center gap-1 font-semibold leading-tight">
               <PixelSprite
                 id={`world-${worlds.get(r.id)}`}
                 sprite={worldBadge(worlds.get(r.id) ?? 0)}
@@ -74,10 +74,14 @@ export function ResortMarkers({
                 alt=""
               />
               <span>
-                {r.name.en.replace(
-                  / (Snow Resort|Snow Field|Mountain Resort|Ski Resort.*)$/,
-                  "",
-                )}
+                {r.name.en
+                  .replace(/^(ABLE Hakuba |White Resort HAKUBA |Hakuba )/, "")
+                  .replace(/ Onsen$/, "")
+                  .replace(
+                    / (Snow Resort|Snow Field|Mountain Resort|Ski Resort.*)$/,
+                    "",
+                  )
+                  .replace(/ Onsen$/, "")}
               </span>
             </span>
             {w && !selected && !cardOpen && (
@@ -96,16 +100,11 @@ export function ResortMarkers({
                   alt={wxKind}
                 />
                 {w.summitTempC != null && (
-                  <span className="tabular-nums">
-                    {Math.round(w.summitTempC)}°
-                  </span>
+                  <span className="sr-only">{Math.round(w.summitTempC)}°</span>
                 )}
                 {w.snowDepthCm != null && (
                   <span className="inline-flex items-center gap-0.5 tabular-nums">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex items-end gap-px"
-                    >
+                    <span aria-hidden="true" className="hidden">
                       {[1, 2, 3, 4].map((level) => (
                         <span
                           key={level}
@@ -119,7 +118,7 @@ export function ResortMarkers({
                     <span>{w.snowDepthCm}cm</span>
                   </span>
                 )}
-                {quality && <span>· {quality}</span>}
+                {quality && <span className="sr-only">· {quality}</span>}
               </span>
             )}
           </button>

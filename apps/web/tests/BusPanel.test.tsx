@@ -868,14 +868,14 @@ describe("BusPanel sort and total time (v1.35)", () => {
       .getAllByRole("button", { pressed: false })
       .map((b) => b.textContent?.match(/\d\d:\d\d/)?.[0]);
 
-  it("shows walk + bus time in brackets", () => {
+  it("includes the wait from the requested start", () => {
     renderPanel();
 
     const iwatake = screen.getByRole("region", {
       name: "Hakuba Iwatake Mountain Resort",
     });
-    // Hakuba Tokyu Hotel: 615 s walk + 420 s ride
-    expect(within(iwatake).getByText("(17 min)")).toBeInTheDocument();
+    // Hakuba Tokyu Hotel: 08:00 to 08:25
+    expect(within(iwatake).getByText("25 min total")).toBeInTheDocument();
   });
 
   it("adds the walk from the stop to the place", () => {
@@ -887,8 +887,8 @@ describe("BusPanel sort and total time (v1.35)", () => {
       },
     });
 
-    // 120 s walk + 1980 s ride + 300 s walk to the place
-    expect(screen.getAllByText("(40 min)").length).toBeGreaterThan(0);
+    // 08:00 to 15:15 including the final walk
+    expect(screen.getAllByText("7 h 15 min total").length).toBeGreaterThan(0);
   });
 
   it("sorts by earliest arrival, then by shortest walk when asked", () => {

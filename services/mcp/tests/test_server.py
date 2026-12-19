@@ -289,8 +289,9 @@ def test_non_json_error_body_becomes_tool_error() -> None:
 @respx.mock
 def test_unreachable_api_becomes_tool_error() -> None:
     respx.get(f"{API}/api/snow").mock(side_effect=httpx.ConnectError("refused"))
-    with pytest.raises(ToolError, match="not reachable"):
+    with pytest.raises(ToolError, match="not reachable") as exc:
         s.snow_conditions()
+    assert API not in str(exc.value)
 
 
 @respx.mock

@@ -9,6 +9,8 @@ import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
+import { findGuide } from "@/lib/village";
+
 const DEBOUNCE_MS = 150; // the index answers in milliseconds, so keep up with typing
 
 const ICONS: Record<Suggestion["kind"], string> = {
@@ -139,7 +141,7 @@ export function SearchBox({
 
   const results = useQuery({
     queryKey: ["suggest", query, near],
-    queryFn: () => fetchSuggestions(query, near),
+    queryFn: async () => findGuide(query) ?? fetchSuggestions(query, near),
     enabled: query.length > 0,
     retry: false,
     staleTime: 60_000,
@@ -254,7 +256,7 @@ export function SearchBox({
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         placeholder={placeholder}
-        className={`w-full rounded-full border bg-background py-2 pr-10 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen ? "pl-12" : searchIcon ? "pl-9" : "pl-4"}`}
+        className={`w-full rounded-full border bg-background py-2 ${text ? "pr-10" : "pr-2"} text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen ? "pl-12" : searchIcon ? "pl-9" : "pl-4"}`}
         value={text}
         onChange={(e) => {
           setTyped(true);

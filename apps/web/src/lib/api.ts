@@ -200,22 +200,3 @@ export const fetchStopLines = (stopId: string, at: string) =>
 
 export const fetchBusSeason = () =>
   getJson<{ start: string; end: string } | null>("/api/bus/season");
-
-export async function generateAvatar(photo: Blob, note = ""): Promise<string> {
-  const form = new FormData();
-  form.append("photo", photo, "selfie.jpg");
-  if (note.trim()) form.append("note", note.trim());
-  const response = await fetch("/api/avatar", {
-    method: "POST",
-    body: form,
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new ApiError(
-      body.detail ?? body.error ?? `http_${response.status}`,
-      response.status,
-    );
-  }
-  const data = (await response.json()) as { avatarDataUrl: string };
-  return data.avatarDataUrl;
-}

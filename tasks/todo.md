@@ -33,3 +33,62 @@ preserves older tasks, UX evidence and partial experiments.
   monthly cost or capacity claim. Old research drafts are outside the supported build.
 
 These are limitations and maintenance triggers. No additional development is scheduled.
+
+## Winter map release
+- [x] Inspect the winter palette, resort markers, layer controls and search.
+- [x] Check elapsed journey times, boarding, return and missed-service choices.
+- [x] Open a public meeting in a fresh browser without the sender's origin.
+- [x] Verify village categories, directions and shop sources.
+- [x] Review, smoke-test and publish.
+
+Production build `c6b7b1e` went live via the direct Vercel production script.
+It is on the local winter branch. A deploy from main can replace it until the
+changes land there. All five deployed smoke checks and six winter journeys
+passed. Locally, 723 unit tests and 28 selected browser checks passed across
+runs, including separate reruns for resort details and the sheet handle.
+The venue pilot uses five approximate pins. A physical phone walk and the
+proposed first-time user study remain unverified.
+
+## Public MCP · tidy
+
+- [x] Test anonymous access, private compatibility and abuse controls.
+- [x] Publish connector instructions and verify a live client and the map.
+
+Production build `53d15e5` includes the winter map and anonymous MCP. All seven
+tools answered a credential-free SDK client. Five deployed smoke tests and the
+phone connector test passed. The MCP suite passed 439 tests. This branch is
+local. A later deploy from main can replace both releases.
+
+## Directory publication · tidy
+
+- [x] Check tool titles, annotations, privacy, help and listing assets.
+- [x] Submit to Claude for directory review.
+- [ ] Check for approval and public visibility on each platform.
+
+Production build `39e62c9` exposes both title fields for all seven tools. The
+official MCP Inspector called all seven successfully. Claude detected anonymous
+access and seven read-only tools. OpenAI required publisher verification before
+upload. Track actual approval separately in the publisher portals.
+
+Claude confirmed receipt and shows **In review** for `hakuba-ski-map`.
+The refreshed scan captured seven read-only tools with no title warnings.
+Check the [publisher dashboard](https://claude.ai/directory/manage/hakuba-ski-map)
+for approval and listing visibility before announcing availability.
+OpenAI blocks even a draft upload on individual developer verification.
+The owner paused this submission at the payment prompt. Leave billing unchanged.
+
+## Static avatar · tidy
+
+- [x] Replace custom portraits with a bundled bear and retire Gemini generation.
+- [x] Confirm the old POST returns 404 and the map displays the local image.
+
+The web suite passed 717 tests. The API run passed 668 with the GTFS module
+excluded because its local pandas and pandera dependencies were missing.
+The MCP suite passed 439 tests. Production passed five smoke tests and eight
+connector and winter map checks.
+
+## Winter map milestone · tidy
+
+- [x] Recheck the live map, connector and anonymous tool access.
+- [ ] Preserve seconds when calculating the departure after a village errand.
+  Rounding down can make a shuttle look reachable up to 59 seconds too early.

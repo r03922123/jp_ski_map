@@ -43,3 +43,6 @@ The GSI-geocoded group ended in [PR #22](https://github.com/r03922123/jp_ski_map
 - `services/api/tests/bus/test_locate_stops.py`: the old GSI points of `stop-panorama-hotel` (before PR #22) and `stop-cultured` (before PR #17), rounded. Like the old pins above, they stay named as copies of an exception: GSI's address search answers with CSIS Simple Geocoding ([gsimaps#29](https://github.com/gsi-cyberjapan/gsimaps/issues/29)), whose [terms](https://geocode.csis.u-tokyo.ac.jp/home/simple-geocoding/simple-geocoding-tems-of-use/) ask for a credit on maps and in apps (第4条(1), (4)).
 
 **Timetables.** The operators' original PDFs and photos are kept out of the repository. Only the transcribed departure times are committed. They may be out of date or contain mistakes, so always check the official timetable before you travel.
+
+### Village guide
+The five location records in `apps/web/src/lib/village.ts` use © OpenStreetMap contributors under [ODbL 1.0](https://www.openstreetmap.org/copyright). The local Hakuba extract supplied nodes 11491089769, 6312748091, 6438538771, 8742324558 and the centre of way 611516905. Operator links accompany the records. Coordinates are approximate.

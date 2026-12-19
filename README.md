@@ -6,13 +6,24 @@ and walking routes across the ten ski resorts of Hakuba Valley, Japan.
 
 [Live demo](https://jp-ski-map.vercel.app/) · [Walk to Happo-One](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk&resort=happo-one) · [Find a shuttle](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=bus)
 
-Select **Bus lines** and tap a stop. For a winter example, set **Leave after**
+**Use your own AI chat.** Open the live demo above and choose **Explore Hakuba**
+→ **Connect an AI assistant**, or open `/connect` on the same site. Copy the
+server URL into a remote MCP connector with authentication set to None.
+[Setup and example](services/mcp/README.md#connect-your-ai-chat).
+
+Open **Explore Hakuba** to compare rental shops by the walk with gear, plan a
+grocery stop or share a meeting time. Friends can choose their own starting point.
+The five village pins are approximate. Check the linked business for current hours
+and rental availability.
+
+Open **Map layers**, select **Bus lines** and tap a stop. Pick a shuttle code to
+follow one line. Stop pins still show the whole network. For a winter example, set **Leave after**
 to 08:00 JST on January 12, 2027. Check the [operator timetable](https://www.hakubavalley.com/en/access_en/shuttlebus_en/)
 before travel. Outside the season, the app can show the next service date.
 
-<img src="docs/screenshots/production-map.png" width="265" alt="Colour-coded shuttle routes and resort pins in Hakuba Valley"> <img src="docs/screenshots/production-stop.png" width="265" alt="JR Hakuba Station departures, boarding rules and service dates">
+<img src="docs/screenshots/winter-journey.png" width="760" alt="Hotel Hakuba to Hakuba47 with three shuttle options, walking times and a selected route">
 
-Production screenshots, December 2026. Map data © OpenStreetMap contributors.
+Production screenshot, December 2026. Map data © OpenStreetMap contributors.
 Timetables from Hakuba Valley Promotion Board. [Sources and attribution](DATA-LICENSES.md).
 
 ## Three decisions backed by experiments

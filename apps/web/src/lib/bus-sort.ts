@@ -33,3 +33,15 @@ export const sortOptions = (options: BusOption[], sort: BusSort) => {
   const timed = options.filter(arrivalOf).sort(byRank(arrivalRank)).values();
   return options.map((o) => (arrivalOf(o) ? (timed.next().value ?? o) : o));
 };
+
+/** Wall-clock elapsed time including waiting and the final walk. */
+export function elapsedSeconds(
+  option: Pick<BusOption, "arrivesAt" | "doorArrivesAt">,
+  departAt: string,
+) {
+  const arrival = option.doorArrivesAt ?? option.arrivesAt;
+  if (!arrival) return null;
+  const seconds =
+    (Date.parse(arrival) - Date.parse(`${departAt}:00+09:00`)) / 1000;
+  return seconds > 0 ? seconds : null;
+}

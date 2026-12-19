@@ -12,10 +12,12 @@ export function PlaceCard({
   place,
   onDirections,
   onStart,
+  onBus,
   onClose,
 }: {
   place: PlaceInput;
   onDirections: () => void;
+  onBus?: () => void;
   onStart?: () => void;
   onClose?: () => void;
 }) {
@@ -54,6 +56,15 @@ export function PlaceCard({
         <CornerUpRight aria-hidden="true" className="size-4" />
         {onStart ? "Directions here" : "Directions"}
       </button>
+      {onBus && (
+        <button
+          type="button"
+          className="min-h-11 px-2 text-sm font-medium text-primary"
+          onClick={onBus}
+        >
+          Buses from here
+        </button>
+      )}
       <SaveButton place={place} className="ml-auto" />
     </fieldset>
   );

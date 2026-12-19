@@ -1,5 +1,6 @@
 "use client";
 
+import { BusFront, Footprints } from "lucide-react";
 import type { ReactNode } from "react";
 import { DirectionsPanel } from "@/components/DirectionsPanel";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -123,12 +124,11 @@ export function ModePanel({
         onValueChange={(value) => onModeChange(value as PanelMode)}
       >
         <TabsList aria-label="Travel mode" className="w-full">
-          {/* the emoji are pictures of the word beside them: a screen reader reads "Walk 8 min" */}
           <TabsTrigger value="bus" disabled={!busPanel}>
-            <span aria-hidden="true">🚌</span> Bus
+            <BusFront size={16} aria-hidden /> Bus
           </TabsTrigger>
           <TabsTrigger value="walk">
-            <span aria-hidden="true">🚶</span>{" "}
+            <Footprints size={16} aria-hidden />{" "}
             {tabLabel("Walk", durations.walk)}
           </TabsTrigger>
         </TabsList>

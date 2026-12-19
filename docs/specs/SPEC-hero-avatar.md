@@ -1,4 +1,12 @@
-# Spec: hero-avatar — V1
+# Static rider avatar · v2
+
+Use one bundled Monta Bear illustration for the map badge and rider markers.
+There is no upload, avatar editor, generation endpoint or Gemini client.
+Ignore previously stored custom portraits while keeping stamps, stats and quests.
+Check for a local image, no creation control, an absent API schema path and
+a rejected legacy POST. The original design below is historical.
+
+## Historical hero-avatar V1
 
 > Module of [SPEC.md](SPEC.md). Depends on: `game-theme`, `progression`. Consumed by: `web-app`.
 > Status: **implemented** (V1).

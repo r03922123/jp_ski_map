@@ -33,8 +33,6 @@ SortKey = Literal[
     "price",
 ]
 
-READ_ONLY = ToolAnnotations(read_only_hint=True)
-
 
 def _write_eval_trace(
     trace_path: str,
@@ -116,7 +114,7 @@ def _get(path: str, params: dict[str, Any] | None = None) -> Any:
     try:
         r = httpx.get(f"{API_URL}{path}", params=query, timeout=TIMEOUT)
     except httpx.HTTPError as e:
-        raise ToolError(f"Hakuba API not reachable at {API_URL} ({type(e).__name__})") from e
+        raise ToolError(f"Hakuba API not reachable ({type(e).__name__})") from e
     if r.is_error:
         try:
             detail = str(r.json()["detail"])  # FastAPI's error shape
@@ -144,12 +142,20 @@ def _to_minute(iso: str | None) -> str | None:
     return iso[:16] if iso else None
 
 
-@mcp.tool(annotations=READ_ONLY)
+def public_tool(title: str):
+    """Some directories read annotations.title while newer MCP clients read title."""
+    annotations = ToolAnnotations(
+        title=title, read_only_hint=True, destructive_hint=False, open_world_hint=True
+    )
+    return mcp.tool(title=title, annotations=annotations)
+
+
+@public_tool("Find a place in Hakuba")
 def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
     """Find a hotel, station or any place in Hakuba by name (English or Japanese) or a
-    Google Maps link. Use this first to turn the user's starting point into an origin.
+    Google Maps link.
 
-    Returns places with `coord` as a 'lat,lng' string to pass as `origin` to other tools,
+    Returns places with `coord` as a 'lat,lng' string
     and a stable `id`.
     """
     places = _get("/api/places/suggest", {"q": query, "limit": limit})
@@ -166,7 +172,7 @@ def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
     ]
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Compare ski resorts")
 def rank_resorts(
     origin: str,
     sort: SortKey = "walk_time",
@@ -177,14 +183,13 @@ def rank_resorts(
 ) -> list[dict[str, Any]]:
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
-    origin: 'lat,lng' (from search_place). sort: walk_time (shortest walk first), fresh_snow
+    origin: 'lat,lng'. sort: walk_time (shortest walk first), fresh_snow
     (cm, past 24 h + half of next 24 h), snow_depth (summit cm),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
     Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit)
-    and snow in cm. snowAsOf is the local time (JST) the snow figures are from: say that
-    time when you quote them, because they can be a few hours old when the weather service
-    is unreachable.
+    and snow in cm. snowAsOf is the local time (JST) of the snow forecast, which may be
+    a few hours old if the weather service is unreachable.
     """
     ranked = _get(
         "/api/rank",
@@ -214,7 +219,7 @@ def rank_resorts(
     return out
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Find upcoming shuttles")
 def next_buses(
     origin: str,
     at: str | None = None,
@@ -232,10 +237,9 @@ def next_buses(
     (local time), rideMin.
     When `timed` is false the timetable has no time at the boarding stop or at the resort:
     `departs` is the time at `departsFrom`, which can be an earlier stop (the bus reaches the
-    boarding stop later, at an unpublished time), and arrives/rideMin are null; don't
-    estimate them, the stop order may vary. `estimated` lists the times (departs, arrives)
-    that are road-time estimates because the line prints only its first stop's time: say
-    "about". Times are timetable estimates, not live positions.
+    boarding stop later, at an unpublished time). Arrival and ride duration are unknown
+    because the stop order may vary. `estimated` lists approximate road times for
+    lines that print only the first stop time. No live positions are available.
     """
     res = _get("/api/bus/options", {"from": origin, "at": at, "name": origin_name})
     return {
@@ -279,11 +283,11 @@ def _estimated(option: dict[str, Any]) -> dict[str, list[str]]:
     return {"estimated": names} if names else {}
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Check departures at a stop")
 def stop_lines(stop_id: str, at: str | None = None) -> dict[str, Any]:
     """Which shuttle lines stop at one bus stop, with the next times there.
 
-    stop_id: a stable stop id such as 'stop-hotel-hakuba' (next_buses gives boardStopId).
+    stop_id: a stable stop id such as 'stop-hotel-hakuba'.
     at: ISO time like 2027-01-12T08:00:00+09:00 (default now, JST).
     Returns `basis` (published, or expected = projected from last season) and per line:
     route, toward (the direction's last stop), rule (board_and_alight, board_only, or
@@ -312,11 +316,11 @@ def stop_lines(stop_id: str, at: str | None = None) -> dict[str, Any]:
     }
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("List stops on a shuttle line")
 def line_stops(route_id: str, at: str | None = None) -> dict[str, Any]:
     """The stops one shuttle line serves, in order, per direction.
 
-    route_id: e.g. 'e2' (stop_lines and next_buses name it). at: ISO time (default now, JST),
+    route_id: e.g. 'e2'. at: ISO time (default now, JST),
     which picks the timetable period in force that day.
     Returns the route, `basis`, the service period, fare, and per direction the stops with
     stopId, rule (board_and_alight, board_only, alight_only) and the first and last printed
@@ -360,9 +364,9 @@ def _resolve(place: str, resorts: list[dict[str, Any]]) -> str:
     raise ToolError(f"unknown place {place!r}: pass 'lat,lng' or a resort id: {ids}")
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Estimate a walking route")
 def route(origin: str, destination: str) -> dict[str, Any]:
-    """Walking ETA between two places (Valhalla routing). For the shuttle bus, use next_buses.
+    """Walking ETA between two places (Valhalla routing).
 
     origin / destination: 'lat,lng', or a resort id (e.g. 'happo-one') for its main base.
     Returns mode ("walk"), durationMin, distanceKm and a one-line summary of the way.
@@ -380,14 +384,12 @@ def route(origin: str, destination: str) -> dict[str, Any]:
     }
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Check resort snow forecasts")
 def snow_conditions() -> list[dict[str, Any]]:
-    """Snow for every resort. Use it to compare conditions before ranking.
+    """Current Open-Meteo snow forecasts in cm for every Hakuba resort.
 
-    Snow is the model forecast (Open-Meteo) as of snowAsOf (local time, JST), whatever date
-    the user plans for: say that time when you quote snow figures, because they can be a few
-    hours old when the weather service is unreachable. Units: cm. No tool has crowd data:
-    if asked how busy a resort will be, say so instead of guessing.
+    snowAsOf gives the forecast timestamp in Japan time. Forecasts can be a few
+    hours old if the weather service is unavailable. No crowd data is included.
     """
     out: list[dict[str, Any]] = []
     for s in _get("/api/snow"):

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_AVATAR_URL,
@@ -24,22 +24,6 @@ describe("Hero (SPEC-hero-avatar)", () => {
     expect(img).toHaveAttribute("data-pose", "walk");
     expect(img).not.toHaveAttribute("data-custom-avatar");
     expect(img).toHaveStyle({ transform: "scaleX(-1)" });
-  });
-
-  it("renders custom avatar badge when avatarDataUrl is set and falls back to default on error", () => {
-    const dataUrl = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4";
-    render(
-      <Hero pose="walk" left alt="Your position" avatarDataUrl={dataUrl} />,
-    );
-    const img = screen.getByRole("img", { name: "Your position" });
-    expect(img).toHaveAttribute("src", dataUrl);
-    expect(img).toHaveAttribute("data-custom-avatar", "true");
-    expect(Number(img.getAttribute("height"))).toBe(MARKER_PX);
-    expect(img).toHaveStyle({ transform: "scaleX(-1)" });
-
-    fireEvent.error(img);
-    expect(img).toHaveAttribute("src", DEFAULT_AVATAR_URL);
-    expect(img).not.toHaveAttribute("data-custom-avatar");
   });
 });
 

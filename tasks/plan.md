@@ -192,3 +192,11 @@ Give drive and walk an always-editable **To** box in the trip panel, so a skier 
 | Two SearchBoxes share recent/saved rows; a To-box pick is written to "recent" for the From box too | Low | Intended (Google shares history); unit test that a To pick doesn't change the start |
 | `restoreOnBlur` + MapLibre click: a map click blurs the box and also fires a map action | Med | Draft rule restores text only; map clicks already go through the pin-card rules (v1.7); e2e "click map while typing in To" keeps the trip |
 | The `point` refactor touches ~8 call sites in MapShell | Med | Type change makes tsc list every site; full e2e before the To box lands |
+
+## Winter map release · tidy
+The combined roadmap starts with three visual treatments (Alpine, relief, sport),
+then shuttle clarity, public rendezvous links and a verified village guide.
+Keep the current geographic routing, personal stamps, saved places and operator
+restrictions. No inventory claims, payment processing or private origin sharing.
+Check the real map at 390 × 844 and 1280 × 800. Run web checks, Playwright,
+review the diff and smoke-test the staged build before promotion.
