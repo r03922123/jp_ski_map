@@ -192,3 +192,12 @@ Reject foreign browser origins, requests above 64 KiB and excessive traffic
 before tool dispatch. Limit by client and instance, bound memory and retain
 the request timeout. These are local limits, not a global spending cap.
 Test legacy paths, the copy action and production smoke journeys.
+
+## Directory publication
+
+Keep the seven public tool names and inputs stable. Advertise a distinct title,
+read-only and non-destructive behavior, and access to public data for each tool.
+Publish documentation, support and connector privacy details. Package only
+the public HTTPS endpoint and approved listing assets. Verify the package
+and live tools before submitting through each publisher account. Track
+submission, review and public availability separately.

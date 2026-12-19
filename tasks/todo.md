@@ -58,3 +58,9 @@ Production build `53d15e5` includes the winter map and anonymous MCP. All seven
 tools answered a credential-free SDK client. Five deployed smoke tests and the
 phone connector test passed. The MCP suite passed 439 tests. This branch is
 local. A later deploy from main can replace both releases.
+
+## Directory publication · tidy
+
+- [ ] Check tool titles, annotations, privacy, help and listing assets.
+- [ ] Verify publisher accounts and submit where eligible.
+- [ ] Check for approval and public visibility on each platform.
