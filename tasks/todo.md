@@ -39,4 +39,12 @@ These are limitations and maintenance triggers. No additional development is sch
 - [x] Check elapsed journey times, boarding, return and missed-service choices.
 - [x] Open a public meeting in a fresh browser without the sender's origin.
 - [x] Verify village categories, directions and shop sources.
-- [ ] Review, smoke-test and publish.
+- [x] Review, smoke-test and publish.
+
+Production build `c6b7b1e` went live via the direct Vercel production script.
+It is on the local winter branch. A deploy from main can replace it until the
+changes land there. All five deployed smoke checks and six winter journeys
+passed. Locally, 723 unit tests and 28 selected browser checks passed across
+runs, including separate reruns for resort details and the sheet handle.
+The venue pilot uses five approximate pins. A physical phone walk and the
+proposed first-time user study remain unverified.
