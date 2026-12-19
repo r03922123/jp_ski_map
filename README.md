@@ -21,9 +21,9 @@ follow one line. Stop pins still show the whole network. For a winter example, s
 to 08:00 JST on January 12, 2027. Check the [operator timetable](https://www.hakubavalley.com/en/access_en/shuttlebus_en/)
 before travel. Outside the season, the app can show the next service date.
 
-<img src="docs/screenshots/production-map.png" width="265" alt="Colour-coded shuttle routes and resort pins in Hakuba Valley"> <img src="docs/screenshots/production-stop.png" width="265" alt="JR Hakuba Station departures, boarding rules and service dates">
+<img src="docs/screenshots/winter-journey.png" width="760" alt="Hotel Hakuba to Hakuba47 with three shuttle options, walking times and a selected route">
 
-Production screenshots, December 2026. Map data © OpenStreetMap contributors.
+Production screenshot, December 2026. Map data © OpenStreetMap contributors.
 Timetables from Hakuba Valley Promotion Board. [Sources and attribution](DATA-LICENSES.md).
 
 ## Three decisions backed by experiments

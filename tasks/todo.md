@@ -62,13 +62,20 @@ local. A later deploy from main can replace both releases.
 ## Directory publication · tidy
 
 - [x] Check tool titles, annotations, privacy, help and listing assets.
-- [ ] Verify publisher accounts and submit where eligible.
+- [x] Submit to Claude for directory review.
 - [ ] Check for approval and public visibility on each platform.
 
 Production build `39e62c9` exposes both title fields for all seven tools. The
 official MCP Inspector called all seven successfully. Claude detected anonymous
 access and seven read-only tools. OpenAI required publisher verification before
 upload. Track actual approval separately in the publisher portals.
+
+Claude confirmed receipt and shows **In review** for `hakuba-ski-map`.
+The refreshed scan captured seven read-only tools with no title warnings.
+Check the [publisher dashboard](https://claude.ai/directory/manage/hakuba-ski-map)
+for approval and listing visibility before announcing availability.
+OpenAI blocks even a draft upload on individual developer verification.
+The owner paused this submission at the payment prompt. Leave billing unchanged.
 
 ## Static avatar · tidy
 
@@ -77,14 +84,11 @@ upload. Track actual approval separately in the publisher portals.
 
 The web suite passed 717 tests. The API run passed 668 with the GTFS module
 excluded because its local pandas and pandera dependencies were missing.
-The MCP suite passed 439 tests. Production passed five smoke tests and six
-connector and map checks. A future deploy from main can replace this release
-until the local branch lands.
+The MCP suite passed 439 tests. Production passed five smoke tests and eight
+connector and winter map checks.
 
-Claude confirmed receipt and shows **In review** for `hakuba-ski-map`.
-The refreshed scan captured seven read-only tools with no title warnings.
-Check the [publisher dashboard](https://claude.ai/directory/manage/hakuba-ski-map)
-for approval and listing visibility before announcing availability.
-OpenAI blocks even a draft upload on individual developer verification.
-After the owner completes it, upload the prepared ZIP, complete the portal's
-domain challenge and review the tool scan before submitting.
+## Winter map milestone · tidy
+
+- [x] Recheck the live map, connector and anonymous tool access.
+- [ ] Preserve seconds when calculating the departure after a village errand.
+  Rounding down can make a shuttle look reachable up to 59 seconds too early.
