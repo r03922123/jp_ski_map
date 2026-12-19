@@ -10,7 +10,7 @@ import type {
   PlaceBusResult,
   Resort,
 } from "@/lib/api";
-import { type BusSort, sortOptions, walkOf } from "@/lib/bus-sort";
+import { type BusSort, elapsedSeconds, sortOptions } from "@/lib/bus-sort";
 import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
@@ -222,14 +222,17 @@ const isEstimated = (o: BusOption) =>
   o.departureTimeSource === "estimated" || o.arrivalTimeSource === "estimated";
 
 function OptionButton({
+  departAt,
   option,
   selected,
   onSelect,
 }: {
   option: BusOption;
+  departAt: string;
   selected: boolean;
   onSelect: (o: BusOption) => void;
 }) {
+  const total = elapsedSeconds(option, departAt);
   const line = option.routeId.toUpperCase();
   return (
     <button
@@ -249,10 +252,9 @@ function OptionButton({
         {option.timed && option.arrivesAt ? (
           <span className="font-semibold tabular-nums">
             {`${timeOf(option.departsAt, option.departureTimeSource)} → ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`}
-            {option.rideS != null && (
-              <span className="font-normal text-muted-foreground">
-                {" "}
-                ({formatDuration(walkOf(option) + option.rideS)})
+            {total != null && (
+              <span className="ml-2 rounded-full bg-sky-100 px-2 py-1 text-xs text-sky-950">
+                {formatDuration(total)} total
               </span>
             )}
           </span>
@@ -272,6 +274,11 @@ function OptionButton({
           Board {option.boardStopName} · walk {walk(option.walkS)} · wait{" "}
           {walk(option.waitS)}
         </span>
+        {option.walkToPlaceS == null && alightName(option) && (
+          <span className="text-xs font-semibold">
+            Get off {alightName(option)}
+          </span>
+        )}
         {option.walkToPlaceS != null && (
           <span className="text-xs text-muted-foreground">
             {`Get off ${alightName(option)} · walk ${walk(option.walkToPlaceS)}`}
@@ -292,11 +299,12 @@ const sameOption = (a: BusOption | null, b: BusOption) =>
 
 type RowProps = Pick<
   BusPanelProps,
-  "selected" | "onSelect" | "onStart" | "startNote"
+  "departAt" | "selected" | "onSelect" | "onStart" | "startNote"
 > & { sort: BusSort };
 
 /** One option, and its journey and Start when it is the chosen one. */
 function OptionRow({
+  departAt,
   option,
   placeName,
   selected,
@@ -307,7 +315,12 @@ function OptionRow({
   const isSelected = sameOption(selected, option);
   return (
     <div>
-      <OptionButton option={option} selected={isSelected} onSelect={onSelect} />
+      <OptionButton
+        departAt={departAt}
+        option={option}
+        selected={isSelected}
+        onSelect={onSelect}
+      />
       {isSelected && (
         <ChosenTrip revealKey={onStart ? "start" : "journey"}>
           <Journey option={option} placeName={placeName} />
@@ -413,6 +426,7 @@ function TomorrowButton({ tomorrowMorning, onJumpToDate }: TomorrowProps) {
 }
 
 function Results({
+  departAt,
   resorts,
   result,
   onlyResortId,
@@ -477,6 +491,7 @@ function Results({
             {sortOptions(r.options, sort).map((o) => (
               <OptionRow
                 key={optionKey(o)}
+                departAt={departAt}
                 option={o}
                 selected={selected}
                 onSelect={onSelect}
@@ -697,6 +712,7 @@ export function BusPanel(props: BusPanelProps) {
         )
       ) : props.place ? (
         <PlaceResults
+          departAt={departAt}
           place={props.place}
           freeOnly={props.freeOnly}
           selected={props.selected}
