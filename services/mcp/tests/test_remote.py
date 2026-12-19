@@ -150,6 +150,16 @@ def test_public_connector(path: str, monkeypatch: pytest.MonkeyPatch) -> None:
     entries = tools.json()["result"]["tools"]
     assert len(entries) == 7
     assert len({t.get("title") for t in entries if t.get("title")}) == 7
+    assert all(t["annotations"].get("title") == t["title"] for t in entries)
+    for entry in entries:
+        # "route" is also the normal name of a field describing a bus service.
+        description = entry["description"].lower()
+        assert "use route" not in description and "call route" not in description
+        assert all(
+            other["name"] not in description
+            for other in entries
+            if other != entry and "_" in other["name"]
+        )
     assert all(t["annotations"]["destructiveHint"] is False for t in entries)
     assert all(t["annotations"]["openWorldHint"] is True for t in entries)
     assert all(t["annotations"]["readOnlyHint"] for t in entries)
