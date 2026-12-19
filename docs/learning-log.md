@@ -1187,3 +1187,9 @@ with the supplier before the dish goes on the public menu.
 - An endpoint is like a field on a form. Give From and To their own labels so a skier can pick the resort first or start with their hotel.
 - Typing is a draft. Keep the last route on the map until the skier chooses a result, and intercept Escape before the browser clears the restored input.
 - Map clicks can mean looking or choosing. Arm the endpoint picker before a tap changes the trip so exploring the map preserves the itinerary.
+
+## 2026-12-19 · tidy: Retire Gemini across the winter map
+
+- The bundled bear loads without sending a portrait to an AI provider. Everyone gets the same image, which removes the cost of custom generation.
+- Each project keeps its own dependency list, like separate packing lists for the same trip. Removing Gemini from the API also required refreshing the pipeline and both ML lockfiles.
+- GitHub allowed the merge while three jobs were red. The deploy waits for all eleven jobs, so check the full run before calling a release complete.
