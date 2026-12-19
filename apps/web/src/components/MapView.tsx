@@ -141,6 +141,7 @@ export type MapViewProps = {
   /** show runs and lift lines on the map */
   showSkiLines?: boolean;
   /** show every shuttle line, coloured by line, and its stops (SPEC-bus-schedules v1.5) */
+  terrainStyle?: string;
   showBusLines?: boolean;
   /** A tap or click on a stop of the bus layer. */
   onSelectBusStop?: (stop: BusStopPick) => void;
@@ -210,6 +211,7 @@ export default function MapView({
   onSelectCam,
   showCams = false,
   showSkiLines = true,
+  terrainStyle = "Alpine",
   showBusLines = false,
   onSelectBusStop,
   show3D = false,
@@ -218,6 +220,7 @@ export default function MapView({
   weather = null,
   pilot = null,
 }: MapViewProps) {
+  const navigating = showBusLines || routes.length > 0 || !!ride;
   const mapRef = useRef<MapRef>(null);
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
@@ -430,6 +433,20 @@ export default function MapView({
         if (process.env.NODE_ENV !== "production") {
           Object.assign(window, { __hakubaMap: e.target });
         }
+        // Keep road, building and label styles from the upstream map.
+        for (const layer of e.target.getStyle().layers) {
+          if (layer.type === "background")
+            e.target.setPaintProperty(layer.id, "background-color", "#f5f9fc");
+          if (layer.type !== "fill") continue;
+          if (layer.id === "water")
+            e.target.setPaintProperty(layer.id, "fill-color", "#97ceee");
+          if (/^(landcover|landuse)/.test(layer.id))
+            e.target.setPaintProperty(
+              layer.id,
+              "fill-color",
+              /wood|forest/.test(layer.id) ? "#dbeae7" : "#edf4f6",
+            );
+        }
         reportView(e.target);
         setCanvasSize(sizeOf(e.target));
         setMapReady(true);
@@ -507,7 +524,18 @@ export default function MapView({
           id="hillshade"
           type="hillshade"
           beforeId="waterway_tunnel"
-          paint={{ "hillshade-exaggeration": 0.3 }}
+          paint={{
+            "hillshade-exaggeration": navigating
+              ? 0.04
+              : terrainStyle === "Relief"
+                ? 0.35
+                : terrainStyle === "Sport"
+                  ? 0.18
+                  : 0.12,
+            "hillshade-shadow-color": "#426989",
+            "hillshade-highlight-color": "#ffffff",
+            "hillshade-accent-color": "#92b5ce",
+          }}
         />
       </Source>
       <LodgingLayer lodging={lodging} />
@@ -536,7 +564,7 @@ export default function MapView({
         selectedResortId={selectedResortId}
         openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
-        weatherByResort={weatherByResort}
+        weatherByResort={navigating ? undefined : weatherByResort}
         onSelectResort={onSelectResort}
       />
       <LiveCamMarkers

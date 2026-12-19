@@ -33,6 +33,7 @@ test("3D toggle enables terrain and eases pitch to 55, then resets when turned o
       };
     });
 
+  await page.getByRole("button", { name: "Map layers" }).click();
   const toggle = page.locator("button[data-3d-toggle]");
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveText("3D");

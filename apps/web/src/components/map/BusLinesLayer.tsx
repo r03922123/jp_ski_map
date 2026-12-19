@@ -92,6 +92,26 @@ export function BusLinesLayer({ visible }: { visible: boolean }) {
         }}
       />
       <Layer
+        id="shuttle-codes"
+        type="symbol"
+        beforeId={LODGING_LAYER}
+        filter={isLine}
+        minzoom={12}
+        layout={{
+          visibility,
+          "symbol-placement": "line",
+          "symbol-spacing": 260,
+          "text-field": ["upcase", ["get", "routeId"]],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 13,
+        }}
+        paint={{
+          "text-color": "#102f48",
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 2,
+        }}
+      />
+      <Layer
         id="bus-stops"
         type="circle"
         beforeId={LODGING_LAYER}

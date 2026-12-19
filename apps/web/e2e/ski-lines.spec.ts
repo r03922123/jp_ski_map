@@ -32,9 +32,11 @@ async function openMap(page: Page, url = "/") {
     timeout: 15_000,
   });
   // runs and lifts are hidden until "Lift lines" is on (#197)
+  await page.getByRole("button", { name: "Map layers" }).click();
   const toggle = page.getByRole("button", { name: "Lift lines" });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Map layers" }).click();
 }
 
 /** Features MapLibre drew from these layers at Happo-One, once the map is idle at this zoom. */

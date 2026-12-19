@@ -107,7 +107,7 @@ test("avatar and Cams clear the trip header as its rows change", async ({
           page.evaluate(() => {
             const top = document.querySelector("[data-trip-header]");
             const rider = document.querySelector('[aria-label="Rider avatar"]');
-            const camera = document.querySelector("[data-cams-toggle]");
+            const camera = document.querySelector('[aria-label="Map layers"]');
             if (!top || !rider || !camera) return null;
             const riderBox = rider.getBoundingClientRect();
             return [
@@ -144,6 +144,7 @@ test("avatar and Cams clear the trip header as its rows change", async ({
     page.getByRole("dialog", { name: "Customize rider avatar" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close avatar dialog" }).click();
+  await page.getByRole("button", { name: "Map layers" }).click();
   await cams.click();
   await expect(cams).toHaveAttribute("aria-pressed", "true");
 

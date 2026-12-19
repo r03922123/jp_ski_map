@@ -200,6 +200,7 @@ const PILOT: Props["pilot"] = {
 const load = () =>
   act(() => (h.props.onLoad as (e: unknown) => void)({ target: mapOf() }));
 const mapOf = () => ({
+  getStyle: () => ({ layers: [] }),
   getCanvas: () => ({ clientHeight: 800, clientWidth: 400 }),
   getBounds: () => ({
     getSouth: () => 36.6,

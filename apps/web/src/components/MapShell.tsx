@@ -1,7 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { LocateFixed, Mountain } from "lucide-react";
+import {
+  BusFront,
+  CableCar,
+  Layers,
+  LocateFixed,
+  Mountain,
+  Route,
+  Video,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import {
   type CSSProperties,
@@ -145,6 +153,9 @@ export function MapShell() {
   const savedState = useSaved();
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [style, setStyle] = useState("Alpine");
+  useBackToClose(layersOpen, () => setLayersOpen(false));
   const [showCams, setShowCams] = useState(false);
   const [showSkiLines, setShowSkiLines] = useState(false);
   const [showBusLines, setShowBusLines] = useState(false);
@@ -373,6 +384,7 @@ export function MapShell() {
       className="fixed inset-0"
       aria-labelledby="app-title"
       data-map-loaded={loaded}
+      data-theme={style}
       data-route-points={routeData?.geometry.coordinates.length ?? 0}
       data-route-layers={routeLayers}
       data-lodging-pins={lodgingPins.length}
@@ -396,7 +408,7 @@ export function MapShell() {
                   ref={planRouteButton}
                   type="button"
                   disabled={!linkRead}
-                  className="min-h-11 shrink-0 rounded-full px-2 text-xs font-semibold text-primary hover:bg-muted"
+                  className="inline-flex min-h-11 items-center justify-center gap-1 shrink-0 rounded-xl px-3 text-sm font-semibold bg-primary text-white hover:bg-blue-800"
                   onClick={() => {
                     setSavedOpen(false);
                     setExplorePlace(null);
@@ -404,6 +416,7 @@ export function MapShell() {
                     focusTripHeader();
                   }}
                 >
+                  <Route className="hidden sm:block" size={16} aria-hidden />{" "}
                   Plan route
                 </button>
               }
@@ -696,6 +709,7 @@ export function MapShell() {
       {/* after the sheet in the DOM, so Tab reaches the search box before the map's
           ~20 markers and links (T78); it paints below everything (z-index 0) */}
       <MapView
+        terrainStyle={style}
         slimSheet={slimSheet}
         weather={weather.data ?? null}
         resorts={resorts.data ?? []}
@@ -733,7 +747,10 @@ export function MapShell() {
         placingStop={placingStop || mapEndpoint !== null}
         card={card.onMap}
         onDropPin={mapEndpoint ? pickEndpoint : card.dropPin}
-        onMapTap={card.close}
+        onMapTap={() => {
+          card.close();
+          setLayersOpen(false);
+        }}
         onSelectSkiLine={card.selectLine}
         showBusLines={showBusLines}
         onSelectBusStop={card.selectBusStop}
@@ -772,72 +789,85 @@ export function MapShell() {
           }
         >
           <AvatarScanButton />
-          <button
-            type="button"
-            aria-pressed={showCams}
-            data-cams-toggle
-            onClick={() => setShowCams((v) => !v)}
-            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
-              showCams
-                ? "border-white bg-slate-900 text-white"
-                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
-            }`}
-          >
-            <span aria-hidden="true">📹</span>
-            <span>Cams</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={showSkiLines}
-            data-ski-lines-toggle
-            onClick={() => setShowSkiLines((v) => !v)}
-            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
-              showSkiLines
-                ? "border-white bg-slate-900 text-white"
-                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
-            }`}
-          >
-            <span aria-hidden="true">🚡</span>
-            <span>Lift lines</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={showBusLines}
-            data-bus-lines-toggle
-            onClick={() => {
-              // a stop card is about a drawn stop: it goes with the layer
-              if (showBusLines && card.isBusStop) card.close();
-              setShowBusLines((v) => !v);
-            }}
-            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
-              showBusLines
-                ? "border-white bg-slate-900 text-white"
-                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
-            }`}
-          >
-            <span aria-hidden="true">🚌</span>
-            <span>Bus lines</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={show3D}
-            data-3d-toggle
-            onClick={() => setShow3D((v) => !v)}
-            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md transition-colors ${
-              show3D
-                ? "border-white bg-slate-900 text-white"
-                : "border-border bg-card/95 text-card-foreground backdrop-blur-sm hover:bg-card"
-            }`}
-          >
-            <Mountain aria-hidden="true" className="size-3.5" />
-            <span>3D</span>
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              className="surface grid size-11 place-items-center rounded-full text-slate-800"
+              aria-label="Map layers"
+              aria-expanded={layersOpen}
+              onClick={() => setLayersOpen(!layersOpen)}
+            >
+              <Layers size={21} aria-hidden />
+              {(showBusLines || showCams || showSkiLines || show3D) && (
+                <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
+              )}
+            </button>
+            {layersOpen && (
+              <fieldset className="surface absolute top-0 right-13 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] overflow-auto">
+                <legend className="sr-only">Map layers</legend>
+                {[
+                  {
+                    label: "Bus lines",
+                    Icon: BusFront,
+                    active: showBusLines,
+                    run: () => {
+                      if (showBusLines && card.isBusStop) card.close();
+                      setShowBusLines(!showBusLines);
+                    },
+                  },
+                  {
+                    label: "Lift lines",
+                    Icon: CableCar,
+                    active: showSkiLines,
+                    run: () => setShowSkiLines(!showSkiLines),
+                  },
+                  {
+                    label: "Cams",
+                    Icon: Video,
+                    active: showCams,
+                    run: () => setShowCams(!showCams),
+                  },
+                  {
+                    label: "3D",
+                    Icon: Mountain,
+                    active: show3D,
+                    run: () => setShow3D(!show3D),
+                  },
+                ].map(({ label, active, run, Icon }) => (
+                  <button
+                    type="button"
+                    key={label}
+                    aria-pressed={active}
+                    data-3d-toggle={label === "3D" || undefined}
+                    onClick={run}
+                    className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 font-medium aria-pressed:bg-primary aria-pressed:text-white"
+                  >
+                    <Icon size={16} aria-hidden />
+                    {label}
+                  </button>
+                ))}
+                <div className="col-span-2 mt-2 flex rounded-xl bg-slate-100 p-1">
+                  {["Alpine", "Relief", "Sport"].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={style === t}
+                      onClick={() => setStyle(t)}
+                      className="min-h-11 flex-1 rounded-lg text-xs font-semibold aria-pressed:bg-white aria-pressed:text-primary"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </div>
           <button
             type="button"
             aria-label="Use my location"
             disabled={locating}
             onClick={locateMe}
-            className="flex size-9 items-center justify-center rounded-full border border-border bg-card/95 text-card-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card disabled:opacity-60"
+            className="flex size-11 items-center justify-center rounded-full border border-border bg-card/95 text-card-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card disabled:opacity-60"
           >
             <LocateFixed aria-hidden="true" className="size-4" />
           </button>

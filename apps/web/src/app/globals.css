@@ -288,3 +288,45 @@
     min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
   }
 }
+
+.resort-label {
+  box-shadow:
+    0 2px 8px #17365426,
+    0 0 0 1px #254e651a;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.resort-label[aria-pressed="false"] {
+  color: #113754;
+}
+.resort-label [data-snow-badge] {
+  font-size: 11px;
+  background: #e3f4ff;
+  color: #105885;
+}
+[data-theme="Sport"] .resort-label[aria-pressed="false"] {
+  background: #10324a;
+  color: white;
+  border-color: #10324a;
+}
+[data-theme="Relief"] .resort-label {
+  border-radius: 8px;
+  border-color: #45837b;
+}
+[data-theme="Relief"] {
+  --primary: #08645e;
+}
+[data-theme="Sport"] {
+  --primary: #ae390b;
+}
+[data-trip-header] input[role="combobox"] {
+  background: #f1f6fa;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 12px;
+}
+.surface {
+  box-shadow:
+    0 4px 20px #1634491f,
+    0 1px 4px #10334c21;
+}
