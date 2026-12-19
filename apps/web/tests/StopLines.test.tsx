@@ -52,6 +52,7 @@ it("loads the stop's lines only when opened and says which are drop-off only", a
   const items = screen.getAllByRole("listitem").map((li) => li.textContent);
   expect(items[0]).toContain("E2 to Hakuba Iwatake Snow Field · boarding only");
   expect(items[0]).toContain("Next 08:14, 09:14, 10:14");
+  expect(items[0]).toContain("Last departure 10:14");
   expect(items[0]).toContain("free with a Hakuba Valley pass");
   expect(items[1]).toContain("drop-off only");
   expect(items[1]).toContain("Arrives 14:28");

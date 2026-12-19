@@ -27,6 +27,7 @@ const h = vi.hoisted(() => {
       flyTo: vi.fn(),
       getZoom: () => 14,
       project: () => s.projected,
+      getStyle: () => ({ layers: [] }),
       getCanvas: () => s.canvas,
       getBounds: () => ({
         getSouth: () => 36.6,
