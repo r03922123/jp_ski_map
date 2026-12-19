@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { useRider } from "@/lib/game/rider";
 import { HERO, type Pose } from "@/lib/game/sprites";
 import type { BusPhase } from "@/lib/nav/bus-journey";
 
-export const DEFAULT_AVATAR_URL = "/default-avatar.webp";
+export const DEFAULT_AVATAR_URL = "/monta-bear.webp";
 
 /** Which pose the rider takes, from the trip's state (SPEC-game-theme "The hero"). */
 export function heroPose(trip: {
@@ -41,34 +39,22 @@ export function Hero({
   left = false,
   alt,
   scale = 2,
-  avatarDataUrl,
 }: {
   pose: Pose;
   left?: boolean;
   alt: string;
   scale?: number;
-  avatarDataUrl?: string;
 }) {
-  const rider = useRider();
-  const customAvatar = avatarDataUrl ?? rider.avatarDataUrl;
-  const [erroredUrl, setErroredUrl] = useState<string | null>(null);
   const sprite = HERO[pose];
-  const useCustom = Boolean(customAvatar && erroredUrl !== customAvatar);
 
   return (
-    // biome-ignore lint/performance/noImgElement: static 8-bit avatar or local data URL badge
+    // biome-ignore lint/performance/noImgElement: small bundled map marker
     <img
-      src={useCustom ? customAvatar : DEFAULT_AVATAR_URL}
+      src={DEFAULT_AVATAR_URL}
       alt={alt}
       width={sprite.w * scale}
       height={sprite.h * scale}
       data-pose={pose}
-      data-custom-avatar={useCustom ? "true" : undefined}
-      onError={
-        useCustom && customAvatar
-          ? () => setErroredUrl(customAvatar)
-          : undefined
-      }
       style={{ transform: left ? "scaleX(-1)" : undefined }}
       className="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
     />

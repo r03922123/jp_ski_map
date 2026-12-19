@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   emptyRider,
-  MAX_AVATAR_DATA_URL_LENGTH,
   parseRider,
   RIDER_CORRUPT_KEY,
   RIDER_KEY,
   RIDER_VERSION,
   riderStore,
-  setRiderAvatar,
 } from "@/lib/game/rider";
 
 describe("rider state (SPEC-progression)", () => {
@@ -186,30 +184,5 @@ describe("riderStore", () => {
       stats: { km: { bus: 4, walk: 2 }, trips: 3 },
     };
     expect(parseRider(v1)).toEqual({ ...v1, version: 2 });
-  });
-
-  it("validates avatarDataUrl and drops corrupt or oversized values safely", () => {
-    const valid = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4";
-    expect(
-      parseRider({ ...emptyRider(), avatarDataUrl: valid })?.avatarDataUrl,
-    ).toBe(valid);
-    expect(
-      parseRider({
-        ...emptyRider(),
-        avatarDataUrl: "https://evil.example/a.png",
-      })?.avatarDataUrl,
-    ).toBeUndefined();
-    const tooBig = `data:image/webp;base64,${"A".repeat(MAX_AVATAR_DATA_URL_LENGTH)}`;
-    expect(
-      parseRider({ ...emptyRider(), avatarDataUrl: tooBig })?.avatarDataUrl,
-    ).toBeUndefined();
-  });
-
-  it("setRiderAvatar sets and clears avatarDataUrl", () => {
-    const valid = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4";
-    setRiderAvatar(valid);
-    expect(riderStore.getSnapshot().avatarDataUrl).toBe(valid);
-    setRiderAvatar(undefined);
-    expect(riderStore.getSnapshot().avatarDataUrl).toBeUndefined();
   });
 });

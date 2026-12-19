@@ -18,10 +18,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { AvatarScanButton } from "@/components/AvatarScanButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
-import { heroPose } from "@/components/HeroMarker";
+import { Hero, heroPose } from "@/components/HeroMarker";
 import { ImportDialog } from "@/components/ImportDialog";
 import { ModePanel } from "@/components/ModePanel";
 import { PilotScreens } from "@/components/PilotScreens";
@@ -922,7 +921,12 @@ export function MapShell() {
             { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
           }
         >
-          <AvatarScanButton />
+          <div
+            className="surface pointer-events-none! grid size-11 place-items-center rounded-full"
+            data-rider-badge=""
+          >
+            <Hero pose="idle" alt="Rider avatar" scale={1.5} />
+          </div>
           <div className="relative">
             <button
               type="button"
