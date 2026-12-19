@@ -142,8 +142,8 @@ posters are third-party (the main repo is public). CI reads it with a deploy key
 Cortina). ADR-0003's five rules become a pure function, one test per rule. Access points: OSM
 lower lift terminals by the existing rule.
 
-**Running it.** CI job `pipeline-offline` on every PR. `timetable-watch.yml` (daily Oct–Jan,
-weekly otherwise) changes from "open an issue with a checklist" to `run --all`; when a source hash
+**Running it.** CI job `pipeline-offline` on every PR. `timetable-watch.yml` (weekly,
+Mondays) changes from "open an issue with a checklist" to `run --all`; when a source hash
 changed it opens a data PR with the parity report. The PR is opened with a fine-grained token
 (secret `PIPELINE_PR_TOKEN`) because a PR opened by `GITHUB_TOKEN` doesn't start CI; it merges on
 green CI under the owner's standing OK. Deploying the merged data stays outside the pipeline

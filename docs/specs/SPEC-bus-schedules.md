@@ -107,9 +107,7 @@ Lines F/G (and N's return) publish only first-stop departures. The bus query lis
 - `ok` with no departures left: "No more departures after this time today."
 
 **Regular refresh of the operator page:**
-- `timetable-watch.yml` cron:
-  - **daily** 09:00 JST from October to January (`0 0 * 10-12,1 *`), when the new season is published and revised;
-  - **weekly** on Mondays the rest of the year (`0 0 * 2-9 1`).
+- `timetable-watch.yml` cron: **weekly**, Mondays 09:00 JST all year (`0 0 * * 1`). Until 2026-12-20 it ran daily from October to January; once the season is reviewed, a daily run only repeats the same alert, and a revision found within a week is soon enough (owner, 2026-12-20). Run it by hand (`workflow_dispatch`) when a revision is expected.
 - `check_sources` already detects new/changed/removed timetable images and the 13 stop-map KMLs. It now also prints `NEW SEASON <S>` when the page's season PDF is newer than the transcribed season, and the issue title then becomes "New shuttle season <S> published".
 - The issue body is a checklist for a Claude Code session (no API budget): the changed files with links, `transcribe → validate → review → check_sources --accept → import_mymaps → locate_stops`.
 - `data.validate` checks that the manifest season is ≥ the latest transcribed season.

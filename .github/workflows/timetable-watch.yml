@@ -5,8 +5,7 @@ name: Shuttle timetable watch
 # and open an issue when a timetable, a stop map, or the season itself changed.
 on:
   schedule:
-    - cron: "0 0 * 10-12,1 *" # daily 09:00 JST, Oct–Jan: the new season appears and settles
-    - cron: "0 0 * 2-9 1" # Mondays 09:00 JST the rest of the year
+    - cron: "0 0 * * 1" # Mondays 09:00 JST all year: a week is soon enough to catch a revision
   workflow_dispatch:
 
 permissions:
