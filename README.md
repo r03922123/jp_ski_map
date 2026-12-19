@@ -6,6 +6,11 @@ and walking routes across the ten ski resorts of Hakuba Valley, Japan.
 
 [Live demo](https://jp-ski-map.vercel.app/) · [Walk to Happo-One](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk&resort=happo-one) · [Find a shuttle](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=bus)
 
+**Use your own AI chat.** Open the live demo above and choose **Explore Hakuba**
+→ **Connect an AI assistant**, or open `/connect` on the same site. Copy the
+server URL into a remote MCP connector with authentication set to None.
+[Setup and example](services/mcp/README.md#connect-your-ai-chat).
+
 Open **Explore Hakuba** to compare rental shops by the walk with gear, plan a
 grocery stop or share a meeting time. Friends can choose their own starting point.
 The five village pins are approximate. Check the linked business for current hours
