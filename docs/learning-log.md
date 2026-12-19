@@ -1193,3 +1193,9 @@ with the supplier before the dish goes on the public menu.
 - The bundled bear loads without sending a portrait to an AI provider. Everyone gets the same image, which removes the cost of custom generation.
 - Each project keeps its own dependency list, like separate packing lists for the same trip. Removing Gemini from the API also required refreshing the pipeline and both ML lockfiles.
 - GitHub allowed the merge while three jobs were red. The deploy waits for all eleven jobs, so check the full run before calling a release complete.
+
+## 2026-12-19 · tidy: Make the Claude directory easy to find
+
+- An existing connection is like a bookmark. A signed-out directory search showed what a new visitor can actually find.
+- Explore Hakuba keeps help near the map without covering a route. A visitor must open the guide to see the card.
+- Opening the tour loads the video on demand. A browser test watches for early downloads and checks the playback clock so a broken video cannot pass as a working button.
