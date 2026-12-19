@@ -36,9 +36,9 @@ def token(monkeypatch: pytest.MonkeyPatch) -> str:
     return TOKEN
 
 
-def test_no_token_configured_is_404(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_private_link_without_token_is_404(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("HAKUBA_MCP_TOKEN", raising=False)
-    assert post("/mcp/", INIT).status_code == 404
+    assert post("/mcp/" + TOKEN, INIT).status_code == 404
 
 
 def test_short_token_configured_is_404(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -48,7 +48,7 @@ def test_short_token_configured_is_404(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_wrong_token_is_404(token: str) -> None:
     assert post("/mcp/" + "x" * 40, INIT).status_code == 404
-    assert post("/mcp/", INIT).status_code == 404
+    assert post("/mcp//", INIT).status_code == 404
     assert post("/other/" + token, INIT).status_code == 404
 
 
@@ -140,3 +140,44 @@ def test_a_hung_request_ends_at_the_limit(token: str, monkeypatch: pytest.Monkey
     monkeypatch.setattr(remote, "REQUEST_LIMIT_S", 0.2)
     monkeypatch.setattr(StreamableHTTPSessionManager, "handle_request", hang)
     assert post(f"/mcp/{token}", INIT).status_code == 504
+
+
+@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
+def test_public_connector(path: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("HAKUBA_MCP_TOKEN", raising=False)
+    assert post(path, INIT).json()["result"]["serverInfo"]["name"] == "hakuba"
+    tools = post(path, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    entries = tools.json()["result"]["tools"]
+    assert len(entries) == 7
+    assert all(t["annotations"]["readOnlyHint"] for t in entries)
+    assert request("GET", path).status_code == 405
+
+
+def test_public_controls(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(HEADERS, "Origin", "https://foreign.invalid")
+    assert post("/mcp", INIT).status_code == 403
+    monkeypatch.setenv("PUBLIC_URL", "https://x.test")
+    monkeypatch.setitem(HEADERS, "Origin", "https://x.test")
+    assert post("/mcp", INIT).status_code == 200
+    assert post("/mcp", "a" * 65536).status_code == 413
+
+    def busy(ip: str) -> bool:
+        return False
+
+    monkeypatch.setattr(remote, "admit", busy)
+    response = post("/mcp", INIT)
+    assert response.status_code == 429
+    assert "retry-after" in response.headers
+
+
+def test_public_budgets(monkeypatch: pytest.MonkeyPatch) -> None:
+    from collections import OrderedDict
+
+    from hakuba_mcp import ask
+
+    monkeypatch.setattr(remote, "_clients", OrderedDict[str, ask.Bucket]())
+    monkeypatch.setattr(remote, "_total", ask.Bucket(0, 31, lambda: 0))
+    assert all(remote.admit("first") for _ in range(30))
+    assert not remote.admit("first")
+    assert remote.admit("second")
+    assert not remote.admit("third")

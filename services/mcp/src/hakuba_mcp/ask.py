@@ -286,7 +286,7 @@ def _allow(ip: str) -> bool:
         return bucket.take()
 
 
-def _allowed_origins() -> set[str]:
+def allowed_origins() -> set[str]:
     """The site's own origins: production (PUBLIC_URL) and this deploy's own URL on Vercel."""
     origins: set[str] = set()
     if public := os.environ.get("PUBLIC_URL"):
@@ -299,7 +299,7 @@ def _allowed_origins() -> set[str]:
     return origins
 
 
-def _client_ip(request: Request) -> str:
+def client_ip(request: Request) -> str:
     # Vercel overwrites X-Forwarded-For with the client address (SPEC-deploy, TRUSTED_PROXY_HOPS=1)
     hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
     if hops:
@@ -320,7 +320,7 @@ async def _handle(request: Request) -> JSONResponse:
     if request.method != "POST":
         return JSONResponse({"error": "POST only"}, status_code=405, headers={"Allow": "POST"})
     # no token in the page, so this stops casual reuse from other sites, not a script
-    if request.headers.get("origin") not in _allowed_origins():
+    if request.headers.get("origin") not in allowed_origins():
         return _error(403, "Ask only answers this site's own pages.")
     try:
         body: Any = await request.json()
@@ -333,7 +333,7 @@ async def _handle(request: Request) -> JSONResponse:
         return _error(400, f"Keep the question under {MAX_QUESTION_CHARS} characters.")
     if start is not None and (not isinstance(start, str) or len(start) > MAX_START_CHARS):
         return _error(400, f"`start` must be text under {MAX_START_CHARS} characters.")
-    if not _allow(_client_ip(request)):
+    if not _allow(client_ip(request)):
         return _error(429, f"That's {QUESTIONS_PER_DAY} questions today. Try again tomorrow.")
     client = make_client()
     if client is None:

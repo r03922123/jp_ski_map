@@ -116,7 +116,7 @@ def _get(path: str, params: dict[str, Any] | None = None) -> Any:
     try:
         r = httpx.get(f"{API_URL}{path}", params=query, timeout=TIMEOUT)
     except httpx.HTTPError as e:
-        raise ToolError(f"Hakuba API not reachable at {API_URL} ({type(e).__name__})") from e
+        raise ToolError(f"Hakuba API not reachable ({type(e).__name__})") from e
     if r.is_error:
         try:
             detail = str(r.json()["detail"])  # FastAPI's error shape
