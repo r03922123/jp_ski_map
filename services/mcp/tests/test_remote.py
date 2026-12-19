@@ -149,6 +149,9 @@ def test_public_connector(path: str, monkeypatch: pytest.MonkeyPatch) -> None:
     tools = post(path, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     entries = tools.json()["result"]["tools"]
     assert len(entries) == 7
+    assert len({t.get("title") for t in entries if t.get("title")}) == 7
+    assert all(t["annotations"]["destructiveHint"] is False for t in entries)
+    assert all(t["annotations"]["openWorldHint"] is True for t in entries)
     assert all(t["annotations"]["readOnlyHint"] for t in entries)
     assert request("GET", path).status_code == 405
 

@@ -33,7 +33,7 @@ SortKey = Literal[
     "price",
 ]
 
-READ_ONLY = ToolAnnotations(read_only_hint=True)
+READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=True)
 
 
 def _write_eval_trace(
@@ -144,7 +144,7 @@ def _to_minute(iso: str | None) -> str | None:
     return iso[:16] if iso else None
 
 
-@mcp.tool(annotations=READ_ONLY)
+@mcp.tool(title="Find a place in Hakuba", annotations=READ_ONLY)
 def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
     """Find a hotel, station or any place in Hakuba by name (English or Japanese) or a
     Google Maps link. Use this first to turn the user's starting point into an origin.
@@ -166,7 +166,7 @@ def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
     ]
 
 
-@mcp.tool(annotations=READ_ONLY)
+@mcp.tool(title="Compare ski resorts", annotations=READ_ONLY)
 def rank_resorts(
     origin: str,
     sort: SortKey = "walk_time",
@@ -214,7 +214,7 @@ def rank_resorts(
     return out
 
 
-@mcp.tool(annotations=READ_ONLY)
+@mcp.tool(title="Find upcoming shuttles", annotations=READ_ONLY)
 def next_buses(
     origin: str,
     at: str | None = None,
@@ -279,7 +279,7 @@ def _estimated(option: dict[str, Any]) -> dict[str, list[str]]:
     return {"estimated": names} if names else {}
 
 
-@mcp.tool(annotations=READ_ONLY)
+@mcp.tool(title="Check departures at a stop", annotations=READ_ONLY)
 def stop_lines(stop_id: str, at: str | None = None) -> dict[str, Any]:
     """Which shuttle lines stop at one bus stop, with the next times there.
 
@@ -312,7 +312,7 @@ def stop_lines(stop_id: str, at: str | None = None) -> dict[str, Any]:
     }
 
 
-@mcp.tool(annotations=READ_ONLY)
+@mcp.tool(title="List stops on a shuttle line", annotations=READ_ONLY)
 def line_stops(route_id: str, at: str | None = None) -> dict[str, Any]:
     """The stops one shuttle line serves, in order, per direction.
 
@@ -360,7 +360,7 @@ def _resolve(place: str, resorts: list[dict[str, Any]]) -> str:
     raise ToolError(f"unknown place {place!r}: pass 'lat,lng' or a resort id: {ids}")
 
 
-@mcp.tool(annotations=READ_ONLY)
+@mcp.tool(title="Estimate a walking route", annotations=READ_ONLY)
 def route(origin: str, destination: str) -> dict[str, Any]:
     """Walking ETA between two places (Valhalla routing). For the shuttle bus, use next_buses.
 
@@ -380,7 +380,7 @@ def route(origin: str, destination: str) -> dict[str, Any]:
     }
 
 
-@mcp.tool(annotations=READ_ONLY)
+@mcp.tool(title="Check resort snow forecasts", annotations=READ_ONLY)
 def snow_conditions() -> list[dict[str, Any]]:
     """Snow for every resort. Use it to compare conditions before ranking.
 
