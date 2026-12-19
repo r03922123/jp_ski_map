@@ -469,6 +469,13 @@ export function VillageGuide({
               exclude fitting and shopping.
             </p>
           )}
+          {/* Full navigation keeps the guide history cleanup from popping the new page. */}
+          <a
+            href="/connect"
+            className="inline-flex min-h-11 items-center gap-1 font-semibold text-sm text-primary"
+          >
+            Connect an AI assistant <ArrowUpRight size={16} aria-hidden />
+          </a>
         </div>
       </dialog>
     </>
