@@ -427,6 +427,27 @@ export function MapShell() {
       <VillageGuide
         resorts={resorts.data ?? []}
         origin={origin}
+        onwardName={toPlace?.name ?? fromPlace?.name}
+        onContinue={(place, at) => {
+          if (!toPlace && fromPlace)
+            edit({
+              type: "destinationChosen",
+              place: { ...fromPlace, kind: "place" },
+            });
+          edit({ type: "departureChanged" });
+          edit({ type: "startSet", start: { by: "pin", pin: place } });
+          edit({ type: "modeChanged", mode: "bus" });
+          setShowNight(false);
+          setDepartAt(at);
+          setRouteSetup(true);
+          setLayersOpen(false);
+        }}
+        onAdd={
+          canAddStop
+            ? (place) =>
+                edit({ type: "stopAdded", place: { ...place, kind: "pin" } })
+            : undefined
+        }
         compact={!!origin || routeSetup || savedOpen || !!toPlace}
         hidden={
           !linkRead ||
@@ -898,7 +919,7 @@ export function MapShell() {
               )}
             </button>
             {layersOpen && (
-              <fieldset className="surface absolute top-0 right-13 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] overflow-auto">
+              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:759px)]:top-12 max-md:[@media(max-height:759px)]:-right-13 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] overflow-auto">
                 <legend className="sr-only">Map layers</legend>
                 {[
                   {

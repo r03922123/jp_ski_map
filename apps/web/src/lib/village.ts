@@ -77,9 +77,9 @@ export function findGuide(text: string): Suggestion[] | null {
   if (/^(goggles|gloves|gear|ski shop)$/.test(q))
     return guide.filter((p) => p.id === "rhythm");
   const names = guide.filter(
-    (p) => p.name.toLowerCase().startsWith(q) || p.nameJa?.startsWith(q),
+    (p) => p.name.toLowerCase() === q || p.nameJa === q,
   );
-  return q.length >= 3 && names.length ? names : null;
+  return names.length ? names : null;
 }
 
 export function publicPins(resorts: Resort[]): Suggestion[] {
@@ -88,7 +88,7 @@ export function publicPins(resorts: Resort[]): Suggestion[] {
     ...resorts.flatMap((r) =>
       r.accessPoints.map((a) => ({
         id: `base-${r.id}-${a.id}`,
-        name: `${r.name.en} · ${a.name.en}`,
+        name: `${r.name.en.replace(/^Hakuba /, "").replace(/ (Snow Resort|Mountain Resort|Snow Field|Ski Resort.*)$/, "")} · ${a.name.en}`,
         nameJa: r.name.ja,
         coord: a.coord,
         kind: "place" as const,
@@ -114,4 +114,10 @@ export function readMeeting(search: string) {
   return Number.isFinite(date.getTime()) && nowInHakuba(date) === at
     ? { id, at }
     : null;
+}
+
+/** Always round up so a few extra seconds cannot make a connection look possible. */
+export function afterVisit(start: string, walkS: number, minutes: number) {
+  const at = Date.parse(`${start}:00+09:00`);
+  return nowInHakuba(new Date(at + (Math.ceil(walkS / 60) + minutes) * 60000));
 }

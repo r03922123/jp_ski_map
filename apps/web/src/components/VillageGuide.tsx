@@ -21,7 +21,13 @@ import { nowInHakuba } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
 import { useRider } from "@/lib/game/rider";
 import { useNow } from "@/lib/use-now";
-import { guide, meetingUrl, publicPins, readMeeting } from "@/lib/village";
+import {
+  afterVisit,
+  guide,
+  meetingUrl,
+  publicPins,
+  readMeeting,
+} from "@/lib/village";
 
 const action =
   "rounded-xl px-3 min-h-11 bg-slate-100 text-sm font-semibold text-slate-800 hover:bg-sky-100";
@@ -33,15 +39,22 @@ export function VillageGuide({
   resorts,
   origin,
   onRoute,
+  onContinue,
+  onwardName,
+  onAdd,
   compact,
   hidden,
 }: {
   resorts: Resort[];
   origin: Coord | null;
+  onContinue: (p: Suggestion, at: string) => void;
+  onwardName?: string;
+  onAdd?: (p: Suggestion) => void;
   onRoute: (place: Suggestion, at?: string) => void;
   compact: boolean;
   hidden: boolean;
 }) {
+  const [minutes, setMinutes] = useState(30);
   const [section, setSection] = useState("");
   const [pin, setPin] = useState("");
   const [time, setTime] = useState("");
@@ -106,7 +119,7 @@ export function VillageGuide({
     section === "Meet" && chosen && time
       ? meetingUrl(window.location.origin, chosen.id, time)
       : "";
-  const now = useNow(section === "Meet" ? 30000 : null);
+  const now = useNow(section ? 30000 : null);
   const stale = !!time && time < nowInHakuba(now);
   async function share(copy: boolean) {
     if (!chosen || !link) return;
@@ -326,51 +339,108 @@ export function VillageGuide({
               </select>
             </label>
           )}
-          {list.map((p, i) => (
-            <article key={p.id} className="space-y-2 border-t pt-3">
-              <h3 className="font-bold">
-                {p.name} <span className="text-xs font-normal">{p.nameJa}</span>
-              </h3>
-              <p className="text-sm text-slate-600">{p.detail}</p>
-              <p className="text-sm font-medium text-sky-900">
-                {walks[i].data &&
-                  `From start ~${formatDuration(walks[i].data.durationS)} · `}
-                {carry[i].data &&
-                  `Carry gear ~${formatDuration(carry[i].data.durationS)}`}
-                {(carry[i].isError || walks[i].isError) &&
-                  "Walk estimate unavailable"}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={primary}
-                  onClick={() => {
-                    onRoute(p);
-                    close();
-                  }}
-                >
-                  Directions
-                </button>
-                <button
-                  type="button"
-                  className={action}
-                  aria-label={`Meet at ${p.name}`}
-                  onClick={() => meet(p.id)}
-                >
-                  Meet here
-                </button>
-                <a
-                  href={p.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-                >
-                  Website
-                  <ArrowUpRight size={16} />
-                </a>
-              </div>
-            </article>
-          ))}
+          {list.length > 0 && origin && (
+            <label className="flex items-center gap-3 text-sm">
+              Time at the stop
+              <select
+                className="min-h-11 rounded-lg border px-2"
+                value={minutes}
+                onChange={(e) => setMinutes(Number(e.target.value))}
+              >
+                {[10, 20, 30, 45, 60, 90, 120].map((m) => (
+                  <option key={m} value={m}>
+                    {m} min
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {list
+            .map((p, i) => ({ p, i, walk: walks[i].data, gear: carry[i].data }))
+            .sort(
+              (a, b) =>
+                (a.gear?.durationS ?? Infinity) -
+                (b.gear?.durationS ?? Infinity),
+            )
+            .map(({ p, i, walk }) => (
+              <article key={p.id} className="space-y-2 border-t pt-3">
+                <h3 className="font-bold">
+                  {p.name}{" "}
+                  <span className="text-xs font-normal">{p.nameJa}</span>
+                </h3>
+                <p className="text-sm text-slate-600">{p.detail}</p>
+                <p className="text-sm font-medium text-sky-900">
+                  {walk && `From start ~${formatDuration(walk.durationS)} `}
+                  {section === "Rentals" &&
+                    carry[i].data &&
+                    `Carry gear ~${formatDuration(carry[i].data.durationS)}`}
+                  {(carry[i].isError || walks[i].isError) &&
+                    "Walk estimate unavailable"}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={primary}
+                    onClick={() => {
+                      onRoute(p);
+                      close();
+                    }}
+                  >
+                    Directions
+                  </button>
+                  <button
+                    type="button"
+                    className={action}
+                    aria-label={`Meet at ${p.name}`}
+                    onClick={() => meet(p.id)}
+                  >
+                    Meet here
+                  </button>
+                  <a
+                    href={p.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+                  >
+                    Website
+                    <ArrowUpRight size={16} />
+                  </a>
+                </div>
+                {onAdd && (
+                  <button
+                    type="button"
+                    className={action}
+                    onClick={() => {
+                      onAdd(p);
+                      close();
+                    }}
+                  >
+                    Add to walking route
+                  </button>
+                )}
+                {walk && onwardName && now.getTime() > 0 && (
+                  <button
+                    type="button"
+                    className="min-h-11 text-left text-sm text-primary font-semibold"
+                    onClick={() => {
+                      onContinue(
+                        p,
+                        afterVisit(nowInHakuba(), walk.durationS, minutes),
+                      );
+                      close();
+                    }}
+                  >
+                    Walk now · Check buses to {onwardName} after{" "}
+                    {afterVisit(
+                      nowInHakuba(now),
+                      walk.durationS,
+                      minutes,
+                    ).slice(11)}{" "}
+                    JST
+                  </button>
+                )}
+              </article>
+            ))}
           {list.length > 0 && (
             <p className="text-xs text-slate-600">
               Approximate pins · © OpenStreetMap contributors. Check

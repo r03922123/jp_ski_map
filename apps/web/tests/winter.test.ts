@@ -21,6 +21,7 @@ it("routes category searches to businesses, not resorts", () => {
   expect(findGuide("snowboard rental")?.length).toBe(2);
   expect(findGuide("supermarket")?.[0].name).toContain("Delicia");
   expect(findGuide("Hotel Hakuba")).toBeNull();
+  expect(findGuide("Happo")).toBeNull();
 });
 it("shares only a public id and JST time", () => {
   const link = meetingUrl(
@@ -31,4 +32,10 @@ it("shares only a public id and JST time", () => {
   expect(link).toBe("https://example.org/?meet=rhythm&at=2027-01-12T09%3A00");
   expect(readMeeting(new URL(link).search)?.id).toBe("rhythm");
   expect(readMeeting("?meet=hotel&at=bad")).toBeNull();
+});
+
+import { afterVisit } from "@/lib/village";
+
+it("computes the onward departure after a walk and fitting, across midnight", () => {
+  expect(afterVisit("2026-12-31T23:20", 601, 30)).toBe("2027-01-01T00:01");
 });

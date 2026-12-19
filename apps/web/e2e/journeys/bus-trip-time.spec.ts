@@ -531,8 +531,6 @@ for (const device of ["phone", "laptop 1440"]) {
     test("after changing the time, the map no longer shows a trip that left the list", async ({
       page,
     }) => {
-      // known: B2 — the 08:05 journey stays drawn (walk,ride, "To: Hakuba Happo Bus Terminal") after switching to 10:00
-      test.fail(true, "known: B2");
       await openBus(page, EVE);
       await busAt(page, TOMORROW_8);
       await chooseTsugaike(page);
