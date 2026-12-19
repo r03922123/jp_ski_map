@@ -6,7 +6,13 @@ and walking routes across the ten ski resorts of Hakuba Valley, Japan.
 
 [Live demo](https://jp-ski-map.vercel.app/) · [Walk to Happo-One](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk&resort=happo-one) · [Find a shuttle](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=bus)
 
-Select **Bus lines** and tap a stop. For a winter example, set **Leave after**
+Open **Explore Hakuba** to compare rental shops by the walk with gear, plan a
+grocery stop or share a meeting time. Friends can choose their own starting point.
+The five village pins are approximate. Check the linked business for current hours
+and rental availability.
+
+Open **Map layers**, select **Bus lines** and tap a stop. Pick a shuttle code to
+follow one line. Stop pins still show the whole network. For a winter example, set **Leave after**
 to 08:00 JST on January 12, 2027. Check the [operator timetable](https://www.hakubavalley.com/en/access_en/shuttlebus_en/)
 before travel. Outside the season, the app can show the next service date.
 
