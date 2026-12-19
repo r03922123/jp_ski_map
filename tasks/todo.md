@@ -61,6 +61,22 @@ local. A later deploy from main can replace both releases.
 
 ## Directory publication · tidy
 
-- [ ] Check tool titles, annotations, privacy, help and listing assets.
+- [x] Check tool titles, annotations, privacy, help and listing assets.
 - [ ] Verify publisher accounts and submit where eligible.
 - [ ] Check for approval and public visibility on each platform.
+
+Production build `39e62c9` exposes both title fields for all seven tools. The
+official MCP Inspector called all seven successfully. Claude detected anonymous
+access and seven read-only tools. OpenAI required publisher verification before
+upload. Track actual approval separately in the publisher portals.
+
+## Static avatar · tidy
+
+- [x] Replace custom portraits with a bundled bear and retire Gemini generation.
+- [x] Confirm the old POST returns 404 and the map displays the local image.
+
+The web suite passed 717 tests. The API run passed 668 with the GTFS module
+excluded because its local pandas and pandera dependencies were missing.
+The MCP suite passed 439 tests. Production passed five smoke tests and six
+connector and map checks. A future deploy from main can replace this release
+until the local branch lands.
