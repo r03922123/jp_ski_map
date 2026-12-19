@@ -9,6 +9,8 @@ import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
+import { findGuide } from "@/lib/village";
+
 const DEBOUNCE_MS = 150; // the index answers in milliseconds, so keep up with typing
 
 const ICONS: Record<Suggestion["kind"], string> = {
@@ -139,7 +141,7 @@ export function SearchBox({
 
   const results = useQuery({
     queryKey: ["suggest", query, near],
-    queryFn: () => fetchSuggestions(query, near),
+    queryFn: async () => findGuide(query) ?? fetchSuggestions(query, near),
     enabled: query.length > 0,
     retry: false,
     staleTime: 60_000,

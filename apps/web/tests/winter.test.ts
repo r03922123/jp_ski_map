@@ -14,3 +14,21 @@ it("counts waiting and walking at both ends in Japan time", () => {
     elapsedSeconds({ ...end, arrivesAt: null }, "2027-01-12T11:25"),
   ).toBeNull();
 });
+
+import { findGuide, meetingUrl, readMeeting } from "@/lib/village";
+
+it("routes category searches to businesses, not resorts", () => {
+  expect(findGuide("snowboard rental")?.length).toBe(2);
+  expect(findGuide("supermarket")?.[0].name).toContain("Delicia");
+  expect(findGuide("Hotel Hakuba")).toBeNull();
+});
+it("shares only a public id and JST time", () => {
+  const link = meetingUrl(
+    "https://example.org/?from=private&stops=hotel#secret",
+    "rhythm",
+    "2027-01-12T09:00",
+  );
+  expect(link).toBe("https://example.org/?meet=rhythm&at=2027-01-12T09%3A00");
+  expect(readMeeting(new URL(link).search)?.id).toBe("rhythm");
+  expect(readMeeting("?meet=hotel&at=bad")).toBeNull();
+});
