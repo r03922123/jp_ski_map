@@ -48,3 +48,8 @@ passed. Locally, 723 unit tests and 28 selected browser checks passed across
 runs, including separate reruns for resort details and the sheet handle.
 The venue pilot uses five approximate pins. A physical phone walk and the
 proposed first-time user study remain unverified.
+
+## Public MCP · tidy
+
+- [ ] Test anonymous access, private compatibility and abuse controls.
+- [ ] Publish connector instructions and verify a live client and the map.
