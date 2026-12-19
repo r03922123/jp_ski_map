@@ -80,3 +80,11 @@ excluded because its local pandas and pandera dependencies were missing.
 The MCP suite passed 439 tests. Production passed five smoke tests and six
 connector and map checks. A future deploy from main can replace this release
 until the local branch lands.
+
+Claude confirmed receipt and shows **In review** for `hakuba-ski-map`.
+The refreshed scan captured seven read-only tools with no title warnings.
+Check the [publisher dashboard](https://claude.ai/directory/manage/hakuba-ski-map)
+for approval and listing visibility before announcing availability.
+OpenAI blocks even a draft upload on individual developer verification.
+After the owner completes it, upload the prepared ZIP, complete the portal's
+domain challenge and review the tool scan before submitting.
