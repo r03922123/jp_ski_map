@@ -83,6 +83,7 @@ export type TripEvent =
   | { type: "busTapped"; bus: BusOption }
   // Free shuttles only was ticked
   | { type: "paidBusesHidden" }
+  | { type: "departureChanged" }
   // an empty stop box, or a pin's Add stop
   | { type: "stopAdded"; place: PlaceInput | null }
   | { type: "stopFilled"; key: string; place: PlaceInput }
@@ -357,6 +358,8 @@ export function editTrip(
       };
     case "busTapped":
       return { trip: { ...trip, storedBusChoice: event.bus } };
+    case "departureChanged":
+      return { trip: dropBus(trip) };
     case "paidBusesHidden":
       // a chosen paid bus would stay on the map while its row is hidden
       return {

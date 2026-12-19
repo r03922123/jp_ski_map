@@ -39,6 +39,7 @@ import {
   TripCard,
 } from "@/components/TripCard";
 import { DestinationBox, TripPanel } from "@/components/TripPanel";
+import { VillageGuide } from "@/components/VillageGuide";
 import {
   type Bbox,
   type Coord,
@@ -153,6 +154,9 @@ export function MapShell() {
   const savedState = useSaved();
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
+  const [meeting, setMeeting] = useState<{ at: string; name: string } | null>(
+    null,
+  );
   const [layersOpen, setLayersOpen] = useState(false);
   const [style, setStyle] = useState("Alpine");
   useBackToClose(layersOpen, () => setLayersOpen(false));
@@ -338,6 +342,29 @@ export function MapShell() {
     weather: weather.data,
     piloting,
     onResortDirections: chooseResort,
+    onBusStop: (stop, from) => {
+      setExplorePlace(null);
+      setSavedOpen(false);
+      setRouteSetup(true);
+      setShowNight(false);
+      edit({ type: "modeChanged", mode: "bus" });
+      edit({ type: "departureChanged" });
+      if (from)
+        edit({
+          type: "startSet",
+          start: { by: "pin", pin: { coord: stop.coord, name: stop.name } },
+        });
+      else
+        edit({
+          type: "destinationChosen",
+          place: {
+            id: stop.stopId,
+            kind: "stop",
+            coord: stop.coord,
+            name: stop.name,
+          },
+        });
+    },
     pinCard: (pin, close) => {
       // the pin card's buttons edit the trip and close the card
       const pinEdit = (event: TripEvent) => () => {
@@ -383,6 +410,9 @@ export function MapShell() {
     <main
       className="fixed inset-0"
       aria-labelledby="app-title"
+      style={
+        { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
+      }
       data-map-loaded={loaded}
       data-theme={style}
       data-route-points={routeData?.geometry.coordinates.length ?? 0}
@@ -394,6 +424,29 @@ export function MapShell() {
       <h1 id="app-title" className="sr-only">
         Hakuba Valley trip planner
       </h1>
+      <VillageGuide
+        resorts={resorts.data ?? []}
+        origin={origin}
+        compact={!!origin || routeSetup || savedOpen || !!toPlace}
+        hidden={
+          !linkRead ||
+          piloting ||
+          !!card.view ||
+          !!mapEndpoint ||
+          savedOpen ||
+          !!explorePlace
+        }
+        onRoute={(place, at) => {
+          card.close();
+          setExplorePlace(null);
+          setRouteSetup(true);
+          setMapEndpoint(null);
+          setLayersOpen(false);
+          edit({ type: "destinationChosen", place });
+          setFlyTo(place.coord);
+          setMeeting(at ? { at, name: place.name } : null);
+        }}
+      />
       <PilotScreens session={session} basis={busBasis} />
       {!pilotRoute && (
         <BottomSheet
@@ -490,6 +543,19 @@ export function MapShell() {
                       setExplorePlace(null);
                       focusTripHeader();
                     }}
+                    onBus={
+                      explorePlace.kind === "stop"
+                        ? () => {
+                            edit({ type: "modeChanged", mode: "bus" });
+                            edit({
+                              type: "startSet",
+                              start: { by: "search", place: explorePlace },
+                            });
+                            setExplorePlace(null);
+                            setShowNight(false);
+                          }
+                        : undefined
+                    }
                     onStart={() => {
                       edit({
                         type: "startSet",
@@ -575,46 +641,72 @@ export function MapShell() {
               durations={durations}
               tripFirst={tripStops.length > 0}
               endpointTools={
-                routeSetup &&
-                (!origin || !hasDestination || mapEndpoint) && (
-                  <fieldset
-                    aria-label="Pick an endpoint on the map"
-                    className="m-0 flex flex-wrap gap-2 border-0 p-0"
-                  >
-                    {mapEndpoint ? (
-                      <>
-                        <output className="text-sm">
-                          Choose the{" "}
-                          {mapEndpoint === "from" ? "start" : "destination"} on
-                          the map.
-                        </output>
-                        <button
-                          type="button"
-                          className="min-h-11 text-sm text-primary underline"
-                          onClick={() => setMapEndpoint(null)}
-                        >
-                          Cancel map selection
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="min-h-11 text-sm text-primary underline"
-                          onClick={() => setMapEndpoint("from")}
-                        >
-                          Pick start on map
-                        </button>
-                        <button
-                          type="button"
-                          className="min-h-11 text-sm text-primary underline"
-                          onClick={() => setMapEndpoint("to")}
-                        >
-                          Pick destination on map
-                        </button>
-                      </>
+                (routeSetup ||
+                  (meeting?.name === toPlace?.name && !!meeting) ||
+                  (mode === "bus" && canSwap)) && (
+                  <>
+                    {meeting && meeting.name === toPlace?.name && (
+                      <p className="text-sm font-semibold text-primary">
+                        Meet {meeting.at.replace("T", " · ")} JST ·{" "}
+                        {meeting.name}
+                      </p>
                     )}
-                  </fieldset>
+                    {mode === "bus" && canSwap && !showNight && (
+                      <button
+                        type="button"
+                        className="min-h-11 rounded-xl bg-sky-50 text-primary text-sm font-semibold"
+                        onClick={() => {
+                          edit({ type: "swapped" });
+                          document.getElementById("depart-at")?.focus();
+                        }}
+                      >
+                        Plan return
+                      </button>
+                    )}
+                    {routeSetup &&
+                      (!origin || !hasDestination || mapEndpoint) && (
+                        <fieldset
+                          aria-label="Pick an endpoint on the map"
+                          className="m-0 flex flex-wrap gap-2 border-0 p-0"
+                        >
+                          {mapEndpoint ? (
+                            <>
+                              <output className="text-sm">
+                                Choose the{" "}
+                                {mapEndpoint === "from"
+                                  ? "start"
+                                  : "destination"}{" "}
+                                on the map.
+                              </output>
+                              <button
+                                type="button"
+                                className="min-h-11 text-sm text-primary underline"
+                                onClick={() => setMapEndpoint(null)}
+                              >
+                                Cancel map selection
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="min-h-11 text-sm text-primary underline"
+                                onClick={() => setMapEndpoint("from")}
+                              >
+                                Pick start on map
+                              </button>
+                              <button
+                                type="button"
+                                className="min-h-11 text-sm text-primary underline"
+                                onClick={() => setMapEndpoint("to")}
+                              >
+                                Pick destination on map
+                              </button>
+                            </>
+                          )}
+                        </fieldset>
+                      )}
+                  </>
                 )
               }
               placeStrip={
@@ -677,7 +769,10 @@ export function MapShell() {
                     if (on) edit({ type: "paidBusesHidden" });
                   }}
                   departAt={departAt}
-                  onDepartAtChange={setDepartAt}
+                  onDepartAtChange={(value) => {
+                    if (value !== departAt) edit({ type: "departureChanged" });
+                    setDepartAt(value);
+                  }}
                   seasonSpan={seasonSpan}
                   selected={busChoice}
                   onSelect={(bus) => edit({ type: "busTapped", bus })}

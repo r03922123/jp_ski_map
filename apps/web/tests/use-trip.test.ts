@@ -225,6 +225,13 @@ describe("clearing the start", () => {
 describe("the tapped bus", () => {
   const bus = link(`?from=${from}&mode=bus`);
 
+  it("a new departure time clears the selected journey and keeps the destination", () => {
+    const next = edit(edit(bus, { type: "busTapped", bus: paidBus }), {
+      type: "departureChanged",
+    });
+    expect(next.storedBusChoice).toBeNull();
+    expect(selectedResortOf(next)).toBe(happo.id);
+  });
   it("Free shuttles only drops a paid bus but keeps its resort, and keeps a free bus", () => {
     const paid = edit(edit(bus, { type: "busTapped", bus: paidBus }), {
       type: "paidBusesHidden",
