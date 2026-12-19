@@ -33,3 +33,10 @@ preserves older tasks, UX evidence and partial experiments.
   monthly cost or capacity claim. Old research drafts are outside the supported build.
 
 These are limitations and maintenance triggers. No additional development is scheduled.
+
+## Winter map release
+- [ ] Inspect the winter palette, resort markers, layer controls and search.
+- [ ] Check elapsed journey times, boarding, return and missed-service choices.
+- [ ] Open a public meeting in a fresh browser without the sender's origin.
+- [ ] Verify village categories, directions and shop sources.
+- [ ] Review, smoke-test and publish.
