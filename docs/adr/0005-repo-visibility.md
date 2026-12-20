@@ -112,8 +112,8 @@ reconsidering if the link spreads further than intended.
   resolve. Friends-only lowers how many people see them, not their licence status.
 - If a public launch comes back, the first column of the table applies again.
 - GitHub [disables scheduled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
-  in public repos after 60 days without activity, so `timetable-watch.yml` can stop during a quiet
-  summer. Check it before each season.
+  in public repos after 60 days without activity, so a scheduled watch can stop during a quiet
+  summer. (The timetable watch was removed on 2026-12-20.)
 
 ## Next steps
 
