@@ -42,14 +42,11 @@ test or human calibration of judge scores. No release blocker surfaced in the ch
 
 ## Source monitoring
 
-The [December 18 watch](https://github.com/r03922123/jp_ski_map/actions/runs/50222065285)
-reported success despite an upstream exception. The page now lists individual stop PDFs
-without a season link. The patched CLI exits 2 against the live page and leaves the manifest untouched.
-The separate scheduled watch will fail until manual source mapping is complete. Local API tests passed 689 cases (19 deselected), including
-the two new cases. Six simulated workflow status checks passed. No new issue was filed.
-Until the layout is verified, compare sources manually. The existing
-[issue #66](https://github.com/r03922123/jp_ski_map/issues/66) can suppress another alert.
-Read the change report even when the watch successfully creates an issue.
+All 2026-27 timetables are transcribed. The operator page then dropped its season links for
+per-line images and individual stop PDFs, so the scheduled timetable watch failed from 2026-12-19.
+It was removed on 2026-12-20. Before each season, run
+`uv run --project services/api python -m hakuba_api.bus.check_sources` by hand and compare the
+operator page manually; the CLI exits 2 on the new layout and leaves the reviewed manifest untouched.
 The [daily probe](../.github/workflows/prod-probe.yml) checks availability separately.
 
 ## Maintenance procedure

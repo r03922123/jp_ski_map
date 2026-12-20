@@ -19,8 +19,8 @@ preserves older tasks, UX evidence and partial experiments.
 - **Catalogue.** Cortina lacks a comparable day-ticket price. Night skiing remains
   unknown for Hakuba47, Happo-One, Iwatake, Norikura and Cortina. Check dated
   operator sources before changing any missing value.
-- **Transit.** The source page format changed. Automated hash comparison is pending
-  manual source mapping. Preserve the reviewed manifest. See [#66](https://github.com/r03922123/jp_ski_map/issues/66).
+- **Transit.** The scheduled timetable watch was removed on 2026-12-20; check the operator
+  page by hand before each season. Preserve the reviewed manifest.
   Four stops in the master catalogue lack coordinates. Estimates have no observed
   arrival-error study. GTFS has a loop warning at two locations.
 - **Reliability.** No physical iPhone walk, keyboard, installed-app or landscape
