@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends
 
 from hakuba_api.common.cache import TtlCache
 from hakuba_api.snow.compute import JST
+from hakuba_api.snow.models import SnowReport
+from hakuba_api.snow.router import get_snow_by_resort
 from hakuba_api.snow.sources import HAKUBA_SOURCES, ResortSourceIds
 from hakuba_api.snow.surfsnow import fetch_snow_quality
 from hakuba_api.snow.weather_models import RadarLayer, ResortWeather, WeatherSnapshot
@@ -23,6 +25,7 @@ from hakuba_api.snow.weathernews import (
 router = APIRouter(prefix="/api")
 
 SnapshotFetcher = Callable[[datetime], WeatherSnapshot]
+SnowByResort = Callable[[], dict[str, SnowReport]]
 
 _cache = TtlCache[str, WeatherSnapshot](ttl_s=900)
 _fetching = threading.Lock()
@@ -42,14 +45,14 @@ def _fetch_one(src: ResortSourceIds, now: datetime) -> ResortWeather:
         as_of=now,
         is_open=obs.is_open if obs else None,
         status_text=obs.status_text if obs else None,
-        snow_depth_cm=obs.snow_depth_cm if obs else None,
+        snow_depth_cm=None,  # filled from the snow module by `with_snow`
         snow_quality=quality,
         headline=obs.headline if obs else None,
-        summit_temp_c=fcst.summit_temp_c if fcst else None,
-        base_temp_c=fcst.base_temp_c if fcst else None,
+        summit_temp_c=None,
+        base_temp_c=None,
         wind_speed_ms=fcst.wind_speed_ms if fcst else None,
         wind_dir_deg=fcst.wind_dir_deg if fcst else None,
-        snowfall_next24h_cm=fcst.snowfall_next24h_cm if fcst else None,
+        snowfall_next24h_cm=None,
         weather_code=fcst.weather_code if fcst else None,
     )
 
@@ -81,11 +84,41 @@ def get_weather_now() -> datetime:
     return datetime.now(JST)
 
 
+def get_weather_snow() -> SnowByResort:
+    return get_snow_by_resort
+
+
+def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> WeatherSnapshot:
+    """Snow depth, new snow and temperatures from the snow module (snow/conditions.py), so the
+    map shows exactly what the ranked list and resort detail show. Weathernews stays the
+    source of what only it knows: open status, snow quality, wind, weather code and radar.
+    A resort the snow module has no report for shows None ("—"), never a second source."""
+    resorts: list[ResortWeather] = []
+    for w in snapshot.resorts:
+        rep = snow.get(w.resort_id)
+        resorts.append(
+            w.model_copy(
+                update={
+                    "snow_depth_cm": rep.depth_cm.summit if rep else None,
+                    "summit_temp_c": rep.temp_c.summit_now if rep else None,
+                    "base_temp_c": rep.temp_c.base_now if rep else None,
+                    "snowfall_next24h_cm": rep.new_snow_cm.next24h if rep else None,
+                }
+            )
+        )
+    return snapshot.model_copy(update={"resorts": resorts})
+
+
 @router.get("/weather", response_model=WeatherSnapshot, response_model_by_alias=True)
 def get_weather(
     fetch: Annotated[SnapshotFetcher, Depends(get_weather_fetcher)],
     now: Annotated[datetime, Depends(get_weather_now)],
+    snow: Annotated[SnowByResort, Depends(get_weather_snow)],
 ) -> WeatherSnapshot:
+    return with_snow(_weathernews_snapshot(fetch, now), snow())
+
+
+def _weathernews_snapshot(fetch: SnapshotFetcher, now: datetime) -> WeatherSnapshot:
     # 15-minute bucket key
     bucket = now.minute // 15
     key = f"{now:%Y-%m-%dT%H}:{bucket}|{id(fetch)}"

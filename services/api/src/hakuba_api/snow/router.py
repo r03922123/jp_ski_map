@@ -4,12 +4,13 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from hakuba_api.catalog.store import load_resorts
 from hakuba_api.common.cache import TtlCache
 from hakuba_api.common.upstream import UpstreamBusyError, UpstreamError
 from hakuba_api.snow.compute import JST, HourlySeries, build_report
+from hakuba_api.snow.conditions import ResortSnow, resort_snow
 from hakuba_api.snow.models import SnowReport
 from hakuba_api.snow.openmeteo import Point, fetch_hourly
 
@@ -66,11 +67,68 @@ def snow_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
     ]
 
 
+def cache_seconds(reports: list[SnowReport], now: datetime) -> int:
+    """How long a shared cache may keep a snow answer: until the clock hour it reports ends.
+
+    Every Vercel instance keeps its own `_cache`, so without this two page loads could reach
+    two instances that fetched Open-Meteo minutes apart. With it the CDN serves one copy per
+    hour, and values change only when the hour does. A stale answer (Open-Meteo down) is
+    kept a minute only, so the fresh one replaces it soon after the upstream is back.
+    """
+    hour = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
+    if not reports or reports[0].as_of != hour:
+        return 60
+    return max(60, int((hour + timedelta(hours=1) - now).total_seconds()))
+
+
+def set_cache_headers(response: Response, reports: list[SnowReport], now: datetime) -> None:
+    response.headers["Cache-Control"] = f"public, max-age=0, s-maxage={cache_seconds(reports, now)}"
+
+
 @router.get("/snow", response_model=list[SnowReport], response_model_by_alias=True)
-def get_snow(
+def snow_endpoint(
+    response: Response,
     fetch: Annotated[HourlyFetcher, Depends(get_hourly_fetcher)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> list[SnowReport]:
+    reports = get_snow(fetch, now)
+    set_cache_headers(response, reports, now)
+    return reports
+
+
+def resort_snow_list(fetch: HourlyFetcher, now: datetime) -> list[ResortSnow]:
+    """ResortSnow for every resort, in catalog order: the contract's only producer."""
+    by_id = {r.id: r for r in load_resorts()}
+    return [resort_snow(rep, by_id[rep.resort_id]) for rep in get_snow(fetch, now)]
+
+
+@router.get("/snow/resorts", response_model=list[ResortSnow], response_model_by_alias=True)
+def snow_by_resort_endpoint(
+    response: Response,
+    fetch: Annotated[HourlyFetcher, Depends(get_hourly_fetcher)],
+    now: Annotated[datetime, Depends(get_now)],
+) -> list[ResortSnow]:
+    snow = resort_snow_list(fetch, now)
+    set_cache_headers(response, get_snow(fetch, now), now)
+    return snow
+
+
+@router.get("/snow/resorts/{resort_id}", response_model=ResortSnow, response_model_by_alias=True)
+def snow_for_resort_endpoint(
+    resort_id: str,
+    response: Response,
+    fetch: Annotated[HourlyFetcher, Depends(get_hourly_fetcher)],
+    now: Annotated[datetime, Depends(get_now)],
+) -> ResortSnow:
+    match = next((s for s in resort_snow_list(fetch, now) if s.resort_id == resort_id), None)
+    if match is None:
+        raise HTTPException(404, f"unknown resort: {resort_id}")
+    set_cache_headers(response, get_snow(fetch, now), now)
+    return match
+
+
+def get_snow(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
+    """Snow for every resort and the current hour: the only snow fetch in the API."""
     key = f"{now:%Y-%m-%dT%H}|{id(fetch)}"
     if (cached := _cache.get(key)) is not None:
         return cached

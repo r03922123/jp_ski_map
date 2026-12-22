@@ -20,6 +20,17 @@ SNOW = {
     "newSnowCm": {"past24h": 12.0, "past72h": 20.0, "next24h": 5.0, "next72h": 9.0},
 }
 
+RESORT_SNOW = {
+    "resortId": "happo-one",
+    "baseDepthCm": 40,
+    "summitDepthCm": 120,
+    "newSnowCm": 12.0,
+    "temperatureC": -6.5,
+    "elevationM": 1831,
+    "source": "Open-Meteo model",
+    "asOf": "2026-12-27T07:00:00+09:00",
+}
+
 
 def ranked(i: int) -> dict[str, object]:
     return {
@@ -258,6 +269,7 @@ def test_route_unknown_resort_id_lists_the_valid_ids() -> None:
 @respx.mock
 def test_snow_conditions_trims_each_resorts_snow() -> None:
     respx.get(f"{API}/api/snow").respond(json=[SNOW])
+    respx.get(f"{API}/api/snow/resorts").respond(json=[RESORT_SNOW])
     out = s.snow_conditions()
     assert out == [
         {
@@ -268,6 +280,9 @@ def test_snow_conditions_trims_each_resorts_snow() -> None:
             "newSnowNext24hCm": 5.0,
             "newSnowNext72hCm": 9.0,
             "snowAsOf": "2026-12-27T07:00",
+            "temperatureC": -6.5,
+            "elevationM": 1831,
+            "source": "Open-Meteo model",
         }
     ]
 

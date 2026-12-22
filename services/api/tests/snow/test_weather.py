@@ -14,7 +14,12 @@ from hakuba_api.snow.surfsnow import (
     parse_snow_quality_en,
 )
 from hakuba_api.snow.weather_models import RadarLayer, ResortWeather, WeatherSnapshot
-from hakuba_api.snow.weather_router import clear_weather_cache, get_weather_fetcher, get_weather_now
+from hakuba_api.snow.weather_router import (
+    clear_weather_cache,
+    get_weather_fetcher,
+    get_weather_now,
+    get_weather_snow,
+)
 from hakuba_api.snow.weathernews import (
     AMEYUKI_URL,
     FCST_V2_URL,
@@ -70,14 +75,13 @@ def test_parse_spot_obs_open_and_sentinel() -> None:
         }
     )
     assert obs is not None
-    assert obs.snow_depth_cm == 113
+    assert not hasattr(obs, "snow_depth_cm")  # depth comes from the snow module only
     assert obs.is_open is True
     assert obs.status_text == "一部滑走可"
     assert obs.headline == "パノラマゲレンデオープン！"
 
     closed = parse_spot_obs({"depth": 999, "rank_num": "4", "rank_text": "滑走不可"})
     assert closed is not None
-    assert closed.snow_depth_cm is None
     assert closed.is_open is False
 
 
@@ -91,11 +95,9 @@ def test_parse_spot_fcst_and_wind_dir() -> None:
         }
     )
     assert fcst is not None
-    assert fcst.summit_temp_c == -4.0
-    assert fcst.base_temp_c == 2.0
+    assert not hasattr(fcst, "summit_temp_c")  # temperatures come from the snow module only
     assert fcst.wind_speed_ms == 3.5
     assert fcst.wind_dir_deg == 0.0
-    assert fcst.snowfall_next24h_cm == 1.2
     assert fcst.weather_code == 400
 
 
@@ -137,7 +139,7 @@ def test_respx_fetchers_handle_success_and_http_error() -> None:
             radar = fetch_ameyuki_radar(client)
             quality = fetch_snow_quality("r0142", client)
 
-    assert obs is not None and obs.snow_depth_cm == 120
+    assert obs is not None and obs.is_open is True
     assert fcst is None
     assert radar is not None
     assert quality == "New Snow"
@@ -179,6 +181,7 @@ def test_weather_endpoint_caches_snapshot() -> None:
 
     app.dependency_overrides[get_weather_fetcher] = lambda: fake_fetch
     app.dependency_overrides[get_weather_now] = lambda: NOW
+    app.dependency_overrides[get_weather_snow] = lambda: dict
     try:
         client = TestClient(app)
         r1 = client.get("/api/weather")
@@ -193,6 +196,8 @@ def test_weather_endpoint_caches_snapshot() -> None:
     body: dict[str, Any] = r1.json()
     assert len(body["resorts"]) == 10
     happo = next(r for r in body["resorts"] if r["resortId"] == "happo-one")
-    assert happo["snowDepthCm"] == 113
+    # the fetcher's 113 cm and -4 °C are overwritten: no snow report → no data, not Weathernews
+    assert happo["snowDepthCm"] is None
+    assert happo["summitTempC"] is None
     assert happo["snowQuality"] == "パウダースノー"
     assert body["radar"]["maxZoom"] == 9

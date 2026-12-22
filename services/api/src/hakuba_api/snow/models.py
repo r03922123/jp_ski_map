@@ -25,8 +25,12 @@ class NewSnow(ApiModel):
 
 
 class SummitTemps(ApiModel):
+    """°C. min/max are over the next 24 h at the summit; `*_now` are the current hour's."""
+
     summit_min: float | None
     summit_max: float | None
+    summit_now: float | None = None
+    base_now: float | None = None
 
 
 class SnowReport(ApiModel):

@@ -1,4 +1,8 @@
-"""Weathernews Ski JSON adapters (spotobs, fcst_v2, and ameyuki radar)."""
+"""Weathernews Ski JSON adapters (spotobs, fcst_v2, and ameyuki radar).
+
+Snow depth, snowfall and air temperature are deliberately not read here: they come only from
+the snow module (snow/conditions.py), so the map and the list can't disagree.
+"""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,7 +20,6 @@ AMEYUKI_URL = "https://tile.weathernews.jp/json/ameyuki.json"
 
 @dataclass(frozen=True)
 class WeathernewsObs:
-    snow_depth_cm: int | None
     status_text: str | None
     is_open: bool | None
     headline: str | None
@@ -24,11 +27,8 @@ class WeathernewsObs:
 
 @dataclass(frozen=True)
 class WeathernewsFcst:
-    summit_temp_c: float | None
-    base_temp_c: float | None
     wind_speed_ms: float | None
     wind_dir_deg: float | None
-    snowfall_next24h_cm: float | None
     weather_code: int | None
 
 
@@ -83,11 +83,6 @@ def parse_spot_obs(data: Any) -> WeathernewsObs | None:
     obj = _as_dict(data)
     if obj is None:
         return None
-    depth = _to_int(obj.get("depth"))
-    if depth is None:
-        depth = _to_int(obj.get("snow_depth"))
-    if depth is not None and depth >= 999:
-        depth = None
     rank_text = obj.get("rank_text")
     status_text = (
         str(rank_text).strip() if isinstance(rank_text, str) and rank_text.strip() else None
@@ -106,7 +101,6 @@ def parse_spot_obs(data: Any) -> WeathernewsObs | None:
     hitokoto = obj.get("hitokoto")
     headline = str(hitokoto).strip() if isinstance(hitokoto, str) and hitokoto.strip() else None
     return WeathernewsObs(
-        snow_depth_cm=depth,
         status_text=status_text,
         is_open=is_open,
         headline=headline,
@@ -118,26 +112,11 @@ def parse_spot_fcst(data: Any) -> WeathernewsFcst | None:
     if obj is None:
         return None
     top_fcst = _as_dict(obj.get("top_fcst")) or {}
-    bot_fcst = _as_dict(obj.get("bottom_fcst")) or {}
     top_srf = _as_dict_list(top_fcst.get("srf"))
-    bot_srf = _as_dict_list(bot_fcst.get("srf"))
-
     top_now: dict[str, Any] = top_srf[0] if top_srf else {}
-    bot_now: dict[str, Any] = bot_srf[0] if bot_srf else {}
-
-    snow_vals: list[float] = []
-    for entry in top_srf[:24]:
-        val = _to_float(entry.get("SNOW"))
-        if val is not None:
-            snow_vals.append(val)
-    snow_24h = round(sum(snow_vals), 1) if snow_vals else None
-
     return WeathernewsFcst(
-        summit_temp_c=_to_float(top_now.get("AIRTMP")),
-        base_temp_c=_to_float(bot_now.get("AIRTMP")),
         wind_speed_ms=_to_float(top_now.get("WNDSPD")),
         wind_dir_deg=_wnddir_to_deg(top_now.get("WNDDIR")),
-        snowfall_next24h_cm=snow_24h,
         weather_code=_to_int(top_now.get("WX")),
     )
 

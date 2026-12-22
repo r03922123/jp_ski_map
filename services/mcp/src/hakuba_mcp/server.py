@@ -389,11 +389,16 @@ def snow_conditions() -> list[dict[str, Any]]:
     """Current Open-Meteo snow forecasts in cm for every Hakuba resort.
 
     snowAsOf gives the forecast timestamp in Japan time. Forecasts can be a few
-    hours old if the weather service is unavailable. No crowd data is included.
+    hours old if the weather service is unavailable. temperatureC is the current
+    air temperature at elevationM metres (null when unknown). No crowd data is included.
     """
+    reports = _get("/api/snow")
+    # the same values the web map and list show (the API's ResortSnow contract)
+    contract = {c["resortId"]: c for c in _get("/api/snow/resorts")}
     out: list[dict[str, Any]] = []
-    for s in _get("/api/snow"):
+    for s in reports:
         depth, new = _obj(s.get("depthCm")), _obj(s.get("newSnowCm"))
+        c = contract.get(s["resortId"], {})
         out.append(
             {
                 "resortId": s["resortId"],
@@ -403,6 +408,9 @@ def snow_conditions() -> list[dict[str, Any]]:
                 "newSnowNext24hCm": new.get("next24h"),
                 "newSnowNext72hCm": new.get("next72h"),
                 "snowAsOf": _to_minute(s.get("asOf")),
+                "temperatureC": c.get("temperatureC"),
+                "elevationM": c.get("elevationM"),
+                "source": c.get("source"),
             }
         )
     return out
