@@ -15,12 +15,28 @@
     },
     "terrain": {
       "type": "raster-dem",
-      "tiles": [
-        "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
-      ],
+      "tiles": ["pmtiles:///map/hakuba-dem-v1.pmtiles/{z}/{x}/{y}"],
       "encoding": "terrarium",
       "tileSize": 256,
-      "maxzoom": 12
+      "minzoom": 8,
+      "maxzoom": 12,
+      "bounds": [137.6, 36.47, 138.08, 36.92]
+    },
+    "shade-far": {
+      "type": "raster",
+      "tiles": ["pmtiles:///map/hakuba-shade-v1.pmtiles/{z}/{x}/{y}"],
+      "tileSize": 256,
+      "minzoom": 8,
+      "maxzoom": 12,
+      "bounds": [137.373046875, 36.38591276, 138.33984375, 36.94989179]
+    },
+    "shade": {
+      "type": "raster",
+      "tiles": ["pmtiles:///map/hakuba-shade-v1.pmtiles/{z}/{x}/{y}"],
+      "tileSize": 256,
+      "minzoom": 13,
+      "maxzoom": 14,
+      "bounds": [137.70263671875, 36.54494944, 137.98828125, 36.8444608]
     }
   },
   "sprite": "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
@@ -31,6 +47,24 @@
       "type": "background",
       "paint": {
         "background-color": "#f3f7fb"
+      }
+    },
+    {
+      "id": "shade-far",
+      "type": "raster",
+      "source": "shade-far",
+      "paint": {
+        "raster-opacity": 0.8,
+        "raster-fade-duration": 0
+      }
+    },
+    {
+      "id": "shade",
+      "type": "raster",
+      "source": "shade",
+      "paint": {
+        "raster-opacity": 0.8,
+        "raster-fade-duration": 0
       }
     },
     {
@@ -64,7 +98,7 @@
       ],
       "paint": {
         "fill-color": "#eaf1f5",
-        "fill-opacity": 0.7,
+        "fill-opacity": 0.3,
         "fill-outline-color": "rgba(95, 208, 100, 1)"
       }
     },
@@ -93,7 +127,8 @@
       "maxzoom": 12,
       "filter": ["==", ["get", "class"], "residential"],
       "paint": {
-        "fill-color": "#eaf1f5"
+        "fill-color": "#eaf1f5",
+        "fill-opacity": 0.3
       }
     },
     {
@@ -105,7 +140,7 @@
       "paint": {
         "fill-antialias": false,
         "fill-color": "#d9e6e4",
-        "fill-opacity": 0.4
+        "fill-opacity": 0.3
       }
     },
     {
@@ -129,7 +164,7 @@
       "paint": {
         "fill-antialias": false,
         "fill-color": "#ffffff",
-        "fill-opacity": 0.8
+        "fill-opacity": 0.3
       }
     },
     {
@@ -141,7 +176,7 @@
       "filter": ["==", ["get", "class"], "wetland"],
       "paint": {
         "fill-antialias": true,
-        "fill-opacity": 0.8,
+        "fill-opacity": 0.3,
         "fill-pattern": "wetland_bg_11",
         "fill-translate-anchor": "map",
         "fill-color": "#eaf1f5"
@@ -154,7 +189,8 @@
       "source-layer": "landuse",
       "filter": ["==", ["get", "class"], "pitch"],
       "paint": {
-        "fill-color": "#eaf1f5"
+        "fill-color": "#eaf1f5",
+        "fill-opacity": 0.3
       }
     },
     {
@@ -164,7 +200,8 @@
       "source-layer": "landuse",
       "filter": ["==", ["get", "class"], "track"],
       "paint": {
-        "fill-color": "#eaf1f5"
+        "fill-color": "#eaf1f5",
+        "fill-opacity": 0.3
       }
     },
     {
@@ -174,7 +211,8 @@
       "source-layer": "landuse",
       "filter": ["==", ["get", "class"], "cemetery"],
       "paint": {
-        "fill-color": "#eaf1f5"
+        "fill-color": "#eaf1f5",
+        "fill-opacity": 0.3
       }
     },
     {
@@ -184,7 +222,8 @@
       "source-layer": "landuse",
       "filter": ["==", ["get", "class"], "hospital"],
       "paint": {
-        "fill-color": "#eaf1f5"
+        "fill-color": "#eaf1f5",
+        "fill-opacity": 0.3
       }
     },
     {
@@ -194,19 +233,8 @@
       "source-layer": "landuse",
       "filter": ["==", ["get", "class"], "school"],
       "paint": {
-        "fill-color": "#eaf1f5"
-      }
-    },
-    {
-      "id": "hillshade",
-      "type": "hillshade",
-      "source": "terrain",
-      "paint": {
-        "hillshade-illumination-direction": 315,
-        "hillshade-exaggeration": 0.45,
-        "hillshade-shadow-color": "#5b7ea3",
-        "hillshade-highlight-color": "#ffffff",
-        "hillshade-accent-color": "#8fb0cd"
+        "fill-color": "#eaf1f5",
+        "fill-opacity": 0.3
       }
     },
     {
@@ -300,7 +328,8 @@
       "source-layer": "landcover",
       "filter": ["==", ["get", "class"], "sand"],
       "paint": {
-        "fill-color": "#eaf1f5"
+        "fill-color": "#eaf1f5",
+        "fill-opacity": 0.3
       }
     },
     {

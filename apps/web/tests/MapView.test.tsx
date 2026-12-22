@@ -43,7 +43,10 @@ const h = vi.hoisted(() => {
   return s;
 });
 
-vi.mock("maplibre-gl", () => ({ setWorkerUrl: () => {} }));
+vi.mock("maplibre-gl", () => ({
+  setWorkerUrl: () => {},
+  addProtocol: () => {},
+}));
 vi.mock("react-map-gl/maplibre", async () => {
   const React = await import("react");
   const MapGL = React.forwardRef(function MapGL(
@@ -992,13 +995,13 @@ describe("MapView camera moves (characterization)", () => {
     const relief = () => h.raw.setPaintProperty.mock.lastCall;
     const { rerender } = render(view(null));
     load();
-    expect(relief()).toEqual(["hillshade", "hillshade-exaggeration", 0.45]);
+    expect(relief()).toEqual(["shade", "raster-opacity", 0.8]);
     rerender(view(null, () => {}, {}, { terrainStyle: "Relief" }));
-    expect(relief()?.[2]).toBe(0.7);
+    expect(relief()?.[2]).toBe(1);
     rerender(
       view(null, () => {}, {}, { terrainStyle: "Relief", showBusLines: true }),
     );
-    expect(relief()?.[2]).toBe(0.2);
+    expect(relief()?.[2]).toBe(0.45);
   });
 
   it("toggling 3D on and off updates terrain (null when off) and eases pitch", () => {

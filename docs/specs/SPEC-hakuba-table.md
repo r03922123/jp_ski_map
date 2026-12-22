@@ -16,27 +16,26 @@ look and the camera change; every number still comes from the API and stays on a
 | T4 modes | Table (default) and Field (flat, big buttons, offline, one hand); choosing a resort or a route opens Field | The mode is in the URL; the user can switch by hand |
 | T5 acceptance | Visual baselines (3 views, 390 px, offline terrain), the frame-rate fallback tested, the original 9 e2e pass in Field | All green |
 
-## T1: whose elevation data
+## T1: the terrain files
 
-GSI's elevation tiles are "basic survey results" (基本測量成果). Its rules, read 2026-12-22:
+Source: Copernicus DEM GLO-30, 30 m (owner, 2026-12-22, [PR 246](https://github.com/r03922123/jp_ski_map/pull/246)).
+Its licence allows changing and sharing with a fixed notice: `DATA-LICENSES.md`, "Terrain". GSI's 5 m data would need
+approval under Survey Act article 30 and is not used; no file made from it enters the repo.
 
-- Reading its tiles live from its server needs only a credit
-  ([tile list](https://maps.gsi.go.jp/development/ichiran.html)).
-- Making a different map from its elevation data needs approval under Survey Act article 30: free, about 7–14 days,
-  applied for by whoever makes the map ([cases](https://www.gsi.go.jp/LAW/2930-sample.html),
-  [Q2-4](https://www.gsi.go.jp/LAW/2930-qa.html), [leaflet](https://www.gsi.go.jp/common/000223838.pdf)). The
-  exemption for maps placed in a website leaves out sites that are mainly a map.
+`python -m hakuba_pipeline.terrain` (pipeline/, 80 s) turns two GeoTIFFs into two PMTiles files in
+`apps/web/public/map/`. Nothing was installed: Pillow reads the GeoTIFF, numpy does the rest, and
+`apps/web/src/lib/pmtiles.ts` reads the files.
 
-So no GSI-derived file enters this public repo or production before that approval. The build takes its elevation
-source as an input, so changing the source is a re-run.
+| File | Zooms | Size | What |
+|---|---|---|---|
+| `hakuba-dem-v1.pmtiles` | 8–12 | 1.21 MB | Heights to 0.25 m, zero outside the block, which makes the cut |
+| `hakuba-shade-v1.pmtiles` | 8–12 around the valley, 13–14 on the block | 5.55 MB | The shaded ground: three lights and ambient occlusion |
 
-### Measured (GSI source, not published)
-
-1156 tiles; the 5 m grid lacks 0.49% of the area, which the 10 m grid fills. MB per zoom, lossless WebP, from up to
-40 sampled tiles a zoom:
-
-| Step | z12 (20 tiles) | z13 (63) | z14 (238) | z15 (918) | Total |
-|---|---|---|---|---|---|
-| 1/256 m | 1.61 | 5.81 | 20.79 | 74.10 | 102.3 |
-| 0.25 m | 0.92 | 3.10 | 10.03 | 30.75 | 44.8 |
-| 1 m | 0.59 | 1.78 | 5.01 | 14.18 | 21.6 |
+- **6.8 MB, all of it in the offline pack** (it was 2.9 MB of Terrain Tiles). `public/sw.js` keeps the whole files and
+  cuts out the bytes the map asks for.
+- **Heights stop at zoom 12**, not 15 as first planned: at Hakuba that is 30.6 m a pixel, the source's own detail.
+  Zoom 13, 14 and 15 would add about 2.9, 7.1 and 21.9 MB (12 sampled tiles each) of the same data enlarged, which
+  the map does by itself.
+- A browser keeps the files for good, so a rebuild needs a new version number in their names.
+- The elevation profile on a resort's page still reads Terrain Tiles (SRTM), so its heights can differ a little from
+  the model's.

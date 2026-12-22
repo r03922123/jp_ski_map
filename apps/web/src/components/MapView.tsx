@@ -58,6 +58,7 @@ import {
   MAPLIBRE_WORKER_URL,
 } from "@/lib/map-config";
 import type { Camera } from "@/lib/nav/camera";
+import { addPmtiles } from "@/lib/pmtiles";
 import type { RideStopMark } from "@/lib/ride-stops";
 import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
@@ -69,15 +70,16 @@ import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
+addPmtiles();
 
 /** From the base map's first tile, how long to wait for the rest before showing it. */
 const TILES_WAIT_MS = 1500;
 
 /** How strong the relief is in each look of the layers panel. */
 const RELIEF: Record<string, number> = {
-  Alpine: 0.45,
-  Relief: 0.7,
-  Sport: 0.3,
+  Alpine: 0.8,
+  Relief: 1,
+  Sport: 0.55,
 };
 
 export type MapViewProps = {
@@ -366,11 +368,12 @@ export default function MapView({
   }, [pressing, mapReady]);
 
   // the relief steps back while a route or the bus lines are read
-  const relief = navigating ? 0.2 : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
+  const relief = navigating ? 0.45 : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
   useEffect(() => {
     const map = mapReady ? mapRef.current?.getMap() : null;
-    if (map?.getLayer("hillshade"))
-      map.setPaintProperty("hillshade", "hillshade-exaggeration", relief);
+    for (const layer of ["shade-far", "shade"])
+      if (map?.getLayer(layer))
+        map.setPaintProperty(layer, "raster-opacity", relief);
   }, [mapReady, relief]);
 
   // Ease pitch when 3D terrain is toggled on or off (skip initial mount).

@@ -12,7 +12,10 @@ const h = vi.hoisted(() => ({
   container: null as HTMLElement | null,
 }));
 
-vi.mock("maplibre-gl", () => ({ setWorkerUrl: () => {} }));
+vi.mock("maplibre-gl", () => ({
+  setWorkerUrl: () => {},
+  addProtocol: () => {},
+}));
 vi.mock("react-map-gl/maplibre", async () => {
   const React = await import("react");
   const json = (v: unknown) => JSON.stringify(v);
