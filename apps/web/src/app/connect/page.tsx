@@ -1,70 +1,100 @@
 "use client";
 
-import { Check, Copy, MountainSnow } from "lucide-react";
+import { Check, Copy, MountainSnow, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ClaudeHint } from "@/components/ClaudeHint";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { useI18n } from "@/lib/i18n";
+
+type RegisteredTool = {
+  name: string;
+  title?: string;
+  description: string;
+};
 
 export default function ConnectPage() {
+  const { t } = useI18n();
   const [url, setUrl] = useState("");
-  const [status, setStatus] = useState("Copy URL");
+  const [copied, setCopied] = useState<"idle" | "copied" | "manual">("idle");
+  const [tools, setTools] = useState<RegisteredTool[] | null>(null);
+  const [toolsError, setToolsError] = useState(false);
   const field = useRef<HTMLInputElement>(null);
-  useEffect(
-    () =>
-      setUrl(
-        new URL(
-          "/mcp",
-          process.env.NODE_ENV === "development"
-            ? "http://127.0.0.1:8011"
-            : window.location.origin,
-        ).href,
-      ),
-    [],
-  );
+
+  useEffect(() => {
+    setUrl(
+      new URL(
+        "/mcp",
+        process.env.NODE_ENV === "development"
+          ? "http://127.0.0.1:8011"
+          : window.location.origin,
+      ).href,
+    );
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/mcp-tools")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("fail"))))
+      .then((data: { tools?: RegisteredTool[] }) => {
+        if (!active) return;
+        setTools(Array.isArray(data.tools) ? data.tools : []);
+      })
+      .catch(() => {
+        if (!active) return;
+        setToolsError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      setStatus("Copied");
+      setCopied("copied");
     } catch {
       field.current?.select();
-      setStatus("Copy the selected URL manually");
+      setCopied("manual");
     }
   }
+
+  const copyLabel =
+    copied === "copied"
+      ? t.connectCopied
+      : copied === "manual"
+        ? t.connectCopyManual
+        : t.connectCopyUrl;
 
   return (
     <main className="h-dvh overflow-y-auto bg-slate-100 text-slate-900">
       <div className="mx-auto max-w-lg px-4 py-8 sm:py-16">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 font-semibold text-primary"
-        >
-          <MountainSnow aria-hidden /> Hakuba Ski Map
-        </Link>
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 font-semibold text-primary"
+          >
+            <MountainSnow aria-hidden /> {t.appTitle}
+          </Link>
+          <LanguageToggle />
+        </div>
         <h1 className="mt-7 text-3xl font-bold tracking-tight">
-          Connect an AI assistant
+          {t.connectTitle}
         </h1>
         <p className="mt-3 text-slate-700">
-          Give your assistant access to seven read-only tools for places,
-          walking routes, snow, resorts and shuttle schedules in Hakuba Valley.
+          {t.connectSubtitle(tools?.length ?? 0)}
         </p>
         <div className="mt-5">
           <ClaudeHint />
         </div>
         <section className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-          <h2 className="font-bold">Manual setup for other apps</h2>
-          <p className="mt-2 text-sm text-slate-700">
-            In a compatible app, choose Streamable HTTP and set authentication
-            to None.
-          </p>
+          <h2 className="font-bold">{t.connectManualSetup}</h2>
+          <p className="mt-2 text-sm text-slate-700">{t.connectManualDesc}</p>
           {process.env.NODE_ENV === "development" && (
-            <p className="mt-2 text-sm">
-              Local test server only. Open this page on the live map for a
-              public URL.
-            </p>
+            <p className="mt-2 text-sm">{t.connectDevNote}</p>
           )}
           <label className="mt-5 block text-sm font-semibold">
-            Server URL
+            {t.connectServerUrl}
             <input
               ref={field}
               readOnly
@@ -80,15 +110,66 @@ export default function ConnectPage() {
             aria-live="polite"
             className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 font-semibold text-white"
           >
-            {status === "Copied" ? (
+            {copied === "copied" ? (
               <Check aria-hidden size={18} />
             ) : (
               <Copy aria-hidden size={18} />
             )}
-            {status}
+            {copyLabel}
           </button>
         </section>
-        <h2 className="mt-7 font-bold">Choose your chat app</h2>
+
+        <section
+          aria-labelledby="mcp-tools-heading"
+          data-mcp-tools-list
+          className="mt-6 rounded-3xl bg-white p-5 shadow-sm"
+        >
+          <h2
+            id="mcp-tools-heading"
+            className="flex items-center gap-2 font-bold"
+          >
+            <Wrench size={16} aria-hidden />
+            {t.connectRegisteredTools}
+            {tools && (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                {tools.length}
+              </span>
+            )}
+          </h2>
+          {toolsError ? (
+            <p className="mt-2 text-sm text-destructive">
+              {t.connectToolsError}
+            </p>
+          ) : tools === null ? (
+            <p className="mt-2 text-sm text-slate-600">
+              {t.connectToolsLoading}
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y text-sm">
+              {tools.map((tool) => (
+                <li key={tool.name} className="py-2 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-900">
+                      {tool.name}
+                    </code>
+                    {tool.title && (
+                      <span className="font-medium text-slate-800">
+                        {tool.title}
+                      </span>
+                    )}
+                  </div>
+                  {tool.description && (
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      {tool.description}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <h2 className="mt-7 font-bold">{t.connectChooseChatApp}</h2>
         <div className="mt-2 space-y-3 text-sm">
           <p>
             <a
@@ -97,34 +178,20 @@ export default function ConnectPage() {
             >
               ChatGPT
             </a>{" "}
-            · On the web, look for Plugins → + → Add custom MCP server. Add
-            Hakuba with the URL above and select it in a chat. Availability
-            depends on your plan and workspace permissions.
+            · {t.connectChatGptDesc}
           </p>
-          <p>
-            Other apps need support for remote MCP. Pasting the URL into a
-            message alone won’t connect the tools.
-          </p>
+          <p>{t.connectOtherApps}</p>
         </div>
-        <h2 className="mt-7 font-bold">Try asking</h2>
+        <h2 className="mt-7 font-bold">{t.connectTryAsking}</h2>
         <blockquote className="mt-2 border-l-4 border-blue-500 pl-4 text-lg">
-          “From Hotel Hakuba, compare walking and taking a shuttle to Happo-One
-          tomorrow at 8 am Japan time.”
+          {t.connectSamplePrompt}
         </blockquote>
-        <p className="mt-6 text-sm text-slate-600">
-          Your assistant sends tool inputs such as place names and coordinates
-          to Hakuba Ski Map. Use a nearby public landmark for privacy. Bus times
-          are timetable estimates. Public access is rate limited.
-        </p>
-        <h2 className="mt-7 font-bold">Help and privacy</h2>
-        <p className="mt-2 text-sm">
-          Hakuba Ski Map is an independent trip planner by jie-hong-lin. If a
-          tool is busy, wait a minute and retry. To report a problem, include
-          the tool name and approximate time without your private location.
-        </p>
+        <p className="mt-6 text-sm text-slate-600">{t.connectPrivacyNote}</p>
+        <h2 className="mt-7 font-bold">{t.connectHelpPrivacy}</h2>
+        <p className="mt-2 text-sm">{t.connectAbout}</p>
         <div className="mt-4 flex flex-wrap gap-5 font-semibold text-primary">
-          <a href="mailto:csam020410@gmail.com">Email support</a>
-          <Link href="/privacy">Privacy policy</Link>
+          <a href="mailto:csam020410@gmail.com">{t.emailSupport}</a>
+          <Link href="/privacy">{t.privacyPolicy}</Link>
         </div>
       </div>
     </main>

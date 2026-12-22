@@ -3,8 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { type Coord, fetchSuggestions, type Suggestion } from "@/lib/api";
+import {
+  type Coord,
+  fetchSuggestions,
+  type SearchCategory,
+  type Suggestion,
+} from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
+import { useI18n } from "@/lib/i18n";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
@@ -54,17 +60,17 @@ function Row({ s }: { s: Suggestion }) {
       >
         {icon}
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-medium">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="line-clamp-2 break-words font-medium leading-snug">
           <Highlighted name={s.name} match={s.match} />
           {s.nameJa && s.nameJa !== s.name && (
-            <span className="ml-2 font-normal text-muted-foreground">
+            <span className="ml-1.5 font-normal text-muted-foreground">
               {s.nameJa}
             </span>
           )}
         </span>
         {s.detail && (
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="line-clamp-1 break-words text-xs text-muted-foreground">
             {s.detail}
           </span>
         )}
@@ -90,6 +96,9 @@ export function SearchBox({
   disabled = false,
   restoreOnBlur = false,
   searchIcon = false,
+  showCategories = false,
+  category: controlledCategory,
+  onCategoryChange,
 }: {
   onSelect: (place: Suggestion) => void;
   /** The ✕ button: the text is cleared and the starting point should be dropped. */
@@ -114,10 +123,27 @@ export function SearchBox({
   restoreOnBlur?: boolean;
   /** A magnifier inside the box: the one bar shows it, the two bars have the rail. */
   searchIcon?: boolean;
+  /** Show Google-Maps-style category chips under the search bar. */
+  showCategories?: boolean;
+  /** Controlled category filter when chips are rendered outside the input container. */
+  category?: SearchCategory | null;
+  onCategoryChange?: (next: SearchCategory | null) => void;
 }) {
+  const { t } = useI18n();
   const touch = useCoarsePointer();
   const [text, setText] = useState("");
+  const [internalCategory, setInternalCategory] =
+    useState<SearchCategory | null>(null);
+  const category =
+    controlledCategory !== undefined ? controlledCategory : internalCategory;
+  const setCategory = (next: SearchCategory | null) => {
+    setInternalCategory(next);
+    onCategoryChange?.(next);
+  };
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (controlledCategory) setOpen(true);
+  }, [controlledCategory]);
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState<Suggestion[]>([]);
   // only typed text is a query: text the app puts in the box (a label, a pick) is not, or
@@ -139,34 +165,47 @@ export function SearchBox({
     else if (restoreOnBlur) setText("");
   }, [label, restoreOnBlur]);
 
+  const effectiveQuery = query || (category ? category : "");
   const results = useQuery({
-    queryKey: ["suggest", query, near],
-    queryFn: async () => findGuide(query) ?? fetchSuggestions(query, near),
-    enabled: query.length > 0,
+    queryKey: ["suggest", effectiveQuery, near, category],
+    queryFn: async () => {
+      if (!category) {
+        const local = findGuide(query);
+        if (local) return local;
+      }
+      return category
+        ? fetchSuggestions(effectiveQuery, near, category)
+        : fetchSuggestions(effectiveQuery, near);
+    },
+    enabled: effectiveQuery.length > 0,
     retry: false,
     staleTime: 60_000,
     placeholderData: (previous) => previous, // keep rows while the next keystroke loads
   });
   const saved = useSaved();
   // Saved places first, like Google: instant (no request) and never listed twice.
-  const savedRows = useMemo(() => savedMatches(saved, query), [saved, query]);
+  const savedRows = useMemo(
+    () => (category ? [] : savedMatches(saved, query)),
+    [saved, query, category],
+  );
   const savedIds = new Set(savedRows.map((s) => s.id));
   const notSaved = (s: Suggestion) => !savedIds.has(s.id);
   const suggestions =
-    query.length > 0
+    effectiveQuery.length > 0
       ? [...savedRows, ...(results.data ?? []).filter(notSaved)]
       : [];
   const recentRows = [...savedRows, ...recent.filter(notSaved)];
-  const showRecent = open && query.length === 0 && recentRows.length > 0;
+  const showRecent =
+    open && effectiveQuery.length === 0 && recentRows.length > 0;
   const showList =
     open &&
-    query.length > 0 &&
+    effectiveQuery.length > 0 &&
     (results.data !== undefined || savedRows.length > 0);
   const rows = showRecent ? recentRows : suggestions;
   // T2: the first answer for a query is on its way (later keystrokes keep the old rows)
   const searching =
     open &&
-    query.length > 0 &&
+    effectiveQuery.length > 0 &&
     results.isFetching &&
     results.data === undefined &&
     savedRows.length === 0;
@@ -319,13 +358,12 @@ export function SearchBox({
       )}
       {results.isError && (
         <p role="alert" className="mt-1 px-2 text-xs text-destructive">
-          Search is unavailable right now — paste a Google Maps link or tap the
-          map instead.
+          {t.searchUnavailable}
         </p>
       )}
       {searching && !results.isError && (
-        <output className="absolute inset-x-0 top-full z-20 mt-1 block rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
-          Searching…
+        <output className="absolute left-0 top-full z-20 mt-1 block min-w-full sm:min-w-[26rem] max-w-[calc(100vw-1rem)] rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
+          {t.searching}
         </output>
       )}
       {(showList || showRecent) && !results.isError && (
@@ -335,24 +373,23 @@ export function SearchBox({
           aria-label={
             showRecent
               ? savedRows.length > 0
-                ? "Saved and recent places"
-                : "Recent searches"
+                ? t.savedAndRecent
+                : t.recent
               : "Search results"
           }
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-background py-1 shadow-lg"
+          className="absolute left-0 top-full z-20 mt-1 max-h-80 min-w-full sm:min-w-[26rem] sm:w-max max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border bg-background py-1 shadow-lg"
           // keep input focus on any press in the list (a row, the heading, the padding):
           // a blur would close the list before the click lands
           onMouseDown={(e) => e.preventDefault()}
         >
           {showRecent && (
             <p className="px-4 pt-1 pb-0.5 text-xs text-muted-foreground">
-              {savedRows.length > 0 ? "Saved and recent" : "Recent"}
+              {savedRows.length > 0 ? t.savedAndRecent : t.recent}
             </p>
           )}
           {rows.length === 0 ? (
             <p className="px-4 py-2 text-sm text-muted-foreground">
-              No matches. Paste an address, Google Maps link, or{" "}
-              {touch ? "long-press" : "tap"} the map.
+              {touch ? t.noMatchesTouch : t.noMatches}
             </p>
           ) : (
             rows.map((s, i) => (
@@ -365,14 +402,58 @@ export function SearchBox({
                 role="option"
                 tabIndex={-1}
                 aria-selected={i === active}
-                className="cursor-pointer px-3 py-1.5 text-sm aria-selected:bg-muted hover:bg-muted"
-                onClick={() => choose(s)}
+                className="cursor-pointer px-3 py-2 text-sm aria-selected:bg-muted hover:bg-muted"
+                onClick={() => {
+                  setCategory(null);
+                  choose(s);
+                }}
               >
                 <Row s={s} />
               </div>
             ))
           )}
         </div>
+      )}
+      {showCategories && (
+        <fieldset
+          aria-label="Categories"
+          data-search-categories
+          className="m-0 mt-1.5 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5"
+        >
+          {(
+            [
+              ["resorts", t.catResorts],
+              ["stops", t.catStops],
+              ["food", t.catFood],
+              ["stays", t.catStays],
+              ["onsen", t.catOnsen],
+            ] as const
+          ).map(([slug, catLabel]) => {
+            const activeCat = category === slug;
+            return (
+              <button
+                key={slug}
+                type="button"
+                aria-pressed={activeCat}
+                data-category-chip={slug}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const next = activeCat ? null : slug;
+                  setCategory(next);
+                  setOpen(Boolean(next));
+                  setActive(-1);
+                }}
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  activeCat
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background/95 text-foreground hover:bg-muted"
+                }`}
+              >
+                {catLabel}
+              </button>
+            );
+          })}
+        </fieldset>
       )}
     </div>
   );

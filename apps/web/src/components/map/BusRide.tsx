@@ -3,15 +3,22 @@ import { Layer, Marker, Source } from "react-map-gl/maplibre";
 import { PixelSprite } from "@/components/PixelSprite";
 import type { Coord, Route } from "@/lib/api";
 import { ICONS } from "@/lib/game/sprites";
+import { MODE_COLORS } from "@/lib/mode-colors";
 import { type RideStopMark, rideStopFeatures } from "@/lib/ride-stops";
 import { type LngLat, labelAnchor } from "@/lib/route-geo";
 import { EMPTY } from "./TrailLayers";
 
-const RIDE_COLOR = "#0f766e"; // the line badge colour in the bus panel
-const RIDE_CASING = "#134e4a";
+const DEFAULT_RIDE_COLOR = MODE_COLORS.bus.hex;
+const RIDE_CASING = MODE_COLORS.bus.casing;
 
-/** The bus ride's road path, drawn under the walk trail. */
-export function RideLine({ route }: { route: Route | null }) {
+/** The bus ride's polyline, drawn in the selected route's mode color. */
+export function RideLine({
+  route,
+  color = DEFAULT_RIDE_COLOR,
+}: {
+  route: Route | null;
+  color?: string;
+}) {
   return (
     <Source id="ride" type="geojson" data={route ? route.geometry : EMPTY}>
       <Layer
@@ -24,28 +31,34 @@ export function RideLine({ route }: { route: Route | null }) {
         id="ride-line"
         type="line"
         layout={{ "line-cap": "round", "line-join": "round" }}
-        paint={{ "line-color": RIDE_COLOR, "line-width": 6 }}
+        paint={{ "line-color": color, "line-width": 6 }}
       />
     </Source>
   );
 }
 
-/** The ride's stops as dots and names, on top of every route layer. */
-export function RideStops({ stops }: { stops: RideStopMark[] | undefined }) {
+/** The ride's ordered stops as dots and names, stroked in the route's mode color. */
+export function RideStops({
+  stops,
+  color = DEFAULT_RIDE_COLOR,
+}: {
+  stops: RideStopMark[] | undefined;
+  color?: string;
+}) {
   const rideStopsGeoJson = useMemo(
     () => rideStopFeatures(stops ?? []),
     [stops],
   );
   return (
     <Source id="ride-stops" type="geojson" data={rideStopsGeoJson}>
-      {/* Google-Maps transit style: on and off stand out, stops between are small */}
       <Layer
         id="ride-stop-dots"
         type="circle"
         paint={{
           "circle-radius": ["match", ["get", "role"], "via", 5, 8],
           "circle-color": "#ffffff",
-          "circle-stroke-color": RIDE_CASING,
+          "circle-stroke-color":
+            color === DEFAULT_RIDE_COLOR ? RIDE_CASING : color,
           "circle-stroke-width": ["match", ["get", "role"], "via", 2.5, 3.5],
         }}
       />
@@ -53,8 +66,6 @@ export function RideStops({ stops }: { stops: RideStopMark[] | undefined }) {
         id="ride-stop-names"
         type="symbol"
         layout={{
-          // where you get on and off: always; the stops between: once zoomed in
-          // (MapLibre allows "zoom" only as the input of a top-level step)
           "text-field": [
             "step",
             ["zoom"],
@@ -94,13 +105,19 @@ export function RideLabel({
   ride,
   piloting,
 }: {
-  ride: { route: Route; label: string | null } | null;
+  ride: {
+    route: Route;
+    label: string | null;
+    color?: string;
+    routeId?: string;
+  } | null;
   piloting: boolean;
 }) {
   const rideLabelAt =
     ride && ride.route.geometry.coordinates.length > 1
       ? labelAnchor(ride.route.geometry.coordinates as LngLat[], [])
       : null;
+  const bg = ride?.color ?? DEFAULT_RIDE_COLOR;
   return (
     ride &&
     rideLabelAt &&
@@ -113,9 +130,13 @@ export function RideLabel({
       >
         <span
           data-route-label="ride"
+          style={
+            bg !== DEFAULT_RIDE_COLOR ? { backgroundColor: bg } : undefined
+          }
           className="mb-1 whitespace-nowrap rounded-lg bg-teal-700 px-2 py-1 text-xs font-semibold text-white shadow-md ring-1 ring-teal-900"
         >
-          🚌 {ride.label ?? "bus"}
+          🚌 {ride.routeId ? `${ride.routeId.toUpperCase()} · ` : ""}
+          {ride.label ?? "bus"}
         </span>
       </Marker>
     )

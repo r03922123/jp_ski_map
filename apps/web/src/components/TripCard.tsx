@@ -5,6 +5,7 @@ import type { ReactNode, Ref } from "react";
 import { Hero } from "@/components/HeroMarker";
 import { PixelSprite } from "@/components/PixelSprite";
 import { ICONS } from "@/lib/game/sprites";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** A row's place on the rail: a fixed width, so both boxes come out the same length. */
@@ -15,6 +16,7 @@ function RailStop({
   stop: "from" | "to";
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <span
       aria-hidden="true"
@@ -23,7 +25,7 @@ function RailStop({
     >
       {children}
       <span className="text-[10px] leading-3 text-muted-foreground">
-        {stop === "from" ? "From" : "To"}
+        {stop === "from" ? t.from : t.to}
       </span>
       {stop === "from" && (
         <span className="absolute top-full left-1/2 flex -translate-x-1/2 flex-col gap-0.5 pt-1">
@@ -52,6 +54,7 @@ export function TripCard({
   saveDestination,
   placeCard,
   planRoute,
+  categories,
 }: {
   ref?: Ref<HTMLDivElement>;
   twoBars: boolean;
@@ -65,7 +68,10 @@ export function TripCard({
   saveDestination: ReactNode;
   /** under the one bar once there is a start (v1.13 rule 2) */
   placeCard: ReactNode;
+  /** full-width category chips row under the single search bar */
+  categories?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div
       ref={ref}
@@ -100,7 +106,7 @@ export function TripCard({
             {onClose && (
               <button
                 type="button"
-                aria-label="Close directions"
+                aria-label={t.closeDirections}
                 className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 onClick={onClose}
               >
@@ -116,6 +122,7 @@ export function TripCard({
           </>
         )}
       </div>
+      {!twoBars && categories}
       {!twoBars && placeCard}
     </div>
   );
@@ -134,6 +141,7 @@ export function AddDestinationButton({
   ref: Ref<HTMLButtonElement>;
   onClick: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <button
       ref={ref}
@@ -141,7 +149,7 @@ export function AddDestinationButton({
       className="flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-primary hover:bg-muted"
       onClick={onClick}
     >
-      <Plus aria-hidden="true" className="size-4" /> Add destination
+      <Plus aria-hidden="true" className="size-4" /> {t.addDestination}
     </button>
   );
 }
@@ -154,10 +162,11 @@ export function SwapButton({
   disabled: boolean;
   onClick: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
-      aria-label="Swap start and destination"
+      aria-label={t.swapEndpoints}
       disabled={disabled}
       className="flex size-11 shrink-0 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted disabled:opacity-40"
       onClick={onClick}
@@ -178,10 +187,11 @@ export function SavedButton({
   compact?: boolean;
   onClick: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
-      aria-label="Saved places"
+      aria-label={t.savedPlaces}
       aria-pressed={open}
       className={cn(
         "flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border bg-background text-xs font-medium shadow-sm hover:bg-muted aria-pressed:bg-amber-50",
@@ -192,7 +202,7 @@ export function SavedButton({
       <span aria-hidden="true" className="text-amber-500">
         ★
       </span>
-      <span className={compact ? "sr-only" : "max-md:sr-only"}>Saved</span>
+      <span className={compact ? "sr-only" : "max-md:sr-only"}>{t.saved}</span>
     </button>
   );
 }

@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Coord, Mode, Resort, Route } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { formatDistance, formatDuration } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useNow } from "@/lib/use-now";
 
 export type PanelMode = Mode | "bus";
@@ -96,6 +97,7 @@ export function ModePanel({
   onStart,
   startKind,
 }: ModePanelProps) {
+  const { t } = useI18n();
   const touch = useCoarsePointer();
   // with no chosen time (Walk), "Arrive ~" counts from now, and now moves on while the
   // screen stays open (known C2). useNow reads the clock after mount (the epoch before),
@@ -123,13 +125,13 @@ export function ModePanel({
         value={mode}
         onValueChange={(value) => onModeChange(value as PanelMode)}
       >
-        <TabsList aria-label="Travel mode" className="w-full">
+        <TabsList aria-label={t.travelMode} className="w-full">
           <TabsTrigger value="bus" disabled={!busPanel}>
-            <BusFront size={16} aria-hidden /> Bus
+            <BusFront size={16} aria-hidden /> {t.modeBus}
           </TabsTrigger>
           <TabsTrigger value="walk">
             <Footprints size={16} aria-hidden />{" "}
-            {tabLabel("Walk", durations.walk)}
+            {tabLabel(t.modeWalk, durations.walk)}
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -147,8 +149,7 @@ export function ModePanel({
       {!hasOrigin ? (
         !endpointTools && (
           <p className="text-sm text-muted-foreground">
-            Type a place above, or {touch ? "long-press" : "click"} the map, to
-            set your starting point.
+            {touch ? t.setStartHintTouch : t.setStartHint}
           </p>
         )
       ) : mode === "bus" && busPanel ? (
@@ -189,9 +190,10 @@ export function ModePanel({
 }
 
 function RouteSummary({ mode, route }: { mode: PanelMode; route: RouteState }) {
+  const { t } = useI18n();
   if (route.status === "idle") return null;
   if (route.status === "loading") {
-    return <p className="text-sm text-muted-foreground">Finding route…</p>;
+    return <p className="text-sm text-muted-foreground">{t.findingRoute}</p>;
   }
   if (route.status === "error") {
     return (
@@ -204,16 +206,14 @@ function RouteSummary({ mode, route }: { mode: PanelMode; route: RouteState }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-lg font-semibold">
-        ETA ~ {formatDuration(durationS)} · {formatDistance(distanceM)}
+        {t.etaPrefix} {formatDuration(durationS)} · {formatDistance(distanceM)}
       </p>
       {mode === "walk" && durationS > LONG_WALK_S && (
-        <p className="text-sm text-amber-700">
-          That's a long walk — consider the bus.
-        </p>
+        <p className="text-sm text-amber-700">{t.longWalkNote}</p>
       )}
       <details>
         <summary className="cursor-pointer text-sm text-muted-foreground">
-          {steps.length} steps
+          {steps.length} {t.stepsLabel}
         </summary>
         <ol className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto text-sm">
           {steps.map((s, i) => (

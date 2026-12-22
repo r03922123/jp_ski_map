@@ -1,0 +1,258 @@
+export const en = {
+  // App shell
+  appTitle: "Hakuba Ski Map",
+  appTagline: "In-destination ski & shuttle guide for Hakuba Valley",
+  skipToContent: "Skip to content",
+
+  // Language
+  langLabel: "Language",
+  langEn: "EN",
+  langJa: "日本語",
+
+  // Search & categories
+  searchPlaces: "Search places",
+  searchPlacesAria: "Search hotel or place",
+  searchFrom: "From",
+  searchTo: "To",
+  searchFromAria: "From · Search hotel or place",
+  searchPlaceholder: "Search or paste a Maps link",
+  clearStart: "Clear starting point",
+  searching: "Searching…",
+  searchUnavailable:
+    "Search is unavailable right now — paste a Google Maps link or tap the map instead.",
+  noMatches: "No matches. Paste an address, Google Maps link, or tap the map.",
+  noMatchesTouch:
+    "No matches. Paste an address, Google Maps link, or long-press the map.",
+  savedAndRecent: "Saved and recent",
+  recent: "Recent",
+  back: "Back",
+
+  catResorts: "Resorts",
+  catStops: "Stops",
+  catFood: "Food & drink",
+  catStays: "Stays",
+  catOnsen: "Onsen",
+
+  // Header & trip controls
+  planRoute: "Plan route",
+  directions: "Directions",
+  directionsHere: "Directions here",
+  useAsStart: "Use as start",
+  busesFromHere: "Buses from here",
+  closeSelectedPlace: "Close selected place",
+  closeDirections: "Close directions",
+  swapEndpoints: "Swap start and destination",
+  saved: "Saved",
+  savedPlaces: "Saved places",
+  addDestination: "Add destination",
+  from: "From",
+  to: "To",
+  planReturn: "Plan return",
+  pickStartOnMap: "Pick start on map",
+  pickDestOnMap: "Pick destination on map",
+  cancelMapSelection: "Cancel map selection",
+  chooseStartOnMap: "Choose the start on the map.",
+  chooseDestOnMap: "Choose the destination on the map.",
+
+  // Map controls & layers
+  mapLayers: "Map layers",
+  busLines: "Bus lines",
+  liftLines: "Lift lines",
+  cams: "Cams",
+  view3D: "3D",
+  shuttleRoute: "Shuttle route",
+  allRoutes: "All routes",
+  allStopPinsVisible: "All stop pins remain visible.",
+  useMyLocation: "Use my location",
+  yourLocation: "Your location",
+  locationUnavailable: "Location is unavailable in this browser.",
+  locationError: "Could not get your location.",
+
+  // Bottom sheet
+  expandDirections: "Expand directions",
+  collapseDirections: "Collapse directions",
+  expandSidePanel: "Expand side panel",
+  collapseSidePanel: "Collapse side panel",
+
+  // Right Now Home (Transit pattern)
+  rightNowTitle: "Right now",
+  nearYou: "Near you",
+  nearHakubaStation: "Near Hakuba Station",
+  fallbackOriginNote: "Location off — showing Hakuba Station",
+  nearestStop: "Nearest bus stop",
+  nextDepartures: "Next departures",
+  noUpcomingBuses: "No upcoming shuttles right now.",
+  loadingDepartures: "Loading departures…",
+  inMinutes: (m: number) => (m <= 0 ? "Now" : `in ${m} min`),
+  walkMin: (m: number) => `${m} min walk`,
+  chipSkiToday: "Ski today",
+  chipNextBus: "Next bus",
+  chipFoodNearby: "Food nearby",
+  chipMyHotel: "My hotel",
+  myHotelNotSet: "Save your hotel first via ★",
+  todaysSnow: "Today's snow",
+  topResortsBySnow: "Top resorts by snow",
+  openNow: "Open",
+  closedNow: "Closed",
+
+  // Modes & Directions (Citymapper pattern)
+  travelMode: "Travel mode",
+  modeBus: "Bus",
+  modeWalk: "Walk",
+  modeLift: "Lift",
+  tagFastest: "Fastest",
+  tagEasiest: "Easiest",
+  tagLeastWalking: "Least walking",
+  etaPrefix: "ETA ~",
+  arrivePrefix: "Arrive ~",
+  startNav: "Start",
+  startNavAria: "Start navigation",
+  previewNav: "Preview",
+  previewNavAria: "Preview route",
+  findingRoute: "Finding route…",
+  longWalkNote: "That's a long walk — consider the bus.",
+  winterSpeedNote:
+    "Typical road speeds, no live traffic or snow. Expect longer in winter.",
+  routeOptions: "Route options",
+  stepsLabel: "Steps",
+  showAllSteps: (n: number) => `Show all ${n} steps`,
+  setStartHint:
+    "Type a place above, or click the map, to set your starting point.",
+  setStartHintTouch:
+    "Type a place above, or long-press the map, to set your starting point.",
+
+  // Bus Panel
+  leaveAfter: "Leave after",
+  freePassOnly: "Free shuttles only",
+  nightBus: "Night bus",
+  findingBuses: "Finding buses…",
+  busLoadError: "Couldn't load shuttle times right now.",
+  noServiceDate: "No shuttle service on this date",
+  boardAt: "Board",
+  getOffAt: "Get off",
+  walkLabel: "walk",
+  waitLabel: "wait",
+  totalLabel: "total",
+  startBusJourney: "Start bus journey",
+  busPathApprox: "Bus path on the map is approximate.",
+  allLinesAtStop: "All lines at this stop",
+
+  // Resort details & Snow contract (T1)
+  details: "Details",
+  lifts: "Lifts",
+  gondolas: "Gondolas",
+  chairLifts: "Chair lifts",
+  baseElevation: "Base elevation",
+  summitElevation: "Summit elevation",
+  verticalDrop: "Vertical",
+  totalRuns: "Total runs",
+  downhillRuns: "Downhill runs",
+  skiableArea: "Skiable area",
+  runLength: "Run length",
+  snowBaseDepth: "Base depth",
+  snowSummitDepth: "Summit depth",
+  snowNew24h: "New snow",
+  snowTemp: "Temp",
+  snowSource: "Source",
+  snowAsOf: "As of",
+  liveCams: (n: number) => `Live Cams (${n})`,
+  loadingRunsLifts: "Loading runs and lifts…",
+  failedRunsLifts: "Couldn't load the runs and lifts.",
+  measuredFromOsm: "Measured from OpenSkiMap's runs and lifts",
+  sources: "Sources",
+
+  // Sort & Ranking
+  sortBy: "Sort by",
+  sortWalkTime: "Walk time",
+  sortRuns: "Total runs",
+  sortArea: "Skiable area",
+  sortRunLength: "Run length",
+  maxWalk: "Max walk",
+  any: "Any",
+  nightSkiing: "Night skiing",
+  hakubaValleyPass: "Hakuba Valley pass",
+  rankingResorts: "Ranking resorts…",
+  rankingError: "Couldn't rank resorts right now. Please try again shortly.",
+  noResortsMatch: "No resorts match these filters.",
+
+  // Explore / Village Guide
+  exploreHakuba: "Explore Hakuba",
+  exploreShort: "Explore",
+  hakubaValley: "HAKUBA VALLEY",
+  aroundTheValley: "Around the valley",
+  meetInHakuba: "Meet in Hakuba",
+  skiPassport: "Ski passport",
+  closeGuide: "Close guide",
+  guideRentals: "Rentals",
+  guideShops: "Shops",
+  guideFood: "Food",
+  guideOnsen: "Onsen",
+  guideMeet: "Meet",
+  guidePassport: "Passport",
+  resortsVisited: (n: number, total: number) =>
+    `${n} / ${total} resorts visited`,
+  passportHint: "Check in at each resort to collect its stamp on this device.",
+  visits: (n: number) => `${n} visits`,
+  publicMeetingPoint: "Public meeting point",
+  meetAtJst: "Meet at (JST)",
+  meetPrivacyNote:
+    "Only the public place and meeting time are shared. Everyone chooses their own start.",
+  meetPassed: "This meeting has passed. Choose a new time.",
+  changeTime: "Change time",
+  planMyRoute: "Plan my route",
+  copyLink: "Copy link",
+  meetingLinkCopied: "Meeting link copied",
+  compareWalkGear: "Compare the walk with gear to",
+  timeAtStop: "Time at the stop",
+  showOnMap: "Map",
+  meetHere: "Meet here",
+  website: "Website",
+  addToWalkingRoute: "Add to walking route",
+  connectAiAssistant: "Connect an AI assistant",
+
+  // Offline (T5)
+  offlineCachedAsOf: (hhmm: string) => `Offline — cached as of ${hhmm}`,
+  offlineNoTimestamp: "Offline — showing cached data",
+
+  // /connect page (T2)
+  connectTitle: "Connect an AI assistant",
+  connectSubtitle: (n: number) =>
+    `Give your assistant access to ${n} read-only tools for places, walking routes, snow, resorts and shuttle schedules in Hakuba Valley.`,
+  connectManualSetup: "Manual setup for other apps",
+  connectManualDesc:
+    "In a compatible app, choose Streamable HTTP and set authentication to None.",
+  connectDevNote:
+    "Local test server only. Open this page on the live map for a public URL.",
+  connectServerUrl: "Server URL",
+  connectCopyUrl: "Copy URL",
+  connectCopied: "Copied",
+  connectCopyManual: "Copy the selected URL manually",
+  connectRegisteredTools: "Registered MCP tools",
+  connectToolsLoading: "Loading registered tools…",
+  connectToolsError: "Could not load the live tool list from the MCP server.",
+  connectChooseChatApp: "Choose your chat app",
+  connectChatGptDesc:
+    "On the web, look for Plugins → + → Add custom MCP server. Add Hakuba with the URL above and select it in a chat. Availability depends on your plan and workspace permissions.",
+  connectOtherApps:
+    "Other apps need support for remote MCP. Pasting the URL into a message alone won’t connect the tools.",
+  connectTryAsking: "Try asking",
+  connectSamplePrompt:
+    "“From Hotel Hakuba, compare walking and taking a shuttle to Happo-One tomorrow at 8 am Japan time.”",
+  connectPrivacyNote:
+    "Your assistant sends tool inputs such as place names and coordinates to Hakuba Ski Map. Use a nearby public landmark for privacy. Bus times are timetable estimates. Public access is rate limited.",
+  connectHelpPrivacy: "Help and privacy",
+  connectAbout:
+    "Hakuba Ski Map is an independent in-destination guide by jie-hong-lin. If a tool is busy, wait a minute and retry. To report a problem, include the tool name and approximate time without your private location.",
+  emailSupport: "Email support",
+  privacyPolicy: "Privacy policy",
+
+  // ClaudeHint
+  askClaudeTitle: "Ask Claude about shuttles",
+  askClaudeExample:
+    "“Which bus goes from Hotel Hakuba to Happo-One after 8 am tomorrow?”",
+  openInClaude: "Open in Claude",
+  watchTour: "Watch tour · 20s",
+  closeTour: "Close tour",
+};
+
+export type Messages = typeof en;
