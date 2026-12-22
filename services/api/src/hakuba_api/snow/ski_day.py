@@ -40,6 +40,7 @@ class SkiDaySegment(ApiModel):
     summit_min_c: float | None
     summit_max_c: float | None
     source: str | None  # None when nothing covers the segment
+    as_of: datetime | None  # when that source was read: a saved model run can be hours old
 
 
 class SkiDay(ApiModel):
@@ -60,10 +61,10 @@ class HourForecast(ApiModel):
 
 class ResortSkiDays(ApiModel):
     resort_id: str
-    as_of: datetime
     days: list[SkiDay]  # the current ski day first
     hours: list[HourForecast]  # summit, from the current hour
     hours_source: str | None
+    hours_as_of: datetime | None
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,7 @@ class Hours:
     """One provider's hours, each keyed by the time it starts."""
 
     source: str
+    as_of: datetime  # the hour it was read in
     snow_cm: dict[datetime, float] = field(default_factory=dict[datetime, float])
     summit_c: dict[datetime, float] = field(default_factory=dict[datetime, float])
     base_c: dict[datetime, float] = field(default_factory=dict[datetime, float])
@@ -78,9 +80,10 @@ class Hours:
     weather: dict[datetime, int] = field(default_factory=dict[datetime, int])
 
 
-def from_weathernews(fcst: WeathernewsFcst) -> Hours:
+def from_weathernews(fcst: WeathernewsFcst, as_of: datetime) -> Hours:
     return Hours(
         source=WEATHERNEWS,
+        as_of=as_of,
         snow_cm=fcst.summit_snow,
         summit_c=fcst.summit_temps,
         base_c=fcst.base_temps,
@@ -89,13 +92,14 @@ def from_weathernews(fcst: WeathernewsFcst) -> Hours:
     )
 
 
-def from_open_meteo(base: HourlySeries, summit: HourlySeries) -> Hours:
+def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -> Hours:
     def known(times: list[datetime], values: list[float | None]) -> dict[datetime, float]:
         return {t: v for t, v in zip(times, values, strict=True) if v is not None}
 
     snow = known(summit.times, summit.snowfall_cm)
     return Hours(
         source=OPEN_METEO,
+        as_of=as_of,
         # its snowfall at t fell in the hour that ends at t
         snow_cm={t - HOUR: v for t, v in snow.items()},
         summit_c=known(summit.times, summit.temperature_c),
@@ -132,6 +136,7 @@ def _segment(providers: list[Hours], start: datetime, end: datetime) -> SkiDaySe
         summit_min_c=round(min(temps), 1) if temps else None,
         summit_max_c=round(max(temps), 1) if temps else None,
         source=p.source if p else None,
+        as_of=p.as_of if p else None,
     )
 
 
@@ -178,7 +183,6 @@ def build_ski_days(resort_id: str, providers: list[Hours], now: datetime) -> Res
     strip = next((p for p in providers if hour in p.summit_c), None)
     return ResortSkiDays(
         resort_id=resort_id,
-        as_of=hour,
         days=[_ski_day(providers, first + timedelta(days=i), hour) for i in range(DAYS)],
         hours=[
             HourForecast(
@@ -193,4 +197,5 @@ def build_ski_days(resort_id: str, providers: list[Hours], now: datetime) -> Res
         if strip
         else [],
         hours_source=strip.source if strip else None,
+        hours_as_of=strip.as_of if strip else None,
     )

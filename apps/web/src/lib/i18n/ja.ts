@@ -152,6 +152,7 @@ export const ja: Messages = {
   baseWord: "山麓",
   depthAtSummit: "山頂の積雪",
   partlyOpen: "一部営業",
+  noLiftsRunning: "リフト運行なし",
   noReportToday: "本日の報告なし",
   liftsOpenOf: (open: number, total: number) =>
     `リフト ${total}本中${open}本が運行`,

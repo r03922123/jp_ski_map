@@ -3,6 +3,8 @@ import type { Resort, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { shortResortName } from "@/lib/resort-name";
 import { fmtCm, type ResortSnow } from "@/lib/snow-contract";
+import { isStale } from "@/lib/snow-source";
+import { useNow } from "@/lib/use-now";
 
 /**
  * A resort on the map: its name and the depth it reports, nothing else. A closed one is grey
@@ -28,6 +30,7 @@ export function ResortMarkers({
   onSelectResort: (id: string) => void;
 }) {
   const { locale, t } = useI18n();
+  const now = useNow(60_000);
   return resorts
     .filter((r) => !shownResortIds || shownResortIds.includes(r.id))
     .map((r) => {
@@ -52,7 +55,14 @@ export function ResortMarkers({
         >
           <button
             type="button"
-            aria-label={locale === "ja" ? r.name.ja : r.name.en}
+            // all it shows, in words: a label replaces the text inside
+            aria-label={[
+              locale === "ja" ? r.name.ja : r.name.en,
+              closed && t.closedNow,
+              s && `${t.snowReportedDepth} ${fmtCm(s.reportedDepthCm)}`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
             aria-pressed={selected || cardOpen}
             data-resort-marker={r.id}
             data-closed={closed || undefined}
@@ -65,13 +75,7 @@ export function ResortMarkers({
             }`}
           >
             {closed && (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="size-2 shrink-0 rounded-full bg-[#8390a3]"
-                />
-                <span className="sr-only">{t.closedNow}</span>
-              </>
+              <span className="size-2 shrink-0 rounded-full bg-[#8390a3]" />
             )}
             <span className="font-semibold leading-tight">
               {shortResortName(r.name, locale)}
@@ -82,9 +86,9 @@ export function ResortMarkers({
               <span
                 data-snow-badge={r.id}
                 data-snow-depth-cm={s.reportedDepthCm ?? ""}
+                data-stale={isStale(s.asOf, now) || undefined}
                 className="font-bold leading-tight tabular-nums"
               >
-                <span className="sr-only">{t.snowReportedDepth} </span>
                 {fmtCm(s.reportedDepthCm)}
               </span>
             )}

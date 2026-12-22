@@ -3,8 +3,8 @@
 import contextlib
 import math
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
-from itertools import repeat
 
 import httpx
 
@@ -27,11 +27,16 @@ NOT_FOR_SKIING = {"cable_car"}
 
 # The ground doesn't change, so a tile is kept for the life of the process
 _tiles: dict[Tile, Heights] = {}
+# A tile that failed is left alone for a minute: with the host hanging, ten resorts would
+# otherwise wait out its timeout one after another
+RETRY_AFTER_FAILURE_S = 60
+_failed: dict[Tile, float] = {}
 _fetching = threading.Lock()
 
 
 def clear_tiles() -> None:
     _tiles.clear()
+    _failed.clear()
 
 
 def _ski_lifts(resort_id: str) -> list[SkiLine]:
@@ -56,10 +61,23 @@ def _need(points: list[Coord]) -> dict[Tile, Heights]:
     wanted = tiles_for([(p.lat, p.lng) for p in points])
     with _fetching:  # requests that miss together wait for the first one's tiles
         missing: list[Tile] = sorted(t for t in wanted if t not in _tiles)
+        if any(
+            time.monotonic() - _failed[t] < RETRY_AFTER_FAILURE_S for t in missing if t in _failed
+        ):
+            raise UpstreamError("terrain-tiles", "failed within the last minute")
         if missing:
             with httpx.Client() as client, ThreadPoolExecutor(max_workers=len(missing)) as pool:
-                got = pool.map(fetch_tile, missing, repeat(client))
-                _tiles.update(zip(missing, got, strict=True))
+                asked = {t: pool.submit(fetch_tile, t, client) for t in missing}
+            errors: list[BaseException] = []
+            for t, answer in asked.items():
+                if (error := answer.exception()) is None:
+                    _tiles[t] = answer.result()  # kept even when a neighbour fails
+                else:
+                    errors.append(error)
+                    if isinstance(error, UpstreamError):
+                        _failed[t] = time.monotonic()
+            if errors:
+                raise errors[0]
     return _tiles
 
 

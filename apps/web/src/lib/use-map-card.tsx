@@ -220,7 +220,6 @@ export function useMapCard({
               }
               failed={skiLines.isError}
               weather={weatherByResort.get(resort.id) ?? null}
-              weatherAsOf={weather?.asOf}
               snow={snowByResort?.get(resort.id) ?? null}
               profile={profiles.data?.find((p) => p.resortId === resort.id)}
               skiDays={skiDays.data?.find((d) => d.resortId === resort.id)}

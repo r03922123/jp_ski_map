@@ -87,7 +87,7 @@ def _fetch_model(fetch: HourlyFetcher, now: datetime) -> tuple[list[SnowReport],
         for i, r in enumerate(resorts)
     ]
     hours = {
-        r.id: from_open_meteo(base=series[2 * i], summit=series[2 * i + 1])
+        r.id: from_open_meteo(base=series[2 * i], summit=series[2 * i + 1], as_of=reports[i].as_of)
         for i, r in enumerate(resorts)
     }
     return reports, hours
@@ -171,10 +171,11 @@ def ski_days(fetch: HourlyFetcher, now: datetime) -> list[ResortSkiDays]:
         if not any(r.forecast for r in reported.values()):
             raise
         model = {}
+    hour = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
     days: list[ResortSkiDays] = []
     for r in load_resorts():
         rep = reported.get(r.id)
-        providers = [from_weathernews(rep.forecast)] if rep and rep.forecast else []
+        providers = [from_weathernews(rep.forecast, hour)] if rep and rep.forecast else []
         if r.id in model:
             providers.append(model[r.id])
         days.append(build_ski_days(r.id, providers, now))

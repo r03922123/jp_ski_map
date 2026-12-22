@@ -74,11 +74,12 @@ const part = (start: string, end: string, snowCm: number, source: string) => ({
   summitMinC: -12,
   summitMaxC: -6,
   source,
+  asOf: AS_OF,
 });
 const skiDays = RESORTS.map((resortId, i) => ({
   resortId,
-  asOf: AS_OF,
   hoursSource: "Weathernews forecast",
+  hoursAsOf: AS_OF,
   days: ["22", "23", "24"].map((eve, n) => {
     const day = `2026-12-${Number(eve) + 1}`;
     return {

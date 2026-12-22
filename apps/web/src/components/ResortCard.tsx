@@ -27,6 +27,8 @@ import {
   type ResortSnow,
   reportedHeight,
 } from "@/lib/snow-contract";
+import { isStale } from "@/lib/snow-source";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,7 +43,6 @@ export function ResortCard({
   summary,
   failed,
   weather = null,
-  weatherAsOf = null,
   snow = null,
   profile = null,
   skiDays = null,
@@ -64,7 +65,6 @@ export function ResortCard({
   /** the lines could not be loaded */
   failed: boolean;
   weather?: ResortWeather | null;
-  weatherAsOf?: string | null;
   snow?: ResortSnow | null;
   /** the slope; without one, a straight line between the stated heights */
   profile?: Profile | null;
@@ -112,13 +112,17 @@ export function ResortCard({
     profile ?? (loading ? null : straightProfile(baseM, summitM, name.en));
   const isOpen = weather?.isOpen ?? null;
   const lifts = snow?.lifts ?? null;
-  const partly =
-    isOpen === true &&
-    lifts !== null &&
-    lifts.open > 0 &&
-    lifts.open < lifts.total;
-  const status = partly ? t.partlyOpen : isOpen ? t.openNow : t.closedNow;
+  const running = isOpen === true && lifts?.open !== 0;
+  const partly = running && lifts !== null && lifts.open < lifts.total;
+  const status = partly
+    ? t.partlyOpen
+    : running
+      ? t.openNow
+      : isOpen
+        ? t.noLiftsRunning // in season, but the resort's own count is 0
+        : t.closedNow;
   const today = skiDays?.days[0];
+  const now = useNow(60_000);
 
   return (
     <MapCard
@@ -136,7 +140,7 @@ export function ResortCard({
                 "mx-5 mt-2 mb-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-none font-semibold",
                 partly
                   ? "bg-[#fff4d6] text-[#694700]"
-                  : isOpen
+                  : running
                     ? "bg-[#dff3e4] text-[#125c2a]"
                     : "bg-[#e4e8ee] text-[#3a475c]",
               )}
@@ -147,7 +151,7 @@ export function ResortCard({
                   "size-2 rounded-full",
                   partly
                     ? "bg-[#c98a00]"
-                    : isOpen
+                    : running
                       ? "bg-run-easy"
                       : "bg-[#8390a3]",
                 )}
@@ -195,6 +199,7 @@ export function ResortCard({
                     weather,
                     baseM,
                     summitM,
+                    now,
                     locale,
                     t,
                   })
@@ -244,17 +249,15 @@ export function ResortCard({
         {full && (
           <>
             <LiftStatusBar lifts={lifts} catalogTotal={catalogLiftsTotal} />
-            {today && skiDays ? (
+            {today ? (
               <SkiDayStrip
                 day={today}
-                asOf={skiDays.asOf}
                 surface={weather?.surface}
                 surfaceSource={weather?.surfaceSource}
                 surfaceAt={
-                  // the resort's own word is as old as its snow report
-                  weather?.surfaceSource === snow?.source
-                    ? snow?.asOf
-                    : weatherAsOf
+                  // the resort's own word is as old as its snow report; SURF&SNOW's page
+                  // gives no time we read, and ours would make an old report look new
+                  weather?.surfaceSource === snow?.source ? snow?.asOf : null
                 }
               />
             ) : (
@@ -404,6 +407,7 @@ function slopePins({
   weather,
   baseM,
   summitM,
+  now,
   locale,
   t,
 }: {
@@ -412,16 +416,19 @@ function slopePins({
   weather: ResortWeather | null;
   baseM: number | null;
   summitM: number | null;
+  now: Date;
   locale: "en" | "ja";
   t: Messages;
 }): SlopePin[] {
   const low = slope.points[0].elevationM;
   const high = slope.points[slope.points.length - 1].elevationM;
+  const kindAt = (kind: "reported" | "model", at?: string | null) =>
+    isStale(at, now) ? "old" : kind;
   const pins: SlopePin[] = [
     {
       key: "summit",
       elevationM: high,
-      kind: "model",
+      kind: kindAt("model", snow?.temperatureAsOf),
       value: snow?.temperatureC == null ? "—" : `${minus(snow.temperatureC)}°`,
       note: `${t.summitWord} ${summitM ?? high} m`,
     },
@@ -432,7 +439,7 @@ function slopePins({
       key: "depth",
       elevationM: height ?? (low + high) / 2,
       heightUnknown: height === null,
-      kind: "reported",
+      kind: kindAt("reported", snow.asOf),
       value: fmtCm(snow.reportedDepthCm),
       note: snow.reportedDepthAt
         ? `${pointLabel(snow.reportedDepthAt, locale)} · ${t.kindReported}`
@@ -442,7 +449,7 @@ function slopePins({
     pins.push({
       key: "depth",
       elevationM: high,
-      kind: "model",
+      kind: kindAt("model", snow.asOf),
       value: fmtCm(snow.summitDepthCm),
       note: `${t.depthAtSummit} · ${t.kindModel}`,
     });
@@ -460,7 +467,7 @@ function slopePins({
   pins.push({
     key: "base",
     elevationM: low,
-    kind: "model",
+    kind: kindAt("model", snow?.temperatureAsOf),
     value: weather?.baseTempC == null ? "—" : `${minus(weather.baseTempC)}°`,
     note: `${t.baseWord} ${baseM ?? low} m`,
   });
@@ -490,7 +497,11 @@ function SlopeNotes({
       {weather?.baseTempC != null && (
         <div className="flex gap-1">
           <span>{t.baseWord}:</span>
-          <SourceLabel source="Weathernews forecast" at={weather.asOf} />
+          {/* one record holds the base's and the summit's temperature */}
+          <SourceLabel
+            source={snow?.temperatureSource}
+            at={snow?.temperatureAsOf}
+          />
         </div>
       )}
       {snow?.reportedDepthCm != null && reportedHeight(point, 0) === null && (

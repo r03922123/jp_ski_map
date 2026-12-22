@@ -76,6 +76,7 @@ const skiDay = (night: number | null, day: number | null): SkiDay => {
     summitMinC: null,
     summitMaxC: null,
     source: snowCm === null ? null : "Open-Meteo model estimate",
+    asOf: snowCm === null ? null : "2026-01-12T07:00:00+09:00",
   });
   return {
     date: "2026-01-12",
@@ -113,9 +114,9 @@ describe("ResortList", () => {
       [
         {
           resortId: "happo-one",
-          asOf: "2026-01-12T07:00:00+09:00",
           hours: [],
           hoursSource: null,
+          hoursAsOf: null,
           days: [skiDay(14, 6), skiDay(0, null), skiDay(null, null)],
         },
       ],
@@ -125,7 +126,8 @@ describe("ResortList", () => {
     expect(item).toHaveTextContent(/^1Happo-One~ 6 min walk/);
     expect(cells(item)).toEqual({
       "new-snow": "New snow, 24 h 46 cm",
-      days: "next three ski days 20, 0, — cm—",
+      // a night with no day known is unknown, not the night alone
+      days: "next three ski days 20, —, — cm——",
       lifts: "Lifts 3/19",
       bus: "Bus 12 min",
     });
@@ -170,6 +172,28 @@ describe("ResortList", () => {
     expect(document.querySelector("[data-source-kind]")).toHaveTextContent(
       /^Model estimate · Open-Meteo · .*07:00$/,
     );
+  });
+
+  it("dates each column by its oldest value, not the first resort's", () => {
+    const lifts = (hour: string) => ({
+      open: 3,
+      total: 19,
+      asOf: `2026-01-12T${hour}:00+09:00`,
+      source: "Reported by the resort (hakubavalley.com)",
+    });
+    render(
+      <ResortList
+        resorts={[ranked(), ranked({ resortId: "goryu", rank: 2 })]}
+        selectedId={null}
+        onSelect={vi.fn()}
+      />,
+      [
+        reportedSnow({ lifts: lifts("09:30") }),
+        reportedSnow({ resortId: "goryu", lifts: lifts("06:00") }),
+      ],
+    );
+    const line = screen.getByText("Lifts:").parentElement;
+    expect(line).toHaveTextContent(/06:00$/);
   });
 
   it("opens a resort's page from the row's own button", () => {

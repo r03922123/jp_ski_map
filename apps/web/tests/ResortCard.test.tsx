@@ -121,11 +121,12 @@ describe("ResortCard", () => {
     summitMinC: -9,
     summitMaxC: -4,
     source,
+    asOf: source && at,
   });
   const skiDays: ResortSkiDays = {
     resortId: "happo-one",
-    asOf: at,
     hoursSource: "Weathernews forecast",
+    hoursAsOf: at,
     hours: [{ at, tempC: -0.2, snowCm: null, windMs: 16.4, weatherCode: 400 }],
     days: [
       {
@@ -152,7 +153,6 @@ describe("ResortCard", () => {
           },
         })}
         weather={weather}
-        weatherAsOf={at}
         profile={profile}
         skiDays={skiDays}
         full
@@ -230,6 +230,44 @@ describe("ResortCard", () => {
       root.querySelector("[data-elevation-profile=straight]"),
     ).not.toBeNull();
     expect(root.textContent).not.toMatch(/\b0 ?cm/);
+  });
+
+  it("calls a base temperature a model's when Open-Meteo gave it", () => {
+    const root = page({
+      snow: reportedSnow({ temperatureSource: "Open-Meteo forecast" }),
+    });
+    const base = [...root.querySelectorAll("[data-source-kind]")].find((e) =>
+      e.parentElement?.textContent?.startsWith("Base:"),
+    );
+    expect(base).toHaveTextContent("Model estimate · Open-Meteo");
+    expect(base).not.toHaveTextContent("Weathernews");
+  });
+
+  it("isn't open in green while the resort counts no lift running", () => {
+    const lifts = (open: number) =>
+      reportedSnow({
+        lifts: {
+          open,
+          total: 19,
+          asOf: at,
+          source: "Reported by the resort (hakubavalley.com)",
+        },
+      });
+    const status = (open: number) =>
+      text(page({ snow: lifts(open) }), "[data-resort-status]");
+    expect([status(0), status(3), status(19)]).toEqual([
+      "No lifts running",
+      "Partly open",
+      "Open",
+    ]);
+  });
+
+  it("gives SURF&SNOW's word no time: its page has none that we read", () => {
+    const root = page();
+    const label = [...root.querySelectorAll("[data-source-kind]")].find((e) =>
+      e.textContent?.includes("SURF&SNOW"),
+    );
+    expect(label).toHaveTextContent(/^Reported · SURF&SNOW$/);
   });
 
   it("opens to the full page and back", () => {

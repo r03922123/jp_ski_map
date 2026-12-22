@@ -38,6 +38,50 @@ function renderPanel(overrides: Partial<BusPanelProps> = {}) {
 }
 
 describe("BusPanel", () => {
+  describe("the bold time on the left of a row", () => {
+    const row = (minutes: number, over: Partial<BusOption> = {}) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      onTestFinished(() => void vi.useRealTimers());
+      const data = structuredClone(fixture) as BusResult;
+      const option = Object.assign(data.resorts[0].options[0], over);
+      data.resorts[0].options = [option];
+      vi.setSystemTime(Date.parse(option.departsAt) - minutes * 60_000);
+      renderPanel({ result: { status: "success", data } });
+      const button = screen
+        .getAllByRole("button")
+        .find((b) => b.hasAttribute("aria-pressed"));
+      return {
+        button,
+        bold: button?.querySelector(".font-bold")?.textContent,
+      };
+    };
+
+    it("counts down to a timed bus", () => {
+      expect(row(6).bold).toBe("in 6 min");
+    });
+
+    it("fades a bus that has left", () => {
+      const { button, bold } = row(-3);
+      expect(bold).toBe("Left");
+      expect(button).toHaveClass("opacity-40");
+    });
+
+    it("never counts down to another stop's departure", () => {
+      const { button, bold } = row(6, { timed: false });
+      expect(bold).toBe("—");
+      expect(button).toHaveTextContent(/stop times not published/i);
+      expect(button).not.toHaveTextContent("in 6 min");
+    });
+
+    it("offline, gives the saved clock time and says it is saved", () => {
+      const online = vi
+        .spyOn(navigator, "onLine", "get")
+        .mockReturnValue(false);
+      onTestFinished(() => online.mockRestore());
+      expect(row(6).bold).toMatch(/^(≈)?\d\d:\d\dcached$/);
+    });
+  });
+
   it("lists each resort with its next departures", () => {
     renderPanel();
 

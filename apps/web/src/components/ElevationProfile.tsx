@@ -21,13 +21,15 @@ export type SlopePin = {
   heightUnknown?: boolean;
   value: string;
   note: string;
-  kind: "reported" | "model" | "place";
+  /** "old": older than 90 minutes */
+  kind: "reported" | "model" | "place" | "old";
 };
 
 const COLOUR = {
   reported: "var(--color-reported)",
   model: "var(--color-model)",
   place: "var(--color-ink)",
+  old: "var(--color-mute)",
 };
 
 // Japanese characters are about twice as wide as Latin ones at the same size

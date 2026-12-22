@@ -1,6 +1,6 @@
 /* Hakuba Ski Map Service Worker — caches app shell, Hakuba tile pack, and GTFS/shuttle data */
 
-const SHELL_CACHE = "hakuba-shell-v2";
+const SHELL_CACHE = "hakuba-shell-v3";
 const DATA_CACHE = "hakuba-data-v2";
 const TILE_CACHE = "hakuba-tiles-v2";
 

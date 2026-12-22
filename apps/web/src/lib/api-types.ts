@@ -1016,17 +1016,14 @@ export interface components {
         ResortSkiDays: {
             /** Resortid */
             resortId: string;
-            /**
-             * Asof
-             * Format: date-time
-             */
-            asOf: string;
             /** Days */
             days: components["schemas"]["SkiDay"][];
             /** Hours */
             hours: components["schemas"]["HourForecast"][];
             /** Hourssource */
             hoursSource: string | null;
+            /** Hoursasof */
+            hoursAsOf: string | null;
         };
         /**
          * ResortSnow
@@ -1226,6 +1223,8 @@ export interface components {
             summitMaxC: number | null;
             /** Source */
             source: string | null;
+            /** Asof */
+            asOf: string | null;
         };
         /** SkiLine */
         SkiLine: {

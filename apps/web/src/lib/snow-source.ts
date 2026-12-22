@@ -18,7 +18,27 @@ const SOURCES: Record<string, { kind: SourceKind; provider: string }> = {
 export const readSource = (source: string | null | undefined) =>
   (source && SOURCES[source]) || null;
 
-export const STALE_MS = 90 * 60 * 1000;
+const STALE_MS = 90 * 60 * 1000;
+
+/** Older than 90 minutes (DESIGN.md). Before the clock is read, after mount, nothing is. */
+export const isStale = (at: string | null | undefined, now: Date): boolean =>
+  at != null && now.getTime() > 0 && now.getTime() - Date.parse(at) > STALE_MS;
+
+/** One label per source, as old as its oldest value: a column's numbers come from many pages. */
+export function oldestBySource(
+  values: {
+    source: string | null | undefined;
+    at: string | null | undefined;
+  }[],
+): { source: string; at: string }[] {
+  const oldest = new Map<string, string>();
+  for (const { source, at } of values) {
+    if (!source || !at) continue;
+    const known = oldest.get(source);
+    if (!known || Date.parse(at) < Date.parse(known)) oldest.set(source, at);
+  }
+  return [...oldest].map(([source, at]) => ({ source, at }));
+}
 
 const parts = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Tokyo",

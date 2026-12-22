@@ -48,7 +48,7 @@ it("has no values, rather than made-up ones, when the API fails", async () => {
 
 it("ignores a stored copy with another shape", async () => {
   window.localStorage.setItem(
-    "hakuba:snow-contract:v2",
+    "hakuba:snow-contract:v3",
     JSON.stringify({ savedAt: Date.now(), items: [{ resortId: "happo-one" }] }),
   );
   vi.stubGlobal("fetch", answer([reportedSnow()]));

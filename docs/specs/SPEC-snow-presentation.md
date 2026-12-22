@@ -27,6 +27,10 @@ saved clock times, marked "cached".
 
 - A depth reported at one point is drawn with that point's name (黒菱). Its height isn't published, so its pin sits
   at mid-slope, is labelled with the name, and never says "base" or "summit".
+- Older than 90 minutes: the number turns grey and its source gets a clock.
+- In season with no lift running by the resort's own count, the status is "No lifts running", not "Open".
+- A column of ten resorts is dated by its oldest value.
+- An untimed bus has no countdown: its known time is at another stop.
 - The words are fixed: "Reported" (回報), "Model estimate" (模型估計), "Forecast" for Weathernews' forecast.
 
 ## Contracts
@@ -42,14 +46,15 @@ saved clock times, marked "cached".
   the same Terrarium tiles the map draws (zoom 12, about 31 m a pixel). It isn't a run.
 - `ridges` is the real ground 0.6 and 1.2 km beside that line, at the same 61 distances, for the hills behind it.
 - Tsugaike's sightseeing ropeway doesn't count as a ski lift: it ends far above the top lift.
-- Tiles unreachable: `shape: "straight"`, two points from the resort's stated heights and no ridges, cached one minute.
+- Tiles unreachable: `shape: "straight"`, two points from the resort's stated heights and no ridges, cached one minute. A tile that failed isn't asked for again
+  within that minute, so a hanging host costs one 8 s wait, not one per resort.
 - All resorts in one answer, so the service worker keeps every profile for offline.
 
 ### `GET /api/snow/ski-days` → `ResortSkiDays[]`
 ```jsonc
-{ "resortId": "happo-one", "asOf": "…", "hoursSource": "Weathernews forecast",
+{ "resortId": "happo-one", "hoursSource": "Weathernews forecast", "hoursAsOf": "…",
   "days": [{ "date": "2026-12-24", "windMaxMs": 6, "flags": ["night_freeze", "day_thaw"],
-             "overnight": { "start": "…T16:00", "end": "…T06:00", "snowCm": 4.9, "source": "Weathernews forecast", … },
+             "overnight": { "start": "…T16:00", "end": "…T06:00", "snowCm": 4.9, "source": "Weathernews forecast", "asOf": "…", … },
              "daytime": { "start": "…T06:00", "end": "…T16:00", "snowCm": 0, … } }],   // 3 days
   "hours": [{ "at": "…", "tempC": -7, "snowCm": 0, "windMs": 3, "weatherCode": 100 }] }  // 24, summit
 ```
@@ -57,6 +62,7 @@ saved clock times, marked "cached".
   next day's ski day is the current one.
 - One provider per segment: Weathernews if its forecast covers every hour, else Open-Meteo. Weathernews starts at the
   current hour, so a segment already under way is Open-Meteo's. The two are never added together.
+- `asOf` is per segment: in an outage the last model run is served for up to six hours, under its own time.
 - One missing hour makes the sum `null`, never a smaller number.
 
 | Flag | Rule |

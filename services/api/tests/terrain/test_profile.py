@@ -130,6 +130,33 @@ def test_without_tiles_it_is_a_straight_line_between_the_stated_heights() -> Non
     assert "s-maxage=60" in r.headers["cache-control"]
 
 
+def test_a_hanging_tile_host_is_waited_for_once_not_once_a_resort() -> None:
+    asked: list[str] = []
+
+    def hang(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        raise httpx.ReadTimeout("hangs")
+
+    with respx.mock() as mock:
+        route = mock.get(url__startswith=TILE_URL.split("{")[0]).mock(side_effect=hang)
+        api = TestClient(app)
+        first = api.get("/api/elevation-profiles").json()
+        assert {p["shape"] for p in first} == {"straight"}
+        assert len(asked) == len(set(asked))  # all at once, and no tile a second time
+        api.get("/api/elevation-profiles")
+        assert route.call_count == len(set(asked))  # nor by the next request, for a minute
+
+
+def test_one_bad_tile_costs_only_the_resorts_on_it() -> None:
+    def all_but_one(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404) if "/3616/" in request.url.path else serve_real_happo(request)
+
+    with respx.mock() as mock:
+        mock.get(url__startswith=TILE_URL.split("{")[0]).mock(side_effect=all_but_one)
+        shapes = {p["shape"] for p in TestClient(app).get("/api/elevation-profiles").json()}
+    assert shapes == {"straight", "terrain"}
+
+
 def test_tsugaikes_sightseeing_ropeway_is_not_its_summit() -> None:
     with respx.mock() as mock:
         mock.get(url__startswith=TILE_URL.split("{")[0]).respond(503)

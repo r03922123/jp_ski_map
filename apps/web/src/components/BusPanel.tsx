@@ -303,28 +303,38 @@ function OptionButton({
   const bg = lineColor ?? MODE_COLORS.bus.hex;
   const refMs =
     now.getTime() > 0 ? now.getTime() : Date.parse(`${departAt}:00+09:00`);
-  const minsUntil = Math.max(
-    0,
-    Math.round((Date.parse(option.departsAt) - refMs) / 60_000),
-  );
-  const showMins = !Number.isNaN(minsUntil) && minsUntil <= 180;
+  const minsUntil = Math.round((Date.parse(option.departsAt) - refMs) / 60_000);
+  // an untimed trip's departsAt is its first stop's, not this one's: no countdown to it
+  const left = option.timed && minsUntil < 0;
+  const showMins = option.timed && !offline && minsUntil <= 180;
 
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={() => onSelect(option)}
+      data-departed={left || undefined}
       className={cn(
         "flex min-h-14 w-full items-center rounded-lg px-2 py-1 text-left hover:bg-muted",
         // the same selected look as a resort row (T3)
         selected && "bg-accent ring-1 ring-primary hover:bg-accent",
+        left && !offline && "opacity-40",
       )}
     >
       <span className="flex min-h-10 w-full items-center gap-3">
         <span className="w-20 shrink-0 text-lg leading-tight font-bold text-ink tabular-nums">
-          {showMins && !offline
-            ? t.inMinutes(minsUntil)
-            : hhmm(option.departsAt)}
+          {!option.timed
+            ? "—"
+            : left && !offline
+              ? t.departedWord
+              : showMins
+                ? t.inMinutes(minsUntil)
+                : timeOf(option.departsAt, option.departureTimeSource)}
+          {offline && option.timed && (
+            <span className="block text-[11px] font-semibold text-mute">
+              {t.cachedWord}
+            </span>
+          )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">

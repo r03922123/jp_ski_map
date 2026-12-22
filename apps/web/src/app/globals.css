@@ -346,13 +346,26 @@
 .resort-label[aria-pressed="false"] [data-snow-badge] {
   color: var(--color-reported);
 }
+.resort-label[aria-pressed="false"] [data-snow-badge][data-stale] {
+  color: var(--color-mute);
+}
 .resort-label[data-closed][aria-pressed="false"] [data-snow-badge] {
   color: inherit;
 }
-[data-theme="Sport"] .resort-label[aria-pressed="false"] {
+[data-theme="Sport"] .resort-label[aria-pressed="false"]:not([data-closed]) {
   background: #10324a;
   color: white;
   border-color: #10324a;
+}
+[data-theme="Sport"]
+  .resort-label[aria-pressed="false"]:not([data-closed])
+  [data-snow-badge] {
+  color: #9fd0ff;
+}
+[data-theme="Sport"]
+  .resort-label[aria-pressed="false"]:not([data-closed])
+  [data-snow-badge][data-stale] {
+  color: #b7c6d8;
 }
 [data-theme="Relief"] .resort-label {
   border-radius: 8px;

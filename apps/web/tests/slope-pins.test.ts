@@ -88,7 +88,8 @@ it("widths follow the snowfall, but neither part gets too thin to read", () => {
   expect(nightShare(12, 8)).toBeCloseTo(0.6);
   expect(nightShare(0, 0)).toBe(0.5);
   expect(nightShare(30, 0)).toBeCloseTo(0.66);
-  expect(nightShare(null, 5)).toBeCloseTo(0.34);
+  // one part unknown: no proportion to draw
+  expect(nightShare(null, 5)).toBe(0.5);
 });
 
 describe("sources", () => {

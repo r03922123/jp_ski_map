@@ -8,7 +8,7 @@ import type { Messages } from "@/lib/i18n/en";
 /** The API's record (services/api snow/conditions.py), generated into api-types.ts. */
 export type { ResortSnow } from "@/lib/api";
 
-const CACHE_KEY = "hakuba:snow-contract:v2"; // v1 held made-up fallback values
+const CACHE_KEY = "hakuba:snow-contract:v3"; // v1 held made-up fallback values, v2 no lifts
 const CACHE_TTL_MS = 10 * 60 * 1000; // reloads within 10 min show the same numbers
 
 type CachedSnow = { savedAt: number; items: ResortSnow[] };

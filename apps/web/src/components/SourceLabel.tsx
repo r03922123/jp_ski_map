@@ -2,7 +2,7 @@
 
 import { Clock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { readSource, STALE_MS, sourceTime } from "@/lib/snow-source";
+import { isStale, readSource, sourceTime } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -30,10 +30,7 @@ export function SourceLabel({
     model: t.kindModel,
     forecast: t.kindForecast,
   }[from.kind];
-  const stale =
-    at != null &&
-    now.getTime() > 0 &&
-    now.getTime() - Date.parse(at) > STALE_MS;
+  const stale = isStale(at, now);
   return (
     <p
       data-source-kind={from.kind}

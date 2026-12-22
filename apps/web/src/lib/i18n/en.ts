@@ -149,6 +149,7 @@ export const en = {
   baseWord: "Base",
   depthAtSummit: "Summit depth",
   partlyOpen: "Partly open",
+  noLiftsRunning: "No lifts running",
   noReportToday: "No report today",
   liftsOpenOf: (open: number, total: number) =>
     `${open} of ${total} lifts open`,

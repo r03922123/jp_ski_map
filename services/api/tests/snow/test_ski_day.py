@@ -38,10 +38,12 @@ def hours(
     n: int = 144,
     snow: float = 0.0,
     base: float = -5.0,
+    as_of: datetime = SEVEN,
 ) -> Hours:
     at = [start + HOUR * i for i in range(n)]
     return Hours(
         source=source,
+        as_of=as_of,
         snow_cm=dict.fromkeys(at, snow),
         summit_c=dict.fromkeys(at, -10.0),
         base_c=dict.fromkeys(at, base),
@@ -85,6 +87,17 @@ def test_one_provider_answers_for_a_whole_segment() -> None:
     assert (tomorrow.daytime.source, tomorrow.daytime.snow_cm) == (WEATHERNEWS, 20)
 
 
+def test_each_part_says_when_its_own_source_was_read() -> None:
+    """A model run saved hours ago, beside a fresh forecast, keeps its own time."""
+    news = hours(WEATHERNEWS, start=SEVEN, n=72)
+    saved = hours(as_of=SEVEN - 5 * HOUR)
+    got = build_ski_days("happo-one", [news, saved], SEVEN)
+    assert got.days[0].overnight.as_of == SEVEN - 5 * HOUR
+    assert got.days[1].overnight.as_of == SEVEN
+    assert got.hours_as_of == SEVEN
+    assert build_ski_days("happo-one", [saved], SEVEN).hours_as_of == SEVEN - 5 * HOUR
+
+
 def test_strong_wind_looks_only_at_daytime_hours_still_ahead() -> None:
     h = hours()
     h.wind_ms[D + 6 * HOUR] = 20  # over by 07:00
@@ -120,7 +133,7 @@ def test_day_thaw_is_above_freezing_at_the_foot() -> None:
 def test_open_meteo_stamps_an_hour_by_its_end() -> None:
     times = [D, D + HOUR]
     s = HourlySeries(times, [1.0, None], [None, None], [-3.0, -4.0])
-    h = from_open_meteo(base=s, summit=s)
+    h = from_open_meteo(base=s, summit=s, as_of=D)
     assert h.snow_cm == {D - HOUR: 1.0}  # fell 23:00-00:00; the missing hour stays missing
     assert h.summit_c == {D: -3.0, D + HOUR: -4.0}
 
@@ -130,7 +143,7 @@ def test_the_recorded_forecast_fills_the_hourly_strip() -> None:
     raw = json.loads((FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text())
     fcst = parse_spot_fcst(raw, now)
     assert fcst is not None
-    got = build_ski_days("happo-one", [from_weathernews(fcst)], now)
+    got = build_ski_days("happo-one", [from_weathernews(fcst, now)], now)
     first = got.hours[0]
     assert (first.at.hour, first.temp_c, first.snow_cm, first.wind_ms) == (15, -2, 0, 0)
     assert first.weather_code == 100

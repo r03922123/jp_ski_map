@@ -17,6 +17,7 @@ import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { shortResortName } from "@/lib/resort-name";
 import { fmtCm, headlineDepth, useResortSnow } from "@/lib/snow-contract";
+import { oldestBySource } from "@/lib/snow-source";
 import { cn } from "@/lib/utils";
 
 /** What a row needs from the ranking; its numbers come from the shared snow answers. */
@@ -29,12 +30,12 @@ const CELLS =
   "grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_2.5rem_3rem] items-center gap-x-1.5";
 const BAR_PX = 28;
 
-/** A ski day's snow, night and day; null when neither is known. */
+/** A ski day's snow, night and day; null when either isn't known, never the smaller sum. */
 const dayTotals = (days: ResortSkiDays | undefined) =>
   [0, 1, 2].map((i) => {
     const d = days?.days[i];
     const [night, day] = [d?.overnight.snowCm, d?.daytime.snowCm];
-    return night == null && day == null ? null : (night ?? 0) + (day ?? 0);
+    return night == null || day == null ? null : night + day;
   });
 
 /**
@@ -82,16 +83,32 @@ export function ResortList({
   // one scale for the whole column, at least 5 cm: 0.3 cm must not look like a storm
   const most = Math.max(5, ...[...totals.values()].flat().map((v) => v ?? 0));
   const snows = resorts.flatMap((r) => snowByResort.get(r.resortId) ?? []);
-  const newSnow = snows.find((s) => s.newSnowCm !== null);
-  // the days come from two places: the night is a model's, the day may be a forecast's
-  const daySources = [
-    ...new Set(
-      skiDays.data?.flatMap((r) =>
-        r.days.flatMap((d) => [d.overnight.source, d.daytime.source]),
+  const sources = [
+    {
+      label: t.newSnow24h,
+      from: snows
+        .filter((s) => s.newSnowCm !== null)
+        .map((s) => ({ source: s.newSnowSource, at: s.newSnowAsOf })),
+    },
+    {
+      // two places: the night is a model's, the day may be a forecast's
+      label: t.colDays,
+      from: (skiDays.data ?? []).flatMap((r) =>
+        r.days.flatMap((d) =>
+          [d.overnight, d.daytime].map((s) => ({
+            source: s.source,
+            at: s.asOf,
+          })),
+        ),
       ),
-    ),
-  ].filter((s) => s != null);
-  const lifts = snows.find((s) => s.lifts)?.lifts;
+    },
+    {
+      label: t.lifts,
+      from: snows.map((s) => ({ source: s.lifts?.source, at: s.lifts?.asOf })),
+    },
+  ].flatMap(({ label, from }) =>
+    oldestBySource(from).map((f) => ({ label, ...f })),
+  );
 
   const listRef = useRef<HTMLOListElement>(null);
   const lastKey = useRef(scrollKey);
@@ -246,7 +263,8 @@ export function ResortList({
                   aria-label={t.fullReport}
                   aria-describedby={nameId}
                   onClick={() => onOpen(r.resortId)}
-                  className="grid w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-muted"
+                  // drawn 32 px wide, touched 48
+                  className="relative grid w-8 shrink-0 place-items-center rounded-lg text-mute before:absolute before:inset-y-0 before:right-0 before:-left-4 hover:bg-muted"
                 >
                   <ChevronRight aria-hidden="true" className="size-5" />
                 </button>
@@ -256,25 +274,15 @@ export function ResortList({
         })}
       </ol>
       <div className="mt-2 flex flex-col gap-0.5">
-        <div className="flex gap-1 text-[11px] text-mute">
-          <span>{t.newSnow24h}:</span>
-          <SourceLabel
-            source={newSnow?.newSnowSource}
-            at={newSnow?.newSnowAsOf}
-          />
-        </div>
-        {daySources.map((source) => (
-          <div key={source} className="flex gap-1 text-[11px] text-mute">
-            <span>{t.colDays}:</span>
-            <SourceLabel source={source} at={skiDays.data?.[0]?.asOf} />
+        {sources.map(({ label, source, at }) => (
+          <div
+            key={`${label} ${source}`}
+            className="flex gap-1 text-[11px] text-mute"
+          >
+            <span>{label}:</span>
+            <SourceLabel source={source} at={at} />
           </div>
         ))}
-        {lifts && (
-          <div className="flex gap-1 text-[11px] text-mute">
-            <span>{t.lifts}:</span>
-            <SourceLabel source={lifts.source} at={lifts.asOf} />
-          </div>
-        )}
       </div>
     </div>
   );

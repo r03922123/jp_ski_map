@@ -25,18 +25,20 @@ const pin = (snow = reportedSnow(), isOpen: boolean | null = true) => {
     />,
   );
   const button = screen.getByRole("button", {
-    name: "Hakuba Happo-One Snow Resort",
+    name: /^Hakuba Happo-One Snow Resort/,
   });
   const text = button.textContent;
+  const name = button.getAttribute("aria-label");
   const closed = button.hasAttribute("data-closed");
   const pictures = button.querySelectorAll("img, svg").length;
   view.unmount();
-  return { text, closed, pictures };
+  return { text, name, closed, pictures };
 };
 
 it("is a name and the reported depth, with no temperature or weather", () => {
   expect(pin()).toEqual({
-    text: "Happo-OneReported depth 70 cm",
+    text: "Happo-One70 cm",
+    name: "Hakuba Happo-One Snow Resort, Reported depth 70 cm",
     closed: false,
     pictures: 0,
   });
@@ -47,7 +49,9 @@ it("never puts a model's depth on the pin", () => {
 });
 
 it("marks a closed resort in words too, not by colour alone", () => {
-  const { text, closed } = pin(reportedSnow(), false);
+  const { name, closed } = pin(reportedSnow(), false);
   expect(closed).toBe(true);
-  expect(text).toMatch(/^Closed/);
+  expect(name).toBe(
+    "Hakuba Happo-One Snow Resort, Closed, Reported depth 70 cm",
+  );
 });

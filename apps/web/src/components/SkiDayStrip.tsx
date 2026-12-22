@@ -19,11 +19,10 @@ export const fmtSnow = (cm: number) =>
 /** Below this a segment would be too thin to read its own number. */
 const MIN_SHARE = 0.34;
 
-/** The night's share of the bar, by snowfall; half each when neither has any. */
+/** The night's share of the bar, by snowfall; half each when there is none, or one isn't known. */
 export function nightShare(night: number | null, day: number | null): number {
-  const [n, d] = [night ?? 0, day ?? 0];
-  if (n + d === 0) return 0.5;
-  return Math.min(1 - MIN_SHARE, Math.max(MIN_SHARE, n / (n + d)));
+  if (night === null || day === null || night + day === 0) return 0.5;
+  return Math.min(1 - MIN_SHARE, Math.max(MIN_SHARE, night / (night + day)));
 }
 
 /**
@@ -32,13 +31,11 @@ export function nightShare(night: number | null, day: number | null): number {
  */
 export function SkiDayStrip({
   day,
-  asOf,
   surface,
   surfaceSource,
   surfaceAt,
 }: {
   day: SkiDay;
-  asOf: string;
   surface?: Surface | null;
   surfaceSource?: string | null;
   surfaceAt?: string | null;
@@ -54,7 +51,9 @@ export function SkiDayStrip({
     { key: "overnight", label: t.overnight, s: day.overnight, share },
     { key: "daytime", label: t.daytime, s: day.daytime, share: 1 - share },
   ] as const;
-  const sameSource = day.overnight.source === day.daytime.source;
+  const sameSource =
+    day.overnight.source === day.daytime.source &&
+    day.overnight.asOf === day.daytime.asOf;
   return (
     <section data-ski-day={day.date}>
       <div className="flex items-center justify-between gap-2">
@@ -95,14 +94,14 @@ export function SkiDayStrip({
         ))}
       </div>
       {sameSource ? (
-        <SourceLabel source={day.overnight.source} at={asOf} />
+        <SourceLabel source={day.overnight.source} at={day.overnight.asOf} />
       ) : (
         segments.map(
           ({ key, label, s }) =>
             s.source && (
               <div key={key} className="flex gap-1 text-[11px] text-mute">
                 <span>{label}:</span>
-                <SourceLabel source={s.source} at={asOf} />
+                <SourceLabel source={s.source} at={s.asOf} />
               </div>
             ),
         )
@@ -175,7 +174,11 @@ export function HourStrip({ days }: { days: ResortSkiDays }) {
           </li>
         ))}
       </ul>
-      <SourceLabel source={days.hoursSource} at={days.asOf} className="mt-1" />
+      <SourceLabel
+        source={days.hoursSource}
+        at={days.hoursAsOf}
+        className="mt-1"
+      />
     </section>
   );
 }
