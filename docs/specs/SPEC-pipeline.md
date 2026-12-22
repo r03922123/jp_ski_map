@@ -64,8 +64,9 @@ From the code on 2026-11-18 ([review](../review/2026-11-18-codebase-review.md) h
 | Lodging, POI, Overture snapshots | `refresh_*`, not pinned (no Overpass `[date:]`, newest Overture release, `fetchedAt=now()`) | pinning |
 | Valhalla tiles | `build-hakuba.sh`, downloads `chubu-latest` | pinning |
 
-The season PDF has **no text layer** (PyMuPDF: 179 characters, 0 `HH:MM` tokens; the times are
-vector outlines), so timetables need a vision model. That is the hard stage.
+The 2025–26 season PDF has **no text layer** (PyMuPDF: 179 characters, 0 `HH:MM` tokens; the times are
+vector outlines), so that season needed a vision model. The 2026–27 PDF has one, and
+`ml/timetable_vlm/src/timetable_vlm/printed.py` reads its tables without a model.
 
 ## Design
 

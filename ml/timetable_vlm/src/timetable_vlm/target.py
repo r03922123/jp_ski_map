@@ -1,10 +1,12 @@
-"""What the model is asked to produce: the part of a Timetable a poster table shows."""
+"""What the model is asked to produce: the stops and times a poster table shows, as printed."""
+
+from typing import Any
 
 from hakuba_api.bus.models import Timetable
 
 
 def to_target(t: Timetable) -> dict:
-    # Fare, dates and boarding rules stay with the human reviewer; the draft covers stops and times.
+    """The app record as a target: the label of the old method, kept to compare against."""
     return {
         "directions": [
             {
@@ -17,12 +19,36 @@ def to_target(t: Timetable) -> dict:
     }
 
 
-def prompt_for(t: Timetable) -> str:
-    ids = ", ".join(d.id for d in t.directions)
+def from_printed(tables: list[dict[str, Any]]) -> dict:
+    """A printed label (printed.tables) as a target: one direction per block, in printed order."""
+    dirs = []
+    for t in tables:
+        for a, b in t["blocks"]:
+            dirs.append(
+                {
+                    "id": str(len(dirs) + 1),
+                    "stops": list(t["stops"]),
+                    "trips": [
+                        {"n": t["trips"][c], "times": [_time(r[c]) for r in t["cells"]]}
+                        for c in range(a, b)
+                    ],
+                }
+            )
+    return {"directions": dirs}
+
+
+def _time(cell: str | None) -> str | None:
+    return None if cell in (None, "skip") else cell
+
+
+def prompt_for(route_id: str) -> str:
     return (
-        f"Transcribe the bus timetable for route {t.route_id.upper()} in this image as JSON. "
-        f"Directions in order: {ids}. "
-        'Shape: {"directions":[{"id":str,"stops":[English stop name as printed],'
-        '"trips":[{"n":trip number,"times":["HH:MM" per stop, or null for —]}]}]}. '
-        "Use 24-hour HH:MM with two-digit hours. Output only the JSON."
+        f"Transcribe the bus timetable for route {route_id.upper()} in this image as JSON. "
+        "One direction per block of trip columns, in printed order: top to bottom, then left "
+        "to right. Copy rows and columns in the order printed, even where an arrow points up. "
+        'Shape: {"directions":[{"id":"1","stops":[English stop name as printed],'
+        '"trips":[{"n":trip label as printed,"times":["HH:MM" per stop, or null]}]}]}. '
+        "Write null for a dash or an empty cell. "
+        'A cell with two times is "HH:MM/HH:MM". Use 24-hour HH:MM with two-digit hours. '
+        "Output only the JSON."
     )
