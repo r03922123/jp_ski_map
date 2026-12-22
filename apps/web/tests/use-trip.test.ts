@@ -463,6 +463,12 @@ describe("a route link's place names (fromId / destId)", () => {
     expect(named.point).toMatchObject({ name: "Lion Cafe", id: "osm:node/1" });
   });
 
+  it("keeps the start's id in the link when it can't be resolved", () => {
+    const restored = restoreTrip(parseViewState(search), undefined);
+    expect(originIdOf(restored)).toBe("jr-hakuba");
+    expect(originIdOf(startAtPin(restored, "Pin"))).toBeNull(); // it was the old start's
+  });
+
   it("leaves a start the user changed before the names arrived", () => {
     const view = parseViewState(search);
     const moved = startAtPin(restoreTrip(view, undefined), "Somewhere");

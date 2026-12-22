@@ -31,6 +31,8 @@ export type TripState = {
   originName: string | null;
   // what the origin is, for saving it (a search result's id, else the pin's coordinate)
   originSource: PlaceInput | null;
+  // the place id a link gave the start, kept while it has not resolved to a place
+  originLinkId: string | null;
   // text the app puts in the search box when it sets the origin itself
   searchLabel: string | null;
   // bumped to remount (empty) the From box
@@ -109,6 +111,7 @@ const NEW_TRIP: TripState = {
   origin: null,
   originName: null,
   originSource: null,
+  originLinkId: null,
   searchLabel: null,
   searchKey: 0,
   focusedSearchKey: null,
@@ -147,11 +150,12 @@ type StartFrom =
   | StartPick
   | { by: "swap"; place: PlaceInput }
   | { by: "hotel"; place: SavedPlace }
-  | { by: "link"; coord: Coord };
+  | { by: "link"; coord: Coord; id: string | null };
 
 // Sets the start, or clears it (null): the only writer of its fields, which each way of
 // setting it fills in its own way.
-function startAt(trip: TripState, from: StartFrom | null): TripState {
+function startAt(last: TripState, from: StartFrom | null): TripState {
+  const trip = { ...last, originLinkId: null };
   if (!from) {
     return {
       ...trip,
@@ -223,7 +227,7 @@ function startAt(trip: TripState, from: StartFrom | null): TripState {
       };
     }
     case "link":
-      return { ...trip, origin: from.coord };
+      return { ...trip, origin: from.coord, originLinkId: from.id };
   }
 }
 
@@ -451,7 +455,12 @@ export function restoreTrip(
       place: pinPlace({ coord, name: null }),
     })),
   };
-  if (view.origin) return startAt(trip, { by: "link", coord: view.origin });
+  if (view.origin)
+    return startAt(trip, {
+      by: "link",
+      coord: view.origin,
+      id: view.originId,
+    });
   return hotel ? startAt(trip, { by: "hotel", place: hotel }) : trip;
 }
 
@@ -464,7 +473,8 @@ const sameCoord = (a: Coord | null | undefined, b: Coord | null) =>
 /** The id a link may carry for the start: a searched or saved place's, never a pin's. */
 export function originIdOf(trip: TripState): string | null {
   const source = trip.originSource;
-  if (!source || !trip.origin || source.id === pinId(trip.origin)) return null;
+  if (!source) return trip.originLinkId;
+  if (!trip.origin || source.id === pinId(trip.origin)) return null;
   return source.id;
 }
 

@@ -46,7 +46,7 @@ export function shownTrip(
   // the free destination as a place: a saved place's, else a named pin
   const pointPlace: PlaceInput | null = point
     ? (placeAt(savedState, point.coord) ?? {
-        id: pinId(point.coord),
+        id: point.id ?? pinId(point.coord), // so swapping keeps the place in the link
         name: point.name ?? "Chosen place",
         coord: point.coord,
         kind: "pin",
