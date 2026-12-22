@@ -25,6 +25,8 @@ export const en = {
     "No matches. Paste an address, Google Maps link, or long-press the map.",
   savedAndRecent: "Saved and recent",
   recent: "Recent",
+  recentSearches: "Recent searches",
+  savedAndRecentPlaces: "Saved and recent places",
   back: "Back",
 
   catResorts: "Resorts",
@@ -223,6 +225,7 @@ export const en = {
   timeAtStop: "Time at the stop",
   showOnMap: "Map",
   meetHere: "Meet here",
+  meetAtPlace: (name: string) => `Meet at ${name}`,
   website: "Website",
   addToWalkingRoute: "Add to walking route",
   connectAiAssistant: "Connect an AI assistant",

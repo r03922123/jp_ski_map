@@ -424,7 +424,7 @@ export function VillageGuide({
                   <button
                     type="button"
                     className={action}
-                    aria-label={`${t.meetHere} ${p.name}`}
+                    aria-label={t.meetAtPlace(p.name)}
                     onClick={() => meet(p.id)}
                   >
                     {t.meetHere}

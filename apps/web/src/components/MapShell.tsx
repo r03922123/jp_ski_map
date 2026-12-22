@@ -468,6 +468,8 @@ export function MapShell() {
   const slimSheet =
     !savedOpen && origin !== null && mode !== "bus" && routeData !== null;
 
+  const noStart = origin === null && !routeSetup && filledStops.length === 0;
+
   return (
     <main
       className="fixed inset-0"
@@ -486,54 +488,6 @@ export function MapShell() {
       <h1 id="app-title" className="sr-only">
         {t.appTitle}
       </h1>
-      <VillageGuide
-        resorts={resorts.data ?? []}
-        origin={origin}
-        onShow={(p) => {
-          setLayersOpen(false);
-          card.dropPin(p.coord, p.name, p.id);
-        }}
-        onwardName={toPlace?.name ?? fromPlace?.name}
-        onContinue={(place, at) => {
-          if (!toPlace && fromPlace)
-            edit({
-              type: "destinationChosen",
-              place: { ...fromPlace, kind: "place" },
-            });
-          edit({ type: "departureChanged" });
-          edit({ type: "startSet", start: { by: "pin", pin: place } });
-          edit({ type: "modeChanged", mode: "bus" });
-          setShowNight(false);
-          setDepartAt(at);
-          setRouteSetup(true);
-          setLayersOpen(false);
-        }}
-        onAdd={
-          canAddStop
-            ? (place) =>
-                edit({ type: "stopAdded", place: { ...place, kind: "pin" } })
-            : undefined
-        }
-        compact={!!origin || routeSetup || savedOpen || !!toPlace}
-        hidden={
-          !linkRead ||
-          piloting ||
-          !!card.view ||
-          !!mapEndpoint ||
-          savedOpen ||
-          !!explorePlace
-        }
-        onRoute={(place, at) => {
-          card.close();
-          setExplorePlace(null);
-          setRouteSetup(true);
-          setMapEndpoint(null);
-          setLayersOpen(false);
-          edit({ type: "destinationChosen", place });
-          setFlyTo(place.coord);
-          setMeeting(at ? { at, name: place.name } : null);
-        }}
-      />
       <PilotScreens session={session} basis={busBasis} />
       {!pilotRoute && (
         <BottomSheet
@@ -626,7 +580,9 @@ export function MapShell() {
                 <fieldset
                   aria-label={t.categoriesLabel}
                   data-search-categories
-                  className="m-0 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5"
+                  // a phone on its side has no room for this row once a start's actions
+                  // show: it pushed the header over the map credits
+                  className={`m-0 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5 ${origin ? "max-md:[@media(max-height:479px)]:hidden" : ""}`}
                 >
                   {(
                     [
@@ -767,7 +723,8 @@ export function MapShell() {
           collapseKey={destinationKey}
           revealKey={routeKey && `${routeKey}|${activeRoute}`}
           raiseKey={`${savedOpen}|${mode}|${routeSetup}`}
-          hiddenOnPhone={false}
+          // a destination with no start: the sheet would hold only the hint on how to set one
+          hiddenOnPhone={noStart && !savedOpen && showToBox}
           slim={slimSheet}
         >
           {savedOpen ? (
@@ -793,7 +750,7 @@ export function MapShell() {
               onClose={() => setSavedOpen(false)}
               notice={savedNotice}
             />
-          ) : origin === null && !routeSetup && filledStops.length === 0 ? (
+          ) : noStart && !showToBox ? (
             <RightNowHome
               origin={homeGeo ?? HAKUBA_STATION.coord}
               usingFallback={homeGeo === null}
@@ -1107,7 +1064,6 @@ export function MapShell() {
             { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
           }
         >
-          <LanguageToggle />
           <div
             className="surface pointer-events-none! grid size-11 place-items-center rounded-full"
             data-rider-badge=""
@@ -1228,6 +1184,7 @@ export function MapShell() {
           >
             <LocateFixed aria-hidden="true" className="size-4" />
           </button>
+          <LanguageToggle compact />
           {locateError && (
             <output className="max-w-44 rounded-lg border bg-card/95 px-2.5 py-1 text-right text-xs text-destructive shadow-md">
               {locateError}
@@ -1235,6 +1192,54 @@ export function MapShell() {
           )}
         </div>
       )}
+      <VillageGuide
+        resorts={resorts.data ?? []}
+        origin={origin}
+        onShow={(p) => {
+          setLayersOpen(false);
+          card.dropPin(p.coord, p.name, p.id);
+        }}
+        onwardName={toPlace?.name ?? fromPlace?.name}
+        onContinue={(place, at) => {
+          if (!toPlace && fromPlace)
+            edit({
+              type: "destinationChosen",
+              place: { ...fromPlace, kind: "place" },
+            });
+          edit({ type: "departureChanged" });
+          edit({ type: "startSet", start: { by: "pin", pin: place } });
+          edit({ type: "modeChanged", mode: "bus" });
+          setShowNight(false);
+          setDepartAt(at);
+          setRouteSetup(true);
+          setLayersOpen(false);
+        }}
+        onAdd={
+          canAddStop
+            ? (place) =>
+                edit({ type: "stopAdded", place: { ...place, kind: "pin" } })
+            : undefined
+        }
+        compact={!!origin || routeSetup || savedOpen || !!toPlace}
+        hidden={
+          !linkRead ||
+          piloting ||
+          !!card.view ||
+          !!mapEndpoint ||
+          savedOpen ||
+          !!explorePlace
+        }
+        onRoute={(place, at) => {
+          card.close();
+          setExplorePlace(null);
+          setRouteSetup(true);
+          setMapEndpoint(null);
+          setLayersOpen(false);
+          edit({ type: "destinationChosen", place });
+          setFlyTo(place.coord);
+          setMeeting(at ? { at, name: place.name } : null);
+        }}
+      />
       <OfflineBanner />
       {card.view}
       <StampMoment />

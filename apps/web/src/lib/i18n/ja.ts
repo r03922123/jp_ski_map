@@ -28,6 +28,8 @@ export const ja: Messages = {
     "一致する場所がありません。住所やマップリンクを貼るか、地図を長押ししてください。",
   savedAndRecent: "保存済み・最近の検索",
   recent: "最近の検索",
+  recentSearches: "最近の検索",
+  savedAndRecentPlaces: "保存済み・最近の場所",
   back: "戻る",
 
   catResorts: "スキー場",
@@ -227,6 +229,7 @@ export const ja: Messages = {
   timeAtStop: "滞在時間",
   showOnMap: "地図",
   meetHere: "ここで集合",
+  meetAtPlace: (name: string) => `${name}で集合`,
   website: "公式サイト",
   addToWalkingRoute: "徒歩ルートに追加",
   connectAiAssistant: "AIアシスタントと連携",

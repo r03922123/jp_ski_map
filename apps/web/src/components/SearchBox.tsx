@@ -370,8 +370,8 @@ export function SearchBox({
           aria-label={
             showRecent
               ? savedRows.length > 0
-                ? t.savedAndRecent
-                : t.recent
+                ? t.savedAndRecentPlaces
+                : t.recentSearches
               : "Search results"
           }
           className="absolute left-0 top-full z-20 mt-1 max-h-80 min-w-full sm:min-w-[26rem] sm:w-max max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border bg-background py-1 shadow-lg"

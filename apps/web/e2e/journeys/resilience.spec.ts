@@ -355,13 +355,10 @@ test.describe("offline mid-journey, then back online", () => {
         await expect(eta(page)).toBeVisible({ timeout: 25_000 });
         await context.setOffline(true);
         await page.getByRole("tab", { name: c.tab }).click();
+        await expect(c.done(page)).toHaveCount(0);
         await expect(
-          directions(page)
-            .getByText(/Finding/)
-            .first(),
-        ).toBeVisible({
-          timeout: 10_000,
-        });
+          page.getByText(/offline|couldn.t load/i).first(),
+        ).toBeVisible({ timeout: 10_000 });
         await context.setOffline(false);
         await expect(c.done(page)).toBeVisible({ timeout: 20_000 });
         await expect(crashed(page)).toHaveCount(0);

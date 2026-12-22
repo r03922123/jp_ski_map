@@ -370,8 +370,6 @@ for (const dev of DEVICES) {
       browser,
       baseURL,
     }) => {
-      // known: E — the start comes back from the URL as bare coordinates ("Dropped pin")
-      test.fail();
       await open(page, "/?mode=walk&resort=happo-one");
       await searchAndPick(dev, page, "Hotel Hakuba", /Hotel Hakuba/);
       await expect.poll(() => fromParam(page)).toMatch(HOTEL.from);
@@ -637,18 +635,20 @@ for (const dev of DEVICES) {
       });
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(searchBox(page)).toBeInViewport();
+      // the in-destination home: what to do now, from Hakuba Station until located
       await expect(
-        page.getByText(
-          dev.touch
-            ? /long-press the map, to set\s+your starting point/
-            : /click the map, to set\s+your starting point/,
-        ),
+        page.getByRole("button", { name: "Next bus" }),
+      ).toBeInViewport();
+      await expect(
+        page.getByRole("region", { name: "Next departures" }),
       ).toBeInViewport();
       // nothing grabs focus (no keyboard pops over the map); the first Tab is the search box
+      // (on phones, after the home sheet's handle)
       expect(
         await page.evaluate(() => document.activeElement === document.body),
       ).toBe(true);
       await page.keyboard.press("Tab");
+      if (dev.touch) await page.keyboard.press("Tab");
       await expect(searchBox(page)).toBeFocused();
     });
   });
@@ -712,9 +712,6 @@ test.describe(`${PHONE.name}: search API failing`, () => {
 test.describe(`${LAPTOP_SMALL.name}: offline`, () => {
   test.use(LAPTOP_SMALL.use);
   test("typing a hotel while offline says so", async ({ page, context }) => {
-    // known: S2 — the suggest query is paused offline (React Query networkMode
-    // "online"): no rows, no alert, nothing at all
-    test.fail();
     await open(page, "/?mode=walk&resort=happo-one");
     await context.setOffline(true);
     await searchBox(page).fill("Hotel Hakuba");
