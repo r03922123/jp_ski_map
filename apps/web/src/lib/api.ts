@@ -126,6 +126,21 @@ export async function fetchPath(
   return decodeJson<Route>(response);
 }
 
+/**
+ * The place a search result's id names, for restoring a route link's names after a reload;
+ * null when the API doesn't know it (the link then keeps its coordinate-only label).
+ */
+export async function resolvePlace(
+  id: string,
+  at: Coord | null,
+): Promise<Suggestion | null> {
+  const params = new URLSearchParams({ id });
+  if (at) params.set("at", latLng(at));
+  const response = await fetch(`/api/places/resolve?${params}`);
+  if (response.status === 404) return null;
+  return decodeJson<Suggestion>(response);
+}
+
 /** Search-as-you-type: local index first, Photon when it comes up short, links handled. */
 export const fetchSuggestions = (q: string, near: Coord | null) =>
   getJson<Suggestion[]>(

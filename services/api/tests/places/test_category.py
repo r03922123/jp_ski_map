@@ -177,3 +177,37 @@ def test_every_index_result_carries_its_category(mock: respx.MockRouter) -> None
     page = suggest("happo", NEAR, 8, use_photon=False)
     assert all(s.category == {"resort": "resorts", "stop": "stops", "lodging": "stays"}[s.kind]
                for s in page)  # fmt: skip
+
+
+# --- resolving a route link's place ids -------------------------------------------------
+
+
+def test_resolve_names_an_index_place(mock: respx.MockRouter) -> None:
+    body: Any = TestClient(app).get("/api/places/resolve", params={"id": "goryu"}).json()
+    assert (body["name"], body["kind"], body["category"]) == (
+        "ABLE Hakuba GORYU",
+        "resort",
+        "resorts",
+    )
+
+
+def test_resolve_names_an_osm_place_at_the_links_coordinate(mock: respx.MockRouter) -> None:
+    reverse = mock.get(PHOTON_REVERSE_URL).respond(json={"features": FOOD})
+
+    body: Any = (
+        TestClient(app)
+        .get("/api/places/resolve", params={"id": "osm:node/1", "at": "36.7016,137.8467"})
+        .json()
+    )
+
+    assert (body["name"], body["category"], body["detail"]) == ("Lion Cafe", "food", "Café")
+    assert reverse.call_count == 1
+
+
+def test_unknown_or_unplaced_ids_are_404(mock: respx.MockRouter) -> None:
+    mock.get(PHOTON_REVERSE_URL).respond(json={"features": FOOD})
+    api = TestClient(app)
+    assert api.get("/api/places/resolve", params={"id": "nope"}).status_code == 404
+    assert api.get("/api/places/resolve", params={"id": "osm:node/1"}).status_code == 404
+    unknown = {"id": "osm:node/999", "at": "36.70,137.84"}
+    assert api.get("/api/places/resolve", params=unknown).status_code == 404

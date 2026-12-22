@@ -13,6 +13,11 @@ export type RankOptions = {
  * `?from=lat,lng&mode=walk&resort=happo-one&sort=…`, or any point
  * (a saved place's "Go here") `?from=…&mode=walk&dest=pt:36.70001,137.85002`.
  * Links from before ADR-0010 may carry `cat=food` or `dest=poi:…`; both are ignored.
+ *
+ * A searched start or destination also carries its place id (`fromId=goryu`,
+ * `destId=osm:node/123`), so a fresh load can ask the API for its real name instead of
+ * showing "Dropped pin". The coordinates stay the truth: a link without ids, or with an id
+ * the API no longer knows, opens exactly as before.
  */
 export type ViewState = {
   origin: Coord | null;
@@ -23,6 +28,10 @@ export type ViewState = {
   point: Coord | null;
   /** Stops between the start and the destination, in order (walk). */
   stops: Coord[];
+  /** The place id of the start, when it was a search result (or a saved place). */
+  originId: string | null;
+  /** The place id of the free destination `point`. */
+  pointId: string | null;
 };
 
 /**
@@ -60,6 +69,16 @@ function parseCoord(value: string | null): Coord | null {
   return { lat, lng };
 }
 
+/** Place ids are short (`overture:<uuid>`, `osm:node/123`); anything else is ignored. */
+const MAX_ID_CHARS = 120;
+const PLACE_ID = /^[\w.:/@-]+$/;
+
+function parseId(value: string | null): string | null {
+  return value && value.length <= MAX_ID_CHARS && PLACE_ID.test(value)
+    ? value
+    : null;
+}
+
 function parseRank(params: URLSearchParams): RankOptions {
   const sort = params.get("sort");
   const maxWalk = Number(params.get("maxWalk"));
@@ -93,6 +112,8 @@ export function parseViewState(search: string): ViewState {
         return c ? [c] : [];
       })
       .slice(0, MAX_STOPS),
+    originId: parseId(params.get("fromId")),
+    pointId: kind === "pt" ? parseId(params.get("destId")) : null,
   };
 }
 
@@ -103,11 +124,14 @@ export function serializeViewState({
   rank,
   point,
   stops,
+  originId,
+  pointId,
 }: ViewState): string {
   const params = new URLSearchParams();
   if (origin) {
     params.set("from", `${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}`);
   }
+  if (origin && parseId(originId)) params.set("fromId", originId as string);
   params.set("mode", mode);
   if (resortId) params.set("resort", resortId);
   if (stops.length > 0) {
@@ -118,6 +142,7 @@ export function serializeViewState({
   }
   if (point) {
     params.set("dest", `pt:${point.lat.toFixed(5)},${point.lng.toFixed(5)}`);
+    if (parseId(pointId)) params.set("destId", pointId as string);
   }
   // only non-default rank options, so ordinary links stay short
   if (rank.sort !== DEFAULT_RANK.sort) params.set("sort", rank.sort);

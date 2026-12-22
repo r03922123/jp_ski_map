@@ -254,7 +254,7 @@ def _category_suggest(
     return [_from_osm(p, value, anchor, cat) for p, value in found]
 
 
-def _from_osm(p: Place, osm_value: str, anchor: Coord, cat: Category) -> Suggestion:
+def _from_osm(p: Place, osm_value: str, anchor: Coord, cat: Category | None) -> Suggestion:
     metres = round(km(anchor, p.coord) * 1000, -1)
     label = OSM_LABELS.get(osm_value, osm_value.replace("_", " ").capitalize() or "Place")
     return Suggestion(
@@ -268,6 +268,37 @@ def _from_osm(p: Place, osm_value: str, anchor: Coord, cat: Category) -> Suggest
         source="photon",
         category=cat,
     )
+
+
+_OSM_CATEGORY: dict[str, Category] = {
+    **{t.split(":")[1]: "food" for t in FOOD_TAGS},
+    **{t.split(":")[1]: "onsen" for t in ONSEN_TAGS},
+}
+RESOLVE_RADIUS_KM = 0.1
+
+
+def resolve_place(place_id: str, at: Coord | None) -> Suggestion | None:
+    """A place by the id search gave it, so a route link can name its ends after a reload.
+
+    Our own places (resorts, stops, lodging) resolve from the index. An OpenStreetMap place
+    from Photon ("osm:node/123", e.g. a café) has no lookup by id, so it resolves only with
+    the link's coordinate `at`: the matching id among Photon's places right there."""
+    if (e := next((e for e in load_index() if e.id == place_id), None)) is not None:
+        return _tagged(_from_entry(e))
+    if not place_id.startswith("osm:") or at is None:
+        return None
+    try:
+        found = nearby_photon(at, (), 10, radius_km=RESOLVE_RADIUS_KM)
+    except UpstreamError as e:
+        log.warning("photon resolve failed: %s", e)
+        return None
+    for p, value in found:
+        if p.id == place_id:
+            cat = _OSM_CATEGORY.get(value) or ("stays" if p.kind != "other" else None)
+            s = _from_osm(p, value, at, cat) if cat in ("food", "onsen") else from_place(p)
+            detail = OSM_LABELS.get(value) if cat in ("food", "onsen") else s.detail
+            return s.model_copy(update={"category": cat, "detail": detail})
+    return None
 
 
 def _resorts_first(query: str, near: Coord, index: list[Entry]) -> list[Suggestion]:

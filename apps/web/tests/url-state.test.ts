@@ -17,6 +17,8 @@ describe("parseViewState", () => {
       rank: DEFAULT_RANK,
       point: null,
       stops: [],
+      originId: null,
+      pointId: null,
     });
   });
 
@@ -28,6 +30,8 @@ describe("parseViewState", () => {
       rank: DEFAULT_RANK,
       point: null,
       stops: [],
+      originId: null,
+      pointId: null,
     });
   });
 
@@ -50,6 +54,8 @@ describe("serializeViewState", () => {
         rank: DEFAULT_RANK,
         point: null,
         stops: [],
+        originId: null,
+        pointId: null,
       }),
     ).toBe("?from=36.69123%2C137.87123&mode=walk");
   });
@@ -62,6 +68,8 @@ describe("serializeViewState", () => {
       rank: DEFAULT_RANK,
       point: null,
       stops: [],
+      originId: null,
+      pointId: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -82,6 +90,8 @@ describe("rank options in the URL", () => {
       },
       point: null,
       stops: [],
+      originId: null,
+      pointId: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -156,5 +166,44 @@ describe("point destinations (saved places: Go here)", () => {
 
   it("ignores a malformed point", () => {
     expect(parseViewState("?dest=pt%3Anope").point).toBeNull();
+  });
+});
+
+describe("place ids in route links", () => {
+  const base: ViewState = {
+    origin: { lat: 36.69568, lng: 137.86327 },
+    mode: "walk",
+    resortId: null,
+    rank: DEFAULT_RANK,
+    point: { lat: 36.70161, lng: 137.84674 },
+    stops: [],
+    originId: "stop-hakuba-station",
+    pointId: "osm:node/4424584195",
+  };
+
+  it("carries the start's and the destination's ids next to their coordinates", () => {
+    const search = serializeViewState(base);
+    expect(search).toContain("fromId=stop-hakuba-station");
+    expect(search).toContain("destId=osm%3Anode%2F4424584195");
+    expect(parseViewState(search)).toEqual(base);
+  });
+
+  it("still opens an old coordinate-only link", () => {
+    const view = parseViewState(
+      "?from=36.69568,137.86327&mode=walk&dest=pt:36.70161,137.84674",
+    );
+    expect(view.origin).toEqual(base.origin);
+    expect(view.point).toEqual(base.point);
+    expect([view.originId, view.pointId]).toEqual([null, null]);
+  });
+
+  it("ignores a malformed id, and an id with no coordinate to go with it", () => {
+    expect(
+      parseViewState("?from=36.7,137.8&fromId=<script>").originId,
+    ).toBeNull();
+    expect(parseViewState("?destId=goryu").pointId).toBeNull();
+    expect(
+      serializeViewState({ ...base, origin: null, point: null }),
+    ).not.toMatch(/Id=/);
   });
 });
