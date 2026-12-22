@@ -175,9 +175,9 @@ test("a click on a resort chip opens its card with the resort's numbers", async 
   await expect(card).toContainText(
     `${stats?.gondolas} Gondola, ${stats?.chairLifts} Chair lifts`,
   );
-  // since #197 the card only offers the resort: its Directions button makes it the destination
+  // since #197 the card only offers the resort: its Go here button makes it the destination
   expect(new URL(page.url()).searchParams.get("resort")).toBeNull();
-  await card.getByRole("button", { name: "Directions" }).click();
+  await card.getByRole("button", { name: "Go here" }).click();
   await expect
     .poll(() => new URL(page.url()).searchParams.get("resort"))
     .toBe("happo-one");

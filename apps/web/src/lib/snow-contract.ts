@@ -130,6 +130,20 @@ export function pointLabel(point: string, locale: "en" | "ja"): string {
   return locale === "en" ? (POINT_EN[point] ?? point) : point;
 }
 
+/**
+ * The measuring point's height in metres, when its name gives one: "Top(1450)", or 山麓, the
+ * foot. Null for a name alone (黒菱): its height isn't published, and we don't make one up.
+ */
+export function reportedHeight(
+  point: string | null | undefined,
+  baseM: number,
+): number | null {
+  if (!point) return null;
+  if (point.includes("山麓")) return baseM;
+  const m = point.match(/[(（](\d{3,4})\s*m?[)）]/);
+  return m ? Number(m[1]) : null;
+}
+
 /** Format a nullable metric: null renders as "—". */
 export function fmtCm(v: number | null | undefined): string {
   return v == null ? "—" : `${Math.round(v)} cm`;

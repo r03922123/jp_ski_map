@@ -139,6 +139,46 @@ export const en = {
   busPathApprox: "Bus path on the map is approximate.",
   allLinesAtStop: "All lines at this stop",
 
+  // What a number is, said the same way everywhere (SPEC-snow-presentation)
+  kindReported: "Reported",
+  kindModel: "Model estimate",
+  kindForecast: "Forecast",
+  olderThan90Min: "Older than 90 minutes",
+  newSnow24h: "New snow, 24 h",
+  summitWord: "Summit",
+  baseWord: "Base",
+  depthAtSummit: "Summit depth",
+  partlyOpen: "Partly open",
+  noReportToday: "No report today",
+  liftsOpenOf: (open: number, total: number) =>
+    `${open} of ${total} lifts open`,
+  elevationProfile: "Slope from the summit to the base",
+  pointHeightUnknown: (point: string) =>
+    `The height of ${point} isn't published, so its pin sits mid-slope.`,
+  pointNotSaid:
+    "The resort doesn't say where it measured, so the depth's pin sits mid-slope.",
+  straightProfile: "Straight line between the resort's stated heights.",
+  fullReport: "Full report",
+  lessWord: "Less",
+  saveWord: "Save",
+  skiDayOf: (day: string) => `Ski day, ${day}`,
+  overnight: "Overnight",
+  daytime: "Daytime",
+  hourByHour: "Hour by hour",
+  atTheSummit: "At the summit",
+  flags: {
+    strong_wind: "Strong wind",
+    night_freeze: "Night freeze",
+    day_thaw: "Day thaw",
+  },
+  surfaces: {
+    powder: "Powder",
+    groomed: "Groomed",
+    icy: "Icy",
+    wet: "Wet snow",
+    spring: "Spring snow",
+  },
+  aboutMountain: "The mountain",
   // Resort details & Snow contract (T1)
   details: "Details",
   lifts: "Lifts",

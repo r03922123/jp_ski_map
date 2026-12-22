@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 /**
  * The card for something picked on the map: a dropped pin, a run or a lift. Google slides
@@ -16,6 +17,8 @@ export function MapCard({
   onClose,
   children,
   focusOnOpen = false,
+  sky,
+  full = false,
 }: {
   title: string;
   subtitle: ReactNode;
@@ -23,6 +26,10 @@ export function MapCard({
   children?: ReactNode;
   /** opened from a button in a card it replaced: focus would otherwise fall to the page */
   focusOnOpen?: boolean;
+  /** a resort's page: its title stands on a sky, over this (its numbers and slope) */
+  sky?: ReactNode;
+  /** phones: nearly the whole screen, not the half that leaves the map in view */
+  full?: boolean;
 }) {
   const { t } = useI18n();
   const close = useRef<HTMLButtonElement>(null);
@@ -40,6 +47,42 @@ export function MapCard({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+  if (sky)
+    return (
+      <fieldset
+        data-map-card
+        data-full={full || undefined}
+        aria-labelledby={titleId}
+        // md: in the 380 px column, under the search box, so the map stays whole beside it
+        className={cn(
+          "surface fixed right-(--safe-right) bottom-0 left-(--safe-left) z-30 m-0 min-w-0 overflow-y-auto overscroll-contain rounded-t-[16px] border-0 p-0 pb-(--safe-bottom) text-ink",
+          full
+            ? "max-md:h-[92dvh]"
+            : "max-md:max-h-[calc(52dvh+var(--safe-bottom))]",
+          "md:top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] md:right-auto md:bottom-auto md:left-[calc(1rem+var(--safe-left))] md:max-h-[calc(100dvh-2.5rem-var(--safe-top)-var(--safe-bottom)-var(--trip-header-height))] md:w-[380px] md:rounded-[16px] md:pb-0",
+        )}
+      >
+        <div className="relative bg-linear-to-b from-[#0d2c5a] via-[#2a63a5] via-62% to-[#7fb0dd] text-white">
+          <div className="px-5 pt-4 pr-16">
+            <h2 id={titleId} className="m-0 text-xl leading-tight font-bold">
+              {title}
+            </h2>
+            <div className="text-[13px] text-on-sky">{subtitle}</div>
+          </div>
+          <button
+            type="button"
+            ref={close}
+            aria-label={t.closeWord}
+            onClick={onClose}
+            className="absolute top-2 right-2 grid size-12 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </button>
+          {sky}
+        </div>
+        {children}
+      </fieldset>
+    );
   return (
     // data-map-card: the map frames a picked run clear of this card (SPEC-ski-runs v1.5)
     <fieldset

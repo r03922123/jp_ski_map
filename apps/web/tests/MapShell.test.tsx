@@ -293,7 +293,7 @@ describe("MapShell destination", () => {
     const card = screen.getByRole("group", {
       name: "Hakuba Happo-One Snow Resort",
     });
-    fireEvent.click(within(card).getByRole("button", { name: "Directions" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Go here" }));
     expect(map().destination).toEqual(happo.accessPoints[0].coord);
     await waitFor(() => expect(query().get("resort")).toBe("happo-one"));
     await waitFor(() => expect(map().routes).toEqual([walk]));
@@ -850,6 +850,8 @@ const ranked: api.RankedResort = {
   accessPointId: "happo-one-adam-gondola",
   factors: {
     walkTime: 463,
+    newSnow: null,
+    liftsOpen: null,
     freshSnow: null,
     snowDepth: null,
     runs: null,
@@ -946,6 +948,7 @@ describe("MapShell ski cards", () => {
     act(() => map().onSelectResort("happo-one"));
     expect(map().destination).toBeNull();
     expect(resortCard()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Full report" }));
     // the numbers come from the resort's own lines, once they load
     expect(await screen.findByText("Downhill runs")).toBeInTheDocument();
     expect(onMap()).toMatchObject({ kind: "resort", id: "happo-one" });
@@ -1153,6 +1156,7 @@ describe("MapShell ski cards", () => {
     renderShell("?mode=walk");
     await waitFor(() => expect(map().resorts).toHaveLength(1));
     act(() => map().onSelectResort("happo-one"));
+    fireEvent.click(screen.getByRole("button", { name: "Full report" }));
     expect(
       await screen.findByText("Couldn't load the runs and lifts."),
     ).toBeInTheDocument();
@@ -1408,9 +1412,7 @@ describe("MapShell trip rules", () => {
     // choosing a resort via Directions drops the point destination
     act(() => map().onSelectResort(happo.id));
     const happoCard = screen.getByRole("group", { name: happo.name.en });
-    fireEvent.click(
-      within(happoCard).getByRole("button", { name: "Directions" }),
-    );
+    fireEvent.click(within(happoCard).getByRole("button", { name: "Go here" }));
     await waitFor(() => expect(query().get("dest")).toBeNull());
     toTab(/bus/i);
     await waitFor(() => expect(boards().length).toBeGreaterThan(0));

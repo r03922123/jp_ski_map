@@ -40,6 +40,8 @@ function ranked(overrides: Partial<RankedResort> = {}): RankedResort {
     accessPointId: "happo-one-adam-gondola",
     factors: {
       walkTime: 368,
+      newSnow: null,
+      liftsOpen: null,
       freshSnow: 46.8,
       snowDepth: 299,
       runs: 16,

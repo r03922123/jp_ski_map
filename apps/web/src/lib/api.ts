@@ -15,6 +15,12 @@ export type RankedResort = components["schemas"]["RankedResort"];
 export type ResortWeather = components["schemas"]["ResortWeather"];
 /** Snow and temperature per resort: the only definition is the API's. */
 export type ResortSnow = components["schemas"]["ResortSnow"];
+export type LiftStatus = components["schemas"]["LiftStatus"];
+export type ElevationProfile = components["schemas"]["ElevationProfile"];
+export type ProfilePoint = components["schemas"]["ProfilePoint"];
+export type ResortSkiDays = components["schemas"]["ResortSkiDays"];
+export type SkiDay = components["schemas"]["SkiDay"];
+export type Surface = NonNullable<ResortWeather["surface"]>;
 export type RadarLayer = components["schemas"]["RadarLayer"];
 export type WeatherSnapshot = components["schemas"]["WeatherSnapshot"];
 export type BusResult = components["schemas"]["BusResult"];
@@ -203,6 +209,20 @@ export const weatherQuery = queryOptions({
     getJsonCached<WeatherSnapshot>("/api/weather", "hakuba:cache:weather"),
   staleTime: 10 * 60 * 1000,
   retry: 1,
+});
+
+/** Every resort's slope, base to summit; the ground doesn't change. */
+export const elevationProfilesQuery = queryOptions({
+  queryKey: ["elevation-profiles"],
+  queryFn: () => getJson<ElevationProfile[]>("/api/elevation-profiles"),
+  staleTime: Number.POSITIVE_INFINITY,
+});
+
+/** Snow by ski day and the next 24 hours, every resort. */
+export const skiDaysQuery = queryOptions({
+  queryKey: ["ski-days"],
+  queryFn: () => getJson<ResortSkiDays[]>("/api/snow/ski-days"),
+  staleTime: 10 * 60_000,
 });
 
 export const fetchResortSnow = () => getJson<ResortSnow[]>("/api/snow/resorts");

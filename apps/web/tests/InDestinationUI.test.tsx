@@ -150,6 +150,7 @@ describe("In-destination UI surfaces (T1–T2)", () => {
           }
           failed={false}
           snow={SAMPLE_SNOW}
+          full
           onClose={() => {}}
         />
       </I18nProvider>,

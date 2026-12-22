@@ -47,6 +47,19 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* DESIGN.md: what a number is (reported, model) and the text round it. Static: the slope
+   drawing reads them as variables too */
+@theme static {
+  --color-ink: #14233b;
+  --color-mute: #52617a;
+  --color-reported: #185fc6;
+  --color-model: #4a6987;
+  --color-panel: #e4edf6;
+  --color-on-sky: #dceaf9;
+  --color-run-easy: #1c8540;
+  --color-partly: #d59b17;
+}
+
 /* The Maps look (docs/ux/google-maps-workflows.md T1; SPEC-game-theme v2): light surfaces,
    blue primary actions. Values from src/lib/game/tokens.ts (tested for contrast) */
 :root {
