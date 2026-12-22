@@ -17,6 +17,7 @@ from hakuba_api.snow.reported import ReportedSnow
 from hakuba_api.snow.router import get_hourly_fetcher, get_now
 from hakuba_api.snow.ski_day import (
     OPEN_METEO,
+    VALLEY,
     WEATHERNEWS,
     Hours,
     build_ski_days,
@@ -24,6 +25,7 @@ from hakuba_api.snow.ski_day import (
     from_weathernews,
     ski_day_of,
 )
+from hakuba_api.snow.sun import sun_at
 from hakuba_api.snow.weathernews import parse_spot_fcst
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -212,3 +214,9 @@ def test_with_the_model_down_a_forecast_still_answers(
     assert body["happo-one"]["hoursSource"] == WEATHERNEWS
     assert body["goryu"]["hours"] == []
     assert body["goryu"]["days"][0]["daytime"]["snowCm"] is None
+
+
+def test_each_hour_says_where_the_sun_is_halfway_through_it() -> None:
+    got = build_ski_days("happo-one", [hours()], SEVEN).hours
+    assert [h.sun for h in got] == [sun_at(h.at + HOUR / 2, *VALLEY) for h in got]
+    assert got[0].sun.altitude_deg > 0 > got[12].sun.altitude_deg  # 07:30 and 19:30

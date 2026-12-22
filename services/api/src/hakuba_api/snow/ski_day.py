@@ -16,6 +16,7 @@ from typing import Literal
 
 from hakuba_api.common.models import ApiModel
 from hakuba_api.snow.compute import JST, HourlySeries
+from hakuba_api.snow.sun import Sun, sun_at
 from hakuba_api.snow.weathernews import WeathernewsFcst
 
 HOUR = timedelta(hours=1)
@@ -28,6 +29,9 @@ STRONG_WIND_MS = 15.0
 FREEZING_C = 0.0
 
 WEATHERNEWS = "Weathernews forecast"
+# one place for all ten resorts: across the valley the sun's angle differs by under 0.2 degrees
+VALLEY = (36.70, 137.86)
+
 OPEN_METEO = "Open-Meteo model estimate"
 
 Flag = Literal["strong_wind", "night_freeze", "day_thaw"]
@@ -57,6 +61,7 @@ class HourForecast(ApiModel):
     snow_cm: float | None  # in the hour that starts at `at`
     wind_ms: float | None
     weather_code: int | None  # Weathernews'
+    sun: Sun  # halfway through the hour, over the valley; computed, not a forecast
 
 
 class ResortSkiDays(ApiModel):
@@ -191,6 +196,7 @@ def build_ski_days(resort_id: str, providers: list[Hours], now: datetime) -> Res
                 snow_cm=strip.snow_cm.get(h),
                 wind_ms=strip.wind_ms.get(h),
                 weather_code=strip.weather.get(h),
+                sun=sun_at(h + HOUR / 2, *VALLEY),
             )
             for h in _hours(hour, hour + HOUR * STRIP_HOURS)
         ]
