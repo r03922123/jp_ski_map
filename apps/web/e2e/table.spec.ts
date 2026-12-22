@@ -10,6 +10,7 @@ type DevMap = {
   getPitch(): number;
   getZoom(): number;
   getTerrain(): object | null;
+  getCenter(): { lng: number; lat: number };
   on(event: "render", done: () => void): void;
 };
 const cam = (page: Page) =>
@@ -33,6 +34,16 @@ const switchView = (page: Page) => page.locator("[data-view-switch]");
 
 test.describe.configure({ timeout: 120_000 });
 test.use(GPU);
+
+/** Until the camera has stopped. */
+const still = (page: Page) =>
+  expect
+    .poll(async () => {
+      const before = (await cam(page)).zoom;
+      await page.waitForTimeout(300);
+      return Math.abs((await cam(page)).zoom - before);
+    })
+    .toBeLessThan(0.001);
 
 test.describe("on a device that keeps up", () => {
   test.use({
@@ -84,25 +95,174 @@ test.describe("on a device that keeps up", () => {
     await expect(page).not.toHaveURL(/view=/);
   });
 
-  test("a resort's card flies there, and closing it shows the valley again", async ({
+  test("a resort opens its region; its link, the way back and Back all hold", async ({
     page,
   }) => {
     devOnly("reads the camera through window.__hakubaMap");
     await open(page);
-    await expect.poll(async () => (await cam(page)).pitch).toBeCloseTo(60, 0);
     const valley = (await cam(page)).zoom;
     await page.locator("[data-resort-marker='happo-one']").click();
+    const card = page.locator("[data-map-card]");
+    await expect(card).toBeVisible();
+    await expect(page).toHaveURL(/area=happo-one/);
     await expect
       .poll(async () => (await cam(page)).zoom)
-      .toBeGreaterThan(valley + 1.5);
-    await page
-      .locator("[data-map-card]")
-      .getByRole("button", { name: /close/i })
-      .first()
-      .click();
+      .toBeGreaterThan(valley + 2);
+    expect((await cam(page)).pitch).toBeCloseTo(60, 0);
+    await expect(main(page)).toHaveAttribute("data-map-view", "table");
+
+    // the card may go; the region stays, and grows into the room
+    await still(page);
+    const near = (await cam(page)).zoom;
+    await card.getByRole("button", { name: /close/i }).first().click();
+    await expect(card).toHaveCount(0);
+    await expect
+      .poll(async () => (await cam(page)).zoom)
+      .toBeGreaterThan(near + 0.1);
+    await expect(page).toHaveURL(/area=happo-one/);
+
+    // the link opens the same region
+    await page.reload();
+    await expect(page.locator("main[data-map-loaded='true']")).toBeAttached();
+    await expect(card).toBeVisible();
+    await expect
+      .poll(async () => (await cam(page)).zoom, { timeout: 15_000 })
+      .toBeCloseTo(near, 1);
+
+    await page.getByRole("button", { name: "Whole valley" }).click();
+    await expect(page).not.toHaveURL(/area=/);
+    await expect(card).toHaveCount(0);
+    await expect(
+      page.locator("[data-resort-marker='happo-one']"),
+    ).toBeFocused();
     await expect
       .poll(async () => (await cam(page)).zoom)
       .toBeCloseTo(valley, 1);
+
+    // and so does the browser's own Back
+    await page.locator("[data-resort-marker='goryu']").click();
+    await expect(page).toHaveURL(/area=goryu/);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/area=/);
+    await expect(main(page)).toHaveAttribute("data-map-view", "table");
+    await expect
+      .poll(async () => (await cam(page)).zoom)
+      .toBeCloseTo(valley, 1);
+  });
+
+  for (const [name, size] of Object.entries({
+    phone: { width: 390, height: 844 },
+    desktop: { width: 1440, height: 900 },
+  }))
+    test(`every resort's region holds all its runs and lifts, clear of the panels (${name})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      devOnly("projects the lines through window.__hakubaMap");
+      await open(page);
+      const { features } = await (
+        await page.request.get("/api/ski-lines")
+      ).json();
+      const resorts = await (await page.request.get("/api/resorts")).json();
+      expect(resorts).toHaveLength(10);
+      for (const { id } of resorts) {
+        await open(page, `/?mode=walk&area=${id}`);
+        await expect(page.locator("[data-map-card]")).toBeVisible();
+        const points = features
+          .filter(
+            (f: { properties: { resortId: string } }) =>
+              f.properties.resortId === id,
+          )
+          .flatMap(
+            (f: { geometry: { type: string; coordinates: unknown[] } }) =>
+              f.geometry.type === "LineString"
+                ? f.geometry.coordinates
+                : f.geometry.coordinates[0],
+          );
+        const share = () =>
+          page.evaluate(
+            (all) => {
+              const map = (
+                window as unknown as {
+                  __hakubaMap: {
+                    project(p: [number, number]): { x: number; y: number };
+                    isMoving(): boolean;
+                  };
+                }
+              ).__hakubaMap;
+              if (map.isMoving()) return 0;
+              const card = document
+                .querySelector("[data-map-card]")
+                ?.getBoundingClientRect() as DOMRect;
+              // the card is under the map on a phone, beside it from md
+              const beside = innerWidth >= 768;
+              const left = beside ? card.right : 0;
+              const bottom = beside ? innerHeight : card.top;
+              const seen = all.filter((p) => {
+                const { x, y } = map.project(p);
+                return x > left && x < innerWidth && y > 0 && y < bottom;
+              });
+              return seen.length / all.length;
+            },
+            points as [number, number][],
+          );
+        await expect
+          .poll(share, { message: id, timeout: 15_000 })
+          .toBeGreaterThan(0.97);
+      }
+    });
+
+  test("a pin dropped in a region stays in view; closing it shows the region again", async ({
+    page,
+  }) => {
+    devOnly("reads the camera through window.__hakubaMap");
+    await open(page, "/?mode=walk&area=happo-one");
+    const card = page.locator("[data-map-card]");
+    await expect(card).toBeVisible();
+    await still(page);
+    const at = () =>
+      page.evaluate(() => {
+        const { lng, lat } = (
+          window as unknown as { __hakubaMap: DevMap }
+        ).__hakubaMap.getCenter();
+        return `${lng.toFixed(4)},${lat.toFixed(4)}`;
+      });
+    const region = await at();
+    await page.mouse.move(60, 400);
+    await page.mouse.down();
+    await page.waitForTimeout(900);
+    await page.mouse.up();
+    await expect(card).not.toContainText("Full report");
+    await page.waitForTimeout(1_500); // past the sheet's settling, when a region is framed
+    expect(await at()).not.toBe(region);
+    await card.getByRole("button", { name: /close/i }).first().click();
+    await expect(
+      page.getByRole("button", { name: "Whole valley" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/area=happo-one/);
+  });
+
+  test("Go here from the full report in a region leaves Back in step", async ({
+    page,
+  }) => {
+    await open(page, "/?mode=walk&area=happo-one");
+    const card = page.getByRole("group", {
+      name: "Hakuba Happo-One Snow Resort",
+    });
+    await card.getByRole("button", { name: "Full report" }).click();
+    await expect(card).toContainText("Downhill runs");
+    await card.getByRole("button", { name: "Go here" }).click();
+    await expect(page).toHaveURL(/resort=happo-one/);
+    await expect(page).not.toHaveURL(/area=/);
+    await expect(main(page)).toHaveAttribute("data-map-view", "field");
+    // the next thing opened closes with one Back, and the trip stays
+    await page.waitForTimeout(300);
+    await page.getByRole("button", { name: "Map layers" }).click();
+    const toggle = page.locator("button[data-3d-toggle]");
+    await expect(toggle).toBeVisible();
+    await page.goBack();
+    await expect(toggle).toHaveCount(0);
+    await expect(page).toHaveURL(/resort=happo-one/);
   });
 
   test("every label is whole: none under another or a button", async ({
@@ -178,11 +338,7 @@ test.describe("on a device that keeps up", () => {
     await page.locator("[data-resort-marker='happo-one']").click();
     await expect(page.locator("[data-map-card]")).toBeVisible();
     await expect(snow).toHaveCount(0);
-    await page
-      .locator("[data-map-card]")
-      .getByRole("button", { name: /close/i })
-      .first()
-      .click();
+    await page.getByRole("button", { name: "Whole valley" }).click();
     await expect(snow).toHaveCount(10);
 
     await pick("lifts");
@@ -231,11 +387,7 @@ test.describe("a device nobody has judged yet", () => {
     await expect.poll(async () => (await cam(page)).pitch).toBeCloseTo(60, 0);
     await page.locator("[data-resort-marker='happo-one']").click();
     await expect.poll(async () => (await cam(page)).zoom).toBeGreaterThan(11);
-    await page
-      .locator("[data-map-card]")
-      .getByRole("button", { name: /close/i })
-      .first()
-      .click();
+    await page.getByRole("button", { name: "Whole valley" }).click();
     await expect.poll(async () => (await cam(page)).zoom).toBeLessThan(10);
     await expect(main(page)).toHaveAttribute("data-table-look", "auto");
     await expect(main(page)).toHaveAttribute("data-map-view", "table");

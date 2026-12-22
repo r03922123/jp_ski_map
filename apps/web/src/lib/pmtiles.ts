@@ -87,14 +87,24 @@ async function part(
   length: number,
   signal?: AbortSignal,
 ): Promise<ArrayBuffer> {
-  const r = await fetch(url, {
-    headers: { Range: `bytes=${start}-${start + length - 1}` },
-    signal,
-  });
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const body = await r.arrayBuffer();
-  // a server that ignores Range sends the whole file
-  return r.status === 206 ? body : body.slice(start, start + length);
+  const read = async (cache?: RequestCache) => {
+    const r = await fetch(url, {
+      headers: { Range: `bytes=${start}-${start + length - 1}` },
+      signal,
+      ...(cache && { cache }),
+    });
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    const body = await r.arrayBuffer();
+    // a server that ignores Range sends the whole file
+    if (r.status !== 206) return body.slice(start, start + length);
+    const total = Number(r.headers.get("Content-Range")?.split("/")[1]);
+    const due = total ? Math.min(length, total - start) : length;
+    return body.byteLength === due ? body : null;
+  };
+  // seen in Chrome: a 206 with only the end of the range, which no image decodes from
+  const body = (await read()) ?? (await read("reload"));
+  if (!body) throw new Error(`${url}: part of ${start}+${length} only`);
+  return body;
 }
 
 const archives = new Map<string, Promise<Archive>>();
@@ -120,7 +130,11 @@ export async function loadTile(
   if (!url) throw new Error(`not a PMTiles address: ${address}`);
   const { dataAt, entries } = await archive(url);
   const tile = findTile(entries, tileId(Number(z), Number(x), Number(y)));
-  if (!tile) throw new Error(`no tile ${z}/${x}/${y} in ${url}`);
+  // as a server would say it: MapLibre then draws the tile above, and logs nothing
+  if (!tile)
+    throw Object.assign(new Error(`no tile ${z}/${x}/${y} in ${url}`), {
+      status: 404,
+    });
   return part(url, dataAt + tile.offset, tile.length, signal);
 }
 

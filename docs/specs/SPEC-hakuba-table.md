@@ -13,7 +13,7 @@ look and the camera change; every number still comes from the API and stays on a
 | T1 terrain | Terrarium PMTiles of the Hakuba bbox (137.70–137.98 E, 36.55–36.84 N), z8–12, with baked hillshade and ambient occlusion | Size measured and in the PR; the files are in the offline pack; the offline spec draws them |
 | T2 table | `setTerrain` 1.5×, sky and fog, pitch about 60°, cut block edges, dark margin, soft shadow; 2.5 s entry, fly to a resort, back to the panorama | Reduced motion, a repeat visit or a low frame rate skips the moves or shows the flat hillshade; nothing redraws when idle |
 | T3 projections | New-snow heat, lift status light, bus pulses, sunlight at a chosen hour; one at a time, 300 ms fade | Each reads an existing contract and works out no number of its own |
-| T4 modes | Table (default) and Field (flat, big buttons, offline, one hand); choosing where to go or a route opens Field | The mode is in the URL; the user can switch by hand |
+| T4 modes | Three stages: the valley on the table, one resort close up on it (a region), and Field (flat, big buttons, offline, one hand), which only "Go here" or a route opens | The stage is in the URL and a link reopens it; the user can switch by hand; every resort is in frame |
 | T5 acceptance | Visual baselines (3 views, 390 px, offline terrain), the frame-rate fallback tested, the original 9 e2e pass in Field | All green |
 
 ## T1: the terrain files
@@ -86,8 +86,15 @@ Picked in the layers panel, on the table only. The number on each resort's label
   opens on the field map with the resorts ranked from there. The table is one tap away.
 - `?view=table|field` is written only when it was picked by hand; without it a plan is on the table and a trip on the
   field map. The next change between the two forgets the pick.
-- A tap on a resort's label opens its card and flies there, still on the table; "Go here" is the choice that opens the
-  field map. Navigation is always on the field map.
+- A resort's card, however it was opened, takes the table to that resort's **region** (the owner, 2026-12-22). "Go
+  here" is the choice that opens the field map. Navigation is always on the field map.
+- A region (`lib/region.ts`) is worked out from the data, never set per resort: the extent of the resort's own runs and
+  lifts with their heights, seen facing the way its runs climb, no closer than zoom 14.7 because the heights are 30 m
+  apart. Its lines are wider and carry their names, the others' step back, and hotels are left to the field map.
+- `?area=<resort id>` is the region in the link, and opens its card too. Closing the card keeps the region; "Whole
+  valley" or the browser's Back leaves it. A run's card in it frames the run, a dropped pin is centred, until closed.
+- Reduced motion jumps there, and the frame guard times that flight like any other. On the flat look a region is the
+  same frame from above, with the same link and way back. Someone with "My hotel" gets regions on the table as well.
 
 ## T5: the checks
 

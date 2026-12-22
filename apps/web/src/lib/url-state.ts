@@ -34,6 +34,8 @@ export type ViewState = {
   pointId: string | null;
   /** Table or field map (SPEC-hakuba-table T4), only when picked by hand. */
   view: MapMode | null;
+  /** The resort the table shows close up (T4), while planning. */
+  area: string | null;
 };
 
 /** The 3D table for planning, or the flat map to go by. */
@@ -103,6 +105,8 @@ export function parseViewState(search: string): ViewState {
   const dest = params.get("dest");
   const [kind, ...rest] = dest ? dest.split(":") : [];
   const destId = rest.join(":");
+  // a trip is on the field map: only a link without one is about a part of the table
+  const trip = ["resort", "dest", "stops"].some((k) => params.get(k));
   return {
     origin: parseCoord(params.get("from")),
     mode: mode && MODES.includes(mode) ? mode : "walk",
@@ -121,6 +125,7 @@ export function parseViewState(search: string): ViewState {
     originId: parseId(params.get("fromId")),
     pointId: kind === "pt" ? parseId(params.get("destId")) : null,
     view: view === "table" || view === "field" ? view : null,
+    area: trip ? null : parseId(params.get("area")),
   };
 }
 
@@ -134,6 +139,7 @@ export function serializeViewState({
   originId,
   pointId,
   view,
+  area,
 }: ViewState): string {
   const params = new URLSearchParams();
   if (origin) {
@@ -158,5 +164,6 @@ export function serializeViewState({
   if (rank.nightSkiing) params.set("night", "1");
   if (rank.hvPass) params.set("hvPass", "1");
   if (view) params.set("view", view);
+  if (parseId(area)) params.set("area", area as string);
   return `?${params}`;
 }

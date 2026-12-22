@@ -43,12 +43,13 @@ export type TableCamera = {
   bearing: number;
 };
 
+/** A place on the model, with the height of its ground. */
+export type Spot = [lng: number, lat: number, elevationM: number];
+
 /** How far the table reaches beyond the block, degrees (build-map-style.mjs TABLE_MARGIN). */
 const MARGIN = { lng: 0.045, lat: 0.036 }; // with the lit skirt around it
 /** What the opening view must hold: the table's corners and the mountains standing on it. */
-const valley = (
-  frame: number,
-): [lng: number, lat: number, elevationM: number][] => [
+const valley = (frame: number): Spot[] => [
   [BLOCK.west - MARGIN.lng * frame, BLOCK.south - MARGIN.lat * frame, 0],
   [BLOCK.east + MARGIN.lng * frame, BLOCK.south - MARGIN.lat * frame, 0],
   [BLOCK.east + MARGIN.lng * frame, BLOCK.north + MARGIN.lat * frame, 0],
@@ -76,19 +77,84 @@ export function panorama({
   /** From the side on a phone too: the slopes face you, for what is projected on them. */
   across?: boolean;
 }): TableCamera {
-  const clearW = Math.max(80, width - padding.left - padding.right);
-  const clearH = Math.max(80, height - padding.top - padding.bottom);
   // by the window, not the clear part: a card that opens must not turn the table
   const upright = width < height;
-  const bearing = upright && !across ? UPRIGHT_BEARING : TABLE_BEARING;
+  return hold({
+    width,
+    height,
+    padding,
+    spots: valley(upright ? UPRIGHT_FRAME : 1),
+    centreM: CENTRE_ELEVATION_M,
+    bearing: upright && !across ? UPRIGHT_BEARING : TABLE_BEARING,
+  });
+}
+
+/** The height of the ground at a point, from the runs around it: the nearer counts more. */
+function groundAt([lng, lat]: [number, number], spots: Spot[]): number {
+  let [sum, weights] = [0, 0];
+  for (const [x, y, height] of spots) {
+    const [dx, dy] = [(x - lng) * 0.8, y - lat];
+    const weight = 1 / (dx * dx + dy * dy + 1e-7) ** 2;
+    sum += weight * height;
+    weights += weight;
+  }
+  return sum / weights;
+}
+
+/** The heights are 30 m apart: closer than this the ground is a smooth blur. */
+const REGION_MAX_ZOOM = 14.7;
+
+/** The camera close up on one resort: its ground fills the clear part of the map. */
+export const regionView = ({
+  region: { spots, bearing },
+  ...room
+}: {
+  width: number;
+  height: number;
+  padding: Padding;
+  region: { spots: Spot[]; bearing: number };
+}): TableCamera => {
+  // the camera turns about the ground at its centre, and that centre moves with the height
+  // it is given: halve the resort's own heights until the two agree
+  const heights = spots.map((p) => p[2]);
+  let [low, high] = [Math.min(...heights), Math.max(...heights)];
+  let view = hold({ ...room, spots, centreM: low, bearing });
+  for (let i = 0; i < 12; i++) {
+    const centreM = (low + high) / 2;
+    view = hold({ ...room, spots, centreM, bearing });
+    if (groundAt(view.center, spots) > centreM) low = centreM;
+    else high = centreM;
+  }
+  return { ...view, zoom: Math.min(REGION_MAX_ZOOM, view.zoom) };
+};
+
+/** The closest tilted camera with all the spots inside the clear part of the map. */
+function hold({
+  width,
+  height,
+  padding,
+  spots,
+  centreM,
+  bearing,
+}: {
+  width: number;
+  height: number;
+  padding: Padding;
+  spots: Spot[];
+  /** the height of the ground the camera is over */
+  centreM: number;
+  bearing: number;
+}): TableCamera {
+  const clearW = Math.max(80, width - padding.left - padding.right);
+  const clearH = Math.max(80, height - padding.top - padding.bottom);
   const turn = (bearing * Math.PI) / 180;
   const tilt = (TABLE_PITCH * Math.PI) / 180;
   const cosLat = Math.cos((ORIGIN.lat * Math.PI) / 180);
   const metre = EARTH_M / 360; // a degree of latitude
-  const points = valley(upright ? UPRIGHT_FRAME : 1).map(([lng, lat, h]) => ({
+  const points = spots.map(([lng, lat, h]) => ({
     e: (lng - ORIGIN.lng) * metre * cosLat,
     n: (lat - ORIGIN.lat) * metre,
-    u: (h - CENTRE_ELEVATION_M) * TABLE_EXAGGERATION,
+    u: (h - centreM) * TABLE_EXAGGERATION,
   }));
   const distance = (0.5 * height) / TAN_HALF_FOV; // camera to centre, px
   let zoom = 10;

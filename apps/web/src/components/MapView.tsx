@@ -62,6 +62,7 @@ import {
 import type { Camera } from "@/lib/nav/camera";
 import { addPmtiles } from "@/lib/pmtiles";
 import type { Projection } from "@/lib/projection";
+import type { Region } from "@/lib/region";
 import type { RideStopMark } from "@/lib/ride-stops";
 import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
@@ -182,6 +183,10 @@ export type MapViewProps = {
   /** Its legend is up, so the labels may carry its numbers. */
   projectionNamed?: boolean;
   sunHour?: HourForecast | null;
+  /** The resort the table is close up on (SPEC-hakuba-table T4). */
+  region?: Region | null;
+  /** how often a region was left for the whole valley */
+  valleyAsked?: number;
   /** Nothing is picked: on the table, the camera shows the whole valley. */
   atHome?: boolean;
 };
@@ -256,6 +261,8 @@ export default function MapView({
   table = false,
   tableLook = "auto",
   atHome = false,
+  region = null,
+  valleyAsked = 0,
   projection = null,
   projectionNamed = false,
   sunHour = null,
@@ -443,13 +450,26 @@ export default function MapView({
     lone: lone && { key: loneKey, at: [lone.lng, lone.lat] },
     flyTo,
     pin: pin && { key: `${pin.lat},${pin.lng}`, at: [pin.lng, pin.lat] },
-    ski: card && card.kind !== "pin" ? card.frame : null,
+    // the region stays framed while its resort's card is open and after; a run's card in it
+    // frames the run, and a dropped pin is centred, until they close
+    ski:
+      region && card?.kind !== "line" && card?.kind !== "pin"
+        ? {
+            // framed again when a card comes or goes, which changes the clear part
+            key: `region:${region.resortId}/${region.spots.length}/${card !== null}/${mapWidth}/${table}`,
+            bounds: region.bounds,
+            region,
+          }
+        : card && card.kind !== "pin"
+          ? card.frame
+          : null,
     follow: cam && { key: camKey, camera: cam },
     table,
     home:
-      table && atHome && styleReady
+      table && atHome && !region && styleReady
         ? { key: `${mapWidth}/${across}`, across }
         : null,
+    valley: valleyAsked > 0 ? { key: `${valleyAsked}`, across } : null,
   });
   useTableStage(mapRef, { styleReady, on: table, look: tableLook });
 
@@ -595,7 +615,10 @@ export default function MapView({
         <SkiLinesLayer
           visible={showSkiLines}
           selectedId={card?.kind === "line" ? card.id : null}
-          selectedResortId={card?.kind === "resort" ? card.id : null}
+          selectedResortId={
+            card?.kind === "resort" && !(table && region) ? card.id : null
+          }
+          regionId={(table && region?.resortId) || null}
         />
       )}
       {pinsReady && styleReady && (

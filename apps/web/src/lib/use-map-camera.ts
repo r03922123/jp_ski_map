@@ -6,6 +6,7 @@ import {
   decideCamera,
   NOTHING_SERVED,
 } from "@/lib/map-camera";
+import { HAKUBA_VIEW } from "@/lib/map-config";
 import {
   cardPadding,
   type LngLat,
@@ -18,6 +19,7 @@ import {
   entryStart,
   firstVisit,
   panorama,
+  regionView,
   TABLE_BEARING,
   TABLE_PITCH,
 } from "@/lib/table";
@@ -75,7 +77,8 @@ export function useMapCamera(
         map,
         wishes.mapReady ? "back" : "arriving",
         entry,
-        wishes.home?.across,
+        (wishes.home ?? wishes.valley)?.across,
+        wishes.table,
       );
       return;
     }
@@ -100,7 +103,19 @@ function showValley(
   visit: "arriving" | "back",
   entry: RefObject<(() => void) | null>,
   across?: boolean,
+  table = true,
 ) {
+  if (!table) {
+    // back from a region on a device that has the flat map
+    map.easeTo({
+      center: [HAKUBA_VIEW.longitude, HAKUBA_VIEW.latitude],
+      zoom: HAKUBA_VIEW.zoom,
+      pitch: 0,
+      bearing: 0,
+      duration: prefersReducedMotion() ? 0 : 900,
+    });
+    return;
+  }
   const canvas = map.getCanvas();
   const padding = cardPaddingOf(map);
   // from md the home panel is a small card in the corner, over the dark room, not the table
@@ -206,6 +221,30 @@ function run(
       });
       return;
     case "frameSki":
+      if (table && move.region) {
+        const canvas = map.getCanvas();
+        const padding = cardPaddingOf(map);
+        // under the way back to the valley
+        const back = document.querySelector("[data-region-back]");
+        padding.top = Math.max(
+          padding.top,
+          (back?.getBoundingClientRect().bottom ?? 0) + 12,
+        );
+        // and over the credits
+        padding.bottom = Math.max(padding.bottom, 56);
+        map.easeTo({
+          ...regionView({
+            width: canvas.clientWidth,
+            height: canvas.clientHeight,
+            padding,
+            region: move.region,
+          }),
+          padding,
+          duration: ms(1400),
+          easing: easeInOut,
+        });
+        return;
+      }
       map.fitBounds(move.bounds, {
         padding: cardPaddingOf(map),
         // as the route fit: replaces what an ease left on the map instead of adding to it

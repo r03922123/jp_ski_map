@@ -239,6 +239,16 @@ const ground = (at10) => [
   16,
   at10 * 64,
 ];
+/** The same up to zoom 12, where a region begins: closer, a fine edge would be a road. */
+const edge = (at10) => [
+  "interpolate",
+  ["exponential", 2],
+  ["zoom"],
+  8,
+  at10 / 4,
+  12,
+  at10 * 4,
+];
 const hidden = { visibility: "none" };
 const fill = (id, part, color) => ({
   id,
@@ -259,13 +269,16 @@ const line = (id, part, color, width, rest = {}) => ({
   layout: { ...hidden, "line-join": "round" },
   paint: { "line-color": color, "line-width": width, ...rest },
 });
-const byHeight = (id, stops) => ({
+const byHeight = (id, stops, byZoom) => ({
   id,
   type: "color-relief",
   source: "terrain",
   layout: hidden,
   paint: {
     "color-relief-color": ["interpolate", ["linear"], ["elevation"], ...stops],
+    ...(byZoom && {
+      "color-relief-opacity": ["interpolate", ["linear"], ["zoom"], ...byZoom],
+    }),
   },
 });
 const CONTOUR = "255,236,205";
@@ -295,7 +308,8 @@ insertAt("waterway_tunnel", [
     3000,
     "rgba(255,255,255,0.25)",
   ]),
-  byHeight("table-contours", contours),
+  // a contour is as wide as 18 m of height: close up that is a smear on gentle ground
+  byHeight("table-contours", contours, [12, 1, 13.5, 0.15]),
 ]);
 insertAt("waterway_line_label", [
   fill("table-top", "room", "#07090d"),
@@ -311,9 +325,9 @@ insertAt("waterway_line_label", [
   line("table-rim", "rim", "#ffc27a", 2.5, { "line-blur": 0.5 }),
   // the wall takes its colour from the strip of ground at its top
   line("table-cut", "edge", "#1a2230", ground(4)),
-  line("table-crest", "edge", "#fff3df", ground(1.4), {
-    "line-offset": ground(-2.6),
-    "line-blur": ground(0.4),
+  line("table-crest", "edge", "#fff3df", edge(1.4), {
+    "line-offset": edge(-2.6),
+    "line-blur": edge(0.4),
     "line-opacity": 0.95,
   }),
 ]);

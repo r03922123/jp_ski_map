@@ -20,6 +20,7 @@ describe("parseViewState", () => {
       originId: null,
       pointId: null,
       view: null,
+      area: null,
     });
   });
 
@@ -34,6 +35,7 @@ describe("parseViewState", () => {
       originId: null,
       pointId: null,
       view: null,
+      area: null,
     });
   });
 
@@ -59,6 +61,7 @@ describe("serializeViewState", () => {
         originId: null,
         pointId: null,
         view: null,
+        area: null,
       }),
     ).toBe("?from=36.69123%2C137.87123&mode=walk");
   });
@@ -74,6 +77,7 @@ describe("serializeViewState", () => {
       originId: null,
       pointId: null,
       view: null,
+      area: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -97,6 +101,7 @@ describe("rank options in the URL", () => {
       originId: null,
       pointId: null,
       view: null,
+      area: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -185,6 +190,7 @@ describe("place ids in route links", () => {
     originId: "stop-hakuba-station",
     pointId: "osm:node/4424584195",
     view: null,
+    area: null,
   };
 
   it("carries the start's and the destination's ids next to their coordinates", () => {

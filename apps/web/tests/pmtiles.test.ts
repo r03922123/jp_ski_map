@@ -69,3 +69,18 @@ it("asks for the header again after a failure", async () => {
   vi.stubGlobal("fetch", serve());
   expect((await loadTile(url)).byteLength).toBeGreaterThan(100);
 });
+
+it("asks again when only a part of the range came", async () => {
+  const whole = serve();
+  const fetched = vi.fn(async (url: string, init: RequestInit) => {
+    const r = await whole(url, init);
+    const short = asked.length === 2; // the first try at the tile
+    return short
+      ? new Response((await r.arrayBuffer()).slice(-3005), { status: 206 })
+      : r;
+  });
+  vi.stubGlobal("fetch", fetched);
+  const tile = await loadTile("pmtiles:///c.pmtiles/12/3615/1598");
+  expect(text(tile, 0, 4)).toBe("RIFF");
+  expect(fetched.mock.calls.at(-1)?.[1].cache).toBe("reload");
+});

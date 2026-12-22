@@ -89,7 +89,7 @@ function raiseLabels(map: MapLibreMap): () => void {
     // not the attribution: it folds away on its own, and lies over the labels until then
     const buttons: Box[] = Array.from(
       document.querySelectorAll(
-        "[data-map-controls] > *, .maplibregl-ctrl-group, [data-trip-header], [data-projection-legend]",
+        "[data-map-controls] > *, .maplibregl-ctrl-group, [data-trip-header], [data-projection-legend], [data-region-back]",
       ),
       (el) => el.getBoundingClientRect(),
     ).filter((r) => r.width > 0 && r.height > 0);

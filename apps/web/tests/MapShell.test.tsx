@@ -1656,6 +1656,67 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     expect(seenTable).not.toContain(true);
   });
 
+  it("a resort's card takes the table to its region; it stays when the card closes", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    act(() => map().onSelectResort("happo-one"));
+    await waitFor(() => expect(map().region?.resortId).toBe("happo-one"));
+    expect(map().table).toBe(true);
+    const area = () => new URLSearchParams(window.location.search).get("area");
+    await waitFor(() => expect(area()).toBe("happo-one"));
+    act(() => map().onMapTap?.());
+    expect(map().card).toBeNull();
+    expect(map().region?.resortId).toBe("happo-one");
+    expect(map().atHome).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
+    await waitFor(() => expect(area()).toBeNull());
+    expect(map().region).toBeNull();
+    expect(map().atHome).toBe(true);
+  });
+
+  it("Go here leaves the region for the field map", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    act(() => map().onSelectResort("happo-one"));
+    fireEvent.click(await screen.findByRole("button", { name: "Go here" }));
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(map().region).toBeNull();
+    await waitFor(() =>
+      expect(window.location.search).toContain("resort=happo-one"),
+    );
+    expect(window.location.search).not.toContain("area=");
+  });
+
+  it("a region's link opens on the region with its card", async () => {
+    renderShell("?mode=walk&area=happo-one");
+    await waitFor(() => expect(map().region?.resortId).toBe("happo-one"));
+    expect(map().card).toMatchObject({ kind: "resort", id: "happo-one" });
+    expect(map().table).toBe(true);
+  });
+
+  it("someone with My hotel gets regions too, from a link and on the table by hand", async () => {
+    savedStore.update((s) =>
+      setHotel(s, { id: "h", kind: "lodging", name: "Hotel", coord: hotel }),
+    );
+    renderShell("?mode=walk&area=happo-one");
+    await waitFor(() => expect(map().region?.resortId).toBe("happo-one"));
+    expect(map().table).toBe(true);
+    await waitFor(() =>
+      expect(window.location.search).toContain("area=happo-one"),
+    );
+    const asked = map().valleyAsked ?? 0;
+    fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
+    await waitFor(() => expect(map().region).toBeNull());
+    expect(map().valleyAsked).toBe(asked + 1);
+  });
+
+  it("an unknown region in a link is the whole valley", async () => {
+    renderShell("?mode=walk&area=nowhere");
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    await waitFor(() => expect(window.location.search).not.toContain("area="));
+    expect(map().atHome).toBe(true);
+  });
+
   it("a card over the legend takes the projected numbers off the labels", async () => {
     renderShell();
     await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));

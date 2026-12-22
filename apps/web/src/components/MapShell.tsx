@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BusFront,
   CableCar,
+  ChevronLeft,
   Layers,
   LocateFixed,
   Map as MapIcon,
@@ -63,6 +64,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
 import { firstSunnyHour, PROJECTIONS, type Projection } from "@/lib/projection";
+import { useRegion } from "@/lib/region";
 import {
   kindFromSuggestion,
   placeAt,
@@ -83,6 +85,7 @@ import { useViewUrl } from "@/lib/use-view-url";
 // MapLibre needs WebGL and `window`, so the map is rendered in the browser only.
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
 const SUN_RESORT = "happo-one";
+const NO_PINS: ReturnType<typeof useLodging> = [];
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
@@ -185,16 +188,24 @@ export function MapShell() {
   const [projection, setProjection] = useState<Projection | null>(null);
   const [pickedHour, setPickedHour] = useState<number | null>(null);
   const skiDays = useQuery({ ...skiDaysQuery, enabled: projection === "sun" });
+  const resorts = useQuery(resortsQuery);
+  // the resort the table is close up on (SPEC-hakuba-table T4)
+  const [area, setArea] = useState<string | null>(null);
+  const [valleyAsked, setValleyAsked] = useState(0);
   const linkRead = useViewUrl({
     view: pickedView,
     setView: setPickedView,
+    area,
+    setArea: (id) => {
+      setArea(id);
+      if (id) card.openResort(id);
+    },
     trip,
     rankOptions,
     setRankOptions,
     setImportCode,
   });
 
-  const resorts = useQuery(resortsQuery);
   const weather = useQuery(weatherQuery);
   const { byResort: snowByResort } = useResortSnow();
   const lodgingPins = useLodging(view);
@@ -500,6 +511,32 @@ export function MapShell() {
   const mapView: MapMode = piloting
     ? "field"
     : (pickedView ?? (planning ? "table" : "field"));
+  // a resort's card, however it was opened, takes the table to that resort, and it stays
+  // there when the card closes; leaving the table or choosing where to go leaves it too
+  const known = (id: string | null) =>
+    resorts.data?.find((r) => r.id === id)?.id ?? null;
+  const cardResort = card.onMap?.kind === "resort" ? card.onMap.id : null;
+  const wantedArea =
+    mapView !== "table" ||
+    hasDestination ||
+    routeSetup ||
+    filledStops.length > 0
+      ? null
+      : (known(cardResort) ?? (resorts.data ? known(area) : area));
+  if (linkRead && wantedArea !== area) setArea(wantedArea);
+  const region = useRegion(resorts.data?.find((r) => r.id === area));
+  const leaveArea = () => {
+    setArea(null);
+    setValleyAsked((n) => n + 1);
+    card.close();
+    // back to the resort's label, once its card has closed
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(`[data-resort-marker="${area}"]`)
+        ?.focus({ preventScroll: true }),
+    );
+  };
+  useBackToClose(area !== null, leaveArea);
   // an old phone, or one whose owner said so, gets the flat map in both
   const in3D =
     mapView === "table" && (tableLook === "auto" || tableLook === "full");
@@ -1066,7 +1103,8 @@ export function MapShell() {
         highlight={pilotRoute ? null : highlight}
         ride={mapRide}
         pilot={mapPilot}
-        lodging={lodgingPins}
+        // hotels belong to the street map, not the table
+        lodging={in3D ? NO_PINS : lodgingPins}
         busStop={busStop}
         flyTo={flyTo}
         onLoad={() => setLoaded(true)}
@@ -1100,7 +1138,9 @@ export function MapShell() {
         projection={projection}
         projectionNamed={legend !== null}
         sunHour={hours[hour] ?? null}
-        atHome={atHome && !card.view && !explorePlace}
+        atHome={atHome && !card.view && !explorePlace && !area}
+        region={region}
+        valleyAsked={valleyAsked}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
         saved={savedMarkers}
         onSelectSaved={(id) => edit({ type: "savedTapped", id })}
@@ -1308,6 +1348,17 @@ export function MapShell() {
             </output>
           )}
         </div>
+      )}
+      {area && (
+        <button
+          type="button"
+          data-region-back
+          onClick={leaveArea}
+          className="surface fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] left-[max(0.75rem,var(--safe-left))] z-[5] flex min-h-11 items-center gap-1 rounded-full pr-4 pl-2.5 text-sm font-semibold text-slate-800 md:top-4 md:left-[27rem]"
+        >
+          <ChevronLeft size={20} aria-hidden />
+          {t.wholeValley}
+        </button>
       )}
       <VillageGuide
         resorts={resorts.data ?? []}

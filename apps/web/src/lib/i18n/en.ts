@@ -65,6 +65,7 @@ export const en = {
   viewTable: "Table",
   viewField: "Field",
   toTable: "3D table of the valley",
+  wholeValley: "Whole valley",
   toField: "Flat field map",
   projection: "On the table",
   projections: {

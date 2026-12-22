@@ -63,6 +63,17 @@ test.describe("390 px", () => {
       maxDiffPixelRatio: 0.01,
     });
 
+  test("a resort's region", async ({ page }) => {
+    devOnly("waits for the map through window.__hakubaMap");
+    await ready(page);
+    await page.locator("[data-resort-marker='happo-one']").click();
+    await expect(page.locator("[data-region-back]")).toBeVisible();
+    await expect(page.locator("[data-map-card]")).toBeVisible();
+    await page.waitForTimeout(500);
+    await settled(page);
+    await shot(page, "region");
+  });
+
   test("home and each projection", async ({ page }) => {
     devOnly("waits for the map through window.__hakubaMap");
     await ready(page);

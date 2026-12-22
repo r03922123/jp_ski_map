@@ -331,6 +331,13 @@
     :is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) {
     display: none;
   }
+  /* over the low sheet an open card reaches up to the zoom buttons and would cut them */
+  main:has([data-map-card]):has(
+      > [data-sheet][data-home][data-state="low"]
+    ) .maplibregl-ctrl-bottom-right
+    > .maplibregl-ctrl-group {
+    display: none;
+  }
   /* a landscape phone with a route: the sheet is the 84 px ETA bar (BottomSheet slim) */
   @media (height < 480px) {
     :has(

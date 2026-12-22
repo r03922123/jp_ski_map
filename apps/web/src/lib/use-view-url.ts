@@ -37,6 +37,8 @@ export function useViewUrl({
   setImportCode,
   view: mapMode,
   setView,
+  area,
+  setArea,
 }: {
   trip: Trip;
   rankOptions: RankOptions;
@@ -46,6 +48,9 @@ export function useViewUrl({
   /** table or field, when picked by hand */
   view: MapMode | null;
   setView: (view: MapMode | null) => void;
+  /** the resort the table is close up on */
+  area: string | null;
+  setArea: (resortId: string | null) => void;
 }) {
   const { origin, mode, point, filledStops, stopsKey } = trip;
   const selectedResortId = selectedResortOf(trip);
@@ -56,7 +61,8 @@ export function useViewUrl({
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on load
   useEffect(() => {
     const view = parseViewState(window.location.search);
-    trip.restore(view, hotelOf(savedStore.getSnapshot()));
+    const hotel = hotelOf(savedStore.getSnapshot());
+    trip.restore(view, hotel);
     // the link opens at once with coordinate labels; real names follow when they resolve
     const ids = [
       view.originId ? { id: view.originId, at: view.origin } : null,
@@ -69,7 +75,11 @@ export function useViewUrl({
     }
     setImportCode(readImportHash(window.location.hash));
     setRankOptions(view.rank);
-    setView(view.view);
+    // a start (My hotel is one on every visit) is for the field map, a region for the table
+    setView(
+      view.view ?? (view.area && (view.origin || hotel) ? "table" : null),
+    );
+    setArea(view.area);
     setReady(true);
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: stopsKey stands for the stops' content
@@ -85,6 +95,7 @@ export function useViewUrl({
       originId: originIdOf(trip),
       pointId: point?.id ?? null,
       view: mapMode,
+      area,
     });
     mirrorUrl(search);
   }, [
@@ -97,6 +108,7 @@ export function useViewUrl({
     stopsKey,
     trip.originSource,
     mapMode,
+    area,
   ]);
   return ready;
 }

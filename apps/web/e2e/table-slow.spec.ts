@@ -37,4 +37,13 @@ test("slow frames flatten the table, and it stays flat on the next visit", async
   await page.reload();
   await expect(main).toHaveAttribute("data-table-look", "slow");
   await expect(main).toHaveAttribute("data-map-view", "field");
+
+  // a resort's region is there as well, flat, with the same link and way back
+  await page.locator("[data-resort-marker='happo-one']").click();
+  await expect(page.locator("[data-map-card]")).toBeVisible();
+  await expect(page).toHaveURL(/area=happo-one/);
+  await expect(main).toHaveAttribute("data-map-view", "field");
+  await page.getByRole("button", { name: "Whole valley" }).click();
+  await expect(page).not.toHaveURL(/area=/);
+  await expect(page.locator("[data-map-card]")).toHaveCount(0);
 });

@@ -248,4 +248,30 @@ describe("decideCamera", () => {
     expect(step(held)).toBeNull();
     expect(step({ route: ROUTE, table: false })?.kind).toBe("fitRoute");
   });
+
+  it("leaving a region shows the valley again", () => {
+    const step = newCamera();
+    const home = { key: "390" };
+    expect(step({ table: true, home })?.kind).toBe("panorama");
+    const region = { resortId: "a", spots: [], bounds: RUN.bounds, bearing: 0 };
+    const near = { key: "region:a", bounds: RUN.bounds, region };
+    expect(step({ table: true, ski: near })).toEqual({
+      kind: "frameSki",
+      bounds: RUN.bounds,
+      region,
+    });
+    expect(step({ table: true, ski: near })).toBeNull();
+    expect(step({ table: true, home })?.kind).toBe("panorama");
+  });
+
+  it("a region left is the valley once, on the flat map too; later moves are the user's", () => {
+    const step = newCamera();
+    expect(step({ valley: null })).toBeNull();
+    expect(step({ valley: { key: "1" } })?.kind).toBe("panorama");
+    expect(step({ valley: { key: "1" } })).toBeNull();
+    step({ valley: { key: "1" }, pin: { key: "p", at: [137.8, 36.7] } });
+    expect(step({ valley: { key: "1" } })).toBeNull();
+    expect(step({ valley: { key: "2" }, fingerDown: true })).toBeNull();
+    expect(step({ valley: { key: "2" } })?.kind).toBe("panorama");
+  });
 });
