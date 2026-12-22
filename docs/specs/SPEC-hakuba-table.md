@@ -10,10 +10,10 @@ look and the camera change; every number still comes from the API and stays on a
 
 | Ticket | What | Done when |
 |---|---|---|
-| T1 terrain | Terrarium PMTiles of the Hakuba bbox (137.70–137.98 E, 36.55–36.84 N), z12–15, with baked hillshade and ambient occlusion | Size measured and in the PR; the files are in the offline pack; the offline spec draws them |
+| T1 terrain | Terrarium PMTiles of the Hakuba bbox (137.70–137.98 E, 36.55–36.84 N), z8–12, with baked hillshade and ambient occlusion | Size measured and in the PR; the files are in the offline pack; the offline spec draws them |
 | T2 table | `setTerrain` 1.5×, sky and fog, pitch about 60°, cut block edges, dark margin, soft shadow; 2.5 s entry, fly to a resort, back to the panorama | Reduced motion, a repeat visit or a low frame rate skips the moves or shows the flat hillshade; nothing redraws when idle |
 | T3 projections | New-snow heat, lift status light, bus pulses, sunlight at a chosen hour; one at a time, 300 ms fade | Each reads an existing contract and works out no number of its own |
-| T4 modes | Table (default) and Field (flat, big buttons, offline, one hand); choosing a resort or a route opens Field | The mode is in the URL; the user can switch by hand |
+| T4 modes | Table (default) and Field (flat, big buttons, offline, one hand); choosing where to go or a route opens Field | The mode is in the URL; the user can switch by hand |
 | T5 acceptance | Visual baselines (3 views, 390 px, offline terrain), the frame-rate fallback tested, the original 9 e2e pass in Field | All green |
 
 ## T1: the terrain files
@@ -39,3 +39,47 @@ approval under Survey Act article 30 and is not used; no file made from it enter
 - A browser keeps the files for good, so a rebuild needs a new version number in their names.
 - The elevation profile on a resort's page still reads Terrain Tiles (SRTM), so its heights can differ a little from
   the model's.
+
+## T2: the table
+
+- The block's edges, shadow and dark top are layers of `apps/web/public/map/style.json`, hidden until
+  `apps/web/src/lib/use-table-stage.ts` shows them. Heights are zero outside the block, so the terrain itself makes
+  the cut wall.
+- The camera is `apps/web/src/lib/table.ts` (`panorama`): it fits the valley, tilt and heights included, into the part
+  of the map the panels leave clear. In `apps/web/src/lib/map-camera.ts` it is the lowest-ranked wish, so a card, a
+  search or a route always wins.
+- Ten resort labels don't fit on a phone's half map at their places: they stand on leader lines and slide apart.
+- **3D or not**: `hakuba:table-look` in localStorage. `full` and `flat` are the person's choice (the layers panel's
+  "3D"); `slow` is the frame guard's, and lasts seven days. The guard times the frames of each camera move: a typical
+  frame over 50 ms, or a whole move that slow, flattens the table to the shaded 2D map.
+- The entry plays once per browser. Reduced motion never plays it and jumps instead of flying.
+
+## T3: the projections
+
+Picked in the layers panel, on the table only. The number on each resort's label becomes the projected one.
+
+| Projection | Reads | Draws |
+|---|---|---|
+| New snow | `newSnowCm` of `/api/snow/resorts`, a model's estimate and labelled so | A glow over each resort's own runs, five steps; grey when there is no number |
+| Lifts | `lifts {open, total}` of the same | Each resort's lift lines lit green, amber or out. Resorts publish how many run, not which, so all of one resort's lines share a light |
+| Shuttles | `/api/bus/map` | Lights along the roads. They are not bus positions, which nobody publishes, and the card says so |
+| Sunlight | `sun` in each hour of `/api/snow/ski-days` | Slopes lit from the sun's direction. A clear sky is assumed, and peaks throw no shadow on other slopes; the card says both |
+
+- The sun's position is worked out by the API (`services/api/src/hakuba_api/snow/sun.py`), so the page draws a contract
+  value. It covers the 24 hours the forecast has.
+- MapLibre keeps what it drew onto the terrain until a tile, the zoom or the set of visible layers changes: a paint
+  change alone shows nothing. `apps/web/src/components/map/ProjectionLayers.tsx` flips the style's empty `table-redraw` layer for the length of a
+  fade.
+
+## T4: the modes
+
+- `?view=table|field` is written only when it was picked by hand; without it a plan is on the table and a trip on the
+  field map. The next change between the two forgets the pick.
+- A tap on a resort's label opens its card and flies there, still on the table; "Go here" is the choice that opens the
+  field map. Navigation is always on the field map.
+
+## T5: the checks
+
+- `apps/web/e2e/table.spec.ts` (behaviour, on the Mac's GPU), `apps/web/e2e/table-slow.spec.ts` (the guard, with WebGL
+  drawn on the CPU) and `apps/web/e2e/table-look.spec.ts` (baselines).
+- The rest of the suite runs on the flat map, which is what the field map is. `E2E_TABLE=1` runs it on the 3D table.
