@@ -415,6 +415,12 @@
   color: #fff6e8;
   box-shadow: 0 0 12px #ffb76540;
 }
+@media (hover: hover) {
+  [data-map-view="table"] .resort-label:hover {
+    border-color: #ffd9a6;
+    box-shadow: 0 0 22px #ffb76599;
+  }
+}
 [data-map-view="table"] .resort-label[data-closed] {
   border-color: #8390a380;
   color: #b9c3d1;

@@ -36,6 +36,7 @@ import {
   type SkiLine,
   SkiLinesLayer,
 } from "@/components/map/SkiLinesLayer";
+import { TableLight } from "@/components/map/TableLight";
 import { TrailLayers } from "@/components/map/TrailLayers";
 import { TripStopMarkers } from "@/components/map/TripStopMarkers";
 import { WeatherOverlay } from "@/components/map/WeatherOverlay";
@@ -628,6 +629,17 @@ export default function MapView({
           resorts={resorts}
           snowByResort={snowByResort}
           hour={sunHour}
+        />
+      )}
+      {table && pinsReady && styleReady && (
+        <TableLight
+          mapRef={mapRef}
+          resorts={resorts}
+          snowByResort={snowByResort}
+          projection={projection}
+          selectedId={
+            region?.resortId ?? (card?.kind === "resort" ? card.id : null)
+          }
         />
       )}
       <BusLinesLayer visible={showBusLines} routeId={routeFilter} />
