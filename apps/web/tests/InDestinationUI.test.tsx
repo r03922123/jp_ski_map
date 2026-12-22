@@ -141,7 +141,7 @@ describe("In-destination UI surfaces (T1–T2)", () => {
       </I18nProvider>,
     );
     expect(
-      screen.getByText("22 (1 Gondolas, 21 Chair lifts)"),
+      screen.getByText("22 (1 Gondola, 21 Chair lifts)"),
     ).toBeInTheDocument();
     expect(screen.getByText("760 m")).toBeInTheDocument();
     expect(screen.getByText("1831 m")).toBeInTheDocument();

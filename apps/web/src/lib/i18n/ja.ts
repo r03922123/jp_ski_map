@@ -143,8 +143,8 @@ export const ja: Messages = {
   // Resort details & Snow contract (T1)
   details: "詳細",
   lifts: "リフト数",
-  gondolas: "ゴンドラ",
-  chairLifts: "リフト",
+  gondolas: (n: number) => `ゴンドラ ${n}`,
+  chairLifts: (n: number) => `リフト ${n}`,
   baseElevation: "ベース標高",
   summitElevation: "山頂標高",
   verticalDrop: "標高差",

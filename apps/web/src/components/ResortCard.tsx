@@ -59,8 +59,8 @@ export function ResortCard({
   const catalogLifts =
     stats && catalogLiftsTotal
       ? `${catalogLiftsTotal} (${[
-          stats.gondolas ? `${stats.gondolas} ${t.gondolas}` : null,
-          stats.chairLifts ? `${stats.chairLifts} ${t.chairLifts}` : null,
+          stats.gondolas ? t.gondolas(stats.gondolas) : null,
+          stats.chairLifts ? t.chairLifts(stats.chairLifts) : null,
         ]
           .filter(Boolean)
           .join(", ")})`

@@ -140,8 +140,8 @@ export const en = {
   // Resort details & Snow contract (T1)
   details: "Details",
   lifts: "Lifts",
-  gondolas: "Gondolas",
-  chairLifts: "Chair lifts",
+  gondolas: (n: number) => `${n} ${n === 1 ? "Gondola" : "Gondolas"}`,
+  chairLifts: (n: number) => `${n} ${n === 1 ? "Chair lift" : "Chair lifts"}`,
   baseElevation: "Base elevation",
   summitElevation: "Summit elevation",
   verticalDrop: "Vertical",

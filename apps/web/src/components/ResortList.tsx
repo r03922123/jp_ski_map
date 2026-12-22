@@ -262,7 +262,7 @@ export function ResortList({
                   <dt>{t.lifts}</dt>
                   <dd className="text-right tabular-nums">
                     {totalLifts != null
-                      ? `${totalLifts} (${stats?.gondolas ?? 0} ${t.gondolas}, ${stats?.chairLifts ?? 0} ${t.chairLifts})`
+                      ? `${totalLifts} (${t.gondolas(stats?.gondolas ?? 0)}, ${t.chairLifts(stats?.chairLifts ?? 0)})`
                       : "—"}
                   </dd>
                   <dt>{t.baseElevation}</dt>
