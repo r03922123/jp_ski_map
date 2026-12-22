@@ -25,7 +25,7 @@ describe("map-config", () => {
       layers: { id: string }[];
       sources: Record<string, object>;
     };
-    expect(layers.slice(0, 3).map((l) => l.id)).toEqual([
+    expect(layers.slice(0, 4).map((l) => l.id)).toEqual([
       "background",
       "table-redraw", // empty: ProjectionLayers.tsx
       "shade-far",
