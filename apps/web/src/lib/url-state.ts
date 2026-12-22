@@ -40,14 +40,14 @@ export type ViewState = {
  * until every resort has a comparable 2026–27 day-ticket price.
  */
 export const SORT_KEYS = [
+  "new_snow",
+  "snow_depth",
   "walk_time",
-  "runs",
-  "area",
-  "run_length",
+  "lifts_open",
 ] as const satisfies readonly SortKey[];
 
 export const DEFAULT_RANK: RankOptions = {
-  sort: "walk_time",
+  sort: "new_snow",
   maxWalkMin: null,
   nightSkiing: false,
   hvPass: false,

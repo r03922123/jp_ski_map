@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const CACHED_AT_KEY = "hakuba:cached-as-of";
 
@@ -45,6 +45,23 @@ export function readCacheTimestamp(): string | null {
     return null;
   }
 }
+
+function onConnection(changed: () => void) {
+  window.addEventListener("online", changed);
+  window.addEventListener("offline", changed);
+  return () => {
+    window.removeEventListener("online", changed);
+    window.removeEventListener("offline", changed);
+  };
+}
+
+/** Whether the phone has no connection now. */
+export const useOffline = () =>
+  useSyncExternalStore(
+    onConnection,
+    () => !navigator.onLine,
+    () => false,
+  );
 
 /**
  * Registers /sw.js and tracks online/offline status + "cached as of HH:MM".

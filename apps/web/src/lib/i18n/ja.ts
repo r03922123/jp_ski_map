@@ -182,6 +182,17 @@ export const ja: Messages = {
     spring: "春雪",
   },
   aboutMountain: "ゲレンデ情報",
+  departedWord: "出発済",
+  cachedWord: "保存済み",
+  sortDepth: "積雪の深さ",
+  sortNearest: "近い順",
+  sortLiftsOpen: "リフト運行率",
+  colNew: "新雪 cm",
+  colDays: "3日間",
+  colBus: "バス",
+  threeDays: (cm: string) => `今後3日間の降雪 ${cm} cm`,
+  busRide: (time: string) => `バス${time}`,
+  walkAway: (time: string) => `~ 徒歩${time}`,
   details: "詳細",
   lifts: "リフト数",
   gondolas: (n: number) => `ゴンドラ ${n}`,
@@ -274,8 +285,8 @@ export const ja: Messages = {
   connectAiAssistant: "AIアシスタントと連携",
 
   // Offline (T5)
-  offlineCachedAsOf: (hhmm: string) => `オフライン — ${hhmm}時点のキャッシュ`,
-  offlineNoTimestamp: "オフライン — キャッシュデータを表示中",
+  offlineCachedAsOf: (hhmm: string) => `オフライン · ${hhmm}時点のデータ`,
+  offlineNoTimestamp: "オフライン · 保存データを表示中",
 
   // /connect page (T2)
   connectTitle: "AIアシスタントと連携",

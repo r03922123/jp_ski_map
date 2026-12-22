@@ -50,14 +50,14 @@ describe("BusPanel", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("shows walk and wait for an option", () => {
+  it("shows walk and boarding stop for an option", () => {
     renderPanel();
 
     const card = screen.getByRole("region", {
       name: "Hakuba47 Mountain Resort",
     });
     expect(
-      within(card).getAllByText(/walk <1 min · wait 11 min/).length,
+      within(card).getAllByText(/walk <1 min · Board /).length,
     ).toBeGreaterThan(0);
   });
 

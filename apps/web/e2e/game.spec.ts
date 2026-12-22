@@ -12,6 +12,11 @@ test("the map is the overworld: the idle rider stands at the start", async ({
   await expect(
     page.getByRole("img", { name: "Starting point" }),
   ).toHaveAttribute("data-pose", "idle");
-  // every resort chip carries its world badge
-  await expect(page.locator("[data-resort-marker] img").first()).toBeVisible();
+  // a resort chip is a name and one number (Phase 2); its world is on the resort's page
+  await expect(page.locator("[data-resort-marker] img")).toHaveCount(0);
+  await page.locator("[data-resort-marker='happo-one']").click();
+  await page.getByRole("button", { name: "Full report" }).click();
+  await expect(
+    page.locator("[data-map-card] [data-world='5'] img"),
+  ).toBeVisible();
 });

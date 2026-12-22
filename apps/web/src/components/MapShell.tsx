@@ -470,6 +470,7 @@ export function MapShell() {
     !savedOpen && origin !== null && mode !== "bus" && routeData !== null;
 
   const noStart = origin === null && !routeSetup && filledStops.length === 0;
+  const atHome = !savedOpen && noStart && !showToBox;
 
   return (
     <main
@@ -728,6 +729,8 @@ export function MapShell() {
           // a destination with no start: the sheet would hold only the hint on how to set one
           hiddenOnPhone={noStart && !savedOpen && showToBox}
           slim={slimSheet}
+          home={atHome}
+          pill={atHome && !explorePlace}
         >
           {savedOpen ? (
             <SavedPanel
@@ -752,7 +755,7 @@ export function MapShell() {
               onClose={() => setSavedOpen(false)}
               notice={savedNotice}
             />
-          ) : noStart && !showToBox ? (
+          ) : atHome ? (
             <RightNowHome
               origin={homeGeo ?? HAKUBA_STATION.coord}
               usingFallback={homeGeo === null}
@@ -975,6 +978,9 @@ export function MapShell() {
                     fetching={ranking.isFetching}
                     selectedResortId={selectedResortId}
                     onSelectResort={chooseResort}
+                    onOpenResort={(id) => card.openResort(id)}
+                    origin={origin}
+                    originName={originName}
                   />
                 )
               }

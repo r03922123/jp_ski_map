@@ -6,8 +6,10 @@ import { LiveCamCard } from "@/components/LiveCamCard";
 import { type BusStopPick, lineColors } from "@/components/map/BusLinesLayer";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import { ResortCard } from "@/components/ResortCard";
+import { ResortSources } from "@/components/ResortSources";
 import { SaveButton } from "@/components/SaveButton";
 import { SkiLineCard } from "@/components/SkiLineCard";
+import { StampStatus } from "@/components/StampStatus";
 import {
   busMapQuery,
   type Coord,
@@ -236,7 +238,13 @@ export function useMapCard({
                   className="size-12 rounded-[14px] bg-[#e3edf9] text-xl"
                 />
               }
-              checkIn={<CheckInButton resortId={resort.id} />}
+              checkIn={
+                <>
+                  <StampStatus resortId={resort.id} />
+                  <CheckInButton resortId={resort.id} />
+                  <ResortSources statsSource={resort.statsSource} />
+                </>
+              }
               liveCamerasCount={resort.liveCameras?.length ?? 0}
               onOpenCam={() => setPicked({ kind: "cam", resortId: resort.id })}
               onDirections={

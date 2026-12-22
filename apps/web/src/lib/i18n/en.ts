@@ -179,6 +179,17 @@ export const en = {
     spring: "Spring snow",
   },
   aboutMountain: "The mountain",
+  departedWord: "Left",
+  cachedWord: "cached",
+  sortDepth: "Snow depth",
+  sortNearest: "Nearest",
+  sortLiftsOpen: "Lifts open",
+  colNew: "New cm",
+  colDays: "3 days",
+  colBus: "Bus",
+  threeDays: (cm: string) => `next three ski days ${cm} cm`,
+  busRide: (time: string) => `${time} by bus`,
+  walkAway: (time: string) => `~ ${time} walk`,
   // Resort details & Snow contract (T1)
   details: "Details",
   lifts: "Lifts",
@@ -271,8 +282,8 @@ export const en = {
   connectAiAssistant: "Connect an AI assistant",
 
   // Offline (T5)
-  offlineCachedAsOf: (hhmm: string) => `Offline — cached as of ${hhmm}`,
-  offlineNoTimestamp: "Offline — showing cached data",
+  offlineCachedAsOf: (hhmm: string) => `Offline · data as of ${hhmm}`,
+  offlineNoTimestamp: "Offline · showing saved data",
 
   // /connect page (T2)
   connectTitle: "Connect an AI assistant",

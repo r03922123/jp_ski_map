@@ -12,7 +12,8 @@ export function OfflineBanner() {
   return (
     <output
       data-offline-banner
-      className="fixed bottom-[calc(0.75rem+var(--safe-bottom))] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50/95 px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-md backdrop-blur-sm"
+      // a 28 px strip under the clock; globals.css moves everything below it down
+      className="fixed inset-x-0 top-0 z-40 flex h-[calc(28px+env(safe-area-inset-top,0px))] items-center justify-center gap-1.5 bg-[#fff4d6] pt-[env(safe-area-inset-top,0px)] text-[13px] font-semibold text-[#5c3f00]"
     >
       <WifiOff size={14} aria-hidden />
       <span>

@@ -134,7 +134,9 @@ describe("ModePanel", () => {
   it("shows the ETA labelled as an estimate with distance", () => {
     renderPanel();
 
-    expect(screen.getByText("ETA ~ 3 min · 837 m")).toBeInTheDocument();
+    expect(document.querySelector("[data-sheet-answer]")).toHaveTextContent(
+      "ETA ~ 3 min · 837 m",
+    );
   });
 
   it("lists the turn-by-turn steps once the route option is opened", () => {

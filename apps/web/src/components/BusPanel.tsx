@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DateTimeField } from "@/components/DateTimeField";
+import { type Leg, LegStrip } from "@/components/LegStrip";
 import { StopLines } from "@/components/StopLines";
 import { StopList } from "@/components/StopList";
 import type {
@@ -17,6 +18,7 @@ import { formatDuration } from "@/lib/format";
 import { type I18nValue, type Locale, useI18n } from "@/lib/i18n";
 import { busLineColor, MODE_COLORS } from "@/lib/mode-colors";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
+import { useOffline } from "@/lib/offline";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -158,7 +160,8 @@ function Journey({
     >
       <li>🚶 {t.walkTo(walk(option.walkS, locale), option.boardStopName)}</li>
       <li>
-        🚏 {t.boardAt} {timeOf(option.departsAt, option.departureTimeSource)}
+        🚏 {t.boardAt} {timeOf(option.departsAt, option.departureTimeSource)} ·{" "}
+        {t.waitLabel} {walk(option.waitS, locale)}
         {!option.timed && ` (${t.departsFrom(option.firstStopName)})`}
         <StopLines
           key={`${option.boardStopId}-${option.departsAt}`}
@@ -187,7 +190,8 @@ function Journey({
         </>
       ) : (
         <li>
-          ⛷ {t.arriveWord}
+          ⛷ {alightName(option) && `${t.getOffAt} ${alightName(option)} · `}
+          {t.arriveWord}
           {option.arrivesAt
             ? ` ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`
             : ""}
@@ -215,6 +219,60 @@ function Journey({
   );
 }
 
+/** The chosen trip's answer: its whole time, then each leg as its share of it. */
+function TripTotal({
+  option,
+  departAt,
+  lineColor,
+}: {
+  option: BusOption;
+  departAt: string;
+  lineColor?: string;
+}) {
+  const { locale, t } = useI18n();
+  const total = elapsedSeconds(option, departAt);
+  const legs: Leg[] = [
+    {
+      key: "to-stop",
+      mode: "walk",
+      seconds: option.walkS,
+      color: MODE_COLORS.walk.hex,
+      label: walk(option.walkS, locale),
+    },
+    {
+      key: "ride",
+      mode: "bus",
+      seconds: option.rideS,
+      color: lineColor ?? MODE_COLORS.bus.hex,
+      label:
+        option.rideS != null
+          ? `${option.routeId.toUpperCase()} ${formatDuration(option.rideS, locale)}`
+          : option.routeId.toUpperCase(),
+    },
+  ];
+  if (option.walkToPlaceS)
+    legs.push({
+      key: "from-stop",
+      mode: "walk",
+      seconds: option.walkToPlaceS,
+      color: MODE_COLORS.walk.hex,
+      label: walk(option.walkToPlaceS, locale),
+    });
+  return (
+    <div className="flex flex-col gap-1.5 pt-1 pb-2">
+      {total != null && (
+        <p
+          data-trip-total
+          className="m-0 text-[32px] leading-none font-extrabold text-ink tabular-nums"
+        >
+          {formatDuration(total, locale)}
+        </p>
+      )}
+      <LegStrip legs={legs} />
+    </div>
+  );
+}
+
 /** A road-time estimate, not a printed time, gets "≈" (SPEC-bus-schedules v1.4). */
 const timeOf = (iso: string, source: BusOption["arrivalTimeSource"]) =>
   `${source === "estimated" ? "≈" : ""}${hhmm(iso)}`;
@@ -239,6 +297,7 @@ function OptionButton({
 }) {
   const { locale, t } = useI18n();
   const now = useNow(30_000);
+  const offline = useOffline();
   const total = elapsedSeconds(option, departAt);
   const line = option.routeId.toUpperCase();
   const bg = lineColor ?? MODE_COLORS.bus.hex;
@@ -256,94 +315,58 @@ function OptionButton({
       aria-pressed={selected}
       onClick={() => onSelect(option)}
       className={cn(
-        "flex w-full flex-col gap-1.5 rounded-lg p-2 text-left hover:bg-muted",
+        "flex min-h-14 w-full items-center rounded-lg px-2 py-1 text-left hover:bg-muted",
         // the same selected look as a resort row (T3)
         selected && "bg-accent ring-1 ring-primary hover:bg-accent",
       )}
     >
-      {/* Citymapper leg-strip of mode chips + Fastest / Least walking tag */}
-      <span className="flex w-full flex-wrap items-center justify-between gap-1.5">
-        <span className="flex flex-wrap items-center gap-1 text-[11px] font-semibold">
-          <span
-            className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-white ${MODE_COLORS.walk.bg}`}
-          >
-            🚶 {walk(option.walkS, locale)}
-          </span>
-          <span aria-hidden="true" className="text-muted-foreground">
-            ›
-          </span>
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-white"
-            style={{ backgroundColor: bg }}
-          >
-            <span aria-hidden="true">🚌</span>
-            <span>{line}</span>
-            {option.rideS != null && (
-              <span>· {formatDuration(option.rideS, locale)}</span>
+      <span className="flex min-h-10 w-full items-center gap-3">
+        <span className="w-20 shrink-0 text-lg leading-tight font-bold text-ink tabular-nums">
+          {showMins && !offline
+            ? t.inMinutes(minsUntil)
+            : hhmm(option.departsAt)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              className="shrink-0 rounded px-1.5 py-0.5 text-xs font-bold text-white"
+              style={{ backgroundColor: bg }}
+            >
+              {line}
+            </span>
+            {tag && (
+              <span className="truncate rounded-full bg-[#e8edf3] px-2 py-0.5 text-[11px] font-semibold text-[#34465f]">
+                {tag}
+              </span>
             )}
           </span>
-          {option.walkToPlaceS != null && option.walkToPlaceS > 0 && (
-            <>
-              <span aria-hidden="true" className="text-muted-foreground">
-                ›
-              </span>
-              <span
-                className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-white ${MODE_COLORS.walk.bg}`}
-              >
-                🚶 {walk(option.walkToPlaceS, locale)}
-              </span>
-            </>
+          <span className="truncate text-xs text-mute">
+            {t.walkLabel} {walk(option.walkS, locale)} · {t.boardAt}{" "}
+            {option.boardStopName}
+          </span>
+          {/* to a place: where you get off decides the walk left */}
+          {option.walkToPlaceS != null && (
+            <span className="text-xs text-mute">
+              {`${t.getOffAt} ${alightName(option)} · ${t.walkLabel} ${walk(option.walkToPlaceS, locale)}`}
+            </span>
           )}
         </span>
-        {tag && (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-            {tag}
-          </span>
-        )}
-      </span>
-
-      <span className="flex flex-col gap-0.5 text-sm">
         {option.timed && option.arrivesAt ? (
-          <span className="flex flex-wrap items-baseline gap-2 tabular-nums">
-            {showMins && (
-              <span className="font-bold text-teal-800">
-                {t.inMinutes(minsUntil)}
-              </span>
-            )}
-            <span className="font-semibold">
+          <span className="flex shrink-0 flex-col items-end gap-0.5 text-[13px] text-ink tabular-nums">
+            <span>
               {`${timeOf(option.departsAt, option.departureTimeSource)} → ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`}
             </span>
             {total != null && (
-              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-950">
+              <span className="text-xs text-mute">
                 {formatDuration(total, locale)} {t.totalLabel}
               </span>
             )}
           </span>
         ) : (
-          <span>
-            <span className="font-semibold">
-              {t.departsFrom(option.firstStopName)}{" "}
-              {timeOf(option.departsAt, option.departureTimeSource)}
-            </span>
-            <span className="text-muted-foreground">
-              {" "}
-              · {t.stopTimesNotPublished}
-            </span>
-          </span>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {t.boardAt} {option.boardStopName} · {t.walkLabel}{" "}
-          {walk(option.walkS, locale)} · {t.waitLabel}{" "}
-          {walk(option.waitS, locale)}
-        </span>
-        {option.walkToPlaceS == null && alightName(option) && (
-          <span className="text-xs font-semibold">
-            {t.getOffAt} {alightName(option)}
-          </span>
-        )}
-        {option.walkToPlaceS != null && (
-          <span className="text-xs text-muted-foreground">
-            {`${t.getOffAt} ${alightName(option)} · ${t.walkLabel} ${walk(option.walkToPlaceS, locale)}`}
+          <span className="max-w-36 shrink-0 text-right text-xs text-mute">
+            {t.departsFrom(option.firstStopName)}{" "}
+            {timeOf(option.departsAt, option.departureTimeSource)} ·{" "}
+            {t.stopTimesNotPublished}
           </span>
         )}
       </span>
@@ -395,6 +418,11 @@ function OptionRow({
       />
       {isSelected && (
         <ChosenTrip revealKey={onStart ? "start" : "journey"}>
+          <TripTotal
+            option={option}
+            departAt={departAt}
+            lineColor={lineColor}
+          />
           <Journey option={option} placeName={placeName} />
           {onStart && (
             <button

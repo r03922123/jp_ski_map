@@ -229,15 +229,49 @@
    area, 22px above the sheet, and the ⓘ's own 10px below the pill. Expanded, the sheet
    leaves no room; collapsing it brings them back. Hidden (no start yet), it leaves the
    corner free. */
+/* the offline strip takes 28 px under the clock; all that hangs from the top moves down with it */
+:root:has([data-offline-banner]) {
+  --safe-top: calc(env(safe-area-inset-top, 0px) + 28px);
+}
 @media (width < 48rem) {
+  /* the home sheet's own heights (BottomSheet `home`), and its search box a floating pill */
+  :root:has([data-sheet][data-home]) {
+    --home-low: max(18dvh, 112px);
+    --home-half: 52dvh;
+  }
+  /* half up, the home sheet leaves the right-hand buttons no room for the corner's own: the
+     compass waits for a lower sheet, and the credits stand beside the buttons */
+  :has(> [data-sheet][data-home][data-state="collapsed"])
+    .maplibregl-ctrl-bottom-right
+    .maplibregl-ctrl-group {
+    display: none;
+  }
+  :has(> [data-sheet][data-home][data-state="collapsed"])
+    .maplibregl-ctrl-bottom-right
+    .maplibregl-ctrl-attrib {
+    margin-right: 64px;
+  }
+  [data-pill] [data-trip-header] > div {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  [data-pill] [data-trip-header] input[role="combobox"] {
+    height: 48px;
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow:
+      0 1px 2px rgb(60 64 67 / 0.3),
+      0 2px 6px 2px rgb(60 64 67 / 0.15);
+  }
   :has(> [data-sheet][data-state="collapsed"]:not([data-phone-hidden]))
     .maplibregl-ctrl-bottom-right {
-    transform: translateY(calc(-40dvh - 32px));
+    transform: translateY(calc(-1 * var(--home-half, 40dvh) - 32px));
   }
   /* the low sheet (v1.17) is 84 px on any phone */
   :has(> [data-sheet][data-state="low"]:not([data-phone-hidden]))
     .maplibregl-ctrl-bottom-right {
-    transform: translateY(calc(-84px - 32px));
+    transform: translateY(calc(-1 * var(--home-low, 84px) - 32px));
   }
   /* T6: a short landscape phone has no room for both the zoom buttons and the risen credits
      (the ⓘ covered zoom-out). Phones pinch to zoom, and Google Maps shows no zoom buttons
@@ -309,13 +343,11 @@
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
-.resort-label[aria-pressed="false"] {
-  color: #113754;
+.resort-label[aria-pressed="false"] [data-snow-badge] {
+  color: var(--color-reported);
 }
-.resort-label [data-snow-badge] {
-  font-size: 11px;
-  background: #e3f4ff;
-  color: #105885;
+.resort-label[data-closed][aria-pressed="false"] [data-snow-badge] {
+  color: inherit;
 }
 [data-theme="Sport"] .resort-label[aria-pressed="false"] {
   background: #10324a;

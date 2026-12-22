@@ -138,22 +138,14 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -165,22 +157,14 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>
@@ -352,22 +336,14 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -379,22 +355,14 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>
@@ -656,22 +624,14 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -683,22 +643,14 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>
@@ -960,22 +912,14 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -987,22 +931,14 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-semibold leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>

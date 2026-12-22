@@ -31,6 +31,8 @@ export function BottomSheet({
   raiseKey,
   hiddenOnPhone = false,
   slim = false,
+  home = false,
+  pill = false,
   initialState = "collapsed",
   children,
 }: {
@@ -42,6 +44,10 @@ export function BottomSheet({
   raiseKey?: string;
   hiddenOnPhone?: boolean;
   slim?: boolean;
+  /** the "right now" screen: 18, 52 and 92% of the screen, a stage of content each */
+  home?: boolean;
+  /** phones: the header is a search pill floating on the map, not a card */
+  pill?: boolean;
   initialState?: SheetState;
   children: ReactNode;
 }) {
@@ -231,6 +237,8 @@ export function BottomSheet({
       data-state={state}
       data-phone-hidden={hiddenOnPhone || undefined}
       data-slim={slim || undefined}
+      data-home={home || undefined}
+      data-pill={pill || undefined}
       data-panel={panelHidden ? "hidden" : undefined}
       // v1.22: on phones the sheet sits on the bottom edge, as in Google Maps; its padding
       // keeps the content above the home bar, and each height adds that padding back
@@ -241,14 +249,20 @@ export function BottomSheet({
         // reachable. 48 px more leaves a strip of map: an open stop box says "tap the map"
         state === "low"
           ? // v1.17: the 22 px handle and the first row (with a route, its 61 px ETA row), +1
-            "h-[calc(84px+var(--safe-bottom))]"
-          : expanded
-            ? "h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-166px-var(--safe-top)))] max-md:[@media(max-height:479px)]:h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-136px))]"
-            : slim
-              ? // the 22 px handle and the 61 px sticky ETA row (its 44 px Start, py-2 and border), +1
-                "h-[calc(40dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(84px+var(--safe-bottom))]"
-              : "h-[calc(40dvh+var(--safe-bottom))]",
-        "md:absolute md:inset-x-auto md:bottom-auto md:pb-0 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(1rem+var(--safe-left))] md:h-auto md:max-h-[calc(100dvh-2.5rem-var(--safe-top)-var(--safe-bottom))] md:w-96",
+            home
+            ? "h-[calc(max(18dvh,112px)+var(--safe-bottom))]"
+            : "h-[calc(84px+var(--safe-bottom))]"
+          : home
+            ? expanded
+              ? "h-[calc(92dvh-var(--safe-top))]"
+              : "h-[calc(52dvh+var(--safe-bottom))]"
+            : expanded
+              ? "h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-166px-var(--safe-top)))] max-md:[@media(max-height:479px)]:h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-136px))]"
+              : slim
+                ? // the 22 px handle and the 61 px sticky ETA row (its 44 px Start, py-2 and border), +1
+                  "h-[calc(40dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(84px+var(--safe-bottom))]"
+                : "h-[calc(40dvh+var(--safe-bottom))]",
+        "md:absolute md:inset-x-auto md:bottom-auto md:pb-0 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(1rem+var(--safe-left))] md:h-auto md:max-h-[calc(100dvh-2.5rem-var(--safe-top)-var(--safe-bottom))] md:w-[380px]",
         // invisible, not unmounted: the header inside stays visible, and taps reach the map
         hiddenOnPhone && "max-md:invisible",
         // out past the window's left edge; invisible so Tab skips it. The toggle stays visible
@@ -294,7 +308,11 @@ export function BottomSheet({
           data-trip-header
           // where focus goes when the hidden sheet body held it (the effect above)
           tabIndex={-1}
-          className="max-md:visible fixed top-[calc(0.5rem+var(--safe-top))] right-[max(0.5rem,var(--safe-right))] left-[max(0.5rem,var(--safe-left))] z-20 outline-none md:relative md:inset-auto md:top-auto md:px-4 md:pt-4 md:pb-3"
+          className={cn(
+            // full, the home sheet covers the search pill
+            home && expanded ? "max-md:invisible" : "max-md:visible",
+            "fixed top-[calc(0.5rem+var(--safe-top))] right-[max(0.5rem,var(--safe-right))] left-[max(0.5rem,var(--safe-left))] z-20 outline-none md:relative md:inset-auto md:top-auto md:px-4 md:pt-4 md:pb-3",
+          )}
         >
           <div className="surface rounded-[16px] p-1 md:contents">{header}</div>
         </div>

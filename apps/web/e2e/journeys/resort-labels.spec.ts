@@ -46,21 +46,18 @@ for (const device of [
       await expect(labels(page)).toHaveCount(ALL);
     });
 
-    test("with a trip set, only its resort keeps its label and number", async ({
+    test("with a trip set, only its resort keeps its label", async ({
       page,
     }) => {
       await open(page, START);
       await expect(labels(page)).toHaveCount(ALL);
-      // the world badge leads the label; the snow badge (#189) adds its own weather icon
-      const badge = label(page, "iwatake").locator("img").first();
-      const before = await badge.getAttribute("src");
 
       await open(page, TRIP);
       await routeReady(page);
 
       await expect(labels(page)).toHaveCount(1);
       await expect(label(page, "iwatake")).toBeVisible();
-      expect(await badge.getAttribute("src")).toBe(before);
+      await expect(label(page, "iwatake")).toContainText("Iwatake");
     });
 
     test("a destination that isn't a resort leaves no label", async ({

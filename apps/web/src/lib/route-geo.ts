@@ -75,7 +75,7 @@ export function segment(coords: LngLat[], [begin, end]: [number, number]) {
   return coords.slice(begin, end + 1);
 }
 
-const PANEL_WIDTH_PX = 384; // BottomSheet md:w-96
+const PANEL_WIDTH_PX = 380; // BottomSheet md:w-[380px]
 const PANEL_INSET_PX = 12; // md:left-3
 const SHEET_FRACTION = 0.4; // collapsed bottom sheet, h-[40dvh]
 export const MD_BREAKPOINT_PX = 768;
