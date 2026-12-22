@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { devOnly } from "./dev-only";
 import { open } from "./fixed-day";
-import { GPU, tableSeen } from "./table-state";
+import { GPU, tableLit, tableSeen } from "./table-state";
 
 /** The light over the table (SPEC-hakuba-table T6), drawn by the Mac's GPU. */
 test.skip(process.platform !== "darwin", "needs the Mac's graphics");
@@ -14,8 +14,6 @@ test.use({
 
 type DevMap = { on(name: string, then: () => void): void };
 const light = (page: Page) => page.locator("canvas[data-table-light]");
-const lit = (page: Page) =>
-  expect(light(page)).toHaveAttribute("data-lit", "all", { timeout: 20_000 });
 /** A piece of the table with neither a label nor a card on it. */
 const look = (page: Page) =>
   page.screenshot({ clip: { x: 420, y: 380, width: 300, height: 160 } });
@@ -25,7 +23,7 @@ test("it moves while the terrain under it is not drawn again", async ({
 }) => {
   devOnly("counts frames through window.__hakubaMap");
   await open(page);
-  await lit(page);
+  await tableLit(page);
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1_500);
   const frames = page.evaluate(async () => {
@@ -44,7 +42,7 @@ test("it moves while the terrain under it is not drawn again", async ({
 test("left alone it comes to rest, and a touch wakes it", async ({ page }) => {
   test.setTimeout(90_000);
   await open(page);
-  await lit(page);
+  await tableLit(page);
   await page.waitForTimeout(35_000);
   const resting = await look(page);
   await page.waitForTimeout(1_000);
@@ -56,7 +54,7 @@ test("left alone it comes to rest, and a touch wakes it", async ({ page }) => {
 
 test("it leaves with the table", async ({ page }) => {
   await open(page);
-  await lit(page);
+  await tableLit(page);
   await page.getByRole("button", { name: "Flat field map" }).click();
   await expect(light(page)).toHaveCount(0);
 });
@@ -65,7 +63,7 @@ test("it comes back when the system took its graphics away", async ({
   page,
 }) => {
   await open(page);
-  await lit(page);
+  await tableLit(page);
   await light(page).evaluate(async (canvas) => {
     const lose = (canvas as HTMLCanvasElement)
       .getContext("webgl2")
@@ -76,7 +74,7 @@ test("it comes back when the system took its graphics away", async ({
     lose?.restoreContext();
   });
   await expect(page.locator("canvas[data-lost]")).toHaveCount(0);
-  await lit(page);
+  await tableLit(page);
 });
 
 test("it finds the camera again after the map lost its graphics", async ({
@@ -84,7 +82,7 @@ test("it finds the camera again after the map lost its graphics", async ({
 }) => {
   devOnly("loses the map's graphics through window.__hakubaMap");
   await open(page);
-  await lit(page);
+  await tableLit(page);
   const has = await page.evaluate(async () => {
     const map = (
       window as unknown as {
@@ -113,7 +111,7 @@ test.describe("reduced motion", () => {
     page,
   }) => {
     await open(page);
-    await lit(page);
+    await tableLit(page);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1_000);
     const before = await look(page);

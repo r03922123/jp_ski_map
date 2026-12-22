@@ -1,3 +1,5 @@
+import { expect, type Page } from "@playwright/test";
+
 /** The browser's memory of the 3D table (src/lib/table.ts), for a test to start from. */
 export const tableSeen = (
   origin: string,
@@ -25,3 +27,11 @@ export const GPU =
         },
       }
     : {};
+
+/** Waits for the light over the table (SPEC-hakuba-table T6), which loads the heights first. */
+export const tableLit = (page: Page) =>
+  expect(page.locator("canvas[data-table-light]")).toHaveAttribute(
+    "data-lit",
+    "all",
+    { timeout: 20_000 },
+  );
