@@ -636,11 +636,18 @@ for (const dev of DEVICES) {
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(searchBox(page)).toBeInViewport();
       // the in-destination home: what to do now, from Hakuba Station until located
-      // over the table the panel starts low: the first departure only
-      if (process.env.E2E_TABLE !== "1")
+      // over the table the panel starts low: the first departure only. Without a GPU this
+      // browser is too slow for the table, and gets the flat map once that is measured
+      if (process.env.E2E_TABLE !== "1") {
+        await expect(page.locator("main")).toHaveAttribute(
+          "data-table-look",
+          "slow",
+          { timeout: 15_000 },
+        );
         await expect(
           page.getByRole("button", { name: "Next bus" }),
         ).toBeInViewport();
+      }
       await expect(
         page.getByRole("region", { name: "Next departures" }),
       ).toBeInViewport();

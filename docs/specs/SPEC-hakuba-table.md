@@ -123,7 +123,7 @@ light behind the ridge, and dust in the beam.
 - **Entry**: it waits for the map's first rest, so it never slows the entry flight, and then builds the model.
 - **Battery and slow devices**: 30 frames a second on a still map, with the map's own frames on a moving one, at rest after
   30 s without a touch. Late frames first cost it most of its pixels, haze, shafts and reflection, then all of it
-  (`apps/web/src/lib/table-light/pace.ts`); the frame guard of T2 judges anew after each step. Reduced motion gets
-  one still picture. Without WebGL2 or the file the table stands as in T2.
+  (`apps/web/src/lib/table-light/pace.ts`); the frame guard of T2 judges anew after each step, and
+  has the map draw for about a second if the flight is over by then. Reduced motion gets one still picture. Without WebGL2 or the file the table stands as in T2.
 - Tests: `apps/web/tests/table-light.test.ts` (arithmetic), `apps/web/e2e/table-light.spec.ts` (behaviour), and the
   baselines of T5.

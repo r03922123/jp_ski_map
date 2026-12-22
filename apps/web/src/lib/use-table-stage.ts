@@ -168,6 +168,8 @@ export function guardFrames(map: MapLibreMap): () => void {
   let drawn = 0;
   // the entry may be on its way already
   let judging = map.isMoving();
+  // the light gave way and took the frames so far with it: a verdict is due, moving or not
+  let owed = false;
   // a hand on the map draws only when it moves, so only the map's own moves are timed
   const start = (e: { originalEvent?: unknown }) => {
     judging = !e.originalEvent;
@@ -176,14 +178,18 @@ export function guardFrames(map: MapLibreMap): () => void {
     drawn = 0;
   };
   const frame = () => {
-    if (!judging || !map.isMoving()) return;
+    if (!owed && !(judging && map.isMoving())) return;
     const now = performance.now();
     if (last) frames.push(now - last);
     last = now;
     drawn++;
     const slow = tooSlow(frames);
     if (slow) setTableLook("slow");
-    if (slow !== null) frames = [];
+    if (slow !== null) {
+      frames = [];
+      owed = false;
+    }
+    if (owed) map.triggerRepaint();
   };
   const end = () => {
     if (judging && moveTooSlow(performance.now() - began, drawn))
@@ -195,8 +201,11 @@ export function guardFrames(map: MapLibreMap): () => void {
     judging = false;
     frames = [];
   };
-  // the light over the table gave way first: what came before says nothing of the table now
+  // the light over the table gave way first: what came before says nothing of the table now.
+  // The flight may be too short to tell again, so the map draws on until there is an answer.
   const lighter = () => {
+    owed = true;
+    map.triggerRepaint();
     frames = [];
     last = 0;
     began = performance.now();
