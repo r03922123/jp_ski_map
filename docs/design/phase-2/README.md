@@ -1,8 +1,8 @@
 # Resort detail page: three directions
 
 Open [directions.html](directions.html) in a browser: three live 390px mock-ups of Happo-One with a switch between a
-sample snow day and real readings from 2026-12-22 19:00. All three have the same content in the same order. The owner
-picks one; the others are not built.
+sample snow day and real readings from 2026-12-22 19:00. All three have the same content in the same order. **The owner
+picked B on 2026-12-22**; A and C are not built.
 
 | | Direction | Trade-off | Screenshots |
 |---|---|---|---|
