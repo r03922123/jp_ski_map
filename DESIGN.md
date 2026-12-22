@@ -31,6 +31,8 @@ Text needs a contrast of at least 4.5:1. The last two columns are measured.
 | `run-intermediate` | `#cd2626` | 中級 | 5.38 | 4.55 |
 | `run-advanced` | `#141418` | 上級 | 18.37 | 15.52 |
 
+`run-easy` text goes on white only: on `panel` it is below 4.5:1.
+
 ## Data states
 
 | State | Look |
