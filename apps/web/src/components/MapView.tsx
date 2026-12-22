@@ -63,6 +63,7 @@ import type { RideStopMark } from "@/lib/ride-stops";
 import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
+import type { ResortSnow } from "@/lib/snow-contract";
 import { useCompactCredits } from "@/lib/use-compact-credits";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
@@ -86,8 +87,14 @@ export type MapViewProps = {
   lodging: Place[];
   /** Boarding stop of the chosen bus option. */
   busStop: Coord | null;
-  /** The bus ride of the chosen option: its road path, its stops, and the ride time. */
-  ride: { route: Route; stops: RideStopMark[]; label: string | null } | null;
+  /** The bus ride of the chosen option: its road path, its stops, route color, and ride time. */
+  ride: {
+    route: Route;
+    stops: RideStopMark[];
+    label: string | null;
+    color?: string;
+    routeId?: string;
+  } | null;
   /** When this changes, the map flies to it (e.g. a search result). */
   flyTo: Coord | null;
   onLoad?: () => void;
@@ -124,6 +131,8 @@ export type MapViewProps = {
   slimSheet?: boolean;
   /** Live resort weather, snow quality, and radar tiles (/api/weather). */
   weather?: WeatherSnapshot | null;
+  /** Frozen ResortSnow contract map keyed by resortId. */
+  snowByResort?: Map<string, ResortSnow>;
   /** Turn-by-turn mode (SPEC-pilot): follow camera, position puck, covered part grey. */
   pilot?: {
     camera: Camera | null;
@@ -220,6 +229,7 @@ export default function MapView({
   card = null,
   slimSheet = false,
   weather = null,
+  snowByResort,
   pilot = null,
 }: MapViewProps) {
   const navigating = showBusLines || routes.length > 0 || !!ride;
@@ -553,13 +563,13 @@ export default function MapView({
           fixed order (it stacks by when a layer was added): bus line under the walk
           route, then the part already covered, the step highlight, and the bus
           stop dots on top. */}
-      <RideLine route={ride?.route ?? null} />
+      <RideLine route={ride?.route ?? null} color={ride?.color} />
       <TrailLayers
         active={active}
         covered={pilot?.covered ?? null}
         highlight={highlight}
       />
-      <RideStops stops={ride?.stops} />
+      <RideStops stops={ride?.stops} color={ride?.color} />
       <ResortMarkers
         resorts={resorts}
         shownResortIds={
@@ -569,6 +579,7 @@ export default function MapView({
         openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
         weatherByResort={navigating ? undefined : weatherByResort}
+        snowByResort={navigating ? undefined : snowByResort}
         onSelectResort={onSelectResort}
       />
       <LiveCamMarkers

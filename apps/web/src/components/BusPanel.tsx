@@ -13,7 +13,10 @@ import type {
 import { type BusSort, elapsedSeconds, sortOptions } from "@/lib/bus-sort";
 import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { busLineColor, MODE_COLORS } from "@/lib/mode-colors";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 export type { BusSort } from "@/lib/bus-sort";
@@ -53,6 +56,8 @@ export type BusPanelProps = {
   seasonSpan?: SeasonSpan | null;
   selected: BusOption | null;
   onSelect: (option: BusOption) => void;
+  /** optional routeId -> hex color map for line badges */
+  lineColors?: Record<string, string>;
   /** Guide the chosen journey step by step (SPEC-pilot "bus pilot"). */
   onStart?: () => void;
   /** why Start didn't start (e.g. far from the stop) */
@@ -225,36 +230,96 @@ function OptionButton({
   departAt,
   option,
   selected,
+  lineColor,
+  tag,
   onSelect,
 }: {
   option: BusOption;
   departAt: string;
   selected: boolean;
+  lineColor?: string;
+  tag?: string | null;
   onSelect: (o: BusOption) => void;
 }) {
+  const { t } = useI18n();
+  const now = useNow(30_000);
   const total = elapsedSeconds(option, departAt);
   const line = option.routeId.toUpperCase();
+  const bg = lineColor ?? MODE_COLORS.bus.hex;
+  const refMs =
+    now.getTime() > 0 ? now.getTime() : Date.parse(`${departAt}:00+09:00`);
+  const minsUntil = Math.max(
+    0,
+    Math.round((Date.parse(option.departsAt) - refMs) / 60_000),
+  );
+  const showMins = !Number.isNaN(minsUntil) && minsUntil <= 180;
+
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={() => onSelect(option)}
       className={cn(
-        "flex w-full items-start gap-2 rounded-lg p-2 text-left hover:bg-muted",
+        "flex w-full flex-col gap-1.5 rounded-lg p-2 text-left hover:bg-muted",
         // the same selected look as a resort row (T3)
         selected && "bg-accent ring-1 ring-primary hover:bg-accent",
       )}
     >
-      <span className="mt-0.5 rounded bg-teal-700 px-1.5 text-xs font-bold text-white">
-        {line}
+      {/* Citymapper leg-strip of mode chips + Fastest / Least walking tag */}
+      <span className="flex w-full flex-wrap items-center justify-between gap-1.5">
+        <span className="flex flex-wrap items-center gap-1 text-[11px] font-semibold">
+          <span
+            className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-white ${MODE_COLORS.walk.bg}`}
+          >
+            🚶 {walk(option.walkS)}
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground">
+            ›
+          </span>
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-white"
+            style={{ backgroundColor: bg }}
+          >
+            <span aria-hidden="true">🚌</span>
+            <span>{line}</span>
+            {option.rideS != null && (
+              <span>· {formatDuration(option.rideS)}</span>
+            )}
+          </span>
+          {option.walkToPlaceS != null && option.walkToPlaceS > 0 && (
+            <>
+              <span aria-hidden="true" className="text-muted-foreground">
+                ›
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-white ${MODE_COLORS.walk.bg}`}
+              >
+                🚶 {walk(option.walkToPlaceS)}
+              </span>
+            </>
+          )}
+        </span>
+        {tag && (
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+            {tag}
+          </span>
+        )}
       </span>
+
       <span className="flex flex-col gap-0.5 text-sm">
         {option.timed && option.arrivesAt ? (
-          <span className="font-semibold tabular-nums">
-            {`${timeOf(option.departsAt, option.departureTimeSource)} → ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`}
+          <span className="flex flex-wrap items-baseline gap-2 tabular-nums">
+            {showMins && (
+              <span className="font-bold text-teal-800">
+                {t.inMinutes(minsUntil)}
+              </span>
+            )}
+            <span className="font-semibold">
+              {`${timeOf(option.departsAt, option.departureTimeSource)} → ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`}
+            </span>
             {total != null && (
-              <span className="ml-2 rounded-full bg-sky-100 px-2 py-1 text-xs text-sky-950">
-                {formatDuration(total)} total
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-950">
+                {formatDuration(total)} {t.totalLabel}
               </span>
             )}
           </span>
@@ -271,17 +336,17 @@ function OptionButton({
           </span>
         )}
         <span className="text-xs text-muted-foreground">
-          Board {option.boardStopName} · walk {walk(option.walkS)} · wait{" "}
-          {walk(option.waitS)}
+          {t.boardAt} {option.boardStopName} · {t.walkLabel}{" "}
+          {walk(option.walkS)} · {t.waitLabel} {walk(option.waitS)}
         </span>
         {option.walkToPlaceS == null && alightName(option) && (
           <span className="text-xs font-semibold">
-            Get off {alightName(option)}
+            {t.getOffAt} {alightName(option)}
           </span>
         )}
         {option.walkToPlaceS != null && (
           <span className="text-xs text-muted-foreground">
-            {`Get off ${alightName(option)} · walk ${walk(option.walkToPlaceS)}`}
+            {`${t.getOffAt} ${alightName(option)} · ${t.walkLabel} ${walk(option.walkToPlaceS)}`}
           </span>
         )}
       </span>
@@ -308,10 +373,17 @@ function OptionRow({
   option,
   placeName,
   selected,
+  lineColor,
+  tag,
   onSelect,
   onStart,
   startNote,
-}: Omit<RowProps, "sort"> & { option: BusOption; placeName?: string }) {
+}: Omit<RowProps, "sort"> & {
+  option: BusOption;
+  placeName?: string;
+  lineColor?: string;
+  tag?: string | null;
+}) {
   const isSelected = sameOption(selected, option);
   return (
     <div>
@@ -319,6 +391,8 @@ function OptionRow({
         departAt={departAt}
         option={option}
         selected={isSelected}
+        lineColor={lineColor}
+        tag={tag}
         onSelect={onSelect}
       />
       {isSelected && (
@@ -438,9 +512,15 @@ function Results({
   sort,
   onJumpToDate,
   tomorrowMorning,
+  lineColors: propsLineColors,
 }: RowProps &
-  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly"> &
+  Pick<
+    BusPanelProps,
+    "resorts" | "result" | "onlyResortId" | "freeOnly" | "lineColors"
+  > &
   TomorrowProps) {
+  const { locale, t } = useI18n();
+  const colors = propsLineColors;
   const notice = serviceNotice(result, onJumpToDate);
   if (notice !== undefined || result.status !== "success") return notice;
   const data = result.data;
@@ -460,7 +540,9 @@ function Results({
       </div>
     );
   }
-  const names = new Map(resorts.map((r) => [r.id, r.name.en]));
+  const names = new Map(
+    resorts.map((r) => [r.id, locale === "ja" ? r.name.ja : r.name.en]),
+  );
   const listed = onlyResortId
     ? data.resorts.filter((r) => r.resortId === onlyResortId)
     : data.resorts;
@@ -481,6 +563,8 @@ function Results({
       )}
       {listed.map((r) => {
         const name = names.get(r.resortId) ?? r.resortId;
+        const sorted = sortOptions(r.options, sort);
+        const minWalk = Math.min(...sorted.map((o) => o.walkS));
         return (
           <section
             key={r.resortId}
@@ -488,17 +572,27 @@ function Results({
             className="flex flex-col gap-1"
           >
             <h3 className="text-sm font-semibold">{name}</h3>
-            {sortOptions(r.options, sort).map((o) => (
-              <OptionRow
-                key={optionKey(o)}
-                departAt={departAt}
-                option={o}
-                selected={selected}
-                onSelect={onSelect}
-                onStart={onStart}
-                startNote={startNote}
-              />
-            ))}
+            {sorted.map((o, idx) => {
+              const tag =
+                idx === 0
+                  ? t.tagFastest
+                  : o.walkS === minWalk
+                    ? t.tagLeastWalking
+                    : t.tagEasiest;
+              return (
+                <OptionRow
+                  key={optionKey(o)}
+                  departAt={departAt}
+                  option={o}
+                  selected={selected}
+                  lineColor={busLineColor(o.routeId, colors)}
+                  tag={tag}
+                  onSelect={onSelect}
+                  onStart={onStart}
+                  startNote={startNote}
+                />
+              );
+            })}
           </section>
         );
       })}
@@ -598,6 +692,7 @@ function SeasonNotice({
 }
 
 export function BusPanel(props: BusPanelProps) {
+  const { t } = useI18n();
   const { departAt, onDepartAtChange, showNight, onShowNightChange, night } =
     props;
   // computed per render: a page left open overnight moves its range on
@@ -620,7 +715,7 @@ export function BusPanel(props: BusPanelProps) {
         {/* v1.26: label beside the box, one row fewer before the options */}
         <div className="flex items-center gap-2">
           <label htmlFor="depart-at" className="font-medium">
-            Leave after
+            {t.leaveAfter}
           </label>
           <input
             id="depart-at"
@@ -654,7 +749,7 @@ export function BusPanel(props: BusPanelProps) {
             checked={showNight}
             onChange={(e) => onShowNightChange(e.target.checked)}
           />
-          Night bus
+          {t.nightBus}
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -664,7 +759,7 @@ export function BusPanel(props: BusPanelProps) {
             disabled={showNight}
             onChange={(e) => props.onFreeOnlyChange(e.target.checked)}
           />
-          Free shuttles only
+          {t.freePassOnly}
         </label>
         {!showNight && (
           <div className="flex items-center gap-2">

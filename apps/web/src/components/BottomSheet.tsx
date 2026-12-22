@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const DRAG_THRESHOLD_PX = 30;
@@ -30,32 +31,22 @@ export function BottomSheet({
   raiseKey,
   hiddenOnPhone = false,
   slim = false,
+  initialState = "collapsed",
   children,
 }: {
   label: string;
-  /**
-   * The trip's From/To (SPEC-web-app v1.9, BC-L1): a card fixed to the top of the map on
-   * phones, like Google's route preview, and the top of the side card from `md` up.
-   * Outside the scroll area, so its dropdowns are not clipped.
-   */
   header?: ReactNode;
   onHeaderResize?: (height: number) => void;
-  /** A new value collapses the sheet: a new destination shows its route (cluster F). */
   collapseKey?: string;
-  /** The route on screen; "" when there is none. Only a route appearing collapses the sheet. */
   revealKey?: string;
-  /** New content (Saved, a category list, a mode): a low sheet comes up to collapsed. */
   raiseKey?: string;
-  /** Phones: only the header shows (the sheet would hold nothing yet). It comes back collapsed. */
   hiddenOnPhone?: boolean;
-  /**
-   * A route with its ETA + Start row (DirectionsPanel). On a landscape phone the
-   * collapsed sheet is only that row, so the route has room (route-geo SLIM_BAR_PX).
-   */
   slim?: boolean;
+  initialState?: SheetState;
   children: ReactNode;
 }) {
-  const [state, setState] = useState<SheetState>("collapsed");
+  const { t } = useI18n();
+  const [state, setState] = useState<SheetState>(initialState);
   const expanded = state === "expanded";
   // v1.23 (BC-L2): from md up the side card can be slid out, as Google Maps' side panel
   const [panelHidden, setPanelHidden] = useState(false);
@@ -268,7 +259,7 @@ export function BottomSheet({
     >
       <button
         type="button"
-        aria-label={expanded ? "Collapse directions" : "Expand directions"}
+        aria-label={expanded ? t.collapseDirections : t.expandDirections}
         aria-expanded={expanded}
         // the bar is thin to save the sheet's height; its hit area reaches up over the
         // map edge, so the target is 44 px tall (T75)
@@ -335,7 +326,7 @@ export function BottomSheet({
           place on screen doesn't change */}
       <button
         type="button"
-        aria-label={panelHidden ? "Expand side panel" : "Collapse side panel"}
+        aria-label={panelHidden ? t.expandSidePanel : t.collapseSidePanel}
         aria-expanded={!panelHidden}
         aria-controls={sectionId}
         // just outside the card's right edge (past its 4 px frame), so a touch screen's 44 px

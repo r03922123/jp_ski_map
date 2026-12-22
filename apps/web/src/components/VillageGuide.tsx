@@ -22,6 +22,7 @@ import { useBackToClose } from "@/lib/back-close";
 import { nowInHakuba } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
 import { useRider } from "@/lib/game/rider";
+import { useI18n } from "@/lib/i18n";
 import { useNow } from "@/lib/use-now";
 import {
   afterVisit,
@@ -58,6 +59,15 @@ export function VillageGuide({
   compact: boolean;
   hidden: boolean;
 }) {
+  const { locale, t } = useI18n();
+  const categoryLabels: Record<string, string> = {
+    Rentals: t.guideRentals,
+    Shops: t.guideShops,
+    Food: t.guideFood,
+    Onsen: t.guideOnsen,
+    Meet: t.guideMeet,
+    Passport: t.guidePassport,
+  };
   const [minutes, setMinutes] = useState(30);
   const [section, setSection] = useState("");
   const [pin, setPin] = useState("");
@@ -147,18 +157,18 @@ export function VillageGuide({
       {!hidden && (
         <button
           type="button"
-          aria-label="Explore Hakuba"
+          aria-label={t.exploreHakuba}
           onClick={() => setSection("Rentals")}
           className={`fixed z-[4] flex min-h-11 items-center gap-2 bg-[#10324a] text-white shadow-lg rounded-full ${compact ? "top-[calc(var(--safe-top)+1rem+var(--trip-header-height))] left-3 px-3 max-md:[@media(max-height:479px)]:hidden" : "bottom-[calc(6.4rem+var(--safe-bottom))] left-3 px-4"} md:top-auto md:bottom-10 md:left-auto md:right-16 md:px-4`}
         >
           <Compass size={19} aria-hidden />
           <span className="font-semibold text-sm">
-            {compact ? "Explore" : "Explore Hakuba"}
+            {compact ? t.exploreShort : t.exploreHakuba}
           </span>
         </button>
       )}
       <dialog
-        aria-label="Hakuba Valley guide"
+        aria-label={t.exploreHakuba}
         ref={ref}
         onCancel={close}
         className="fixed m-auto w-[min(95vw,440px)] max-h-[88dvh] rounded-3xl bg-white text-slate-900 shadow-xl backdrop:bg-slate-950/30 backdrop:backdrop-blur-sm"
@@ -166,12 +176,12 @@ export function VillageGuide({
         <div className="bg-[#10324a] text-white p-5">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs font-bold tracking-[.16em]">
-              <MountainSnow size={24} /> HAKUBA VALLEY
+              <MountainSnow size={24} /> {t.hakubaValley}
             </span>
             <button
               type="button"
               onClick={close}
-              aria-label="Close guide"
+              aria-label={t.closeGuide}
               className="size-11 grid place-items-center rounded-full bg-white/10"
             >
               <X size={20} />
@@ -179,10 +189,10 @@ export function VillageGuide({
           </div>
           <h2 className="text-2xl font-semibold tracking-tight">
             {section === "Meet"
-              ? "Meet in Hakuba"
+              ? t.meetInHakuba
               : section === "Passport"
-                ? "Ski passport"
-                : "Around the valley"}
+                ? t.skiPassport
+                : t.aroundTheValley}
           </h2>
         </div>
         <div className="p-4 space-y-4">
@@ -198,7 +208,7 @@ export function VillageGuide({
                     c === "Meet" ? meet(lift?.id ?? "rhythm") : setSection(c)
                   }
                 >
-                  {c}
+                  {categoryLabels[c] ?? c}
                 </button>
               ))}
             </div>
@@ -207,19 +217,20 @@ export function VillageGuide({
           {section === "Passport" && (
             <>
               <h3 className="font-semibold">
-                {Object.keys(rider.stamps).length} / {resorts.length} resorts
-                visited
+                {t.resortsVisited(
+                  Object.keys(rider.stamps).length,
+                  resorts.length,
+                )}
               </h3>
-              <p className="text-sm">
-                Check in at each resort to collect its stamp on this device.
-              </p>
+              <p className="text-sm">{t.passportHint}</p>
               {resorts.map((r) => (
                 <div className="flex items-center gap-2 text-sm" key={r.id}>
                   <Flag
                     size={16}
                     fill={rider.stamps[r.id] ? "currentColor" : "none"}
                   />
-                  {r.name.en} · {rider.stamps[r.id]?.visits.length ?? 0} visits
+                  {locale === "ja" ? r.name.ja : r.name.en} ·{" "}
+                  {t.visits(rider.stamps[r.id]?.visits.length ?? 0)}
                 </div>
               ))}
             </>
@@ -409,15 +420,15 @@ export function VillageGuide({
                       close();
                     }}
                   >
-                    Directions
+                    {t.directions}
                   </button>
                   <button
                     type="button"
                     className={action}
-                    aria-label={`Meet at ${p.name}`}
+                    aria-label={`${t.meetHere} ${p.name}`}
                     onClick={() => meet(p.id)}
                   >
-                    Meet here
+                    {t.meetHere}
                   </button>
                   <a
                     href={p.url}
@@ -425,7 +436,7 @@ export function VillageGuide({
                     rel="noopener noreferrer"
                     className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
                   >
-                    Website
+                    {t.website}
                     <ArrowUpRight size={16} />
                   </a>
                 </div>
@@ -438,7 +449,7 @@ export function VillageGuide({
                       close();
                     }}
                   >
-                    Add to walking route
+                    {t.addToWalkingRoute}
                   </button>
                 )}
                 {walk && onwardName && now.getTime() > 0 && (
@@ -476,7 +487,7 @@ export function VillageGuide({
             href="/connect"
             className="inline-flex min-h-11 items-center gap-1 font-semibold text-sm text-primary"
           >
-            Connect an AI assistant <ArrowUpRight size={16} aria-hidden />
+            {t.connectAiAssistant} <ArrowUpRight size={16} aria-hidden />
           </a>
         </div>
       </dialog>

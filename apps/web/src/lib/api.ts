@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import type { components, operations } from "@/lib/api-types";
+import { recordCacheTimestamp } from "@/lib/offline";
 
 export type Resort = components["schemas"]["Resort"];
 export type Route = components["schemas"]["Route"];
@@ -53,9 +54,35 @@ async function getJson<T>(path: string): Promise<T> {
   return decodeJson<T>(await fetch(path));
 }
 
+async function getJsonCached<T>(path: string, cacheKey: string): Promise<T> {
+  try {
+    const data = await decodeJson<T>(await fetch(path));
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(cacheKey, JSON.stringify(data));
+        recordCacheTimestamp();
+      } catch {
+        // ignore quota errors
+      }
+    }
+    return data;
+  } catch (err) {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = window.localStorage.getItem(cacheKey);
+        if (cached) return JSON.parse(cached) as T;
+      } catch {
+        // ignore parse errors
+      }
+    }
+    throw err;
+  }
+}
+
 const latLng = (c: Coord) => `${c.lat},${c.lng}`;
 
-export const fetchResorts = () => getJson<Resort[]>("/api/resorts");
+export const fetchResorts = () =>
+  getJsonCached<Resort[]>("/api/resorts", "hakuba:cache:resorts");
 
 /**
  * The catalogue changes with a deploy, not during a visit: fetched once, then shared
@@ -83,19 +110,20 @@ export const skiLinesQuery = queryOptions({
 export const busMapQuery = queryOptions({
   queryKey: ["bus-map"],
   queryFn: () =>
-    getJson<{
+    getJsonCached<{
       features: {
         geometry: { type: string };
         properties: { routeId?: string; color?: string };
       }[];
-    }>("/api/bus/map"),
+    }>("/api/bus/map", "hakuba:cache:bus-map"),
   staleTime: Number.POSITIVE_INFINITY,
   retry: 1,
 });
 
 export const weatherQuery = queryOptions({
   queryKey: ["weather"],
-  queryFn: () => getJson<WeatherSnapshot>("/api/weather"),
+  queryFn: () =>
+    getJsonCached<WeatherSnapshot>("/api/weather", "hakuba:cache:weather"),
   staleTime: 10 * 60 * 1000,
   retry: 1,
 });
@@ -141,10 +169,16 @@ export async function resolvePlace(
   return decodeJson<Suggestion>(response);
 }
 
+export type SearchCategory = "resorts" | "stops" | "food" | "stays" | "onsen";
+
 /** Search-as-you-type: local index first, Photon when it comes up short, links handled. */
-export const fetchSuggestions = (q: string, near: Coord | null) =>
+export const fetchSuggestions = (
+  q: string,
+  near: Coord | null,
+  category: SearchCategory | null = null,
+) =>
   getJson<Suggestion[]>(
-    `/api/places/suggest?q=${encodeURIComponent(q)}${near ? `&near=${latLng(near)}` : ""}`,
+    `/api/places/suggest?q=${encodeURIComponent(q)}${near ? `&near=${latLng(near)}` : ""}${category ? `&category=${encodeURIComponent(category)}` : ""}`,
   );
 
 export type Bbox = { south: number; west: number; north: number; east: number };
@@ -180,8 +214,9 @@ export function fetchBusOptions(
   freeOnly = false,
 ) {
   const name = placeName ? `&name=${encodeURIComponent(placeName)}` : "";
-  return getJson<BusResult>(
+  return getJsonCached<BusResult>(
     `/api/bus/options?from=${latLng(from)}&at=${jst(departAt)}${name}${freeOnly ? "&freeOnly=true" : ""}`,
+    "hakuba:cache:bus-options",
   );
 }
 

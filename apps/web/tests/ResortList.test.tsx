@@ -186,12 +186,20 @@ describe("ResortList", () => {
       within(factors)
         .getAllByRole("term")
         .map((dt) => dt.textContent),
-    ).toEqual(["Total runs", "Skiable area", "Run length"]);
+    ).toEqual([
+      "Lifts",
+      "Base elevation",
+      "Summit elevation",
+      "Vertical",
+      "Total runs",
+      "Skiable area",
+      "Run length",
+    ]);
     expect(
       within(factors)
         .getAllByRole("definition")
         .map((dd) => dd.textContent),
-    ).toEqual(["16", "220 ha", "23.3 km"]);
+    ).toEqual(["—", "—", "—", "—", "16", "220 ha", "23.3 km"]);
     // the card already shows walk time in its header
     for (const gone of [/Fresh snow \(24 h/, "Vertical drop", "Ticket price"]) {
       expect(within(details).queryByText(gone)).not.toBeInTheDocument();
