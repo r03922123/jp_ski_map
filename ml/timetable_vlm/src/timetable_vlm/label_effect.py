@@ -7,7 +7,8 @@ The model's text is fixed and only the label changes, so a difference comes from
 The protocol was committed before any model ran on the 2026-27 crops (docs/experiments/
 2026-12-23-timetable-labels.md). "perfect" is a perfect reading, i.e. the printed label scored as
 if a model had written it: under the old labels it shows the highest score a model could get.
-times_f1 was added after the first run, to explain it; it decides nothing.
+Added after the first run, to explain it, and deciding nothing: times_f1, and old_turned, the score
+under the old labels once the output's upward columns are turned into travel order.
 """
 
 import argparse
@@ -34,6 +35,30 @@ def both(text: str, new: dict, olds: list[dict]) -> dict:
         "old": max(score(text, o)["cell_acc"] for o in olds),
         "new": score(text, new)["cell_acc"],
     }
+
+
+def travel_order(target: dict) -> dict:
+    """Blocks whose times run up the page turned over, as the app stores them."""
+    dirs = []
+    for d in target["directions"]:
+        cols = [[x for x in t["times"] if x] for t in d["trips"]]
+        up = sum((c[-1] < c[0]) - (c[-1] > c[0]) for c in cols if c) > 0  # it may loop on the way
+        k = -1 if up else 1
+        trips = [t | {"times": t["times"][::k]} for t in d["trips"]]
+        dirs.append(d | {"stops": d["stops"][::k], "trips": trips})
+    return {"directions": dirs}
+
+
+def turned(text: str) -> str:
+    """travel_order on a model's text; one that does not have the shape stays as it is."""
+    try:
+        pred = parse_output(text) or {}
+        for d in pred["directions"]:
+            for t in d["trips"]:
+                t["times"] = [norm_time(x) for x in t["times"]]
+        return json.dumps(travel_order(pred))
+    except (KeyError, TypeError, AttributeError):
+        return text
 
 
 def times_f1(text: str, new: dict) -> float:
@@ -71,6 +96,7 @@ def summarize(rows: dict[str, dict[str, dict]]) -> dict:
             "old": round(mean(r["old"] for r in by_route.values()), 3),
             "new": round(mean(r["new"] for r in by_route.values()), 3),
             "new_minus_old": paired([r["new"] - r["old"] for r in by_route.values()]),
+            "old_turned": round(mean(r["old_turned"] for r in by_route.values()), 3),
             "times_f1": round(mean(r["times_f1"] for r in by_route.values()), 3),
         }
     for a, b in combinations([s for s in rows if s != "perfect"], 2):
@@ -98,7 +124,10 @@ def main() -> None:
         olds = apps[APP_ID.get(route, route)]
         texts = {t: (OUT / f"pred-{t}" / f"{route}.txt").read_text() for t in tags}
         for name, text in {"perfect": json.dumps(new), **texts}.items():
-            got = both(text, new, olds) | {"times_f1": times_f1(text, new)}
+            got = both(text, new, olds) | {
+                "old_turned": both(turned(text), new, olds)["old"],
+                "times_f1": times_f1(text, new),
+            }
             rows[name][route] = {k: round(v, 4) for k, v in got.items()}
     result = {**summarize(rows), "routes": rows}
     RESULT.write_text(json.dumps(result, indent=1) + "\n")

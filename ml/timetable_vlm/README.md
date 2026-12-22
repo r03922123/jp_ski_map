@@ -48,9 +48,9 @@ uvx --from 'uv==0.9.30' uv run python -m timetable_vlm.evaluate --tag lora --ada
 ## Data
 
 One season, 2026–27: the 37 route tables of the operator's PDF. The 2025–26 posters are out of
-date and no longer used. The split is by whole line, so a test route's layout, stop names and
-times are never seen in training: test E, N, R, T (10 routes); validation I (3); train the rest
-(24). The old validation set was a random 5% of rows, so one route could be on both sides;
+date and no longer used. The split is by whole line, so no test route, or row of one,
+is in training: test E, N, R, T (10 routes); validation I (3); train the rest (24). Lines do share
+stops: 25 of the 38 test stop names also occur in training. The old validation set was a random 5% of rows, so one route could be on both sides;
 page-random splits inflated scores by about 10 points in [DocLayNet](https://arxiv.org/html/2206.01062).
 
 - **Labels: no model, no typing.** The PDF has a text layer, so `printed.py` aligns the text with
@@ -83,7 +83,8 @@ score 1.0 against its label; anything lower marks a correct reading wrong.
   family, so an error the two share would stay hidden. A reviewer also compared 240 cells of six
   routes by eye earlier: 0 mismatches.
 - That reference was not kept, so `compare` cannot be rerun without making a new one. `ocr_check`
-  replaces it for times, with a reader from outside that model family: 1,656 of 1,656 times seen.
+  replaces it for times and the stops they stand at, with a reader from outside that model family:
+  1,656 of 1,656 times and 236 of 236 rows.
 - Per-route numbers: `label_comparison.json`. The reference stays in the gitignored
   `out/reference/`.
 
@@ -110,8 +111,9 @@ Same outputs, two label sets, 10 test routes ([the experiment](../../docs/experi
 | Qwen2.5-VL-3B, zero-shot | 0.000 | 0.000 |
 | Qwen3-VL-4B, zero-shot | 0.466 | **0.890** (+0.424 ± 0.089, paired) |
 
-The old labels made a model that reads 99.5% of the times look like a coin toss. For this PDF the text
-layer is still better than any model: no wrong time found in 1,656.
+Most of the gap is order: the app stores trips in travel order, the poster prints some upward. Turned over, Qwen3
+gets 0.798 under the old labels. It reads the times well (F1 0.995) and stop names less well (0.717). For this PDF
+the text layer is still better: no wrong time found in 1,656.
 
 ## Results (2025–26 data, old labels: history only)
 

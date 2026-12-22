@@ -29,8 +29,8 @@ from timetable_vlm.pdf_crop import find_route_crops
 
 Box = tuple[float, float, float, float]
 Table = dict[str, Any]
-# Unseen until test time. Whole lines, not random images, so a test route's layout, stop names and
-# times are never in training or validation; e, n, r and t hold 1-4 routes each.
+# Whole lines, not random images, so no test route or row of one is in training or validation (lines
+# do share stops); e, n, r and t hold 1-4 routes each.
 TEST_LINES = ["line-e", "line-n", "line-r", "line-t"]
 VALID_LINES = ["line-i"]  # picks training settings; a whole line for the same reason
 TIME_RE = re.compile(r"\d{1,2}:\d{2}")

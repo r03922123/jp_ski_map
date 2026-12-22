@@ -6,13 +6,15 @@ Date: 2026-12-23. Local only, $0: Apple M1 16 GB, open weights, no hosted model.
 
 ## Conclusion
 
-1. **The labels were hiding a good model.** Qwen3-VL-4B scores 0.466 under the old labels and 0.890 under
-   the printed ones: +0.424 ± 0.089 on the same 10 outputs.
-2. **No model could have done well.** A perfect reading of these posters scores 0.506 under the old labels.
-3. **The choice between the two models does not change**, only its size: Qwen3 leads by 0.466 ± 0.053 under
-   the old labels and 0.890 ± 0.066 under the new ones.
-4. **For this PDF, no model is needed.** Its text layer gives all 1,656 times, and an independent reader
-   (macOS Vision) sees every one. A model is worth its errors only where a poster is an image.
+1. **The old labels understate a transcription of the poster by about half.** Qwen3-VL-4B scores 0.466 under
+   them and 0.890 under the printed labels: +0.424 ± 0.089 on the same 10 outputs.
+2. **Most of the gap is column order, not wrong facts.** The app stores trips in travel order; the poster prints
+   some of them upward. A perfect reading scores 0.506 under the old labels, and 0.887 once its upward columns
+   are turned over. Qwen3 goes from 0.466 to 0.798 the same way. The rest is stops the app leaves out or renames.
+3. **It does not change which model to pick here.** Qwen3 wins under both. Qwen2.5 scores 0 under both, so this
+   pair can't show whether the labels could change a closer choice.
+4. **For this PDF, no model is needed.** Its text layer gives all 1,656 times, and a reader of the pixels (macOS
+   Vision) finds every one, beside the right stop. A model is worth its errors only where a poster is an image.
 
 ## Question
 
@@ -25,7 +27,7 @@ are the two scores, and does the choice between two models change?
 
 | Item | Choice |
 |---|---|
-| Data | the 10 test routes of `printed_manifest.json` (lines E, N, R, T; never used for training or tuning) |
+| Data | the 10 test routes of `printed_manifest.json` (lines E, N, R, T; not in the training split) |
 | Models | Qwen2.5-VL-3B (the earlier baseline) and Qwen3-VL-4B (used by the offline draft tool), both 4-bit MLX, zero-shot |
 | Prompt | `prompt_for` as committed; temperature 0, one run, at most 1,500 new tokens; nothing is tuned |
 | Metric | `cell_acc`: time cells right by position, over all label cells; unparseable output scores 0 |
@@ -40,24 +42,29 @@ All 10 routes are reported, whatever the result. The test lines count as used af
 
 `cell_acc`, mean over the 10 test routes; differences are paired, ± one standard error.
 
-| Reader | Old labels | Printed labels | New − old | Times read right, place ignored |
-|---|---|---|---|---|
-| A perfect reading | 0.506 | 1.000 | +0.494 ± 0.065 | 1.000 |
-| Qwen2.5-VL-3B | 0.000 | 0.000 | 0 | 0.651 |
-| Qwen3-VL-4B | 0.466 | **0.890** | **+0.424 ± 0.089** (8 routes up, 2 equal) | 0.995 |
+| Reader | Old labels | Printed labels | New − old | Old labels, upward columns turned | Times read, place ignored (F1) | Stop names |
+|---|---|---|---|---|---|---|
+| A perfect reading | 0.506 | 1.000 | +0.494 ± 0.065 | 0.887 | 1.000 | 1.000 |
+| Qwen2.5-VL-3B | 0.000 | 0.000 | 0 | 0.000 | 0.651 | 0.442 |
+| Qwen3-VL-4B | 0.466 | **0.890** | **+0.424 ± 0.089** (8 routes up, 2 equal) | 0.798 | 0.995 | 0.717 |
 
-The last column (F1) was added after the first run, to explain it. It decides nothing.
+- `cell_acc` ignores stop names. With 0.717 of them right ("Momonoki" for "Mominoki"), Qwen3's draft still needs a
+  person or a list of known stops.
+- The "turned" and "times read" columns were added after the first run, to explain it. They decide nothing.
+- The prompt asks for the printed order, "even where an arrow points up". The old labels never claimed that order,
+  which is why the turned column is here.
 
 ### What the models got wrong (read from the raw outputs)
 
 - **Qwen3-VL-4B, layout: N1 and T2 (0.50 each).** It reads every time, but merges two blocks of trips into one.
-  Position by position, the second block then counts as missing.
+  In N1 it also puts the return trip's 15:30 at the end of outbound trip 2: a false arrival that looks right.
 - **Qwen3-VL-4B, invention: E4 (0.896).** Where the poster prints dashes for trip 2 of the return block, it writes
-  `15:20` three times. It also keeps one time of the cells that print two. A wrong time that looks right is the
-  worst error for a bus rider, and the reason a person still reviews every draft.
-- **Qwen2.5-VL-3B: 0 on all ten.** It joins neighbouring trips in one cell (`07:55/09:40`). The prompt allows that
-  form for cells with two times, so the prompt may cause it. The prompt was fixed before the run and not tuned
-  afterwards. The 0.771 in the README is from other posters, labels and prompt, and does not compare.
+  `15:20` three times. It also keeps one time of the cells that print two. Errors like these are why a person
+  still reviews every draft.
+- **Qwen2.5-VL-3B: 0 on all ten, partly a format failure.** It fills cells with pairs: 79 repeat one time
+  (`8:15/8:15`) and 69 join two (`07:55/09:40`). The prompt allows a pair for cells that print two times, which may
+  have invited it. The prompt was fixed before the run and not tuned after. The 0.771 in the README is from other
+  posters, labels and prompt, and does not compare.
 
 ## Are the printed labels right?
 
@@ -68,18 +75,34 @@ The last column (F1) was added after the first run, to explain it. It decides no
 | Label times that Vision also reads | 1,656 of 1,656 |
 | Label rows read in the same order | 236 of 238 |
 | Times standing in their own label column, in those rows | 1,648 of 1,648 |
+| Rows with their own stop name beside them | 236 of 236 |
 | Times Vision reads that no label has | 1 (`01:20` on V2; every V2 label time was also found) |
 
-- The 2 other rows are the "Arr. / Dep." lines of one E4 cell, too close together for the row grouping.
-- With 0 mismatches in 1,656, the error rate for times is below about 0.2% (95%, rule of three; it treats times as
-  independent, which they are not quite).
-- Not checked this way: stop names, and dashes against blanks. An earlier check covered names (README, Data).
+The 2 other rows are the "Arr. / Dep." lines of one E4 cell, too close together for the row grouping.
+
+**Can the check fail?** Labels were broken on purpose, one change at a time:
+
+| Damage | Caught |
+|---|---|
+| A table turned upside down (the old labels' main fault) | 41 of 41 |
+| Times of two neighbouring rows swapped | 210 of 211 |
+| Two neighbouring stop names swapped | 211 of 275; a row without times has nothing to compare |
+
+The first version caught none of these three. A fresh review found that, and the stop-name check was added.
+
+- **Error bound:** 0 of 1,656 times are missing from the poster, so that error rate is below about 0.2% (95%, rule of
+  three; it treats times as independent, which they are not quite). It covers the digits only.
+- **Not checked:** which block a trip belongs to, a dash against a blank, and stops without any time.
+- Vision reads the crops that `printed.py` cut, so a table row outside the crop would be hidden from both.
 - The tile margin that drops times cut by a tile's edge was added after the first look. It uses geometry only.
 
 ## Limits
 
 - n = 10 routes on 4 lines of one operator and one poster style. Routes of one line look alike, so the real
-  uncertainty is larger than the standard errors say.
+  uncertainty is larger: averaged by line first (n = 4), the gain is 0.347 ± 0.128.
+- The test lines were not fully fresh. E1, N1, R1 and T1 of 2025–26 were scored earlier, and R1's upward column
+  was a known failure when the prompt got its line about arrows. Both models are zero-shot, so nothing was trained
+  on them, but the prompt was written knowing that error.
 - One prompt, one run at temperature 0. A second run after a package upgrade (transformers 5.22.2 → 5.25.0) gave the
   same text on all 20 outputs, so this is repeatable, not proof for other prompts.
 - `cell_acc` counts by position: a merged block costs half a route even when every digit is right.

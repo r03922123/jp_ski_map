@@ -1,4 +1,4 @@
-"""Check the printed labels against a reader that shares nothing with them: macOS Vision OCR.
+"""Check the printed labels against a reader that never sees the text layer: macOS Vision OCR.
 
 Run (macOS): swiftc -O tools/ocr.swift -o out/ocr && uv run python -m timetable_vlm.ocr_check
 Reads out/printed/ (from printed.py) and writes ocr_check.json (committed: counts only).
@@ -10,7 +10,11 @@ large image and then skips small text; a time counts as seen when either pass ha
 - times_seen: label times that OCR also reads, as a multiset, over all label times.
 - rows_in_order: label rows whose times OCR reads in the same left-to-right order.
 - in_column: of the times in those rows, how many OCR places nearest their own label column. A
-  time moved sideways across a blank cell keeps its row's order and fails here.
+  time moved sideways across a blank cell keeps its row's order and fails here, unless its column
+  holds no other time.
+- at_stop: of the rows, how many have their own stop name printed beside them, rather than another
+  row's. Two swapped rows, or a table turned upside down, keep everything above and fail here.
+Not seen by any of these: which block a trip belongs to, and a dash against a blank.
 - ocr_only: times OCR reads that no label has. Each one is a label error or an OCR error.
 """
 
@@ -18,12 +22,14 @@ import json
 import re
 import subprocess
 from collections import Counter
+from difflib import SequenceMatcher
+from itertools import pairwise
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 
 from PIL import Image
 
-from timetable_vlm.metric import norm_time
+from timetable_vlm.metric import norm_time, stop_key
 from timetable_vlm.paths import MANIFEST, OUT, PKG, PRINTED
 
 OCR = OUT / "ocr"
@@ -57,6 +63,11 @@ def whole_ones(
     return [s for s in seen if lo_x <= s[0] <= hi_x and lo_y <= s[1] <= hi_y]
 
 
+def words_in(boxes: list[dict], left: float, top: float, wide: float, high: float) -> list[Seen]:
+    """Every OCR word, placed on the crop."""
+    return [(left + b["x"] * wide, top + b["y"] * high, b["text"]) for b in boxes]
+
+
 def merge(seen: list[Seen], near: float = 25) -> list[Seen]:
     """Overlapping tiles read a time twice: keep one of each time per place."""
     out: list[Seen] = []
@@ -83,30 +94,66 @@ def in_column(xs: dict[int, list[float]]) -> int:
     return sum(min(centre, key=lambda k: abs(x - centre[k])) == c for c, v in xs.items() for x in v)
 
 
-def check(label: dict, passes: list[list[Seen]]) -> dict:
+def likeness(name: str, words: list[str]) -> float:
+    """How much of a stop name is among some OCR words, 0 to 1; one misread letter costs little."""
+    parts = [k for w in name.split() if (k := str(stop_key(w)))]
+    keys = [k for w in words if (k := str(stop_key(w)))]
+    if not parts or not keys:
+        return 0.0
+    return mean(max(SequenceMatcher(None, p, k).ratio() for k in keys) for p in parts)
+
+
+def at_stop(
+    found: list[tuple[str, float, float]], words: list[Seen], stops: list[str], most: float = 20
+) -> int:
+    """found: (stop name, y, left end) of each row. How many have their own name beside them."""
+    ys = sorted({y for _, y, _ in found})
+    half = min([most, *((b - a) / 2 for a, b in pairwise(ys))])  # rows are about 38 pixels high
+    beside = [[w for x, y, w in words if x < left and abs(y - at) < half] for _, at, left in found]
+    return sum(
+        0 < likeness(n, near) >= max(likeness(m, near) for m in stops)
+        for (n, _, _), near in zip(found, beside, strict=True)
+    )
+
+
+def check(label: dict, passes: list[list[Seen]], words: list[Seen] | None = None) -> dict:
     """One route's label against several OCR passes; the passes only add, they never vote."""
     found = [Counter(t for _, _, t in p) for p in passes]
     seen = Counter({t: max(f[t] for f in found) for f in found for t in f})
-    read = [{tuple(t for _, _, t in r): r for r in rows(p)} for p in passes]
+    # two stops can have the same times, so a row's times can stand in several places
+    read: list[dict[tuple[str, ...], list[list[Seen]]]] = [{} for _ in passes]
+    for places, p in zip(read, passes, strict=True):
+        for seen_row in rows(p):
+            places.setdefault(tuple(t for _, _, t in seen_row), []).append(seen_row)
+    used: Counter[tuple[str, ...]] = Counter()
     times: Counter[str] = Counter()
     n = Counter({"rows": 0, "rows_in_order": 0, "placed": 0, "in_column": 0})
+    n.update({"stops": 0, "at_stop": 0})
     for table in label["tables"]:
         xs: dict[int, list[float]] = {}
-        for row in table["cells"]:
+        beside: list[tuple[str, float, float]] = []
+        for stop, row in zip(table["stops"], table["cells"], strict=True):
             cells = [(c, v.split("/")) for c, v in enumerate(row) if v and v != "skip"]
             # an "Arr. / Dep." cell prints its two times on two lines
-            for line in ([(c, v[i]) for c, v in cells if len(v) > i] for i in range(2)):
+            for i in range(2):
+                line = [(c, v[i]) for c, v in cells if len(v) > i]
                 if not line:
                     continue
                 times.update(t for _, t in line)
                 n["rows"] += 1
                 key = tuple(t for _, t in line)
-                if hit := next((r[key] for r in read if key in r), None):
+                if found_at := max((r.get(key, []) for r in read), key=len):
+                    hit = found_at[min(used[key], len(found_at) - 1)]
+                    used[key] += 1
                     n["rows_in_order"] += 1
                     for (c, _), (x, _, _) in zip(line, hit, strict=True):
                         xs.setdefault(c, []).append(x)
+                    if i == 0:
+                        beside.append((stop, median(y for _, y, _ in hit), hit[0][0] - 30))
         n["placed"] += sum(map(len, xs.values()))
         n["in_column"] += in_column(xs)
+        n["stops"] += len(beside)
+        n["at_stop"] += at_stop(beside, words or [], table["stops"])
     return {
         "times": times.total(),
         "times_seen": (times & seen).total(),
@@ -147,19 +194,23 @@ def main() -> None:
         with Image.open(PRINTED / f"{r}.png") as im:
             size = im.size
         one = times_in(whole[r], 0, 0, *size)
+        words = words_in(whole[r], 0, 0, *size)
+        words += [w for f, at in cut[r] for w in words_in(part[f.stem], *at)]
         two = merge(
             [s for f, at in cut[r] for s in whole_ones(times_in(part[f.stem], *at), at, size)]
         )
-        result[r] = check(json.loads((PRINTED / f"{r}.json").read_text()), [one, two])
+        result[r] = check(json.loads((PRINTED / f"{r}.json").read_text()), [one, two], words)
     total = {
         k: sum(v[k] for v in result.values())
-        for k in ("times", "times_seen", "rows", "rows_in_order", "placed", "in_column")
+        for k in next(iter(result.values()))
+        if not k.endswith("_only")
     }
     total["ocr_only"] = sum(len(v["ocr_only"]) for v in result.values())
     RESULT.write_text(json.dumps({"summary": total, "routes": result}, indent=1) + "\n")
     print(json.dumps(total))
     for r, v in result.items():
-        if v["label_only"] or v["ocr_only"] or v["times"] != v["in_column"]:
+        clean = v["times"] == v["in_column"] and v["stops"] == v["at_stop"]
+        if v["label_only"] or v["ocr_only"] or not clean:
             print(r, v)
 
 

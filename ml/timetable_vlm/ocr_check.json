@@ -6,6 +6,8 @@
   "rows_in_order": 236,
   "placed": 1648,
   "in_column": 1648,
+  "stops": 236,
+  "at_stop": 236,
   "ocr_only": 1
  },
  "routes": {
@@ -16,6 +18,8 @@
    "rows_in_order": 21,
    "placed": 45,
    "in_column": 45,
+   "stops": 21,
+   "at_stop": 21,
    "label_only": [],
    "ocr_only": []
   },
@@ -26,6 +30,8 @@
    "rows_in_order": 4,
    "placed": 7,
    "in_column": 7,
+   "stops": 4,
+   "at_stop": 4,
    "label_only": [],
    "ocr_only": []
   },
@@ -36,6 +42,8 @@
    "rows_in_order": 9,
    "placed": 36,
    "in_column": 36,
+   "stops": 9,
+   "at_stop": 9,
    "label_only": [],
    "ocr_only": []
   },
@@ -46,6 +54,8 @@
    "rows_in_order": 7,
    "placed": 14,
    "in_column": 14,
+   "stops": 7,
+   "at_stop": 7,
    "label_only": [],
    "ocr_only": []
   },
@@ -56,6 +66,8 @@
    "rows_in_order": 8,
    "placed": 32,
    "in_column": 32,
+   "stops": 8,
+   "at_stop": 8,
    "label_only": [],
    "ocr_only": []
   },
@@ -66,6 +78,8 @@
    "rows_in_order": 6,
    "placed": 36,
    "in_column": 36,
+   "stops": 6,
+   "at_stop": 6,
    "label_only": [],
    "ocr_only": []
   },
@@ -76,6 +90,8 @@
    "rows_in_order": 10,
    "placed": 60,
    "in_column": 60,
+   "stops": 10,
+   "at_stop": 10,
    "label_only": [],
    "ocr_only": []
   },
@@ -86,6 +102,8 @@
    "rows_in_order": 5,
    "placed": 30,
    "in_column": 30,
+   "stops": 5,
+   "at_stop": 5,
    "label_only": [],
    "ocr_only": []
   },
@@ -96,6 +114,8 @@
    "rows_in_order": 7,
    "placed": 39,
    "in_column": 39,
+   "stops": 7,
+   "at_stop": 7,
    "label_only": [],
    "ocr_only": []
   },
@@ -106,6 +126,8 @@
    "rows_in_order": 8,
    "placed": 15,
    "in_column": 15,
+   "stops": 8,
+   "at_stop": 8,
    "label_only": [],
    "ocr_only": []
   },
@@ -116,6 +138,8 @@
    "rows_in_order": 24,
    "placed": 572,
    "in_column": 572,
+   "stops": 24,
+   "at_stop": 24,
    "label_only": [],
    "ocr_only": [
     "01:20"
@@ -128,6 +152,8 @@
    "rows_in_order": 4,
    "placed": 8,
    "in_column": 8,
+   "stops": 4,
+   "at_stop": 4,
    "label_only": [],
    "ocr_only": []
   },
@@ -138,6 +164,8 @@
    "rows_in_order": 4,
    "placed": 20,
    "in_column": 20,
+   "stops": 4,
+   "at_stop": 4,
    "label_only": [],
    "ocr_only": []
   },
@@ -148,6 +176,8 @@
    "rows_in_order": 8,
    "placed": 55,
    "in_column": 55,
+   "stops": 8,
+   "at_stop": 8,
    "label_only": [],
    "ocr_only": []
   },
@@ -158,6 +188,8 @@
    "rows_in_order": 13,
    "placed": 130,
    "in_column": 130,
+   "stops": 13,
+   "at_stop": 13,
    "label_only": [],
    "ocr_only": []
   },
@@ -168,6 +200,8 @@
    "rows_in_order": 13,
    "placed": 130,
    "in_column": 130,
+   "stops": 13,
+   "at_stop": 13,
    "label_only": [],
    "ocr_only": []
   },
@@ -178,6 +212,8 @@
    "rows_in_order": 7,
    "placed": 70,
    "in_column": 70,
+   "stops": 7,
+   "at_stop": 7,
    "label_only": [],
    "ocr_only": []
   },
@@ -188,6 +224,8 @@
    "rows_in_order": 8,
    "placed": 32,
    "in_column": 32,
+   "stops": 8,
+   "at_stop": 8,
    "label_only": [],
    "ocr_only": []
   },
@@ -198,6 +236,8 @@
    "rows_in_order": 8,
    "placed": 32,
    "in_column": 32,
+   "stops": 8,
+   "at_stop": 8,
    "label_only": [],
    "ocr_only": []
   },
@@ -208,6 +248,8 @@
    "rows_in_order": 8,
    "placed": 46,
    "in_column": 46,
+   "stops": 8,
+   "at_stop": 8,
    "label_only": [],
    "ocr_only": []
   },
@@ -218,6 +260,8 @@
    "rows_in_order": 2,
    "placed": 8,
    "in_column": 8,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -228,6 +272,8 @@
    "rows_in_order": 2,
    "placed": 8,
    "in_column": 8,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -238,6 +284,8 @@
    "rows_in_order": 2,
    "placed": 8,
    "in_column": 8,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -248,6 +296,8 @@
    "rows_in_order": 2,
    "placed": 8,
    "in_column": 8,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -258,6 +308,8 @@
    "rows_in_order": 2,
    "placed": 8,
    "in_column": 8,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -268,6 +320,8 @@
    "rows_in_order": 3,
    "placed": 5,
    "in_column": 5,
+   "stops": 3,
+   "at_stop": 3,
    "label_only": [],
    "ocr_only": []
   },
@@ -278,6 +332,8 @@
    "rows_in_order": 6,
    "placed": 61,
    "in_column": 61,
+   "stops": 6,
+   "at_stop": 6,
    "label_only": [],
    "ocr_only": []
   },
@@ -288,6 +344,8 @@
    "rows_in_order": 17,
    "placed": 72,
    "in_column": 72,
+   "stops": 17,
+   "at_stop": 17,
    "label_only": [],
    "ocr_only": []
   },
@@ -298,6 +356,8 @@
    "rows_in_order": 2,
    "placed": 7,
    "in_column": 7,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -308,6 +368,8 @@
    "rows_in_order": 2,
    "placed": 7,
    "in_column": 7,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -318,6 +380,8 @@
    "rows_in_order": 2,
    "placed": 7,
    "in_column": 7,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -328,6 +392,8 @@
    "rows_in_order": 2,
    "placed": 7,
    "in_column": 7,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -338,6 +404,8 @@
    "rows_in_order": 2,
    "placed": 7,
    "in_column": 7,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -348,6 +416,8 @@
    "rows_in_order": 2,
    "placed": 7,
    "in_column": 7,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -358,6 +428,8 @@
    "rows_in_order": 2,
    "placed": 8,
    "in_column": 8,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -368,6 +440,8 @@
    "rows_in_order": 2,
    "placed": 7,
    "in_column": 7,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   },
@@ -378,6 +452,8 @@
    "rows_in_order": 2,
    "placed": 4,
    "in_column": 4,
+   "stops": 2,
+   "at_stop": 2,
    "label_only": [],
    "ocr_only": []
   }
