@@ -90,13 +90,24 @@ def test_parse_spot_fcst_and_wind_dir() -> None:
     fcst = parse_spot_fcst(
         {
             "top_fcst": {
-                "srf": [{"AIRTMP": -4, "WNDSPD": 3.5, "WNDDIR": 16, "SNOW": 1.2, "WX": 400}]
+                "srf": [
+                    {
+                        "tm": int(NOW.timestamp()) // 3600 * 3600,
+                        "AIRTMP": -4,
+                        "WNDSPD": 3.5,
+                        "WNDDIR": 16,
+                        "SNOW": 1.2,
+                        "WX": 400,
+                    }
+                ]
             },
             "bottom_fcst": {"srf": [{"AIRTMP": 2}]},
-        }
+        },
+        NOW,
     )
     assert fcst is not None
-    assert fcst.summit_temps == {}  # rows without a time can't be matched to an hour
+    assert fcst.summit_temps[NOW] == -4
+    assert fcst.base_temps == {}  # a row without a time can't be matched to an hour
     assert fcst.wind_speed_ms == 3.5
     assert fcst.wind_dir_deg == 0.0
     assert fcst.weather_code == 400
@@ -136,7 +147,7 @@ def test_respx_fetchers_handle_success_and_http_error() -> None:
         )
         with httpx.Client() as client:
             obs = fetch_spot_obs("34810", client)
-            fcst = fetch_spot_fcst("34810", client)
+            fcst = fetch_spot_fcst("34810", client, NOW)
             radar = fetch_ameyuki_radar(client)
             quality = fetch_snow_quality("r0142", client)
 

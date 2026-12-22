@@ -30,7 +30,7 @@ from hakuba_api.snow.reported import (
 )
 from hakuba_api.snow.router import get_hourly_fetcher, get_now
 from hakuba_api.snow.sources import HAKUBA_SOURCES
-from hakuba_api.snow.weathernews import FCST_V2_URL, SPOTOBS_URL, parse_spot_fcst
+from hakuba_api.snow.weathernews import FCST_V2_URL, SPOTOBS_URL, fetch_spot_fcst, parse_spot_fcst
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 RECORDED = datetime(2026, 12, 22, 15, 30, tzinfo=JST)
@@ -93,12 +93,29 @@ def test_a_report_nobody_updates_any_more_is_dropped() -> None:
 
 def test_the_forecast_is_read_by_hour_not_by_position() -> None:
     raw: Any = json.loads((FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text())
-    fcst = parse_spot_fcst(raw)
+    fcst = parse_spot_fcst(raw, RECORDED)
     assert fcst is not None
     assert fcst.summit_elevation_m == 1837
     assert fcst.summit_temps[datetime(2026, 12, 22, 15, tzinfo=JST)] == -2
     assert fcst.summit_temps[datetime(2026, 12, 22, 18, tzinfo=JST)] == -5
     assert fcst.base_temps[datetime(2026, 12, 22, 18, tzinfo=JST)] == 1
+
+
+def test_a_forecast_their_cdn_kept_for_weeks_is_dropped_not_shown_as_now() -> None:
+    raw: Any = json.loads((FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text())
+    assert parse_spot_fcst(raw, RECORDED + timedelta(days=20)) is None
+
+
+def test_the_forecast_is_asked_for_by_half_hour_so_their_cdn_cannot_answer_with_an_old_one() -> (
+    None
+):
+    body = (FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text()
+    url = FCST_V2_URL.format(spot_id="34810")
+    with respx.mock() as mock:  # any other address fails the test
+        mock.get(url, params={"t": "202612221530"}).respond(text=body)
+        with httpx.Client() as client:
+            for minute in (31, 59):
+                assert fetch_spot_fcst("34810", client, RECORDED.replace(minute=minute))
 
 
 # --- the order of the sources ---------------------------------------------------
@@ -146,7 +163,8 @@ class Reported:
                     ]
                 },
                 "bottom_fcst": {"srf": []},
-            }
+            },
+            MODEL_NOW,
         )
         depth = ReportedDepth(70, "黒菱", MODEL_NOW - timedelta(hours=1), RESORT_REPORT)
         self.answer = {"happo-one": ReportedSnow(depth, forecast), "goryu": ReportedSnow()}

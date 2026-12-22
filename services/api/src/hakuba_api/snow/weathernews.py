@@ -124,14 +124,25 @@ def _hourly_temps(rows: list[dict[str, Any]]) -> dict[datetime, float]:
     return temps
 
 
-def parse_spot_fcst(data: Any) -> WeathernewsFcst | None:
+def _hour_row(rows: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
+    hour = int(now.replace(minute=0, second=0, microsecond=0).timestamp())
+    for row in rows:
+        if _to_int(row.get("tm")) == hour:
+            return row
+    return {}
+
+
+def parse_spot_fcst(data: Any, now: datetime) -> WeathernewsFcst | None:
+    """The forecast, or None when it doesn't cover `now`: an old file is not a forecast."""
     obj = _as_dict(data)
     if obj is None:
         return None
     top_fcst = _as_dict(obj.get("top_fcst")) or {}
     top_srf = _as_dict_list(top_fcst.get("srf"))
     base_srf = _as_dict_list((_as_dict(obj.get("bottom_fcst")) or {}).get("srf"))
-    top_now: dict[str, Any] = top_srf[0] if top_srf else {}
+    top_now = _hour_row(top_srf, now)
+    if not top_now:
+        return None
     return WeathernewsFcst(
         summit_elevation_m=_to_int(obj.get("top_elev")),
         summit_temps=_hourly_temps(top_srf),
@@ -175,15 +186,19 @@ def fetch_spot_obs(spot_id: str, client: httpx.Client) -> WeathernewsObs | None:
         return None
 
 
-def fetch_spot_fcst(spot_id: str, client: httpx.Client) -> WeathernewsFcst | None:
+def fetch_spot_fcst(spot_id: str, client: httpx.Client, now: datetime) -> WeathernewsFcst | None:
+    # Their CDN sends this file without a max-age and can keep it for weeks: on 2026-12-22 it
+    # still served the forecast of 2 December. A new address each half hour gets a new file.
+    half_hour = now.replace(minute=now.minute // 30 * 30)
     try:
         r = client.get(
             FCST_V2_URL.format(spot_id=spot_id),
+            params={"t": f"{half_hour:%Y%m%d%H%M}"},
             headers={"User-Agent": USER_AGENT},
             timeout=10,
         )
         r.raise_for_status()
-        return parse_spot_fcst(r.json())
+        return parse_spot_fcst(r.json(), now)
     except (httpx.HTTPError, ValueError):
         return None
 

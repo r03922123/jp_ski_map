@@ -34,7 +34,7 @@ class ReportedSnow:
 
 
 def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> ReportedSnow:
-    forecast = fetch_spot_fcst(src.weathernews_spot_id, client)
+    forecast = fetch_spot_fcst(src.weathernews_spot_id, client, now)
     if (page := fetch_depth(src.hakubavalley_slug, client, now)) is not None:
         depth = ReportedDepth(page.depth_cm, page.at, page.as_of, RESORT_REPORT)
         return ReportedSnow(depth, forecast)
