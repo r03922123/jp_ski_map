@@ -207,6 +207,7 @@ export function MapShell() {
     null,
   );
   const [layersOpen, setLayersOpen] = useState(false);
+  const layersButton = useRef<HTMLButtonElement>(null);
   const [style, setStyle] = useState("Alpine");
   useBackToClose(layersOpen, () => setLayersOpen(false));
   const [showCams, setShowCams] = useState(false);
@@ -489,7 +490,8 @@ export function MapShell() {
   const atHome = !savedOpen && noStart && !showToBox;
   // plan on the table; a chosen place or a trip is for the field. A pick by hand holds
   // until the next such change
-  const planning = noStart && !showToBox;
+  // (hasDestination, so that a linked resort counts before the resorts have loaded)
+  const planning = noStart && !showToBox && !hasDestination;
   const [wasPlanning, setWasPlanning] = useState<boolean | null>(null);
   if (linkRead && wasPlanning !== planning) {
     setWasPlanning(planning);
@@ -503,8 +505,14 @@ export function MapShell() {
     mapView === "table" && (tableLook === "auto" || tableLook === "full");
   const forecast =
     skiDays.data?.find((d) => d.resortId === SUN_RESORT) ?? skiDays.data?.[0];
-  const hours = forecast?.hours ?? [];
+  // an answer kept offline from before the API sent the sun has none
+  const hours = (forecast?.hours ?? []).filter((h) => h.sun);
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
+
+  // the legend says what the numbers are (new snow is an estimate): under a card it is gone,
+  // and so are they
+  const legend =
+    in3D && !card.view && !savedOpen && !explorePlace ? projection : null;
 
   return (
     <main
@@ -1090,6 +1098,7 @@ export function MapShell() {
         table={in3D && linkRead}
         tableLook={tableLook}
         projection={projection}
+        projectionNamed={legend !== null}
         sunHour={hours[hour] ?? null}
         atHome={atHome && !card.view && !explorePlace}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
@@ -1132,6 +1141,7 @@ export function MapShell() {
             <button
               type="button"
               className="surface grid size-11 place-items-center rounded-full text-slate-800"
+              ref={layersButton}
               aria-label={t.mapLayers}
               aria-expanded={layersOpen}
               onClick={() => setLayersOpen(!layersOpen)}
@@ -1212,6 +1222,7 @@ export function MapShell() {
                         onClick={() => {
                           setProjection(projection === p ? null : p);
                           setLayersOpen(false);
+                          layersButton.current?.focus();
                         }}
                         className="min-h-11 rounded-xl bg-slate-100 font-medium aria-pressed:bg-primary aria-pressed:text-white"
                       >
@@ -1347,12 +1358,12 @@ export function MapShell() {
           setMeeting(at ? { at, name: place.name } : null);
         }}
       />
-      {in3D && projection && !card.view && !savedOpen && !explorePlace && (
+      {legend && (
         <div
           className={`pointer-events-none fixed z-[4] ${atHome ? "max-md:bottom-[calc(max(18dvh,112px)+var(--safe-bottom)+0.5rem)]" : "max-md:bottom-[calc(40dvh+var(--safe-bottom)+0.5rem)]"} max-md:left-2 max-md:w-[calc(100vw-4.75rem)] md:bottom-14 md:left-[27rem] md:w-80`}
         >
           <ProjectionLegend
-            shown={projection}
+            shown={legend}
             snow={[...snowByResort.values()]}
             hours={hours}
             hour={hour}

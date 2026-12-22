@@ -33,6 +33,8 @@ import walkFixture from "./fixtures/route-walk.json";
 type MapProps = ComponentProps<typeof MapView>;
 // the props MapShell last gave the map: the test reads them and calls its callbacks
 let mapProps: MapProps | null = null;
+/** `table` of every render, so a mode shown for a moment is caught too */
+let seenTable: (boolean | undefined)[] = [];
 const map = () => {
   if (!mapProps) throw new Error("MapView not rendered");
   return mapProps;
@@ -52,6 +54,7 @@ const ring = () => {
 vi.mock("next/dynamic", () => ({
   default: () => (props: MapProps) => {
     mapProps = props;
+    seenTable.push(props.table);
     return null;
   },
 }));
@@ -228,6 +231,7 @@ function renderShell(search = "") {
 
 beforeEach(() => {
   mapProps = null;
+  seenTable = [];
   localStorage.clear();
   savedStore.update(() => emptyState()); // the store keeps its state in memory
   // a phone: Start is offered on touch-first devices only (SPEC-pilot "Devices")
@@ -1640,6 +1644,29 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
   it("a link's own mode wins over the trip's", async () => {
     renderShell("?mode=walk&resort=happo-one&view=table");
     await waitFor(() => expect(mapProps?.table).toBe(true));
+    // and still does once the resort in the link has loaded
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    await waitFor(() => expect(view()).toBe("table"));
+    expect(map().table).toBe(true);
+  });
+
+  it("a linked resort never shows the table while the resorts load", async () => {
+    renderShell("?mode=walk&resort=happo-one");
+    await waitFor(() => expect(mapProps?.selectedResortId).toBe("happo-one"));
+    expect(seenTable).not.toContain(true);
+  });
+
+  it("a card over the legend takes the projected numbers off the labels", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const layers = screen.getByRole("button", { name: "Map layers" });
+    fireEvent.click(layers);
+    fireEvent.click(screen.getByRole("button", { name: "New snow" }));
+    expect(map().projection).toBe("snow");
+    expect(map().projectionNamed).toBe(true);
+    expect(layers).toHaveFocus(); // the panel with the pressed button is gone
+    act(() => map().onSelectResort("happo-one"));
+    await waitFor(() => expect(map().projectionNamed).toBe(false));
   });
 
   it("a slow device plans on the flat map; its owner can ask for 3D", async () => {

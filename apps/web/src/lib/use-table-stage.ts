@@ -160,18 +160,22 @@ function raiseLabels(map: MapLibreMap): () => void {
 }
 
 /** Times the frames of every move, and flattens the table if the device can't keep up. */
-function guardFrames(map: MapLibreMap): () => void {
+export function guardFrames(map: MapLibreMap): () => void {
   let frames: number[] = [];
   let last = 0;
-  let began = 0;
+  let began = performance.now();
   let drawn = 0;
-  const start = () => {
+  // the entry may be on its way already
+  let judging = map.isMoving();
+  // a hand on the map draws only when it moves, so only the map's own moves are timed
+  const start = (e: { originalEvent?: unknown }) => {
+    judging = !e.originalEvent;
     last = 0; // the pause since the last move was no frame
     began = performance.now();
     drawn = 0;
   };
   const frame = () => {
-    if (!map.isMoving()) return;
+    if (!judging || !map.isMoving()) return;
     const now = performance.now();
     if (last) frames.push(now - last);
     last = now;
@@ -180,18 +184,25 @@ function guardFrames(map: MapLibreMap): () => void {
     if (slow) setTableLook("slow");
     if (slow !== null) frames = [];
   };
-  // a finger resting on the map draws nothing, so only the map's own moves are timed whole
-  const end = (e: { originalEvent?: unknown }) => {
-    if (!e.originalEvent && moveTooSlow(performance.now() - began, drawn))
+  const end = () => {
+    if (judging && moveTooSlow(performance.now() - began, drawn))
       setTableLook("slow");
+    judging = false;
+  };
+  // in another app or tab no frame is drawn while the clock runs on
+  const left = () => {
+    judging = false;
+    frames = [];
   };
   map.on("movestart", start);
   map.on("render", frame);
   map.on("moveend", end);
+  document.addEventListener("visibilitychange", left);
   return () => {
     map.off("movestart", start);
     map.off("render", frame);
     map.off("moveend", end);
+    document.removeEventListener("visibilitychange", left);
   };
 }
 

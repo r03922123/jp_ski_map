@@ -82,6 +82,8 @@ Picked in the layers panel, on the table only. The number on each resort's label
 
 ## T4: the modes
 
+- A start without a destination is a trip too, so someone with "My hotel" saved, which is the start on every visit,
+  opens on the field map with the resorts ranked from there. The table is one tap away.
 - `?view=table|field` is written only when it was picked by hand; without it a plan is on the table and a trip on the
   field map. The next change between the two forgets the pick.
 - A tap on a resort's label opens its card and flies there, still on the table; "Go here" is the choice that opens the

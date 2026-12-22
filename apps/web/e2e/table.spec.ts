@@ -63,7 +63,17 @@ test.describe("on a device that keeps up", () => {
     await expect(main(page)).toHaveAttribute("data-map-view", "table");
     await expect(page).toHaveURL(/view=table/);
     await page.reload();
+    await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
+      timeout: 60_000,
+    });
+    // still so once the linked resort has loaded, and the map is stood up for it
+    await expect(
+      page.locator("[data-resort-marker='happo-one'][aria-pressed=true]"),
+    ).toBeVisible();
     await expect(main(page)).toHaveAttribute("data-map-view", "table");
+    await expect(page).toHaveURL(/view=table/);
+    if (!process.env.E2E_PROD)
+      await expect.poll(async () => (await cam(page)).pitch).toBeCloseTo(60, 0);
   });
 
   test("a shared link opens in its mode", async ({ page }) => {
@@ -154,6 +164,26 @@ test.describe("on a device that keeps up", () => {
       .locator("[data-projected=snow]")
       .allInnerTexts())
       expect(text).toMatch(/^(\d+ cm|—)$/);
+
+    // the bus lines hide the depths, not what is projected
+    const snow = page.locator("[data-projected=snow]");
+    const before = await snow.allInnerTexts();
+    await page.getByRole("button", { name: "Map layers" }).click();
+    await page.getByRole("button", { name: "Bus lines" }).click();
+    expect(await snow.allInnerTexts()).toEqual(before);
+    await page.getByRole("button", { name: "Bus lines" }).click();
+    await page.getByRole("button", { name: "Map layers" }).click();
+
+    // a card stands where the legend was: no estimate is left without its name
+    await page.locator("[data-resort-marker='happo-one']").click();
+    await expect(page.locator("[data-map-card]")).toBeVisible();
+    await expect(snow).toHaveCount(0);
+    await page
+      .locator("[data-map-card]")
+      .getByRole("button", { name: /close/i })
+      .first()
+      .click();
+    await expect(snow).toHaveCount(10);
 
     await pick("lifts");
     await expect(legend).toHaveCount(1);

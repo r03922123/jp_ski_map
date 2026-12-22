@@ -179,6 +179,8 @@ export type MapViewProps = {
   tableLook?: TableLook;
   /** What is thrown onto the table, and the hour of its sunlight. */
   projection?: Projection | null;
+  /** Its legend is up, so the labels may carry its numbers. */
+  projectionNamed?: boolean;
   sunHour?: HourForecast | null;
   /** Nothing is picked: on the table, the camera shows the whole valley. */
   atHome?: boolean;
@@ -255,6 +257,7 @@ export default function MapView({
   tableLook = "auto",
   atHome = false,
   projection = null,
+  projectionNamed = false,
   sunHour = null,
   card = null,
   slimSheet = false,
@@ -391,6 +394,7 @@ export default function MapView({
   // the relief steps back while a route or the bus lines are read
   // and gives way to the sunlight of the chosen hour, which draws its own
   const sunlit = table && projection === "sun";
+  const projected = table && projectionNamed ? projection : null;
   const night = sunlit && sunHour !== null && sunHour.sun.altitudeDeg <= 0;
   const relief = sunlit
     ? 0.75
@@ -625,9 +629,10 @@ export default function MapView({
         openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
         weatherByResort={navigating ? undefined : weatherByResort}
-        snowByResort={navigating ? undefined : snowByResort}
+        // bus lines and routes hide the depths, not the numbers of what is projected
+        snowByResort={navigating && !projected ? undefined : snowByResort}
         onTable={table}
-        projection={table ? projection : null}
+        projection={projected}
         onSelectResort={onSelectResort}
       />
       <LiveCamMarkers

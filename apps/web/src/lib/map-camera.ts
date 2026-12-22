@@ -106,7 +106,9 @@ export function decideCamera(
     free && !w.piloting && w.lone?.key !== served.lone ? w.lone : null;
   const turned = w.mapReady && w.table !== served.table;
   const route =
-    w.mapReady && !routeYields && (turned || w.route.key !== served.route)
+    w.mapReady &&
+    !routeYields &&
+    ((turned && !w.fingerDown) || w.route.key !== served.route)
       ? w.route
       : null;
   const home = !w.fingerDown && w.home?.key !== served.home ? w.home : null;

@@ -239,4 +239,13 @@ describe("decideCamera", () => {
     expect(bare({ table: true })).toEqual({ kind: "tilt" });
     expect(bare({ table: false })).toEqual({ kind: "tilt" });
   });
+
+  it("a turn under a finger waits for the lift instead of fitting the route each commit", () => {
+    const step = newCamera();
+    expect(step({ route: ROUTE, table: true })?.kind).toBe("fitRoute");
+    const held = { route: ROUTE, table: false, fingerDown: true };
+    expect(step(held)).toBeNull();
+    expect(step(held)).toBeNull();
+    expect(step({ route: ROUTE, table: false })?.kind).toBe("fitRoute");
+  });
 });

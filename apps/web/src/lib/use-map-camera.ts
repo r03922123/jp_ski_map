@@ -85,6 +85,8 @@ export function useMapCamera(
   useEffect(() => {
     if (!wishes.mapReady) return;
     if (!pressed.current) entry.current?.();
+    // under a finger it waits for the lift, as the way back to the valley
+    else if (entry.current) served.current = { ...served.current, home: "" };
     entry.current = null;
   }, [wishes.mapReady, pressed]);
 }
@@ -158,8 +160,14 @@ function run(
   const stand = table
     ? { pitch: TABLE_PITCH, bearing: map.getBearing() }
     : { pitch: 0, bearing: 0 };
-  // these keep the map's tilt, but not the table's on the flat map
-  const level = !table && map.getPitch() > 0 ? stand : {};
+  // these keep the map's tilt, unless it is the other map's: a link to a place on the table
+  // moves there before the table was ever stood up
+  const level =
+    map.getPitch() > 0 === table
+      ? {}
+      : table
+        ? { pitch: TABLE_PITCH, bearing: TABLE_BEARING }
+        : stand;
   switch (move.kind) {
     case "fitRoute":
       map.fitBounds(move.bounds, {
