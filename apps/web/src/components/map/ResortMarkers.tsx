@@ -19,6 +19,7 @@ export function ResortMarkers({
   piloting,
   weatherByResort,
   snowByResort,
+  onTable = false,
   projection = null,
   onSelectResort,
 }: {
@@ -29,6 +30,8 @@ export function ResortMarkers({
   piloting: boolean;
   weatherByResort?: Map<string, ResortWeather>;
   snowByResort?: Map<string, ResortSnow>;
+  /** Pinned to the model by a beam of light (globals.css) instead of beside its point. */
+  onTable?: boolean;
   /** The number on a label is what the table shows: new snow or lifts, else the depth. */
   projection?: Projection | null;
   onSelectResort: (id: string) => void;
@@ -59,7 +62,9 @@ export function ResortMarkers({
           key={`${r.id}-${selected || cardOpen ? "sel" : "idle"}`}
           latitude={point.coord.lat}
           longitude={point.coord.lng}
-          anchor={selected || cardOpen ? "bottom-right" : "bottom"}
+          anchor={
+            (selected || cardOpen) && !onTable ? "bottom-right" : "bottom"
+          }
           style={{ zIndex: selected || cardOpen ? 2 : 1 }}
           onClick={(e) => {
             e.originalEvent.stopPropagation();

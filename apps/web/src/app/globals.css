@@ -371,17 +371,32 @@
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
-/* on the table a label floats over its resort on a thin line (--lift: use-table-stage.ts) */
+/* on the table a resort is projected, not pinned: a lit ring on the model, a beam up from it
+   (--lift: use-table-stage.ts) and a small solid plate, so that its number stays readable */
 [data-map-view="table"] .resort-label {
   position: relative;
   transform: translate(var(--slide, 0px), calc(-1 * var(--lift, 0px)));
   transition: transform 200ms ease-out;
+  border-color: #ffd9a68c;
+  border-radius: 3px;
+  background: #10151d;
+  color: #fff6e8;
+  box-shadow: 0 0 12px #ffb76540;
+}
+[data-map-view="table"] .resort-label[data-closed] {
+  border-color: #8390a380;
+  color: #b9c3d1;
+  box-shadow: none;
+}
+[data-map-view="table"] .resort-label[aria-pressed="true"] {
+  background: #ffd9a6;
+  color: #14181f;
 }
 /* ten of them in a phone's half screen; 24 px high, the least a finger needs (WCAG 2.5.8) */
 @media (max-width: 767px) {
   [data-map-view="table"] .resort-label {
     min-height: 24px;
-    padding: 3px 7px;
+    padding: 3px 6px;
     gap: 4px;
     font-size: 11px;
   }
@@ -390,16 +405,40 @@
   content: "";
   position: absolute;
   top: calc(100% + 1px);
-  left: calc(50% - var(--slide, 0px));
-  width: 1px;
+  left: calc(50% - var(--slide, 0px) - 9px);
+  width: 18px;
   height: var(--lift, 0px);
-  background: linear-gradient(#ffffffd9, #ffffff73);
-  box-shadow: 0 0 2px #0c1016b3;
+  /* the ring on the ground, seen from the table's side, and the beam */
+  background:
+    radial-gradient(
+      closest-side,
+      #fff 0 18%,
+      #ffb76559 22% 62%,
+      #ffd9a6 72% 88%,
+      transparent
+    )
+    50% 100% / 18px 9px no-repeat,
+    linear-gradient(#ffd9a6, #ffd9a673) 50% 0 / 1px calc(100% - 4px) no-repeat;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-map-view="table"] .resort-label {
     transition: none;
+  }
+}
+/* the credits on the dark room */
+[data-map-view="table"] .maplibregl-ctrl-attrib:not(.maplibregl-compact) {
+  background: #07090dcc;
+  color: #b9c3d1;
+}
+[data-map-view="table"] .maplibregl-ctrl-attrib:not(.maplibregl-compact) a {
+  color: #dfe6ef;
+}
+/* phones: the guide's button stands on the low sheet, not on the table */
+@media (max-width: 767px) {
+  [data-map-view="table"]:has(> [data-sheet][data-home][data-state="low"])
+    [data-guide-button] {
+    bottom: calc(var(--home-low) + 1rem + var(--safe-bottom));
   }
 }
 /* the picked one has a frame's four corners, like a selection in a drawing program */
@@ -452,6 +491,16 @@
   [data-snow-badge][data-stale] {
   color: #b7c6d8;
 }
+[data-map-view="table"]
+  .resort-label[aria-pressed="false"]
+  :is([data-snow-badge], [data-projected]) {
+  color: #ffd08a;
+}
+[data-map-view="table"]
+  .resort-label[aria-pressed="false"]
+  [data-snow-badge][data-stale] {
+  color: #b9c3d1;
+}
 [data-theme="Relief"] .resort-label {
   border-radius: 8px;
   border-color: #45837b;
@@ -485,7 +534,7 @@
     #f3f7fb url("/terrain-placeholder.webp") center / 2048px 1408px no-repeat;
 }
 [data-map-view="table"] .map-placeholder {
-  background: radial-gradient(#303846, #1d232c 70%);
+  background: radial-gradient(#111824, #07090d 70%);
 }
 .maplibregl-map .maplibregl-canvas {
   transition: opacity 250ms;

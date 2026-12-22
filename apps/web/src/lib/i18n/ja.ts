@@ -125,6 +125,8 @@ export const ja: Messages = {
   // Bottom sheet
   expandDirections: "パネルを広げる",
   collapseDirections: "パネルをたたむ",
+  showAllToday: "今日の情報をすべて見る",
+  showLess: "たたむ",
   expandSidePanel: "サイドパネルを開く",
   collapseSidePanel: "サイドパネルを閉じる",
 

@@ -43,7 +43,8 @@ export function BottomSheet({
   collapseKey?: string;
   revealKey?: string;
   raiseKey?: string;
-  /** The home sheet steps down to its lowest while the map has something to show. */
+  /** The home sheet steps down to its lowest while the table is the thing to look at; from
+   * `md` up it is a small card then. */
   lowered?: boolean;
   hiddenOnPhone?: boolean;
   slim?: boolean;
@@ -55,7 +56,9 @@ export function BottomSheet({
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const [state, setState] = useState<SheetState>(initialState);
+  const [state, setState] = useState<SheetState>(
+    lowered ? "low" : initialState,
+  );
   const expanded = state === "expanded";
   // v1.23 (BC-L2): from md up the side card can be slid out, as Google Maps' side panel
   const [panelHidden, setPanelHidden] = useState(false);
@@ -273,6 +276,7 @@ export function BottomSheet({
                   "h-[calc(40dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(84px+var(--safe-bottom))]"
                 : "h-[calc(40dvh+var(--safe-bottom))]",
         "md:absolute md:inset-x-auto md:bottom-auto md:pb-0 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(1rem+var(--safe-left))] md:h-auto md:max-h-[calc(100dvh-2.5rem-var(--safe-top)-var(--safe-bottom))] md:w-[380px]",
+        lowered && state === "low" && "md:max-h-[236px]",
         // invisible, not unmounted: the header inside stays visible, and taps reach the map
         hiddenOnPhone && "max-md:invisible",
         // out past the window's left edge; invisible so Tab skips it. The toggle stays visible
@@ -350,6 +354,16 @@ export function BottomSheet({
       >
         {children}
       </div>
+      {lowered && (
+        <button
+          type="button"
+          aria-expanded={state !== "low"}
+          className="hidden min-h-9 shrink-0 items-center justify-center border-t text-[13px] font-semibold md:flex"
+          onClick={() => setState((s) => (s === "low" ? "collapsed" : "low"))}
+        >
+          {state === "low" ? t.showAllToday : t.showLess}
+        </button>
+      )}
       {/* last in the card: the search box stays the first Tab stop (T78); absolute, so its
           place on screen doesn't change */}
       <button

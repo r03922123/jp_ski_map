@@ -1,4 +1,4 @@
-import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { type RefObject, useEffect } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { BASE_SOURCE } from "@/lib/map-config";
@@ -11,17 +11,21 @@ import {
   tooSlow,
 } from "@/lib/table";
 
-const TABLE_LAYERS = ["table-top", "table-shadow", "table-cut"];
-/** Street-level detail that only clutters a model of the valley. */
-const TOO_FINE = /^(poi_|highway|road_shield|road_one_way|airport)/;
+/** The table's own layers in style.json; `table-redraw` is ProjectionLayers' to flip. */
+const isTable = (id: string) => /^table-(?!redraw)/.test(id);
+/** What makes it a street map: on the table there are only terrain, water, runs and lifts. */
+const STREET_MAP =
+  /^(tunnel|road|bridge|building|aeroway|boundary|landuse|landcover|park|natural_earth)/;
+/** On a dark model the flat map's pale blue would shine. */
+const WATER = "#35506b";
 /** A dark room, so the block is the brightest thing in it. */
 const ROOM = {
-  "sky-color": "#0c1016",
-  "horizon-color": "#1d232c",
-  "fog-color": "#1d232c",
+  "sky-color": "#05070a",
+  "horizon-color": "#10141b",
+  "fog-color": "#0a0d12",
   "sky-horizon-blend": 0.7,
   "horizon-fog-blend": 0.6,
-  "fog-ground-blend": 0.7,
+  "fog-ground-blend": 0.8,
 };
 const DAY = {
   "sky-color": "#a9c9e8",
@@ -29,39 +33,30 @@ const DAY = {
   "fog-color": "#f3f7fb",
 };
 
-/** The base map's label layers on the block only, and back. Returns the way back. */
+/** Clears the street map off the table and shows the table. Returns the way back. */
 function clearTable(map: MapLibreMap): () => void {
-  const { layers, sources } = map.getStyle();
-  const table = sources.table as unknown as {
-    data: { features: { geometry: { coordinates: [number, number][] } }[] };
-  };
-  const block = {
-    type: "Polygon" as const,
-    coordinates: [table.data.features[1].geometry.coordinates],
-  };
   const undo: (() => void)[] = [];
-  for (const layer of layers) {
-    if (layer.type !== "symbol" || layer.source !== BASE_SOURCE) continue;
-    const { id, filter } = layer;
-    if (TOO_FINE.test(id)) {
-      map.setLayoutProperty(id, "visibility", "none");
-      const was = layer.layout?.visibility ?? "visible";
-      undo.push(() => map.setLayoutProperty(id, "visibility", was));
-    } else {
-      map.setFilter(id, [
-        "all",
-        filter ?? true,
-        ["within", block],
-      ] as FilterSpecification);
-      undo.push(() => map.setFilter(id, filter ?? null));
+  const show = (id: string, visibility: "visible" | "none") => {
+    const was = map.getLayoutProperty(id, "visibility") ?? "visible";
+    map.setLayoutProperty(id, "visibility", visibility);
+    undo.push(() => map.setLayoutProperty(id, "visibility", was));
+  };
+  for (const { id, type, ...layer } of map.getStyle().layers) {
+    if (isTable(id)) show(id, "visible");
+    else if (STREET_MAP.test(id)) show(id, "none");
+    else if (
+      type === "symbol" &&
+      "source" in layer &&
+      layer.source === BASE_SOURCE
+    )
+      show(id, "none");
+    else if (id === "water" || /^waterway_/.test(id)) {
+      const name = type === "fill" ? "fill-color" : "line-color";
+      const was = map.getPaintProperty(id, name);
+      map.setPaintProperty(id, name, WATER);
+      undo.push(() => map.setPaintProperty(id, name, was));
     }
   }
-  for (const id of TABLE_LAYERS)
-    map.setLayoutProperty(id, "visibility", "visible");
-  undo.push(() => {
-    for (const id of TABLE_LAYERS)
-      map.setLayoutProperty(id, "visibility", "none");
-  });
   map.setSky(ROOM);
   undo.push(() => map.setSky(DAY));
   return () => {
@@ -69,6 +64,9 @@ function clearTable(map: MapLibreMap): () => void {
     if (map.style) for (const f of undo) f();
   };
 }
+
+/** How high every label stands on its beam of light, however much room there is. */
+const BEAM_PX = 22;
 
 /** Moves the resort labels off each other, a thin line down to each one's place. */
 function raiseLabels(map: MapLibreMap): () => void {
@@ -83,7 +81,7 @@ function raiseLabels(map: MapLibreMap): () => void {
       return {
         id: el.dataset.resortMarker as string,
         x: (r.left + r.right) / 2,
-        y: r.bottom,
+        y: r.bottom - BEAM_PX,
         w: el.offsetWidth,
         h: el.offsetHeight,
       };
@@ -111,11 +109,19 @@ function raiseLabels(map: MapLibreMap): () => void {
       };
       // only a real change: the observer below hears every write
       for (const [name, px] of [
-        ["--lift", `${Math.round(lift)}px`],
+        ["--lift", `${Math.round(lift + BEAM_PX)}px`],
         ["--slide", `${Math.round(slide)}px`],
       ])
         if (el.style.getPropertyValue(name) !== px)
           el.style.setProperty(name, px);
+      // a beam passes behind the plates that stand lower than its own
+      const marker = el.parentElement;
+      const point = at.find((l) => l.id === el.dataset.resortMarker);
+      const z =
+        el.getAttribute("aria-pressed") === "true"
+          ? "10000"
+          : `${Math.max(1, Math.round((point?.y ?? 0) - lift))}`;
+      if (marker && marker.style.zIndex !== z) marker.style.zIndex = z;
     }
   };
   let due = 0;
@@ -148,6 +154,7 @@ function raiseLabels(map: MapLibreMap): () => void {
     )) {
       el.style.removeProperty("--lift");
       el.style.removeProperty("--slide");
+      if (el.parentElement) el.parentElement.style.zIndex = "1";
     }
   };
 }

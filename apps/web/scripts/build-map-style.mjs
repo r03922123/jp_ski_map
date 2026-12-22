@@ -28,8 +28,6 @@ const PALETTE = {
   building: "#dfe6ed",
   label: "#26364d",
   halo: "#ffffff",
-  table: "#272e39",
-  cut: "#82776b",
 };
 
 const style = await (await fetch(LIBERTY)).json();
@@ -115,48 +113,97 @@ style.layers.splice(
   })),
 );
 
-// The table (SPEC-hakuba-table T2), hidden until the page shows it: everything beyond the
-// block covered, the block's shadow, and the band the cut wall takes its colour from.
-// Over the land, water and roads, under every label.
+// The table (SPEC-hakuba-table T2), hidden until the page shows it: a dark glass top with a
+// lit frame, a room beyond it, and the block of terrain on it as a projection: dark ground
+// brightening to the peaks, contour lines, a bright line along the cut. The light is warm
+// white and amber, not a war room's cyan. Ticks only, no figures: numbers stay in cards.
 const [west, south, east, north] = BLOCK;
-const ring = [
+const TABLE_MARGIN = [0.036, 0.029]; // degrees around the block, as in src/lib/table.ts
+const block = [
   [west, south],
   [east, south],
   [east, north],
   [west, north],
   [west, south],
 ];
+/** The table's outline, `share` of its margin out from the block, with round corners. */
+const outline = (share) => {
+  const [mx, my] = TABLE_MARGIN.map((m) => m * share);
+  const [rx, ry] = [0.026 * share, 0.0208 * share];
+  const corners = [
+    [east + mx - rx, north + my - ry, 0],
+    [west - mx + rx, north + my - ry, 90],
+    [west - mx + rx, south - my + ry, 180],
+    [east + mx - rx, south - my + ry, 270],
+  ];
+  const points = corners.flatMap(([x, y, from]) =>
+    Array.from({ length: 10 }, (_, i) => {
+      const a = ((from + i * 10) * Math.PI) / 180;
+      return [x + rx * Math.cos(a), y + ry * Math.sin(a)].map((v) =>
+        Number(v.toFixed(6)),
+      );
+    }),
+  );
+  // closed halfway along a side: a line's offset leaves a notch where a ring meets itself
+  const middle = [
+    (points[0][0] + points.at(-1)[0]) / 2,
+    (points[0][1] + points.at(-1)[1]) / 2,
+  ];
+  return [middle, ...points, middle];
+};
+/** Marks along the four sides, every eighth one long, like a drawing table's. */
+const ticks = Array.from({ length: 57 }, (_, i) => {
+  const long = i % 8 === 0 ? 0.009 : 0.004;
+  const x = west + ((east - west) * i) / 56;
+  const y = south + ((north - south) * i) / 56;
+  const [mx, my] = TABLE_MARGIN.map((m) => m * 0.79);
+  return [
+    [
+      [x, south - my],
+      [x, south - my + long * 0.8],
+    ],
+    [
+      [x, north + my],
+      [x, north + my - long * 0.8],
+    ],
+    [
+      [west - mx, y],
+      [west - mx + long, y],
+    ],
+    [
+      [east + mx, y],
+      [east + mx - long, y],
+    ],
+  ];
+}).flat();
+const feature = (part, type, coordinates) => ({
+  type: "Feature",
+  properties: { part },
+  geometry: { type, coordinates },
+});
 style.sources.table = {
   type: "geojson",
   data: {
     type: "FeatureCollection",
     features: [
-      {
-        type: "Feature",
-        properties: { part: "top" },
-        geometry: {
-          type: "Polygon",
-          coordinates: [
-            [
-              [120, 25],
-              [155, 25],
-              [155, 48],
-              [120, 48],
-              [120, 25],
-            ],
-            ring.toReversed(),
-          ],
-        },
-      },
-      {
-        type: "Feature",
-        properties: { part: "edge" },
-        geometry: { type: "LineString", coordinates: ring },
-      },
+      feature("room", "Polygon", [
+        [
+          [120, 25],
+          [155, 25],
+          [155, 48],
+          [120, 48],
+          [120, 25],
+        ],
+        outline(1).toReversed(),
+      ]),
+      feature("glass", "Polygon", [outline(1), block.toReversed()]),
+      feature("frame", "LineString", outline(1)),
+      feature("inner", "LineString", outline(0.84)),
+      feature("ticks", "MultiLineString", ticks),
+      feature("edge", "LineString", block),
     ],
   },
 };
-const part = (name) => ["==", ["get", "part"], name];
 // a width on the ground: doubles with each zoom
 const ground = (at10) => [
   "interpolate",
@@ -168,46 +215,95 @@ const ground = (at10) => [
   at10 * 64,
 ];
 const hidden = { visibility: "none" };
-const above = style.layers.findIndex((l) => l.id === "waterway_line_label");
-if (above < 0) throw new Error("Liberty has no waterway_line_label layer");
-style.layers.splice(
-  above,
-  0,
-  {
-    id: "table-top",
-    type: "fill",
-    source: "table",
-    filter: part("top"),
-    layout: hidden,
-    paint: { "fill-color": PALETTE.table, "fill-antialias": false },
+const fill = (id, part, color) => ({
+  id,
+  type: "fill",
+  source: "table",
+  filter: ["==", ["get", "part"], part],
+  layout: hidden,
+  paint: { "fill-color": color, "fill-antialias": false },
+});
+const line = (id, part, color, width, rest = {}) => ({
+  id,
+  type: "line",
+  source: "table",
+  filter: ["==", ["get", "part"], part],
+  layout: { ...hidden, "line-join": "round" },
+  paint: { "line-color": color, "line-width": width, ...rest },
+});
+const byHeight = (id, stops) => ({
+  id,
+  type: "color-relief",
+  source: "terrain",
+  layout: hidden,
+  paint: {
+    "color-relief-color": ["interpolate", ["linear"], ["elevation"], ...stops],
   },
-  {
-    id: "table-shadow",
-    type: "line",
-    source: "table",
-    filter: part("edge"),
-    layout: { ...hidden, "line-join": "round" },
-    paint: {
-      "line-color": "#06080c",
-      "line-opacity": 0.75,
-      "line-width": ground(44),
-      "line-offset": ground(20),
-      "line-blur": ground(38),
-    },
-  },
-  {
-    id: "table-cut",
-    type: "line",
-    source: "table",
-    filter: part("edge"),
-    layout: { ...hidden, "line-join": "miter" },
-    paint: {
-      "line-color": PALETTE.cut,
-      "line-width": 10,
-      "line-offset": 5,
-    },
-  },
-);
+});
+const CONTOUR = "255,236,205";
+const contours = [0, `rgba(${CONTOUR},0)`];
+for (let m = 800; m < 3000; m += 200) {
+  const lit = `rgba(${CONTOUR},${m % 1000 === 0 ? 0.75 : 0.42})`;
+  const dark = `rgba(${CONTOUR},0)`;
+  contours.push(m - 9, dark, m - 2, lit, m + 2, lit, m + 9, dark);
+}
+const insertAt = (id, layers) => {
+  const index = style.layers.findIndex((l) => l.id === id);
+  if (index < 0) throw new Error(`Liberty has no ${id} layer`);
+  style.layers.splice(index, 0, ...layers);
+};
+insertAt("waterway_tunnel", [
+  byHeight("table-tint", [
+    0,
+    "rgba(19,24,34,0.8)",
+    600,
+    "rgba(19,24,34,0.74)",
+    1000,
+    "rgba(27,35,50,0.56)",
+    1700,
+    "rgba(56,68,90,0.28)",
+    2300,
+    "rgba(255,255,255,0)",
+    3000,
+    "rgba(255,255,255,0.25)",
+  ]),
+  byHeight("table-contours", contours),
+]);
+insertAt("waterway_line_label", [
+  fill("table-top", "room", "#07090d"),
+  line("table-glow", "frame", "#ffb765", ground(110), {
+    "line-offset": ground(50),
+    "line-blur": ground(100),
+    "line-opacity": 0.3,
+  }),
+  fill("table-glass", "glass", "#111824"),
+  // the block's own light on the glass around it
+  line("table-shine", "edge", "#dfe9f5", ground(60), {
+    "line-offset": ground(28),
+    "line-blur": ground(56),
+    "line-opacity": 0.22,
+  }),
+  line("table-ticks", "ticks", "#ffdcae", 1.2, { "line-opacity": 0.6 }),
+  line("table-frame", "frame", "#2b3340", ground(9), {
+    "line-offset": ground(-4.5),
+  }),
+  line("table-skirt", "frame", "#151a22", ground(16), {
+    "line-offset": ground(8),
+  }),
+  line("table-skirt-light", "frame", "#ff9d3f", ground(1), {
+    "line-offset": ground(16),
+    "line-opacity": 0.8,
+  }),
+  line("table-inner", "inner", "#ffcf94", 1, { "line-opacity": 0.6 }),
+  line("table-rim", "frame", "#ffc27a", 2.5, { "line-blur": 0.5 }),
+  // the wall takes its colour from the strip of ground at its top
+  line("table-cut", "edge", "#1a2230", ground(4)),
+  line("table-crest", "edge", "#fff3df", ground(1.4), {
+    "line-offset": ground(-2.6),
+    "line-blur": ground(0.4),
+    "line-opacity": 0.95,
+  }),
+]);
 // MapLibre keeps what it has drawn onto the terrain until a tile, the zoom or the set of
 // visible layers changes; a paint change alone shows nothing. ProjectionLayers.tsx turns this
 // empty layer on and off to have the drape drawn again.

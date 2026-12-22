@@ -1014,7 +1014,7 @@ describe("MapView camera moves (characterization)", () => {
 
     rerender(view(null, () => {}, {}, { table: true }));
     expect(h.props.terrain).toEqual({ source: "terrain", exaggeration: 1.5 });
-    expect(eases().at(-1)?.[0]).toMatchObject({ pitch: 60, bearing: -45 });
+    expect(eases().at(-1)?.[0]).toMatchObject({ pitch: 60, bearing: -74 });
 
     rerender(view(null, () => {}, {}, { table: false }));
     expect(h.props.terrain).toBeNull();

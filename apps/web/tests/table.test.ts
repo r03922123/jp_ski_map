@@ -18,11 +18,19 @@ const phone = {
 };
 
 describe("panorama", () => {
-  it("looks from the east, tilted, with the valley's middle in view", () => {
+  it("looks from the east, or up the valley on an upright phone", () => {
+    const desk = {
+      width: 1440,
+      height: 900,
+      padding: { top: 60, right: 80, bottom: 60, left: 24 },
+    };
+    expect(panorama(desk)).toMatchObject({ pitch: 60, bearing: -74 });
+    const upright = { ...phone, padding: { ...phone.padding, bottom: 170 } };
+    expect(panorama(upright)).toMatchObject({ pitch: 60, bearing: -16 });
+  });
+
+  it("has the valley's middle in view", () => {
     const cam = panorama(phone);
-    expect(cam.pitch).toBe(60);
-    expect(cam.bearing).toBeLessThan(-40);
-    expect(cam.bearing).toBeGreaterThan(-90);
     expect(cam.center[0]).toBeGreaterThan(137.72);
     expect(cam.center[0]).toBeLessThan(137.95);
     expect(cam.center[1]).toBeGreaterThan(36.6);

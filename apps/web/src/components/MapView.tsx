@@ -581,8 +581,8 @@ export default function MapView({
         </Marker>
       )}
       <LodgingLayer lodging={lodging} />
-      {/* its depth glow would read as part of a projection */}
-      {!(table && projection) && (
+      {/* on the table light means a projection, which this depth glow is not */}
+      {!table && (
         <WeatherOverlay
           resorts={resorts}
           weather={weather}
@@ -629,6 +629,7 @@ export default function MapView({
         piloting={piloting}
         weatherByResort={navigating ? undefined : weatherByResort}
         snowByResort={navigating ? undefined : snowByResort}
+        onTable={table}
         projection={table ? projection : null}
         onSelectResort={onSelectResort}
       />

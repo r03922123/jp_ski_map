@@ -10,8 +10,12 @@ import type { LngLat } from "@/lib/route-geo";
 /** How much taller than life the mountains stand. */
 export const TABLE_EXAGGERATION = 1.5;
 export const TABLE_PITCH = 60;
-/** From the south-east: the row of resorts across the view, the Alps behind them. */
-export const TABLE_BEARING = -45;
+/** From the east: the row of resorts across the view, the Alps behind them. */
+export const TABLE_BEARING = -74;
+/** On an upright phone, up the valley from the south, so that the long side runs away. */
+const UPRIGHT_BEARING = -16;
+/** There the frame may run out at the sides, for a bigger block. */
+const UPRIGHT_FRAME = 0.4;
 /** The block of terrain, degrees (pipeline terrain.py BLOCK). */
 export const BLOCK = {
   west: 137.70263671875,
@@ -39,14 +43,18 @@ export type TableCamera = {
   bearing: number;
 };
 
-/** What the opening view must hold: the resorts' feet in the valley and the ridge behind. */
-const VALLEY: [lng: number, lat: number, elevationM: number][] = [
-  [137.785, 36.55, 900],
-  [137.89, 36.555, 800],
-  [137.915, 36.68, 750],
-  [137.9, 36.79, 600],
-  [137.75, 36.62, 2700],
-  [137.76, 36.76, 2900],
+/** How far the table reaches beyond the block, degrees (build-map-style.mjs TABLE_MARGIN). */
+const MARGIN = { lng: 0.045, lat: 0.036 }; // with the lit skirt around it
+/** What the opening view must hold: the table's corners and the mountains standing on it. */
+const valley = (
+  frame: number,
+): [lng: number, lat: number, elevationM: number][] => [
+  [BLOCK.west - MARGIN.lng * frame, BLOCK.south - MARGIN.lat * frame, 0],
+  [BLOCK.east + MARGIN.lng * frame, BLOCK.south - MARGIN.lat * frame, 0],
+  [BLOCK.east + MARGIN.lng * frame, BLOCK.north + MARGIN.lat * frame, 0],
+  [BLOCK.west - MARGIN.lng * frame, BLOCK.north + MARGIN.lat * frame, 0],
+  [BLOCK.west, BLOCK.south, 2700],
+  [BLOCK.west, BLOCK.north, 2900],
 ];
 const ORIGIN = { lng: 137.85, lat: 36.69 };
 /** About the height of the ground at the middle of that view, which MapLibre's camera is over. */
@@ -54,7 +62,7 @@ const CENTRE_ELEVATION_M = 900;
 
 /**
  * The camera that shows the whole valley in the part of the map the panels leave clear, from
- * the east with the Alps behind. The usual fitBounds knows neither the tilt nor the heights.
+ * the side with the Alps behind. The usual fitBounds knows neither the tilt nor the heights.
  */
 export function panorama({
   width,
@@ -67,11 +75,13 @@ export function panorama({
 }): TableCamera {
   const clearW = Math.max(80, width - padding.left - padding.right);
   const clearH = Math.max(80, height - padding.top - padding.bottom);
-  const turn = (TABLE_BEARING * Math.PI) / 180;
+  const upright = clearW < clearH * 1.1;
+  const bearing = upright ? UPRIGHT_BEARING : TABLE_BEARING;
+  const turn = (bearing * Math.PI) / 180;
   const tilt = (TABLE_PITCH * Math.PI) / 180;
   const cosLat = Math.cos((ORIGIN.lat * Math.PI) / 180);
   const metre = EARTH_M / 360; // a degree of latitude
-  const points = VALLEY.map(([lng, lat, h]) => ({
+  const points = valley(upright ? UPRIGHT_FRAME : 1).map(([lng, lat, h]) => ({
     e: (lng - ORIGIN.lng) * metre * cosLat,
     n: (lat - ORIGIN.lat) * metre,
     u: (h - CENTRE_ELEVATION_M) * TABLE_EXAGGERATION,
@@ -113,7 +123,7 @@ export function panorama({
     center: [ORIGIN.lng + at.e / metre / cosLat, ORIGIN.lat + at.n / metre],
     zoom,
     pitch: TABLE_PITCH,
-    bearing: TABLE_BEARING,
+    bearing,
   };
 }
 

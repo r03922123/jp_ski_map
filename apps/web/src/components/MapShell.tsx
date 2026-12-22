@@ -768,7 +768,7 @@ export function MapShell() {
           hiddenOnPhone={noStart && !savedOpen && showToBox}
           slim={slimSheet}
           home={atHome}
-          lowered={atHome && in3D && projection !== null}
+          lowered={atHome && in3D}
           pill={atHome && !explorePlace}
         >
           {savedOpen ? (

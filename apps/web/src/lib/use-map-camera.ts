@@ -22,6 +22,7 @@ import {
   TABLE_PITCH,
 } from "@/lib/table";
 
+const PANORAMA_EDGE_PX = 24;
 // BottomSheet's `duration-200` height transition, and a frame to spare
 export const SHEET_SETTLE_MS = 250;
 
@@ -94,6 +95,23 @@ function showValley(
 ) {
   const canvas = map.getCanvas();
   const padding = cardPaddingOf(map);
+  // from md the home panel is a small card in the corner, over the dark room, not the table
+  if (
+    document.querySelector("[data-sheet][data-state=low], [data-panel=hidden]")
+  )
+    padding.left = Math.min(padding.left, PANORAMA_EDGE_PX);
+  // an upright phone gives the table its whole width, beside and below the map's buttons
+  if (
+    canvas.clientWidth < MD_BREAKPOINT_PX &&
+    canvas.clientHeight > canvas.clientWidth
+  ) {
+    padding.left = padding.right = 0;
+    const buttons = controlsBox()?.bottom ?? 0;
+    padding.top = Math.max(
+      padding.top,
+      Math.min(buttons - 100, canvas.clientHeight - padding.bottom - 240),
+    );
+  }
   const to = panorama({
     width: canvas.clientWidth,
     height: canvas.clientHeight,
@@ -216,20 +234,25 @@ const paddingOf = (map: MapRef, slimSheet = false) => {
 const cardPaddingOf = (map: MapRef) => {
   const canvas = map.getCanvas();
   const phone = canvas.clientWidth < MD_BREAKPOINT_PX;
-  // from md the sheet is the side panel, which the padding's left already clears
-  const covers = document.querySelectorAll(
-    phone
-      ? "[data-map-card], [data-projection-legend], [data-sheet]:not([data-phone-hidden])"
-      : "[data-map-card]",
-  );
+  // from md the sheet is the side panel, which the padding's left already clears, and so
+  // is a card over it, however high that card reaches
+  const panelRight = phone
+    ? 0
+    : (document.querySelector("[data-sheet]")?.getBoundingClientRect().right ??
+      0);
+  const covers = Array.from(
+    document.querySelectorAll(
+      phone
+        ? "[data-map-card], [data-projection-legend], [data-sheet]:not([data-phone-hidden])"
+        : "[data-map-card]",
+    ),
+    (el) => el.getBoundingClientRect(),
+  ).filter((r) => phone || r.right > panelRight + 1);
   return cardPadding({
     width: canvas.clientWidth,
     height: canvas.clientHeight,
     // the canvas fills the window, so page and map coordinates agree
-    coverTop: Math.min(
-      canvas.clientHeight,
-      ...Array.from(covers, (el) => el.getBoundingClientRect().top),
-    ),
+    coverTop: Math.min(canvas.clientHeight, ...covers.map((r) => r.top)),
     controls: controlsBox(),
     safe: safeInsets(),
   });

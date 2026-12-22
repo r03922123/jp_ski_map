@@ -123,6 +123,8 @@ export const en = {
   // Bottom sheet
   expandDirections: "Expand directions",
   collapseDirections: "Collapse directions",
+  showAllToday: "Show all of today",
+  showLess: "Show less",
   expandSidePanel: "Expand side panel",
   collapseSidePanel: "Collapse side panel",
 
