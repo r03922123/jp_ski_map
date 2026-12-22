@@ -238,7 +238,8 @@ async function hiddenVertices(
     );
     const card = document.querySelector("[data-map-card]");
     if (!card || lines.length === 0) return ["no card or no lines"];
-    const cardTop = card.getBoundingClientRect().top;
+    // a run's card lies under the lines; a resort's stands beside them from md
+    const box = card.getBoundingClientRect();
     const hidden: string[] = [];
     for (const f of lines)
       for (const c of f.geometry.type === "LineString"
@@ -250,7 +251,7 @@ async function hiddenVertices(
         const onMap =
           el?.closest(".maplibregl-map") &&
           !el.closest(".maplibregl-control-container");
-        if (!onMap || y > cardTop)
+        if (!onMap || (y > box.top && x > box.left && x < box.right))
           hidden.push(
             `${f.properties.id} at ${Math.round(x)},${Math.round(y)}`,
           );

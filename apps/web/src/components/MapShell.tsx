@@ -61,6 +61,7 @@ import {
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
+import { HAKUBA_VIEW } from "@/lib/map-config";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
 import { firstSunnyHour, PROJECTIONS, type Projection } from "@/lib/projection";
@@ -546,6 +547,13 @@ export function MapShell() {
   const hours = (forecast?.hours ?? []).filter((h) => h.sun);
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
 
+  // the whole valley on the table is no place looked at: search from the village, as on the
+  // map's opening view
+  const near =
+    in3D && atHome && !area
+      ? { lat: HAKUBA_VIEW.latitude, lng: HAKUBA_VIEW.longitude }
+      : viewCentre;
+
   // the legend says what the numbers are (new snow is an estimate): under a card it is gone,
   // and so are they
   const legend =
@@ -640,13 +648,13 @@ export function MapShell() {
                     if (explorePlace) setExplorePlace(null);
                     else edit({ type: "startCleared" });
                   }}
-                  near={viewCentre}
+                  near={near}
                 />
               }
               to={
                 <DestinationBox
                   to={toPlace}
-                  near={viewCentre}
+                  near={near}
                   onChoose={(place) => {
                     setMapEndpoint(null);
                     edit({ type: "destinationChosen", place });
@@ -985,7 +993,7 @@ export function MapShell() {
                 <TripPanel
                   stops={tripStops}
                   addStopRef={addStopRef}
-                  near={viewCentre}
+                  near={near}
                   onRemoveStop={(key) => edit({ type: "stopRemoved", key })}
                   onMoveStop={(key, by) => edit({ type: "stopMoved", key, by })}
                   onFillStop={(key, place) =>

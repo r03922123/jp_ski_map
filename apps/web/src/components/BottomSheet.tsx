@@ -276,7 +276,7 @@ export function BottomSheet({
                   "h-[calc(40dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(84px+var(--safe-bottom))]"
                 : "h-[calc(40dvh+var(--safe-bottom))]",
         "md:absolute md:inset-x-auto md:bottom-auto md:pb-0 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(1rem+var(--safe-left))] md:h-auto md:max-h-[calc(100dvh-5rem-var(--safe-top)-var(--safe-bottom))] xl:max-h-[calc(100dvh-3.75rem-var(--safe-top)-var(--safe-bottom))] md:w-[380px]",
-        lowered && state === "low" && "md:max-h-[236px]",
+        lowered && state === "low" && "md:max-h-[236px] xl:max-h-[236px]",
         // invisible, not unmounted: the header inside stays visible, and taps reach the map
         hiddenOnPhone && "max-md:invisible",
         // out past the window's left edge; invisible so Tab skips it. The toggle stays visible
