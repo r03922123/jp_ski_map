@@ -660,6 +660,7 @@ export interface components {
             windMs: number | null;
             /** Weathercode */
             weatherCode: number | null;
+            sun: components["schemas"]["Sun"];
         };
         /**
          * LiftStatus
@@ -1458,6 +1459,13 @@ export interface components {
             asOf?: string | null;
             /** Summitelevationm */
             summitElevationM?: number | null;
+        };
+        /** Sun */
+        Sun: {
+            /** Azimuthdeg */
+            azimuthDeg: number;
+            /** Altitudedeg */
+            altitudeDeg: number;
         };
         /** TerrainPct */
         TerrainPct: {

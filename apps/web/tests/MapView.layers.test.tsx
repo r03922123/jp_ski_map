@@ -12,7 +12,10 @@ const h = vi.hoisted(() => ({
   container: null as HTMLElement | null,
 }));
 
-vi.mock("maplibre-gl", () => ({ setWorkerUrl: () => {} }));
+vi.mock("maplibre-gl", () => ({
+  setWorkerUrl: () => {},
+  addProtocol: () => {},
+}));
 vi.mock("react-map-gl/maplibre", async () => {
   const React = await import("react");
   const json = (v: unknown) => JSON.stringify(v);
@@ -22,6 +25,7 @@ vi.mock("react-map-gl/maplibre", async () => {
     fitBounds: () => {},
     flyTo: () => {},
     getZoom: () => 14,
+    getPitch: () => 0,
     project: () => ({ x: 200, y: 400 }),
     getCanvas: () => ({ clientHeight: 800, clientWidth: 400 }),
     getContainer: () => h.container,
@@ -44,6 +48,7 @@ vi.mock("react-map-gl/maplibre", async () => {
         getLayer: () => ({}),
         getStyle: () => ({ layers: [] }),
         moveLayer: () => {},
+        getCanvas: () => ({ clientWidth: 400, clientHeight: 800 }),
       };
       (h.props.onStyleData as (e: unknown) => void)({ target });
     }, []);
@@ -219,6 +224,7 @@ const mapOf = () => ({
     getEast: () => 137.9,
   }),
   getZoom: () => 14,
+  getPitch: () => 0,
 });
 
 describe("MapView draws (characterization)", () => {

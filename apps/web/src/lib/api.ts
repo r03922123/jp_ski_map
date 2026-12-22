@@ -19,6 +19,7 @@ export type LiftStatus = components["schemas"]["LiftStatus"];
 export type ElevationProfile = components["schemas"]["ElevationProfile"];
 export type ProfilePoint = components["schemas"]["ProfilePoint"];
 export type ResortSkiDays = components["schemas"]["ResortSkiDays"];
+export type HourForecast = components["schemas"]["HourForecast"];
 export type SkiDay = components["schemas"]["SkiDay"];
 export type Surface = NonNullable<ResortWeather["surface"]>;
 export type RadarLayer = components["schemas"]["RadarLayer"];
@@ -195,7 +196,7 @@ export const busMapQuery = queryOptions({
   queryFn: () =>
     getJsonCached<{
       features: {
-        geometry: { type: string };
+        geometry: { type: string; coordinates?: unknown };
         properties: { routeId?: string; color?: string };
       }[];
     }>("/api/bus/map", "hakuba:cache:bus-map"),

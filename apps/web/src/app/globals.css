@@ -224,6 +224,23 @@
   }
 }
 
+/* Phones: the credits are long (Copernicus asks for its whole sentence), and lie over the map
+   until they fold, so they take the width beside the buttons in small type */
+@media (max-width: 767px) {
+  .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    max-width: calc(100vw - 72px);
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  /* on a short phone they would reach up under the buttons: the end of them scrolls */
+  @media (height < 640px) {
+    .maplibregl-ctrl-attrib.maplibregl-compact-show {
+      max-height: 62px;
+      overflow-y: auto;
+    }
+  }
+}
+
 /* Phones: the collapsed sheet (BottomSheet, 40dvh above the home bar) covers the map's corner, so the
    corner (credits, and the compass above them) rises above it. 32px clears the handle's hit
    area, 22px above the sheet, and the ⓘ's own 10px below the pill. Expanded, the sheet
@@ -251,6 +268,12 @@
     :has(> [data-sheet][data-home][data-state="collapsed"])
       .maplibregl-ctrl-bottom-right
       > .maplibregl-ctrl {
+      margin-right: 64px;
+    }
+    /* with a start the compass alone: the last button reaches down to it */
+    :has(> [data-sheet][data-state="collapsed"]:not([data-phone-hidden]))
+      .maplibregl-ctrl-bottom-right
+      > .maplibregl-ctrl-group {
       margin-right: 64px;
     }
     /* an open card frames its lines beside the buttons: the credits' button goes back under
@@ -309,6 +332,25 @@
       display: none;
     }
   }
+  /* a narrow window with a mouse, too: with a trip open the right-hand buttons, one more since
+     the table's switch, reach down to where zoom-in stands */
+  :has(
+      > [data-sheet][data-state="collapsed"]:not(
+          [data-home],
+          [data-phone-hidden]
+        )
+    )
+    .maplibregl-ctrl-bottom-right
+    :is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) {
+    display: none;
+  }
+  /* over the low sheet an open card reaches up to the zoom buttons and would cut them */
+  main:has([data-map-card]):has(
+      > [data-sheet][data-home][data-state="low"]
+    ) .maplibregl-ctrl-bottom-right
+    > .maplibregl-ctrl-group {
+    display: none;
+  }
   /* a landscape phone with a route: the sheet is the 84 px ETA bar (BottomSheet slim) */
   @media (height < 480px) {
     :has(
@@ -361,6 +403,102 @@
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
+/* on the table a resort is projected, not pinned: a lit ring on the model, a beam up from it
+   (--lift: use-table-stage.ts) and a small solid plate, so that its number stays readable */
+[data-map-view="table"] .resort-label {
+  position: relative;
+  transform: translate(var(--slide, 0px), calc(-1 * var(--lift, 0px)));
+  transition: transform 200ms ease-out;
+  border-color: #ffd9a68c;
+  border-radius: 3px;
+  background: #10151d;
+  color: #fff6e8;
+  box-shadow: 0 0 12px #ffb76540;
+}
+[data-map-view="table"] .resort-label[data-closed] {
+  border-color: #8390a380;
+  color: #b9c3d1;
+  box-shadow: none;
+}
+[data-map-view="table"] .resort-label[aria-pressed="true"] {
+  background: #ffd9a6;
+  color: #14181f;
+}
+/* ten of them in a phone's half screen; 24 px high, the least a finger needs (WCAG 2.5.8) */
+@media (max-width: 767px) {
+  [data-map-view="table"] .resort-label {
+    min-height: 24px;
+    padding: 3px 6px;
+    gap: 4px;
+    font-size: 11px;
+  }
+}
+[data-map-view="table"] .resort-label::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 1px);
+  left: calc(50% - var(--slide, 0px) - 9px);
+  width: 18px;
+  height: var(--lift, 0px);
+  /* the ring on the ground, seen from the table's side, and the beam */
+  background:
+    radial-gradient(
+      closest-side,
+      #fff 0 18%,
+      #ffb76559 22% 62%,
+      #ffd9a6 72% 88%,
+      transparent
+    )
+    50% 100% / 18px 9px no-repeat,
+    linear-gradient(#ffd9a6, #ffd9a673) 50% 0 / 1px calc(100% - 4px) no-repeat;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-map-view="table"] .resort-label {
+    transition: none;
+  }
+}
+/* the credits on the dark room */
+[data-map-view="table"] .maplibregl-ctrl-attrib:not(.maplibregl-compact) {
+  background: #07090dcc;
+  color: #b9c3d1;
+}
+[data-map-view="table"] .maplibregl-ctrl-attrib:not(.maplibregl-compact) a {
+  color: #dfe6ef;
+}
+/* phones: the guide's button stands on the low sheet, not on the table */
+@media (max-width: 767px) {
+  [data-map-view="table"]:has(> [data-sheet][data-home][data-state="low"])
+    [data-guide-button] {
+    bottom: calc(var(--home-low) + 1rem + var(--safe-bottom));
+  }
+}
+/* the picked one has a frame's four corners, like a selection in a drawing program */
+[data-map-view="table"] .resort-label[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  --corner: linear-gradient(#fff, #fff);
+  background:
+    var(--corner) 0 0 / 9px 1px,
+    var(--corner) 0 0 / 1px 9px,
+    var(--corner) 100% 0 / 9px 1px,
+    var(--corner) 100% 0 / 1px 9px,
+    var(--corner) 0 100% / 9px 1px,
+    var(--corner) 0 100% / 1px 9px,
+    var(--corner) 100% 100% / 9px 1px,
+    var(--corner) 100% 100% / 1px 9px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+/* the projector's faint lines, over the map and under every label and card */
+[data-map-view="table"][data-projection] .maplibregl-canvas-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#fff6e007 0 1px, transparent 1px 4px);
+  pointer-events: none;
+}
 .resort-label[aria-pressed="false"] [data-snow-badge] {
   color: var(--color-reported);
 }
@@ -384,6 +522,16 @@
   .resort-label[aria-pressed="false"]:not([data-closed])
   [data-snow-badge][data-stale] {
   color: #b7c6d8;
+}
+[data-map-view="table"]
+  .resort-label[aria-pressed="false"]
+  :is([data-snow-badge], [data-projected]) {
+  color: #ffd08a;
+}
+[data-map-view="table"]
+  .resort-label[aria-pressed="false"]
+  [data-snow-badge][data-stale] {
+  color: #b9c3d1;
 }
 [data-theme="Relief"] .resort-label {
   border-radius: 8px;
@@ -416,6 +564,9 @@
   inset: 0;
   background:
     #f3f7fb url("/terrain-placeholder.webp") center / 2048px 1408px no-repeat;
+}
+[data-map-view="table"] .map-placeholder {
+  background: radial-gradient(#111824, #07090d 70%);
 }
 .maplibregl-map .maplibregl-canvas {
   transition: opacity 250ms;

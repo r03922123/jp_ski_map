@@ -118,11 +118,25 @@ export function SkiLinesLayer({
   visible = true,
   selectedId = null,
   selectedResortId = null,
+  regionId = null,
 }: {
   visible?: boolean;
   selectedId?: string | null;
   selectedResortId?: string | null;
+  /** The resort the table is close up on: its lines are bold and named, the others step back. */
+  regionId?: string | null;
 }) {
+  const bold = regionId ? 1.7 : 1;
+  const faded = regionId
+    ? {
+        "line-opacity": [
+          "case",
+          ["==", ["get", "resortId"], regionId],
+          1,
+          0.3,
+        ] as ExpressionSpecification,
+      }
+    : {};
   const visibility = visible ? "visible" : "none";
   return (
     // MapLibre fetches and parses the URL in its worker; cached an hour by the API
@@ -151,7 +165,11 @@ export function SkiLinesLayer({
         minzoom={MINZOOM}
         filter={["==", ["get", "kind"], "run"]}
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
-        paint={{ "line-color": "#ffffff", "line-width": width(2.5, 8) }}
+        paint={{
+          "line-color": "#ffffff",
+          "line-width": width(2.5 * bold, 8),
+          ...faded,
+        }}
       />
       <Layer
         id="ski-runs"
@@ -162,7 +180,8 @@ export function SkiLinesLayer({
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": RUN_COLOR_BY_DIFFICULTY,
-          "line-width": width(1.5, 5),
+          "line-width": width(1.5 * bold, 5),
+          ...faded,
         }}
       />
       <Layer
@@ -174,7 +193,8 @@ export function SkiLinesLayer({
         layout={{ visibility }}
         paint={{
           "line-color": "#ffffff",
-          "line-width": width(2.5, 5),
+          "line-width": width(2.5 * bold, 5),
+          ...faded,
         }}
       />
       <Layer
@@ -186,25 +206,36 @@ export function SkiLinesLayer({
         layout={{ visibility }}
         paint={{
           "line-color": LIFT_COLOR,
-          "line-width": width(1, 2.5),
+          "line-width": width(1 * bold, 2.5),
+          ...faded,
         }}
       />
       <Layer
         id="ski-names"
         type="symbol"
         beforeId={LODGING_LAYER}
-        minzoom={14}
+        minzoom={regionId ? 12 : 14}
+        {...(regionId && {
+          filter: ["==", ["get", "resortId"], regionId],
+        })}
         layout={{
           visibility,
-          "symbol-placement": "line",
+          // on the table upright beside the line: laid along it on a slope a name can't be read
+          ...(regionId
+            ? {
+                "symbol-placement": "line-center" as const,
+                "text-rotation-alignment": "viewport" as const,
+                "text-pitch-alignment": "viewport" as const,
+              }
+            : { "symbol-placement": "line" as const }),
           "text-field": ["get", "name"],
           // a font the OpenFreeMap style serves; MapLibre's default (Open Sans) 404s
           "text-font": ["Noto Sans Regular"],
           "text-size": 11,
         }}
         paint={{
-          "text-color": "#1f2937",
-          "text-halo-color": "#ffffff",
+          "text-color": regionId ? "#fff6e8" : "#1f2937",
+          "text-halo-color": regionId ? "#0d1420" : "#ffffff",
           "text-halo-width": 1.5,
         }}
       />

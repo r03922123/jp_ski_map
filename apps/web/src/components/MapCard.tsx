@@ -62,7 +62,7 @@ export function MapCard({
           full
             ? "max-md:h-[92dvh]"
             : "max-md:max-h-[calc(52dvh+var(--safe-bottom))]",
-          "md:top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] md:right-auto md:bottom-auto md:left-[calc(1rem+var(--safe-left))] md:max-h-[calc(100dvh-2.5rem-var(--safe-top)-var(--safe-bottom)-var(--trip-header-height))] md:w-[380px] md:rounded-[16px] md:pb-0",
+          "md:top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] md:right-auto md:bottom-auto md:left-[calc(1rem+var(--safe-left))] md:max-h-[calc(100dvh-5rem-var(--safe-top)-var(--safe-bottom)-var(--trip-header-height))] xl:max-h-[calc(100dvh-3.75rem-var(--safe-top)-var(--safe-bottom)-var(--trip-header-height))] md:w-[380px] md:rounded-[16px] md:pb-0",
         )}
       >
         <div className="relative bg-linear-to-b from-[#0d2c5a] to-[#2a63a5] text-white">

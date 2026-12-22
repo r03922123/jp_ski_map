@@ -127,7 +127,16 @@ describe("ResortCard", () => {
     resortId: "happo-one",
     hoursSource: "Weathernews forecast",
     hoursAsOf: at,
-    hours: [{ at, tempC: -0.2, snowCm: null, windMs: 16.4, weatherCode: 400 }],
+    hours: [
+      {
+        at,
+        tempC: -0.2,
+        snowCm: null,
+        windMs: 16.4,
+        weatherCode: 400,
+        sun: { azimuthDeg: 180, altitudeDeg: 30 },
+      },
+    ],
     days: [
       {
         date: "2026-01-12",

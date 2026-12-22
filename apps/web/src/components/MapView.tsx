@@ -27,6 +27,7 @@ import {
 } from "@/components/map/BusRide";
 import { LiveCamMarkers } from "@/components/map/LiveCamMarkers";
 import { LODGING_LAYER, LodgingLayer } from "@/components/map/LodgingLayer";
+import { ProjectionLayers } from "@/components/map/ProjectionLayers";
 import { ResortMarkers } from "@/components/map/ResortMarkers";
 import { RouteLabels } from "@/components/map/RouteLabels";
 import { SavedMarkers } from "@/components/map/SavedMarkers";
@@ -43,6 +44,7 @@ import { PixelSprite } from "@/components/PixelSprite";
 import type {
   Bbox,
   Coord,
+  HourForecast,
   Place,
   Resort,
   Route,
@@ -58,26 +60,32 @@ import {
   MAPLIBRE_WORKER_URL,
 } from "@/lib/map-config";
 import type { Camera } from "@/lib/nav/camera";
+import { addPmtiles } from "@/lib/pmtiles";
+import type { Projection } from "@/lib/projection";
+import type { Region } from "@/lib/region";
 import type { RideStopMark } from "@/lib/ride-stops";
 import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
 import type { ResortSnow } from "@/lib/snow-contract";
+import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import { useCompactCredits } from "@/lib/use-compact-credits";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
+import { useTableStage } from "@/lib/use-table-stage";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
+addPmtiles();
 
 /** From the base map's first tile, how long to wait for the rest before showing it. */
 const TILES_WAIT_MS = 1500;
 
 /** How strong the relief is in each look of the layers panel. */
 const RELIEF: Record<string, number> = {
-  Alpine: 0.45,
-  Relief: 0.7,
-  Sport: 0.3,
+  Alpine: 0.8,
+  Relief: 1,
+  Sport: 0.55,
 };
 
 export type MapViewProps = {
@@ -166,8 +174,21 @@ export type MapViewProps = {
   showBusLines?: boolean;
   /** A tap or click on a stop of the bus layer. */
   onSelectBusStop?: (stop: BusStopPick) => void;
-  /** enable 3D terrain and pitched camera */
-  show3D?: boolean;
+  /** The valley as a tilted block of terrain on a dark table (SPEC-hakuba-table). */
+  table?: boolean;
+  /** Who decided that this device gets the 3D table, or not. */
+  tableLook?: TableLook;
+  /** What is thrown onto the table, and the hour of its sunlight. */
+  projection?: Projection | null;
+  /** Its legend is up, so the labels may carry its numbers. */
+  projectionNamed?: boolean;
+  sunHour?: HourForecast | null;
+  /** The resort the table is close up on (SPEC-hakuba-table T4). */
+  region?: Region | null;
+  /** how often a region was left for the whole valley */
+  valleyAsked?: number;
+  /** Nothing is picked: on the table, the camera shows the whole valley. */
+  atHome?: boolean;
 };
 
 /**
@@ -237,7 +258,14 @@ export default function MapView({
   routeFilter,
   showBusLines = false,
   onSelectBusStop,
-  show3D = false,
+  table = false,
+  tableLook = "auto",
+  atHome = false,
+  region = null,
+  valleyAsked = 0,
+  projection = null,
+  projectionNamed = false,
+  sunHour = null,
   card = null,
   slimSheet = false,
   weather = null,
@@ -250,6 +278,7 @@ export default function MapView({
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
   const [pinsReady, setPinsReady] = useState(false);
+  const [styleReady, setStyleReady] = useState(false);
   const tilesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gestures = useMapGestures({
     piloting: pilot !== null,
@@ -365,23 +394,30 @@ export default function MapView({
     if (mapReady && map && !pressing) setCanvasSize(sizeOf(map));
   }, [pressing, mapReady]);
 
+  // on a phone a projection turns the table until the row of resorts faces you
+  const mapWidth = Number(canvasSize.split("x")[0]);
+  const across = projection !== null && mapWidth < MD_BREAKPOINT_PX;
+
   // the relief steps back while a route or the bus lines are read
-  const relief = navigating ? 0.2 : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
+  // and gives way to the sunlight of the chosen hour, which draws its own
+  const sunlit = table && projection === "sun";
+  const projected = table && projectionNamed ? projection : null;
+  const night = sunlit && sunHour !== null && sunHour.sun.altitudeDeg <= 0;
+  const relief = sunlit
+    ? 0.75
+    : table
+      ? 1
+      : navigating
+        ? 0.45
+        : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
   useEffect(() => {
     const map = mapReady ? mapRef.current?.getMap() : null;
-    if (map?.getLayer("hillshade"))
-      map.setPaintProperty("hillshade", "hillshade-exaggeration", relief);
-  }, [mapReady, relief]);
-
-  // Ease pitch when 3D terrain is toggled on or off (skip initial mount).
-  const prev3D = useRef(show3D);
-  useEffect(() => {
-    if (prev3D.current === show3D) return;
-    const map = mapRef.current;
-    if (!mapReady || !map || pressing) return;
-    prev3D.current = show3D;
-    map.easeTo?.({ pitch: show3D ? 55 : 0, duration: 500 });
-  }, [show3D, mapReady, pressing]);
+    for (const layer of ["shade-far", "shade"])
+      if (map?.getLayer(layer)) {
+        map.setPaintProperty(layer, "raster-brightness-max", night ? 0.3 : 1);
+        map.setPaintProperty(layer, "raster-opacity", relief);
+      }
+  }, [mapReady, relief, night]);
 
   // One end and no route yet: nothing to fit, so if a panel has it, bring it into the
   // clear part, once per place and window size (afterwards the user may pan it away).
@@ -414,9 +450,28 @@ export default function MapView({
     lone: lone && { key: loneKey, at: [lone.lng, lone.lat] },
     flyTo,
     pin: pin && { key: `${pin.lat},${pin.lng}`, at: [pin.lng, pin.lat] },
-    ski: card && card.kind !== "pin" ? card.frame : null,
+    // the region stays framed while its resort's card is open and after; a run's card in it
+    // frames the run, and a dropped pin is centred, until they close
+    ski:
+      region && card?.kind !== "line" && card?.kind !== "pin"
+        ? {
+            // framed again when a card comes or goes, which changes the clear part
+            key: `region:${region.resortId}/${region.spots.length}/${card !== null}/${mapWidth}/${table}`,
+            bounds: region.bounds,
+            region,
+          }
+        : card && card.kind !== "pin"
+          ? card.frame
+          : null,
     follow: cam && { key: camKey, camera: cam },
+    table,
+    home:
+      table && atHome && !region && styleReady
+        ? { key: `${mapWidth}/${across}`, across }
+        : null,
+    valley: valleyAsked > 0 ? { key: `${valleyAsked}`, across } : null,
   });
+  useTableStage(mapRef, { styleReady, on: table, look: tableLook });
 
   const active = routes[activeRoute] ?? null;
 
@@ -446,8 +501,8 @@ export default function MapView({
       // react-map-gl ignores `undefined` and requires `null` to call map.setTerrain(null),
       // though its MapProps type omits `| null`.
       terrain={
-        show3D
-          ? { source: "terrain", exaggeration: 1.4 }
+        table
+          ? { source: "terrain", exaggeration: TABLE_EXAGGERATION }
           : (null as unknown as undefined)
       }
       style={{ position: "absolute", inset: 0, zIndex: 0 }}
@@ -494,6 +549,10 @@ export default function MapView({
       onStyleData={(e) => {
         keepRouteLayerOrder(e.target);
         if (e.target.getLayer(LODGING_LAYER)) setPinsReady(true);
+        if (!styleReady && e.target.getLayer("table-top")) {
+          setCanvasSize(sizeOf(e.target)); // the table's first view is due before "load"
+          setStyleReady(true);
+        }
       }}
       onDragStart={() => pilot?.onUserMove()}
       // wired when the map is created, so a press during loading counts too
@@ -543,17 +602,32 @@ export default function MapView({
         </Marker>
       )}
       <LodgingLayer lodging={lodging} />
-      <WeatherOverlay
-        resorts={resorts}
-        weather={weather}
-        snowByResort={snowByResort}
-      />
+      {/* on the table light means a projection, which this depth glow is not */}
+      {!table && (
+        <WeatherOverlay
+          resorts={resorts}
+          weather={weather}
+          snowByResort={snowByResort}
+        />
+      )}
       {/* these go under the lodging pins, which must be on the map first */}
       {pinsReady && (
         <SkiLinesLayer
           visible={showSkiLines}
           selectedId={card?.kind === "line" ? card.id : null}
-          selectedResortId={card?.kind === "resort" ? card.id : null}
+          selectedResortId={
+            card?.kind === "resort" && !(table && region) ? card.id : null
+          }
+          regionId={(table && region?.resortId) || null}
+        />
+      )}
+      {pinsReady && styleReady && (
+        <ProjectionLayers
+          mapRef={mapRef}
+          shown={table ? projection : null}
+          resorts={resorts}
+          snowByResort={snowByResort}
+          hour={sunHour}
         />
       )}
       <BusLinesLayer visible={showBusLines} routeId={routeFilter} />
@@ -578,7 +652,10 @@ export default function MapView({
         openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
         weatherByResort={navigating ? undefined : weatherByResort}
-        snowByResort={navigating ? undefined : snowByResort}
+        // bus lines and routes hide the depths, not the numbers of what is projected
+        snowByResort={navigating && !projected ? undefined : snowByResort}
+        onTable={table}
+        projection={projected}
         onSelectResort={onSelectResort}
       />
       <LiveCamMarkers

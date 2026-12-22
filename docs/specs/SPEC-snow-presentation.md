@@ -56,13 +56,16 @@ saved clock times, marked "cached".
   "days": [{ "date": "2026-12-24", "windMaxMs": 6, "flags": ["night_freeze", "day_thaw"],
              "overnight": { "start": "…T16:00", "end": "…T06:00", "snowCm": 4.9, "source": "Weathernews forecast", "asOf": "…", … },
              "daytime": { "start": "…T06:00", "end": "…T16:00", "snowCm": 0, … } }],   // 3 days
-  "hours": [{ "at": "…", "tempC": -7, "snowCm": 0, "windMs": 3, "weatherCode": 100 }] }  // 24, summit
+  "hours": [{ "at": "…", "tempC": -7, "snowCm": 0, "windMs": 3, "weatherCode": 100,
+               "sun": { "azimuthDeg": 134, "altitudeDeg": 13.6 } }] }  // 24, summit
 ```
 - The ski day of the 24th is the night before it (16:00 to 06:00) plus its daytime (06:00 to 16:00). From 16:00 the
   next day's ski day is the current one.
 - One provider per segment: Weathernews if its forecast covers every hour, else Open-Meteo. Weathernews starts at the
   current hour, so a segment already under way is Open-Meteo's. The two are never added together.
 - `asOf` is per segment: in an outage the last model run is served for up to six hours, under its own time.
+- `sun` is worked out, not forecast: where the sun stands over the valley at that hour, from north and from the
+  horizon (`services/api/src/hakuba_api/snow/sun.py`). The table's sunlight reads it ([SPEC-hakuba-table](SPEC-hakuba-table.md)).
 - One missing hour makes the sum `null`, never a smaller number.
 
 | Flag | Rule |

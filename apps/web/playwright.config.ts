@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { GPU, tableSeen } from "./e2e/table-state";
 
 const PORT = 3000;
 const API_PORT = 8010;
@@ -7,11 +8,20 @@ const API_PORT = 8010;
 // accepted for tests) instead of starting `pnpm dev`.
 const BASE_URL = process.env.E2E_BASE_URL || undefined; // "" counts as unset
 
+// The suite's flows run on the flat map, which every trip gets anyway: headless Chrome draws
+// WebGL on the CPU, where the 3D table is slow enough for its frame guard to step in at some
+// point of a test. E2E_TABLE=1 runs them on the 3D table instead, on the Mac's GPU.
+// table.spec.ts tests the table itself.
+const ON_TABLE = process.env.E2E_TABLE === "1";
+const ORIGIN = new URL(BASE_URL ?? `http://127.0.0.1:${PORT}`).origin;
+
 export default defineConfig({
   testDir: "./e2e",
   use: {
     baseURL: BASE_URL ?? `http://127.0.0.1:${PORT}`,
     ignoreHTTPSErrors: BASE_URL !== undefined,
+    storageState: tableSeen(ORIGIN, ON_TABLE ? "full" : "flat"),
+    ...(ON_TABLE && GPU),
     // a failure that shows only under load (Task 88) leaves a full trace to read
     trace: "retain-on-failure",
     // page.route never sees a request the service worker makes, so a mocked failure would

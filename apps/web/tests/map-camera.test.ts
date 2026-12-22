@@ -20,6 +20,8 @@ const NONE: CameraWishes = {
   ski: null,
   skiSettled: true,
   follow: null,
+  table: false,
+  home: null,
 };
 const ROUTE = {
   key: "walk:600",
@@ -212,5 +214,64 @@ describe("decideCamera", () => {
       slimSheet: false,
     });
     expect(step({ route: { ...ROUTE, key: "none", lines: [] } })).toBeNull();
+  });
+
+  it("the table shows the whole valley on arrival and again after a card closes", () => {
+    const step = newCamera();
+    const home = { key: "390" };
+    // due before the map has loaded, so that it opens there
+    expect(step({ table: true, home, mapReady: false })).toEqual({
+      kind: "panorama",
+    });
+    expect(step({ table: true, home })).toBeNull();
+    expect(step({ table: true, ski: RUN })?.kind).toBe("frameSki");
+    expect(step({ table: true, home, fingerDown: true })).toBeNull();
+    expect(step({ table: true, home })?.kind).toBe("panorama");
+  });
+
+  it("a change of mode fits the route anew, or only tilts the map", () => {
+    const step = newCamera();
+    expect(step({ route: ROUTE })?.kind).toBe("fitRoute");
+    expect(step({ route: ROUTE, table: true })?.kind).toBe("fitRoute");
+    expect(step({ route: ROUTE, table: true })).toBeNull();
+    const bare = newCamera();
+    expect(bare({})).toBeNull();
+    expect(bare({ table: true })).toEqual({ kind: "tilt" });
+    expect(bare({ table: false })).toEqual({ kind: "tilt" });
+  });
+
+  it("a turn under a finger waits for the lift instead of fitting the route each commit", () => {
+    const step = newCamera();
+    expect(step({ route: ROUTE, table: true })?.kind).toBe("fitRoute");
+    const held = { route: ROUTE, table: false, fingerDown: true };
+    expect(step(held)).toBeNull();
+    expect(step(held)).toBeNull();
+    expect(step({ route: ROUTE, table: false })?.kind).toBe("fitRoute");
+  });
+
+  it("leaving a region shows the valley again", () => {
+    const step = newCamera();
+    const home = { key: "390" };
+    expect(step({ table: true, home })?.kind).toBe("panorama");
+    const region = { resortId: "a", spots: [], bounds: RUN.bounds, bearing: 0 };
+    const near = { key: "region:a", bounds: RUN.bounds, region };
+    expect(step({ table: true, ski: near })).toEqual({
+      kind: "frameSki",
+      bounds: RUN.bounds,
+      region,
+    });
+    expect(step({ table: true, ski: near })).toBeNull();
+    expect(step({ table: true, home })?.kind).toBe("panorama");
+  });
+
+  it("a region left is the valley once, on the flat map too; later moves are the user's", () => {
+    const step = newCamera();
+    expect(step({ valley: null })).toBeNull();
+    expect(step({ valley: { key: "1" } })?.kind).toBe("panorama");
+    expect(step({ valley: { key: "1" } })).toBeNull();
+    step({ valley: { key: "1" }, pin: { key: "p", at: [137.8, 36.7] } });
+    expect(step({ valley: { key: "1" } })).toBeNull();
+    expect(step({ valley: { key: "2" }, fingerDown: true })).toBeNull();
+    expect(step({ valley: { key: "2" } })?.kind).toBe("panorama");
   });
 });

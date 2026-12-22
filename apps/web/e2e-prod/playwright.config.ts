@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { tableSeen } from "../e2e/table-state";
 
 // Smoke suite for a deployed site (SPEC-deploy item 10). No local servers, no dev hooks.
 // Run from apps/web: PROD_URL=https://<url> pnpm exec playwright test -c e2e-prod/playwright.config.ts
@@ -19,6 +20,8 @@ export default defineConfig({
   timeout: 60_000,
   use: {
     baseURL: PROD_URL,
+    // the flows on the flat map: CI has no GPU for the 3D table (e2e/table.spec.ts)
+    storageState: tableSeen(new URL(PROD_URL).origin, "flat"),
     // a failed run's trace (gitignored test-results/) can hold the bypass header: never share it.
     // Off in CI, where GitHub masks secrets in logs but not inside files (SPEC-deploy Phase C).
     trace: process.env.CI ? "off" : "retain-on-failure",

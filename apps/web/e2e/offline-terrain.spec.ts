@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 // Against `next start` only (E2E_PROD=1): the dev server's own scripts don't start offline.
 test.use({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
 
-const DEM = "s3.amazonaws.com/elevation-tiles-prod/terrarium";
+const TERRAIN = ".pmtiles";
 
 test("offline, the saved terrain is drawn and the banner dates the data", async ({
   page,
@@ -16,24 +16,24 @@ test("offline, the saved terrain is drawn and the banner dates the data", async 
   const loaded = page.locator("main[data-map-loaded='true']");
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready);
-  // the whole valley, not just the tiles this view asked for
+  // both whole files, not just the parts this view asked for
   await expect
     .poll(
       () =>
-        page.evaluate(async (dem) => {
-          const saved = await (await caches.open("hakuba-tiles-v2")).keys();
-          return saved.filter((r) => r.url.includes(dem)).length;
-        }, DEM),
+        page.evaluate(async (name) => {
+          const saved = await (await caches.open("hakuba-tiles-v3")).keys();
+          return saved.filter((r) => r.url.endsWith(name)).length;
+        }, TERRAIN),
       { timeout: 40_000 },
     )
-    .toBeGreaterThanOrEqual(40);
+    .toBe(2);
   await page.reload(); // now under the service worker, which keeps the app's own files
   await expect(loaded).toBeAttached({ timeout: 30_000 });
 
   await context.setOffline(true);
   const terrain: { status: number; saved: boolean }[] = [];
   page.on("response", (r) => {
-    if (r.url().includes(DEM))
+    if (r.url().endsWith(TERRAIN))
       terrain.push({ status: r.status(), saved: r.fromServiceWorker() });
   });
   await page.reload();
@@ -42,7 +42,7 @@ test("offline, the saved terrain is drawn and the banner dates the data", async 
     /\d{2}:\d{2}/,
   );
   await expect.poll(() => terrain.length).toBeGreaterThan(0);
-  expect(terrain.filter((t) => t.status !== 200 || !t.saved)).toEqual([]);
+  expect(terrain.filter((t) => t.status !== 206 || !t.saved)).toEqual([]);
   await testInfo.attach("offline", {
     body: await page.screenshot({ path: testInfo.outputPath("offline.png") }),
     contentType: "image/png",

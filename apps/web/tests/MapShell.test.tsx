@@ -26,12 +26,15 @@ import {
   setHotel,
   toggleInList,
 } from "@/lib/saved-places";
+import { resetTableLookForTests, setTableLook } from "@/lib/table";
 import busFixture from "../e2e/fixtures/bus-options-2026-03-20.json";
 import walkFixture from "./fixtures/route-walk.json";
 
 type MapProps = ComponentProps<typeof MapView>;
 // the props MapShell last gave the map: the test reads them and calls its callbacks
 let mapProps: MapProps | null = null;
+/** `table` of every render, so a mode shown for a moment is caught too */
+let seenTable: (boolean | undefined)[] = [];
 const map = () => {
   if (!mapProps) throw new Error("MapView not rendered");
   return mapProps;
@@ -51,6 +54,7 @@ const ring = () => {
 vi.mock("next/dynamic", () => ({
   default: () => (props: MapProps) => {
     mapProps = props;
+    seenTable.push(props.table);
     return null;
   },
 }));
@@ -227,6 +231,7 @@ function renderShell(search = "") {
 
 beforeEach(() => {
   mapProps = null;
+  seenTable = [];
   localStorage.clear();
   savedStore.update(() => emptyState()); // the store keeps its state in memory
   // a phone: Start is offered on touch-first devices only (SPEC-pilot "Devices")
@@ -609,6 +614,19 @@ describe("MapShell mode", () => {
 });
 
 describe("MapShell pilot", () => {
+  it("navigating is on the field map, even from a table picked by hand", async () => {
+    renderShell(
+      "?from=36.69736,137.85393&mode=walk&resort=happo-one&view=table",
+    );
+    await waitFor(() => expect(mapProps?.table).toBe(true));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /start navigation/i }),
+    );
+    expect(map().table).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Exit navigation" }));
+    expect(map().table).toBe(true);
+  });
+
   it("Start hands the route to the pilot; Exit returns to the planner", async () => {
     const { container } = renderShell(
       "?from=36.69736,137.85393&mode=walk&resort=happo-one",
@@ -1581,17 +1599,145 @@ describe("MapShell destination as shown", () => {
     await waitFor(() => expect(query().get("resort")).toBeNull());
   });
 
-  it("Lift lines start on, 3D off, and each toggles its MapView props", async () => {
+  it("lift lines start on, and the layers panel turns them off", async () => {
     renderShell();
     await waitFor(() => expect(mapProps).not.toBeNull());
     expect(map().showSkiLines).toBe(true);
-    expect(map().show3D).toBe(false);
-
     fireEvent.click(screen.getByRole("button", { name: "Map layers" }));
     fireEvent.click(screen.getByRole("button", { name: /lift lines/i }));
     expect(map().showSkiLines).toBe(false);
+  });
+});
 
-    fireEvent.click(screen.getByRole("button", { name: /3d/i }));
-    expect(map().show3D).toBe(true);
+describe("table and field (SPEC-hakuba-table T4)", () => {
+  const toField = () => screen.getByRole("button", { name: "Flat field map" });
+  const toTable = () =>
+    screen.getByRole("button", { name: "3D table of the valley" });
+  const view = () => new URLSearchParams(window.location.search).get("view");
+  beforeEach(() => {
+    localStorage.clear();
+    resetTableLookForTests();
+  });
+
+  it("opens on the table, and a pick by hand goes in the link", async () => {
+    renderShell();
+    await waitFor(() => expect(mapProps?.table).toBe(true));
+    expect(map().atHome).toBe(true);
+    expect(view()).toBeNull();
+    fireEvent.click(toField());
+    expect(map().table).toBe(false);
+    await waitFor(() => expect(view()).toBe("field"));
+    fireEvent.click(toTable());
+    expect(map().table).toBe(true);
+    await waitFor(() => expect(view()).toBeNull());
+  });
+
+  it("choosing a resort opens the field map, which can be switched back", async () => {
+    renderShell("?mode=walk&resort=happo-one");
+    await waitFor(() => expect(mapProps?.selectedResortId).toBe("happo-one"));
+    expect(map().table).toBe(false);
+    fireEvent.click(toTable());
+    expect(map().table).toBe(true);
+    await waitFor(() => expect(view()).toBe("table"));
+  });
+
+  it("a link's own mode wins over the trip's", async () => {
+    renderShell("?mode=walk&resort=happo-one&view=table");
+    await waitFor(() => expect(mapProps?.table).toBe(true));
+    // and still does once the resort in the link has loaded
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    await waitFor(() => expect(view()).toBe("table"));
+    expect(map().table).toBe(true);
+  });
+
+  it("a linked resort never shows the table while the resorts load", async () => {
+    renderShell("?mode=walk&resort=happo-one");
+    await waitFor(() => expect(mapProps?.selectedResortId).toBe("happo-one"));
+    expect(seenTable).not.toContain(true);
+  });
+
+  it("a resort's card takes the table to its region; it stays when the card closes", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    act(() => map().onSelectResort("happo-one"));
+    await waitFor(() => expect(map().region?.resortId).toBe("happo-one"));
+    expect(map().table).toBe(true);
+    const area = () => new URLSearchParams(window.location.search).get("area");
+    await waitFor(() => expect(area()).toBe("happo-one"));
+    act(() => map().onMapTap?.());
+    expect(map().card).toBeNull();
+    expect(map().region?.resortId).toBe("happo-one");
+    expect(map().atHome).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
+    await waitFor(() => expect(area()).toBeNull());
+    expect(map().region).toBeNull();
+    expect(map().atHome).toBe(true);
+  });
+
+  it("Go here leaves the region for the field map", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    act(() => map().onSelectResort("happo-one"));
+    fireEvent.click(await screen.findByRole("button", { name: "Go here" }));
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(map().region).toBeNull();
+    await waitFor(() =>
+      expect(window.location.search).toContain("resort=happo-one"),
+    );
+    expect(window.location.search).not.toContain("area=");
+  });
+
+  it("a region's link opens on the region with its card", async () => {
+    renderShell("?mode=walk&area=happo-one");
+    await waitFor(() => expect(map().region?.resortId).toBe("happo-one"));
+    expect(map().card).toMatchObject({ kind: "resort", id: "happo-one" });
+    expect(map().table).toBe(true);
+  });
+
+  it("someone with My hotel gets regions too, from a link and on the table by hand", async () => {
+    savedStore.update((s) =>
+      setHotel(s, { id: "h", kind: "lodging", name: "Hotel", coord: hotel }),
+    );
+    renderShell("?mode=walk&area=happo-one");
+    await waitFor(() => expect(map().region?.resortId).toBe("happo-one"));
+    expect(map().table).toBe(true);
+    await waitFor(() =>
+      expect(window.location.search).toContain("area=happo-one"),
+    );
+    const asked = map().valleyAsked ?? 0;
+    fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
+    await waitFor(() => expect(map().region).toBeNull());
+    expect(map().valleyAsked).toBe(asked + 1);
+  });
+
+  it("an unknown region in a link is the whole valley", async () => {
+    renderShell("?mode=walk&area=nowhere");
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    await waitFor(() => expect(window.location.search).not.toContain("area="));
+    expect(map().atHome).toBe(true);
+  });
+
+  it("a card over the legend takes the projected numbers off the labels", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const layers = screen.getByRole("button", { name: "Map layers" });
+    fireEvent.click(layers);
+    fireEvent.click(screen.getByRole("button", { name: "New snow" }));
+    expect(map().projection).toBe("snow");
+    expect(map().projectionNamed).toBe(true);
+    expect(layers).toHaveFocus(); // the panel with the pressed button is gone
+    act(() => map().onSelectResort("happo-one"));
+    await waitFor(() => expect(map().projectionNamed).toBe(false));
+  });
+
+  it("a slow device plans on the flat map; its owner can ask for 3D", async () => {
+    renderShell();
+    await waitFor(() => expect(mapProps?.table).toBe(true));
+    act(() => setTableLook("slow"));
+    expect(map().table).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Map layers" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D" }));
+    expect(map().table).toBe(true);
+    expect(map().tableLook).toBe("full");
   });
 });

@@ -2,7 +2,7 @@
 
 const SHELL_CACHE = "hakuba-shell-v3";
 const DATA_CACHE = "hakuba-data-v2";
-const TILE_CACHE = "hakuba-tiles-v2";
+const TILE_CACHE = "hakuba-tiles-v3";
 
 const SHELL_PRECACHE = [
   "/",
@@ -22,39 +22,39 @@ const DATA_PRECACHE = [
   "/api/elevation-profiles",
 ];
 
-const TILE_HOSTS = ["tiles.openfreemap.org", "s3.amazonaws.com"];
+const TILE_HOSTS = ["tiles.openfreemap.org"];
 
-// The valley's terrain, so the mountains still show offline: every tile of the style's
-// terrain source over the Hakuba bbox (40 tiles, 2.9 MB; docs/design/phase-2/map).
-const TERRAIN_BBOX = { west: 137.75, south: 36.55, east: 137.95, north: 36.9 };
-const TERRAIN_ZOOMS = [8, 9, 10, 11, 12];
-
-function terrainUrls() {
-  const x = (lng, n) => Math.floor(((lng + 180) / 360) * n);
-  const y = (lat, n) => {
-    const r = (lat * Math.PI) / 180;
-    return Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * n);
-  };
-  const { west, south, east, north } = TERRAIN_BBOX;
-  return TERRAIN_ZOOMS.flatMap((z) => {
-    const n = 2 ** z;
-    const urls = [];
-    for (let i = x(west, n); i <= x(east, n); i++)
-      for (let j = y(north, n); j <= y(south, n); j++)
-        urls.push(
-          `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${i}/${j}.png`,
-        );
-    return urls;
-  });
-}
+// The valley's heights and shading (6.8 MB, SPEC-hakuba-table T1), so the mountains still
+// show offline. The style's own files: a new version there needs its name here.
+const TERRAIN = ["/map/hakuba-dem-v1.pmtiles", "/map/hakuba-shade-v1.pmtiles"];
 
 async function saveTerrain() {
   const cache = await caches.open(TILE_CACHE);
   await Promise.allSettled(
-    terrainUrls().map(async (url) => {
+    TERRAIN.map(async (url) => {
       if (!(await cache.match(url))) await cache.add(url);
     }),
   );
+}
+
+/** The part of a saved file the map asked for: a cache keeps only whole answers. */
+async function savedPart(request) {
+  const saved = await (await caches.open(TILE_CACHE)).match(request.url);
+  if (!saved) return null;
+  const range = /^bytes=(\d+)-(\d+)$/.exec(request.headers.get("range") ?? "");
+  if (!range) return saved;
+  const file = await saved.blob();
+  const [start, last] = [Number(range[1]), Number(range[2])];
+  if (start >= file.size)
+    return new Response(null, {
+      status: 416,
+      headers: { "Content-Range": `bytes */${file.size}` },
+    });
+  const end = Math.min(last + 1, file.size);
+  return new Response(file.slice(start, end), {
+    status: 206,
+    headers: { "Content-Range": `bytes ${start}-${end - 1}/${file.size}` },
+  });
 }
 
 // the page asks once it is idle, so the first map never waits for this
@@ -170,6 +170,14 @@ self.addEventListener("fetch", (event) => {
             new Response("Offline", { status: 503, statusText: "Offline" })
           );
         }),
+    );
+    return;
+  }
+
+  // the terrain: the saved file once there is one, else its parts from the network
+  if (url.origin === self.location.origin && TERRAIN.includes(url.pathname)) {
+    event.respondWith(
+      savedPart(request).then((part) => part ?? fetch(request)),
     );
     return;
   }

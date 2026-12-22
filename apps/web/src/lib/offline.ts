@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 const CACHED_AT_KEY = "hakuba:cached-as-of";
 
-/** Once the page is quiet, save the valley's terrain (2.9 MB) for offline, unless on data saver. */
+/** Once the page is quiet, save the valley's terrain (6.8 MB) for offline, unless on data saver. */
 function saveTerrainWhenIdle() {
   const link = (navigator as { connection?: { saveData?: boolean } })
     .connection;
