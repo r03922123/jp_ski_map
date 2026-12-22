@@ -60,7 +60,9 @@ function isApiDataRequest(url) {
       url.pathname.startsWith("/api/ski-lines") ||
       url.pathname.startsWith("/api/weather") ||
       url.pathname.startsWith("/api/snow") ||
-      url.pathname.startsWith("/api/rank"))
+      url.pathname.startsWith("/api/rank") ||
+      // a link's place ids: without the start's name the kept buses don't match offline
+      url.pathname === "/api/places/resolve")
   );
 }
 
@@ -190,7 +192,8 @@ self.addEventListener("fetch", (event) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(DATA_CACHE).then((c) => c.put(request, copy));
-            notifyCachedTime();
+            // a place's name isn't data the banner dates
+            if (url.pathname !== "/api/places/resolve") notifyCachedTime();
           }
           return res;
         })
