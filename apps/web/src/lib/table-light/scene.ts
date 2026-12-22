@@ -59,6 +59,7 @@ type Mesh = { vao: WebGLVertexArrayObject; count: number };
 
 /** Where the block is on the screen: the middle over its ridge, and half its size. */
 function onScreen(m: ArrayLike<number>): [number, number, number, number] {
+  const middle = (m[3] + m[7]) / 2 + m[11] * 2500 + m[15];
   const spots = [
     [0, 0, 2500],
     [1, 0, 2500],
@@ -68,7 +69,8 @@ function onScreen(m: ArrayLike<number>): [number, number, number, number] {
     const [x, y, w] = [0, 1, 3].map(
       (r) => m[r] * u + m[4 + r] * v + m[8 + r] * z + m[12 + r],
     );
-    return [x / Math.max(w, 1e-6), y / Math.max(w, 1e-6)];
+    const far = Math.max(w, middle * 0.3); // a corner beside or behind the camera
+    return [x / far, y / far];
   });
   const [xs, ys] = [spots.map((s) => s[0]), spots.map((s) => s[1])];
   const [left, right] = [Math.min(...xs), Math.max(...xs)];
@@ -93,7 +95,7 @@ export type TableScene = {
   draw(frame: Frame): void;
   clear(): void;
   setBeacons(beacons: Beacon[]): void;
-  /** fewer dots and pixels, no haze or mirror: for a device that is getting slow */
+  /** no haze, shafts or mirror: for a device that is getting slow */
   setPlain(plain: boolean): void;
   resize(width: number, height: number, ratio: number): void;
   dispose(): void;
@@ -504,7 +506,7 @@ export function createScene(
       gl.uniform1f(programs.room.at.u_front, front);
       pass(programs.room, screen);
     };
-    if (f.close < 1) room(0);
+    if (f.close < 1) room(plain ? -1 : 0);
     if (!plain) {
       pass(programs.haze, haze);
       if (f.close < 1) {

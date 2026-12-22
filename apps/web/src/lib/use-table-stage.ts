@@ -4,6 +4,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 import { BASE_SOURCE } from "@/lib/map-config";
 import {
   type Box,
+  LIGHT_CHANGED,
   moveTooSlow,
   placeLabels,
   setTableLook,
@@ -194,11 +195,20 @@ export function guardFrames(map: MapLibreMap): () => void {
     judging = false;
     frames = [];
   };
+  // the light over the table gave way first: what came before says nothing of the table now
+  const lighter = () => {
+    frames = [];
+    last = 0;
+    began = performance.now();
+    drawn = 0;
+  };
+  map.on(LIGHT_CHANGED as "movestart", lighter);
   map.on("movestart", start);
   map.on("render", frame);
   map.on("moveend", end);
   document.addEventListener("visibilitychange", left);
   return () => {
+    map.off(LIGHT_CHANGED as "movestart", lighter);
     map.off("movestart", start);
     map.off("render", frame);
     map.off("moveend", end);

@@ -6,7 +6,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 import type { Resort } from "@/lib/api";
 import type { Projection } from "@/lib/projection";
 import type { ResortSnow } from "@/lib/snow-contract";
-import { TABLE_EXAGGERATION } from "@/lib/table";
+import { LIGHT_CHANGED, TABLE_EXAGGERATION } from "@/lib/table";
 import {
   BLOCK_ORIGIN,
   BLOCK_SPAN,
@@ -19,6 +19,7 @@ import {
   multiply,
   pick,
 } from "@/lib/table-light/heights";
+import { pacer } from "@/lib/table-light/pace";
 import {
   createScene,
   KEY_ON_GROUND,
@@ -61,7 +62,14 @@ export function TableLight({
     scene: TableScene;
     heights: Heights;
     wake(): void;
+    /** a ring of light over the ground, from a place in the block */
+    ring(u: number, v: number): void;
   }>(null);
+  const picked = resorts.find((r) => r.id === selectedId)?.accessPoints[0]
+    .coord;
+  useEffect(() => {
+    if (picked) live.current?.ring(...inBlock(picked.lng, picked.lat));
+  }, [picked]);
   const [near, setNear] = useState<string | null>(null);
   // counts the canvases: a new one after the system took the last one's graphics away
   const [life, setLife] = useState(0);
@@ -105,8 +113,8 @@ export function TableLight({
     loadHeights(stop.signal)
       .then((heights) => {
         if (stop.signal.aborted) return;
-        undo = run(map, canvas, heights, side, setNear, (scene, wake) => {
-          live.current = { scene, heights, wake };
+        undo = run(map, canvas, heights, side, setNear, (scene, wake, ring) => {
+          live.current = { scene, heights, wake, ring };
           beacons.current();
         });
       })
@@ -140,7 +148,11 @@ function run(
   heights: Heights,
   side: RefObject<number>,
   onNear: (resortId: string | null) => void,
-  ready: (scene: TableScene, wake: () => void) => void,
+  ready: (
+    scene: TableScene,
+    wake: () => void,
+    ring: (u: number, v: number) => void,
+  ) => void,
 ): () => void {
   const phone = map.getCanvas().clientWidth < 768;
   const still = prefersReducedMotion();
@@ -173,7 +185,15 @@ function run(
       matrix = multiply(defaultProjectionData.mainMatrix, block);
     },
   };
-  map.addLayer(probe);
+  const attach = () => {
+    if (signal.aborted || (map.style && map.getLayer(PROBE))) return;
+    try {
+      map.addLayer(probe);
+    } catch {
+      map.once("style.load", attach); // it is being built, or built again
+    }
+  };
+  attach();
 
   const born = performance.now();
   let clock = still ? 40 : 0; // seconds of the light's own time, which slows to a rest
@@ -186,24 +206,20 @@ function run(
   let pointer: { x: number; y: number } | null = null;
   let size = "";
   let ratio = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75);
-  // 0 everything; 1 half the pixels, no haze, shafts or mirror; 2 no light at all
-  let level = 0;
-  let late = 0;
-  /** Gives up some of the light when frames keep coming late, before the table must. */
-  const pace = (ms: number, limit: number, many: number) => {
-    late = ms > limit ? late + 1 : Math.max(0, late - 1);
-    if (late < many || level === 2) return;
-    late = 0;
-    level++;
+  let out = false;
+  const pace = pacer((level) => {
     canvas.dataset.level = String(level);
     if (level === 1) {
       ratio = Math.min(ratio, 0.75);
       scene.setPlain(true);
     } else {
+      out = true;
       scene.clear();
       canvas.dataset.lit = "off";
     }
-  };
+    // the frame guard judges the table as it is from here
+    map.fire(LIGHT_CHANGED as "move");
+  });
 
   const fit = () => {
     const { clientWidth: w, clientHeight: h } = map.getCanvas();
@@ -222,7 +238,7 @@ function run(
   const paint = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (level === 2) return;
+    if (out) return;
     if (!still) {
       const rest = Math.max(0, (now - touched - REST_AFTER_MS) / 2_000);
       clock += dt * Math.max(0, 1 - rest);
@@ -253,29 +269,39 @@ function run(
     });
     canvas.dataset.lit = t === 1 || still ? "all" : "building";
   };
+  let tick = 0;
   const loop = (now: number) => {
-    raf = 0;
-    if (now - last >= FRAME_MS - 4) {
-      if (!map.isMoving()) pace(now - last, 70, 15);
-      if (!map.isMoving()) paint(now);
-    }
-    if (level < 2 && now - touched < REST_AFTER_MS + 2_500)
-      raf = requestAnimationFrame(loop);
+    if (tick) pace(now - tick);
+    tick = now;
+    // a moving map has mostly painted it by now, but not under a finger that rests
+    if (now - last >= FRAME_MS - 4 && (!still || map.isMoving())) paint(now);
+    const on = still ? map.isMoving() : now - touched < REST_AFTER_MS + 2_500;
+    raf = on && !out ? requestAnimationFrame(loop) : 0;
   };
   const wake = () => {
     touched = performance.now();
     if (still) paint(touched);
-    else if (!raf) {
-      last = touched;
-      raf = requestAnimationFrame(loop);
-    }
+    if (raf || out) return;
+    if (!still) last = touched;
+    tick = 0; // the rest before it was no frame
+    raf = requestAnimationFrame(loop);
   };
   // a moving map is drawn with it, in the same frame, so that the light stays on the ground
   const moved = () => {
-    const now = performance.now();
-    if (!still && map.isMoving()) pace(now - last, 36, 8);
-    if (still || map.isMoving()) paint(now);
+    if (still || map.isMoving()) paint(performance.now());
   };
+  // MapLibre rebuilds its style after losing its graphics or its workers, without custom layers
+  const lost = () => {
+    matrix = null;
+    scene.clear();
+  };
+  const restored = () => {
+    attach();
+    map.triggerRepaint();
+    wake();
+  };
+  map.on("webglcontextlost", lost);
+  map.on("webglcontextrestored", restored);
   map.on("render", moved);
   map.on("move", wake);
   map.on("resize", wake);
@@ -285,6 +311,8 @@ function run(
     const { left, top } = box.getBoundingClientRect();
     return { x: e.clientX - left, y: e.clientY - top };
   };
+  const onControl = (e: Event) =>
+    (e.target as Element).closest?.(".maplibregl-control-container") != null;
   const dark = () => {
     pointer = null;
     aim = { ...aim, power: 0 };
@@ -313,6 +341,7 @@ function run(
     box.addEventListener(
       "pointerdown",
       (e) => {
+        if (onControl(e)) return;
         pointer = at(e);
         wake();
       },
@@ -323,6 +352,10 @@ function run(
         end,
         (e) => {
           if (end === "pointerleave" || e.pointerType !== "mouse") dark();
+          if (end === "pointerleave") {
+            onNear(null);
+            near = null;
+          }
         },
         { signal, passive: true },
       );
@@ -330,8 +363,10 @@ function run(
     box.addEventListener(
       "click",
       (e) => {
+        // a button on the map, or a key pressed on one, is no tap on the ground
+        if (e.detail === 0 || onControl(e)) return;
         const spot = under(at(e as PointerEvent));
-        if (spot) waves.push({ u: spot[0], v: spot[1], bornS: clock });
+        if (spot && !out) waves.push({ u: spot[0], v: spot[1], bornS: clock });
         wake();
       },
       { signal, passive: true },
@@ -340,13 +375,20 @@ function run(
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault(), {
     signal,
   });
-  ready(scene, wake);
+  onNear(null); // a canvas that replaces a lost one starts with no label under the pointer
+  ready(scene, wake, (u, v) => {
+    if (still || out) return;
+    waves.push({ u, v, bornS: clock });
+    wake();
+  });
   map.triggerRepaint();
   wake();
   return () => {
     off.abort();
     cancelAnimationFrame(raf);
     map.off("render", moved);
+    map.off("webglcontextlost", lost);
+    map.off("webglcontextrestored", restored);
     map.off("move", wake);
     map.off("resize", wake);
     if (map.style && map.getLayer(PROBE)) map.removeLayer(PROBE);

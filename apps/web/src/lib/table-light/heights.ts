@@ -51,6 +51,12 @@ export async function loadHeights(signal: AbortSignal): Promise<Heights> {
   canvas.height = (y1 - y0 + 1) * TILE;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("no 2d canvas");
+  // some browsers add noise to what a page reads back, to stop tracking; one step of red is 256 m
+  ctx.fillStyle = "rgb(131 78 64)";
+  ctx.fillRect(0, 0, 32, 32);
+  const known = ctx.getImageData(0, 0, 32, 32).data;
+  if (known.some((c, i) => c !== [131, 78, 64, 255][i % 4]))
+    throw new Error("the browser changes what a canvas holds");
   const jobs: Promise<void>[] = [];
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++)
@@ -166,9 +172,12 @@ export function pick(
   };
   const [near, far] = [at(-1), at(1)];
   const down = far[2] - near[2];
-  if (down === 0) return null;
+  if (down >= 0) return null;
   // only between the highest summit and the table
-  const [from, to] = [(3200 - near[2]) / down, (0 - near[2]) / down];
+  const [from, to] = [
+    Math.max(0, (3200 - near[2]) / down), // the camera may be lower than that
+    (0 - near[2]) / down,
+  ];
   for (let i = 0; i <= 160; i++) {
     const t = from + ((to - from) * i) / 160;
     const [u, v, z] = near.map((n, k) => n + (far[k] - n) * t);

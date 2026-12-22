@@ -35,6 +35,7 @@ uniform float u_mirror;
 in vec3 a_at;
 out vec3 v_at;
 out float v_wall;
+invariant gl_Position;
 void main() {
   float h = texture(u_heights, a_at.xy).r * a_at.z;
   v_at = vec3(a_at.xy, h);
@@ -119,7 +120,8 @@ void main() {
     float crystal = hash(floor(grain));
     float flash = pow(0.5 + 0.5 * sin(crystal * 91.0 + u_time * (0.5 + crystal) + dot(toEye.xy, vec2(41.0, 57.0))), 24.0);
     float dot_ = 1.0 - smoothstep(0.08, 0.34, length(fract(grain) - 0.5));
-    light += vec3(1.0, 0.97, 0.92) * step(0.93, crystal) * flash * dot_ * snow * (0.3 + 0.7 * lit) * 0.95;
+    light += vec3(1.0, 0.97, 0.92) * step(0.93, crystal) * flash * dot_ * snow * (0.3 + 0.7 * lit) * 0.95
+      * step(0.9, u_side); // under a projection it could pass for data
 
     // the lamp under the finger: warm light, and the finer contours it brings out
     float away = length((uv - u_lamp.xy) * SPAN);
@@ -243,13 +245,16 @@ void main() {
   // shafts from a lamp above the table, off to one side
   vec2 from = p - vec2(-0.75, 3.1);
   float angle = from.x / -from.y;
+  // -1: a slow device gets only the back light
+  if (u_front >= 0.0) {
   float rays = cloud(vec2(angle * 15.0 + 3.0, u_time * 0.035)) * 0.65
     + noise(vec2(angle * 46.0, u_time * 0.06)) * 0.35;
   float cone = exp(-pow((angle - 0.24) * 2.7, 2.0));
   float fall = smoothstep(-0.7, 0.5, p.y) * smoothstep(3.2, 0.9, p.y);
   light += mix(AMBER, IVORY, 0.55) * smoothstep(0.40, 0.85, rays) * cone * fall
     * mix(0.15, 0.06, u_front);
-  float on = smoothstep(200.0, 2600.0, u_reveal) * (1.0 - u_close);
+  }
+  float on = smoothstep(200.0, 2600.0, u_reveal) * (1.0 - min(1.0, u_close * 1.8));
   o = vec4(max(light * on + grain * step(0.001, on) * 0.5, 0.0), 0.0);
 }`,
 ] as const;

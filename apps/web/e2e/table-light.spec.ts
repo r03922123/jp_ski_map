@@ -79,6 +79,34 @@ test("it comes back when the system took its graphics away", async ({
   await lit(page);
 });
 
+test("it finds the camera again after the map lost its graphics", async ({
+  page,
+}) => {
+  devOnly("loses the map's graphics through window.__hakubaMap");
+  await open(page);
+  await lit(page);
+  const has = await page.evaluate(async () => {
+    const map = (
+      window as unknown as {
+        __hakubaMap: {
+          getCanvas(): HTMLCanvasElement;
+          getLayer(id: string): unknown;
+        };
+      }
+    ).__hakubaMap;
+    const lose = map
+      .getCanvas()
+      .getContext("webgl2")
+      ?.getExtension("WEBGL_lose_context");
+    lose?.loseContext();
+    await new Promise((done) => setTimeout(done, 300));
+    lose?.restoreContext();
+    await new Promise((done) => setTimeout(done, 1_500));
+    return map.getLayer("table-light-probe") !== undefined;
+  });
+  expect(has).toBe(true);
+});
+
 test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
   test("a still light: nothing moves, nothing follows the pointer", async ({
