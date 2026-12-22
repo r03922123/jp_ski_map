@@ -232,12 +232,12 @@ def _category_suggest(
     coffee = intent.coffee if intent else False
     tags = ONSEN_TAGS if cat == "onsen" else FOOD_TAGS
     found: list[tuple[Place, str]] = []
+    anchor = _anchor(intent.anchor if intent else None, near, index)
     try:
         if intent is None and text:  # a name typed under the chip: "Lion" with Food & drink
             found += nearby_photon(
                 near, tags, limit, query=text, timeout_s=SUGGEST_PHOTON_TIMEOUT_S
             )
-        anchor = _anchor(intent.anchor if intent else None, near, index)
         if coffee:
             found += nearby_photon(
                 anchor, COFFEE_TAGS, limit, radius_km=NEARBY_RADIUS_KM,
@@ -248,9 +248,8 @@ def _category_suggest(
                 anchor, tags, limit, radius_km=NEARBY_RADIUS_KM,
                 timeout_s=SUGGEST_PHOTON_TIMEOUT_S,
             )  # fmt: skip
-    except UpstreamError as e:  # Photon is the only source here; an empty page, not a 500
+    except UpstreamError as e:  # Photon is the only source here: what it gave so far, not a 500
         log.warning("photon category search failed: %s", e)
-        return []
     return [_from_osm(p, value, anchor, cat) for p, value in found]
 
 

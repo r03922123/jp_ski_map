@@ -113,6 +113,9 @@ def test_dedupe_keeps_stop_twins_but_not_lodging_twins() -> None:
     [
         ("coffee near Happo", "food", "happo"),
         ("ramen in echoland", "food", "echoland"),
+        ("coffee near Happo Onsen", "food", "happo onsen"),
+        ("coffee shop near Happo", "food", "happo"),
+        ("hot spring near Happo Onsen", "onsen", "happo onsen"),
         ("hot spring", "onsen", None),
         ("onsen", "onsen", None),
     ],
@@ -147,6 +150,17 @@ def test_coffee_near_happo_gives_only_food_and_drink(mock: respx.MockRouter) -> 
 def test_photon_down_gives_an_empty_category_page(mock: respx.MockRouter) -> None:
     mock.get(PHOTON_REVERSE_URL).respond(503)
     assert suggest("coffee near Happo", NEAR, 5) == []
+
+
+def test_cafes_already_found_survive_a_failed_wider_search(mock: respx.MockRouter) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        tags = request.url.params.get_list("osm_tag")
+        if tags == list(COFFEE_TAGS):
+            return httpx.Response(200, json={"features": CAFES})
+        return httpx.Response(503)
+
+    mock.get(PHOTON_REVERSE_URL).mock(side_effect=answer)
+    assert _names(suggest("coffee near Happo", NEAR, 5)) == ["Lion Cafe"]
 
 
 # --- the category parameter (UI chips) ------------------------------------------------

@@ -7,7 +7,7 @@ typed text gets one only when it is unambiguous: nothing but category words ("ra
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from hakuba_api.places.index import normalize
@@ -47,7 +47,8 @@ _PHRASES: dict[str, tuple[Category, bool]] = {
     "public bath": ("onsen", False),
 }
 _PLACE_WORDS = frozenset({"near", "in", "at", "around", "by", "close", "to", "nearby", "の近く"})
-_FILLER = frozenset({"a", "the", "some", "good", "best", "place", "places", "for", "get", "me"})
+_FILLER = frozenset({"a", "the", "some", "good", "best", "place", "places", "for", "get", "me",
+                     "shop", "shops"})  # fmt: skip
 _SPLIT = re.compile(r"\s+")
 
 
@@ -58,16 +59,31 @@ class Intent:
     anchor: str | None  # the place after "near" ("happo"), resolved against the index
 
 
+def _hit(word: str) -> tuple[Category, bool] | None:
+    return _WORDS.get(word) or _PHRASES.get(word.replace("_", " "))
+
+
 def parse_intent(query: str) -> Intent | None:
     """The category a typed query asks for, or None for a name search."""
     text = normalize(query)
     for phrase in _PHRASES:
         text = text.replace(phrase, f" {phrase.replace(' ', '_')} ")
     words = [w for w in _SPLIT.split(text) if w]
+    # "<category> near <place>": what follows the place word is a name, whatever words it
+    # holds ("coffee near Happo Onsen")
+    asked = next((i for i, w in enumerate(words) if _hit(w)), None)
+    if asked is not None:
+        at = next((i for i, w in enumerate(words) if i > asked and w in _PLACE_WORDS), None)
+        if at is not None and at + 1 < len(words):
+            name = " ".join(w for w in words[at + 1 :] if w not in _PLACE_WORDS)
+            head = parse_intent(" ".join(words[:at]).replace("_", " "))
+            if head is None or head.anchor is not None:
+                return None
+            return replace(head, anchor=name.replace("_", " ") or None)
     found: list[tuple[Category, bool]] = []
     rest: list[str] = []
     for w in words:
-        hit = _WORDS.get(w) or _PHRASES.get(w.replace("_", " "))
+        hit = _hit(w)
         if hit:
             found.append(hit)
         else:

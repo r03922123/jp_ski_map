@@ -81,6 +81,7 @@ def _forecast_temps(fcst: WeathernewsFcst | None, now: datetime) -> SummitTemps 
         summit_now=fcst.summit_temps[hour],
         base_now=fcst.base_temps.get(hour),
         source="Weathernews forecast",
+        as_of=hour,
         summit_elevation_m=fcst.summit_elevation_m,
     )
 
@@ -103,5 +104,5 @@ def resort_snow(report: SnowReport, resort: Resort) -> ResortSnow:
         reported_depth_at=depth.reported_at,
         new_snow_source="Open-Meteo model estimate",
         temperature_source=temps.source,
-        temperature_as_of=report.as_of,
+        temperature_as_of=temps.as_of or report.as_of,
     )

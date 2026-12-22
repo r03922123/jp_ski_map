@@ -39,6 +39,7 @@ class SummitTemps(ApiModel):
     summit_now: float | None = None
     base_now: float | None = None
     source: str = "Open-Meteo forecast"
+    as_of: datetime | None = None  # the forecast hour; None: the report's own time
     summit_elevation_m: int | None = None  # what the summit temperatures refer to
 
 
