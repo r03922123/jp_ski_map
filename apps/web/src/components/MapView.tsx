@@ -4,11 +4,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { type Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import MapGL, {
-  Layer,
   type MapRef,
   Marker,
   NavigationControl,
-  Source,
   type ViewStateChangeEvent,
 } from "react-map-gl/maplibre";
 import { facesLeft, Hero } from "@/components/HeroMarker";
@@ -58,7 +56,6 @@ import {
   MAP_ATTRIBUTION,
   MAP_STYLE_URL,
   MAPLIBRE_WORKER_URL,
-  TERRAIN_TILES,
 } from "@/lib/map-config";
 import type { Camera } from "@/lib/nav/camera";
 import type { RideStopMark } from "@/lib/ride-stops";
@@ -75,6 +72,13 @@ setWorkerUrl(MAPLIBRE_WORKER_URL);
 
 /** From the base map's first tile, how long to wait for the rest before showing it. */
 const TILES_WAIT_MS = 1500;
+
+/** How strong the relief is in each look of the layers panel. */
+const RELIEF: Record<string, number> = {
+  Alpine: 0.45,
+  Relief: 0.7,
+  Sport: 0.3,
+};
 
 export type MapViewProps = {
   resorts: Resort[];
@@ -360,6 +364,14 @@ export default function MapView({
     if (mapReady && map && !pressing) setCanvasSize(sizeOf(map));
   }, [pressing, mapReady]);
 
+  // the relief steps back while a route or the bus lines are read
+  const relief = navigating ? 0.2 : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
+  useEffect(() => {
+    const map = mapReady ? mapRef.current?.getMap() : null;
+    if (map?.getLayer("hillshade"))
+      map.setPaintProperty("hillshade", "hillshade-exaggeration", relief);
+  }, [mapReady, relief]);
+
   // Ease pitch when 3D terrain is toggled on or off (skip initial mount).
   const prev3D = useRef(show3D);
   useEffect(() => {
@@ -455,20 +467,6 @@ export default function MapView({
         if (process.env.NODE_ENV !== "production") {
           Object.assign(window, { __hakubaMap: e.target });
         }
-        // Keep road, building and label styles from the upstream map.
-        for (const layer of e.target.getStyle().layers) {
-          if (layer.type === "background")
-            e.target.setPaintProperty(layer.id, "background-color", "#f5f9fc");
-          if (layer.type !== "fill") continue;
-          if (layer.id === "water")
-            e.target.setPaintProperty(layer.id, "fill-color", "#97ceee");
-          if (/^(landcover|landuse)/.test(layer.id))
-            e.target.setPaintProperty(
-              layer.id,
-              "fill-color",
-              /wood|forest/.test(layer.id) ? "#dbeae7" : "#edf4f6",
-            );
-        }
         reportView(e.target);
         setCanvasSize(sizeOf(e.target));
         setMapReady(true);
@@ -540,35 +538,6 @@ export default function MapView({
           />
         </Marker>
       )}
-      {/* relief, as OpenSkiMap draws it: above land cover, under water, roads and labels */}
-      <Source
-        id="terrain"
-        type="raster-dem"
-        tiles={[TERRAIN_TILES]}
-        encoding="terrarium"
-        tileSize={512}
-        // Hakuba has no tile past z16 (404s); z12 (~19 m a pixel) is detail enough for
-        // shading, and each tile is ~190 KB
-        maxzoom={12}
-      >
-        <Layer
-          id="hillshade"
-          type="hillshade"
-          beforeId="waterway_tunnel"
-          paint={{
-            "hillshade-exaggeration": navigating
-              ? 0.04
-              : terrainStyle === "Relief"
-                ? 0.35
-                : terrainStyle === "Sport"
-                  ? 0.18
-                  : 0.12,
-            "hillshade-shadow-color": "#426989",
-            "hillshade-highlight-color": "#ffffff",
-            "hillshade-accent-color": "#92b5ce",
-          }}
-        />
-      </Source>
       <LodgingLayer lodging={lodging} />
       <WeatherOverlay
         resorts={resorts}

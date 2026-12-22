@@ -193,7 +193,7 @@ export function MapShell() {
   const [style, setStyle] = useState("Alpine");
   useBackToClose(layersOpen, () => setLayersOpen(false));
   const [showCams, setShowCams] = useState(false);
-  const [showSkiLines, setShowSkiLines] = useState(false);
+  const [showSkiLines, setShowSkiLines] = useState(true);
   const [showBusLines, setShowBusLines] = useState(false);
   const [routeFilter, setRouteFilter] = useState("");
   const network = useQuery({ ...busMapQuery, enabled: showBusLines });
@@ -1089,7 +1089,7 @@ export function MapShell() {
               ) : (
                 <Layers size={21} aria-hidden />
               )}
-              {(showBusLines || showCams || showSkiLines || show3D) && (
+              {(showBusLines || showCams || !showSkiLines || show3D) && (
                 <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
               )}
             </button>

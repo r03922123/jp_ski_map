@@ -3,7 +3,12 @@ import { devOnly } from "./dev-only";
 
 // SPEC-ski-runs "Map" and v1.3: runs and lifts from zoom 10, names from 14, under every route and pin
 const HAPPO_ONE = { lng: 137.8215, lat: 36.7028 }; // middle of its runs in data/ski_lines.json
-const RUN_LAYERS = ["ski-runs", "ski-lifts-casing", "ski-lifts"];
+const RUN_LAYERS = [
+  "ski-runs-casing",
+  "ski-runs",
+  "ski-lifts-casing",
+  "ski-lifts",
+];
 const NAME_LAYER = "ski-names";
 // a walk trip, so the route layers and the lodging pins are all drawn
 const TRIP = "/?from=36.69711,137.85393&mode=walk&dest=pt:36.69877,137.86197";
@@ -32,10 +37,9 @@ async function openMap(page: Page, url = "/") {
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 15_000,
   });
-  // runs and lifts are hidden until "Lift lines" is on (#197)
+  // runs and lifts are part of the default map (Phase 2)
   await page.getByRole("button", { name: "Map layers" }).click();
   const toggle = page.getByRole("button", { name: "Lift lines" });
-  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Map layers" }).click();
 }

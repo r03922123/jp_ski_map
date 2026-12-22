@@ -53,7 +53,7 @@ Dependency arrows point one way. `web-app` talks only to the HTTP API and never 
 | Layer | Choice |
 |---|---|
 | Frontend | Next.js (App Router, latest stable, version pinned at scaffold) + TypeScript (strict), MapLibre GL JS via `react-map-gl/maplibre`, Tailwind CSS + shadcn/ui, TanStack Query |
-| Base map | OpenFreeMap vector tiles (`https://tiles.openfreemap.org/styles/liberty`); Protomaps PMTiles is the fallback |
+| Base map | OpenFreeMap vector tiles in our own style (`apps/web/public/map/style.json`, made from Liberty by `apps/web/scripts/build-map-style.mjs`); Protomaps PMTiles is the fallback |
 | Game theme (v1.6) | The device's sans-serif since 2026-11-20 (was DotGothic16); sprites, map restyle and chiptune effects written in code (no game engine, no asset files) |
 | Backend | Python 3.12+, FastAPI, Pydantic v2, httpx; managed with `uv` |
 | Routing | Valhalla (Docker `ghcr.io/valhalla/valhalla-scripted:3.9.1`) built from the Geofabrik `asia/japan/chubu-latest.osm.pbf` extract, cropped to the Hakuba valley (`infra/valhalla/build-hakuba.sh`, v1.5) |

@@ -18,8 +18,8 @@ vi.mock("react-map-gl/maplibre", () => ({
   ),
 }));
 
-const GREEN = "hsl(125,100%,33%)";
-const RED = "hsl(359,94%,53%)";
+const GREEN = "#1c8540";
+const RED = "#cd2626";
 const ORANGE = "hsl(34,100%,50%)";
 
 // the tap boundary: MapLibre hands over untyped properties
@@ -55,8 +55,8 @@ describe("run colours (SPEC-ski-runs, Japan convention)", () => {
     ["novice", GREEN],
     ["easy", GREEN],
     ["intermediate", RED],
-    ["advanced", "#000000"],
-    ["expert", "#000000"],
+    ["advanced", "#141418"],
+    ["expert", "#141418"],
     ["freeride", ORANGE],
     ["extreme", ORANGE],
     [null, "hsl(0,0%,35%)"],
@@ -90,7 +90,7 @@ describe("run colours (SPEC-ski-runs, Japan convention)", () => {
     );
     expect(layers.map((l) => l.id)).toEqual(SKI_LAYERS);
     for (const l of layers) expect(l.beforeId).toBe(LODGING_LAYER);
-    expect(layers.map((l) => l.minzoom)).toEqual([10, 10, 10, 10, 14, 10]);
+    expect(layers.map((l) => l.minzoom)).toEqual([10, 10, 10, 10, 10, 14, 10]);
   });
 
   // the card's line stands out, as Google outlines a selected place

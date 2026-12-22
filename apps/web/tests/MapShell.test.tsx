@@ -1579,15 +1579,15 @@ describe("MapShell destination as shown", () => {
     await waitFor(() => expect(query().get("resort")).toBeNull());
   });
 
-  it("Lift lines and 3D toggles default off and toggle MapView props", async () => {
+  it("Lift lines start on, 3D off, and each toggles its MapView props", async () => {
     renderShell();
     await waitFor(() => expect(mapProps).not.toBeNull());
-    expect(map().showSkiLines).toBe(false);
+    expect(map().showSkiLines).toBe(true);
     expect(map().show3D).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Map layers" }));
     fireEvent.click(screen.getByRole("button", { name: /lift lines/i }));
-    expect(map().showSkiLines).toBe(true);
+    expect(map().showSkiLines).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /3d/i }));
     expect(map().show3D).toBe(true);

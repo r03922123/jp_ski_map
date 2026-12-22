@@ -4,6 +4,19 @@ import { useEffect, useState } from "react";
 
 const CACHED_AT_KEY = "hakuba:cached-as-of";
 
+/** Once the page is quiet, save the valley's terrain (2.9 MB) for offline, unless on data saver. */
+function saveTerrainWhenIdle() {
+  const link = (navigator as { connection?: { saveData?: boolean } })
+    .connection;
+  if (link?.saveData) return;
+  void navigator.serviceWorker.ready.then((reg) =>
+    setTimeout(
+      () => reg.active?.postMessage({ type: "HAKUBA_SAVE_TERRAIN" }),
+      5000,
+    ),
+  );
+}
+
 function formatHHMM(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
@@ -67,9 +80,12 @@ export function useOfflineStatus() {
     };
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // SW registration may be blocked in restricted contexts
-      });
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then(saveTerrainWhenIdle)
+        .catch(() => {
+          // SW registration may be blocked in restricted contexts
+        });
       navigator.serviceWorker.addEventListener("message", onSwMessage);
     }
 
