@@ -29,7 +29,11 @@ import { PilotScreens } from "@/components/PilotScreens";
 import { PinCard } from "@/components/PinCard";
 import { PlaceCard } from "@/components/PlaceCard";
 import { RankingPanel } from "@/components/RankingPanel";
-import { HAKUBA_STATION, RightNowHome } from "@/components/RightNowHome";
+import {
+  HAKUBA_STATION,
+  isNearHakuba,
+  RightNowHome,
+} from "@/components/RightNowHome";
 import { SaveButton } from "@/components/SaveButton";
 import { SavedPanel } from "@/components/SavedPanel";
 import { SearchBox } from "@/components/SearchBox";
@@ -96,10 +100,8 @@ export function MapShell() {
       return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setHomeGeo({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
+        const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (isNearHakuba(at)) setHomeGeo(at); // elsewhere, the station's buses
       },
       () => {
         // Denied or unavailable: RightNowHome falls back to Hakuba Station
@@ -121,7 +123,7 @@ export function MapShell() {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         };
-        setHomeGeo(coord);
+        if (isNearHakuba(coord)) setHomeGeo(coord);
         edit({
           type: "startSet",
           start: { by: "pin", pin: { coord, name: t.yourLocation } },

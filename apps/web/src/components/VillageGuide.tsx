@@ -141,15 +141,15 @@ export function VillageGuide({
       if (!copy && navigator.share)
         await navigator.share({
           url: link,
-          title: "Meet in Hakuba",
+          title: t.meetInHakuba,
           text: `${chosen.name} · ${time.replace("T", " ")} JST`,
         });
       else {
         await navigator.clipboard.writeText(link);
-        setStatus("Meeting link copied");
+        setStatus(t.meetingLinkCopied);
       }
     } catch {
-      setStatus("You can copy the link below.");
+      setStatus(t.copyBelow);
     }
   }
   return (
@@ -242,15 +242,15 @@ export function VillageGuide({
                   <p className="text-lg font-semibold">
                     {chosen?.name ??
                       (resorts.length
-                        ? "Meeting point unavailable"
-                        : "Loading meeting point…")}
+                        ? t.meetingUnavailable
+                        : t.meetingLoading)}
                   </p>
                   <p>{time.replace("T", " · ")} JST</p>
                 </>
               ) : (
                 <>
                   <label className="block text-sm">
-                    Public meeting point
+                    {t.publicMeetingPoint}
                     <select
                       className="block w-full min-h-11 rounded-lg border px-2"
                       value={pin}
@@ -267,7 +267,7 @@ export function VillageGuide({
                     </select>
                   </label>
                   <label className="block text-sm">
-                    Meet at (JST)
+                    {t.meetAtJst}
                     <input
                       type="datetime-local"
                       value={time}
@@ -281,19 +281,17 @@ export function VillageGuide({
                 </>
               )}
               <p className="text-sm">
-                {chosen?.nameJa && `${chosen.nameJa} · `} Only the public place
-                and meeting time are shared. Everyone chooses their own start.
+                {chosen?.nameJa && `${chosen.nameJa} · `}
+                {t.meetPrivacyNote}
               </p>
-              {stale && (
-                <p role="alert">This meeting has passed. Choose a new time.</p>
-              )}
+              {stale && <p role="alert">{t.meetPassed}</p>}
               {incoming && stale && (
                 <button
                   type="button"
                   className={action}
                   onClick={() => meet(pin)}
                 >
-                  Change time
+                  {t.changeTime}
                 </button>
               )}
               {chosen && link && !stale && (
@@ -307,19 +305,19 @@ export function VillageGuide({
                         close();
                       }}
                     >
-                      Plan my route
+                      {t.planMyRoute}
                     </button>
                     <button
                       type="button"
                       className={action}
                       onClick={() => share(true)}
                     >
-                      Copy link
+                      {t.copyLink}
                     </button>
                     {typeof navigator.share === "function" && (
                       <button
                         type="button"
-                        aria-label="Share meeting"
+                        aria-label={t.shareMeeting}
                         className={action}
                         onClick={() => share(false)}
                       >
@@ -329,7 +327,7 @@ export function VillageGuide({
                   </div>
                   <output className="text-sm">{status}</output>
                   <input
-                    aria-label="Public meeting link"
+                    aria-label={t.meetingLink}
                     className="w-full min-h-11 rounded-lg bg-slate-100 px-2 text-xs"
                     readOnly
                     value={link}
@@ -341,7 +339,7 @@ export function VillageGuide({
           )}
           {section === "Rentals" && (
             <label className="block text-xs font-medium text-slate-600">
-              Compare the walk with gear to
+              {t.compareWalkGear}
               <select
                 className="block w-full rounded-xl border px-2 mt-1 min-h-11 text-sm"
                 value={lift?.id ?? ""}
@@ -357,7 +355,7 @@ export function VillageGuide({
           )}
           {list.length > 0 && origin && (
             <label className="flex items-center gap-3 text-sm">
-              Time at the stop
+              {t.timeAtStop}
               <select
                 className="min-h-11 rounded-lg border px-2"
                 value={minutes}
@@ -365,7 +363,7 @@ export function VillageGuide({
               >
                 {[10, 20, 30, 45, 60, 90, 120].map((m) => (
                   <option key={m} value={m}>
-                    {m} min
+                    {t.minutesOnly(m)}
                   </option>
                 ))}
               </select>
@@ -392,24 +390,25 @@ export function VillageGuide({
                   </h3>
                   <button
                     type="button"
-                    aria-label={`Show ${p.name} on map`}
+                    aria-label={t.showNameOnMap(p.name)}
                     className="inline-flex items-center min-h-11 px-2 text-sm text-primary font-semibold"
                     onClick={() => {
                       onShow(p);
                       close();
                     }}
                   >
-                    <MapPin size={16} aria-hidden /> Map
+                    <MapPin size={16} aria-hidden /> {t.showOnMap}
                   </button>
                 </div>
                 <p className="text-sm text-slate-600">{p.detail}</p>
                 <p className="text-sm font-medium text-sky-900">
-                  {walk && `From start ~${formatDuration(walk.durationS)} `}
+                  {walk && t.fromStart(formatDuration(walk.durationS, locale))}
                   {section === "Rentals" &&
                     carry[i].data &&
-                    `Carry gear ~${formatDuration(carry[i].data.durationS)}`}
-                  {(carry[i].isError || walks[i].isError) &&
-                    "Walk estimate unavailable"}
+                    t.carryGear(
+                      formatDuration(carry[i].data.durationS, locale),
+                    )}
+                  {(carry[i].isError || walks[i].isError) && t.walkUnavailable}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -464,23 +463,20 @@ export function VillageGuide({
                       close();
                     }}
                   >
-                    Walk now · Check buses to {onwardName} after{" "}
-                    {afterVisit(
-                      nowInHakuba(now),
-                      walk.durationS,
-                      minutes,
-                    ).slice(11)}{" "}
-                    JST
+                    {t.walkThenBus(
+                      onwardName,
+                      afterVisit(
+                        nowInHakuba(now),
+                        walk.durationS,
+                        minutes,
+                      ).slice(11),
+                    )}
                   </button>
                 )}
               </article>
             ))}
           {list.length > 0 && (
-            <p className="text-xs text-slate-600">
-              Approximate pins · © OpenStreetMap contributors. Check
-              availability and hours with the business. Walking estimates
-              exclude fitting and shopping.
-            </p>
+            <p className="text-xs text-slate-600">{t.guideNote}</p>
           )}
           {/* Full navigation keeps the guide history cleanup from popping the new page. */}
           <a

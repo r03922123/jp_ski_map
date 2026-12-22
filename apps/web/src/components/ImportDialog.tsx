@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef } from "react";
 import { useBackToClose } from "@/lib/back-close";
+import { useI18n } from "@/lib/i18n";
 import { savedStore } from "@/lib/saved-places";
 import { decodeImport, importList, importSummary } from "@/lib/saved-share";
 
@@ -17,6 +18,7 @@ export function ImportDialog({
   onDone: (added: string | null) => void;
 }) {
   const result = useMemo(() => decodeImport(code), [code]);
+  const { t } = useI18n();
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
@@ -38,9 +40,7 @@ export function ImportDialog({
         {result.ok ? (
           <>
             <h2 id={titleId} className="font-semibold">
-              Add {result.list.places.length}{" "}
-              {result.list.places.length === 1 ? "place" : "places"} to “
-              {result.list.name}”?
+              {t.importTitle(result.list.places.length, result.list.name)}
             </h2>
             <ul className="flex flex-col gap-1 text-sm">
               {result.list.places.slice(0, PREVIEW).map((p) => (
@@ -50,21 +50,18 @@ export function ImportDialog({
               ))}
               {result.list.places.length > PREVIEW && (
                 <li className="text-muted-foreground">
-                  …and {result.list.places.length - PREVIEW} more
+                  {t.andMore(result.list.places.length - PREVIEW)}
                 </li>
               )}
             </ul>
-            <p className="text-xs text-muted-foreground">
-              Someone shared this list with you. It will be saved on this
-              device.
-            </p>
+            <p className="text-xs text-muted-foreground">{t.importNote}</p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 className="rounded-full border px-4 py-1.5 text-sm"
                 onClick={() => onDone(null)}
               >
-                Cancel
+                {t.cancelWord}
               </button>
               <button
                 type="button"
@@ -81,14 +78,14 @@ export function ImportDialog({
                   );
                 }}
               >
-                Add to Saved
+                {t.addToSaved}
               </button>
             </div>
           </>
         ) : (
           <>
             <h2 id={titleId} className="font-semibold">
-              Can't import this list
+              {t.importFailed}
             </h2>
             <p role="alert" className="text-sm text-destructive">
               {result.error}
@@ -98,7 +95,7 @@ export function ImportDialog({
               className="self-end rounded-full border px-4 py-1.5 text-sm"
               onClick={() => onDone(null)}
             >
-              Close
+              {t.closeWord}
             </button>
           </>
         )}

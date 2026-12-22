@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BusFront, Coffee, Home, MountainSnow } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { lineColors } from "@/components/map/BusLinesLayer";
 import {
   type BusOption,
@@ -38,6 +38,13 @@ export const HAKUBA_STATION: {
   name: "JR Hakuba Station",
   nameJa: "白馬駅",
 };
+
+/** The valley, Jigatake to Cortina, is within 25 km of the station. */
+export const isNearHakuba = (c: Coord) =>
+  Math.hypot(
+    (c.lat - HAKUBA_STATION.coord.lat) * 111.3,
+    (c.lng - HAKUBA_STATION.coord.lng) * 89.3,
+  ) < 30;
 
 const clockFmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Tokyo",
@@ -81,18 +88,13 @@ export function RightNowHome({
   onPickDeparture?: (option: BusOption) => void;
 }) {
   const { locale, t } = useI18n();
-  const [departAt, setDepartAt] = useState("");
-  useEffect(() => {
-    setDepartAt(nowInHakuba());
-  }, []);
-
   const now = useNow(30_000);
-  const nowMs =
-    now.getTime() > 0
-      ? now.getTime()
-      : departAt
-        ? Date.parse(`${departAt}:00+09:00`)
-        : 0;
+  const nowMs = now.getTime(); // the epoch until the clock is read after mount
+  // asked again every five minutes, so a screen left open keeps finding later buses
+  const departAt =
+    nowMs > 0
+      ? nowInHakuba(new Date(Math.floor(nowMs / 300_000) * 300_000))
+      : "";
 
   const busMap = useQuery(busMapQuery);
   const colors = useMemo(() => lineColors(busMap.data), [busMap.data]);
@@ -109,6 +111,11 @@ export function RightNowHome({
         false,
       ),
     enabled: departAt !== "",
+    // the last answer stays up while the next loads, but never another start's
+    placeholderData: (last, query) =>
+      query?.queryKey[1] === origin.lat && query.queryKey[2] === origin.lng
+        ? last
+        : undefined,
     staleTime: 60_000,
     retry: false,
   });
@@ -165,7 +172,9 @@ export function RightNowHome({
   const { nearestStopName, nearestWalkMin, departures } = useMemo(() => {
     const data = busQuery.data;
     if (data && data.status === "ok") {
-      const all: BusOption[] = data.resorts.flatMap((r) => r.options);
+      const all: BusOption[] = data.resorts
+        .flatMap((r) => r.options)
+        .filter((o) => Date.parse(o.departsAt) >= nowMs);
       if (all.length > 0) {
         const sortedByWalk = [...all].sort((a, b) => a.walkS - b.walkS);
         const nearest = sortedByWalk[0];
@@ -211,6 +220,7 @@ export function RightNowHome({
         if (line.rule === "alight_only") continue;
         for (const timeStr of line.nextTimes) {
           const iso = `${ymd}T${timeStr}:00+09:00`;
+          if (Date.parse(iso) < nowMs) continue;
           rows.push({
             key: `${line.routeId}-${line.toward}-${timeStr}`,
             routeId: line.routeId,
@@ -240,6 +250,7 @@ export function RightNowHome({
     stopLinesFallback.data,
     nearestStopFromMap,
     departAt,
+    nowMs,
     resorts,
     locale,
   ]);

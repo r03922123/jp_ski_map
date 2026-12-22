@@ -1,7 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { HAKUBA_STATION, RightNowHome } from "@/components/RightNowHome";
+import {
+  HAKUBA_STATION,
+  isNearHakuba,
+  RightNowHome,
+} from "@/components/RightNowHome";
 import { reportedSnow } from "./fixtures/snow";
 
 const inMinutes = (min: number) =>
@@ -18,7 +22,7 @@ const bus = (min: number, trip: string) => ({
 const ANSWERS: Record<string, unknown> = {
   "/api/bus/options": {
     status: "ok",
-    resorts: [{ options: [bus(12, "a"), bus(32, "b")] }],
+    resorts: [{ options: [bus(-2, "gone"), bus(12, "a"), bus(32, "b")] }],
   },
   "/api/bus/map": { type: "FeatureCollection", features: [] },
   "/api/weather": { asOf: inMinutes(0), radar: null, resorts: [] },
@@ -59,4 +63,9 @@ it("leads each departure with minutes, once the buses have loaded", async () => 
   expect(await screen.findByText(/^in 1[12] min$/)).toBeInTheDocument();
   expect(container.querySelectorAll("[data-departure-mins]")).toHaveLength(2);
   expect(screen.queryByText("Loading departures…")).not.toBeInTheDocument();
+});
+
+it("takes a position in the valley as the start, not one in Tokyo", () => {
+  expect(isNearHakuba({ lat: 36.866, lng: 137.866 })).toBe(true); // Cortina side
+  expect(isNearHakuba({ lat: 35.68, lng: 139.77 })).toBe(false);
 });

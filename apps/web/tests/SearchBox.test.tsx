@@ -613,3 +613,13 @@ describe("SearchBox Enter picks only an explicit choice", () => {
     expect(input).toHaveValue("はくば");
   });
 });
+
+it("a chip alone asks for the nearest places, not for its own name", async () => {
+  const ask = vi.spyOn(api, "fetchSuggestions").mockResolvedValue([tokyuStop]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SearchBox near={NEAR} onSelect={() => {}} category="stops" />
+    </QueryClientProvider>,
+  );
+  await waitFor(() => expect(ask).toHaveBeenCalledWith("", NEAR, "stops"));
+});

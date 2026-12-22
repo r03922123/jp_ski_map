@@ -5,19 +5,18 @@ import { useEffect, useState } from "react";
 import { ManeuverIcon } from "@/components/ManeuverIcon";
 import { StopList, type StopRow } from "@/components/StopList";
 import { formatArrival, formatDistance, formatDuration } from "@/lib/format";
+import { type Messages, useI18n } from "@/lib/i18n";
 import type { PositionError } from "@/lib/nav/position";
 import type { PilotStatus } from "@/lib/nav/use-pilot";
 import type { RerouteState } from "@/lib/nav/use-reroute";
 
-const ERROR_TEXT: Record<PositionError, string> = {
-  denied:
-    "Location is off for this site. Allow location in your browser's site settings, then start again.",
-  unavailable:
-    "Can't find your location right now. Step outside or wait a moment, then start again.",
-  insecure:
-    "Navigation needs a secure (https) page to use your location. Open the https address of this site.",
-  unsupported: "This browser can't share your location, so it can't navigate.",
-};
+const errorText = (error: PositionError, t: Messages) =>
+  ({
+    denied: t.navDenied,
+    unavailable: t.navUnavailable,
+    insecure: t.navInsecure,
+    unsupported: t.navUnsupported,
+  })[error];
 
 type Props = {
   status: PilotStatus;
@@ -52,6 +51,7 @@ export function PilotView({
   onRecenter,
   now,
 }: Props) {
+  const { locale, t } = useI18n();
   const { phase, error, guidance } = status;
   const next = guidance?.next;
   const waitingLong = useAfter(
@@ -69,29 +69,27 @@ export function PilotView({
       className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between pt-(--safe-top)"
     >
       <section
-        aria-label="Next turn"
+        aria-label={t.nextTurn}
         aria-live="polite"
         className="pointer-events-auto m-3 rounded-2xl bg-emerald-800 p-3 text-white shadow-lg md:mx-auto md:w-[28rem]"
       >
         {error ? (
-          <p className="font-semibold">Navigation paused</p>
+          <p className="font-semibold">{t.navPaused}</p>
         ) : phase === "starting" ? (
           <>
-            <p className="font-semibold">Finding your location…</p>
+            <p className="font-semibold">{t.findingLocation}</p>
             {waitingLong && (
-              <p className="mt-1 text-sm text-emerald-100">
-                Tap Allow if your browser asks to use your location.
-              </p>
+              <p className="mt-1 text-sm text-emerald-100">{t.tapAllow}</p>
             )}
           </>
         ) : phase === "offRoute" ? (
           <p className="text-lg font-semibold">
-            {reroute === "rerouting" ? "Rerouting…" : "Off route"}
+            {reroute === "rerouting" ? t.rerouting : t.offRoute}
           </p>
         ) : phase === "arrived" ? (
           <p className="flex items-center gap-2 text-lg font-semibold">
             <ManeuverIcon maneuver="arrive" className="size-6 text-white" />
-            Destination
+            {t.destinationWord}
           </p>
         ) : status.nav.approachM !== null && !status.nav.projection ? (
           <div className="flex items-center gap-3">
@@ -104,7 +102,7 @@ export function PilotView({
                 {formatDistance(status.nav.approachM)}
               </p>
               <p className="truncate text-base">
-                Head to the route
+                {t.headToRoute}
                 {status.route?.route.steps[0]
                   ? ` · ${status.route.route.steps[0].instruction}`
                   : ""}
@@ -127,22 +125,20 @@ export function PilotView({
         ) : null}
         {preview && (
           <p className="mt-2 inline-flex rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold tracking-wide uppercase">
-            Preview
+            {t.previewNav}
           </p>
         )}
         {preview === "switched" && (
           <output className="mt-1 block text-sm text-emerald-100">
-            You're far from this route: previewing it
+            {t.farPreview}
           </output>
         )}
         {reroute === "failed" && !preview && (
-          <p className="mt-1 text-sm text-emerald-100">
-            Can't reroute — continue to the blue line
-          </p>
+          <p className="mt-1 text-sm text-emerald-100">{t.rerouteFailed}</p>
         )}
         {phase === "following" && guidance?.after && (
           <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-950/40 px-2 py-0.5 text-sm">
-            Then
+            {t.thenWord}
             <ManeuverIcon
               maneuver={guidance.after.maneuver}
               className="size-4 text-white"
@@ -156,7 +152,7 @@ export function PilotView({
           role="alert"
           className="pointer-events-auto mx-3 rounded-2xl bg-background p-4 text-sm shadow-lg md:mx-auto md:w-[28rem]"
         >
-          {ERROR_TEXT[error]}
+          {errorText(error, t)}
         </div>
       )}
 
@@ -164,27 +160,27 @@ export function PilotView({
         {!following && phase === "following" && (
           <button
             type="button"
-            aria-label="Re-centre"
+            aria-label={t.recentre}
             className="mr-3 flex items-center gap-1 rounded-full bg-background px-4 py-2 text-sm font-semibold text-primary shadow-lg"
             onClick={onRecenter}
           >
-            <Crosshair aria-hidden="true" className="size-4" /> Re-centre
+            <Crosshair aria-hidden="true" className="size-4" /> {t.recentre}
           </button>
         )}
         <section
-          aria-label="Trip progress"
+          aria-label={t.tripProgress}
           className="flex w-full items-center gap-3 rounded-t-2xl bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_12px_rgb(0_0_0/0.15)] md:mx-auto md:mb-3 md:w-[28rem] md:rounded-2xl"
         >
           <div className="min-w-0 flex-1">
             {phase === "arrived" ? (
-              <p className="text-lg font-semibold">You've arrived</p>
+              <p className="text-lg font-semibold">{t.arrivedNav}</p>
             ) : guidance ? (
               <>
                 <p className="text-2xl font-bold text-emerald-700">
                   {formatArrival(now, guidance.remainingS)}
                 </p>
                 <p className="text-sm">
-                  {formatDuration(guidance.remainingS)} ·{" "}
+                  {formatDuration(guidance.remainingS, locale)} ·{" "}
                   {formatDistance(guidance.remainingM)}
                   <span className="text-muted-foreground">
                     {" "}
@@ -193,7 +189,7 @@ export function PilotView({
                 </p>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">Waiting for GPS…</p>
+              <p className="text-sm text-muted-foreground">{t.waitingGps}</p>
             )}
             {footnote && (
               <p className="text-sm font-medium text-teal-800">{footnote}</p>
@@ -204,13 +200,11 @@ export function PilotView({
                 className="mt-1 max-h-28 overflow-y-auto"
               />
             )}
-            <p className="text-xs text-muted-foreground">
-              Live traffic unavailable · typical road speeds
-            </p>
+            <p className="text-xs text-muted-foreground">{t.noLiveTraffic}</p>
           </div>
           <button
             type="button"
-            aria-label="Exit navigation"
+            aria-label={t.exitNav}
             className="flex size-11 items-center justify-center rounded-full bg-red-600 text-white shadow"
             onClick={onExit}
           >

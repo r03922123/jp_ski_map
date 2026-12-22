@@ -165,19 +165,20 @@ export function SearchBox({
     else if (restoreOnBlur) setText("");
   }, [label, restoreOnBlur]);
 
-  const effectiveQuery = query || (category ? category : "");
+  // a chip alone lists its nearest places: an empty query, not a search for its name
+  const asking = query !== "" || category !== null;
   const results = useQuery({
-    queryKey: ["suggest", effectiveQuery, near, category],
+    queryKey: ["suggest", query, near, category],
     queryFn: async () => {
       if (!category) {
         const local = findGuide(query);
         if (local) return local;
       }
       return category
-        ? fetchSuggestions(effectiveQuery, near, category)
-        : fetchSuggestions(effectiveQuery, near);
+        ? fetchSuggestions(query, near, category)
+        : fetchSuggestions(query, near);
     },
-    enabled: effectiveQuery.length > 0,
+    enabled: asking,
     retry: false,
     staleTime: 60_000,
     placeholderData: (previous) => previous, // keep rows while the next keystroke loads
@@ -190,22 +191,18 @@ export function SearchBox({
   );
   const savedIds = new Set(savedRows.map((s) => s.id));
   const notSaved = (s: Suggestion) => !savedIds.has(s.id);
-  const suggestions =
-    effectiveQuery.length > 0
-      ? [...savedRows, ...(results.data ?? []).filter(notSaved)]
-      : [];
+  const suggestions = asking
+    ? [...savedRows, ...(results.data ?? []).filter(notSaved)]
+    : [];
   const recentRows = [...savedRows, ...recent.filter(notSaved)];
-  const showRecent =
-    open && effectiveQuery.length === 0 && recentRows.length > 0;
+  const showRecent = open && !asking && recentRows.length > 0;
   const showList =
-    open &&
-    effectiveQuery.length > 0 &&
-    (results.data !== undefined || savedRows.length > 0);
+    open && asking && (results.data !== undefined || savedRows.length > 0);
   const rows = showRecent ? recentRows : suggestions;
   // T2: the first answer for a query is on its way (later keystrokes keep the old rows)
   const searching =
     open &&
-    effectiveQuery.length > 0 &&
+    asking &&
     results.isFetching &&
     results.data === undefined &&
     savedRows.length === 0;

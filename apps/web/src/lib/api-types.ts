@@ -1266,6 +1266,8 @@ export interface components {
              * @default Open-Meteo forecast
              */
             source: string;
+            /** Asof */
+            asOf?: string | null;
             /** Summitelevationm */
             summitElevationM?: number | null;
         };

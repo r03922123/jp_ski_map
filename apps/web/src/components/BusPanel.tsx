@@ -552,6 +552,7 @@ function Results({
       {listed.map((r) => {
         const name = names.get(r.resortId) ?? r.resortId;
         const sorted = sortOptions(r.options, sort);
+        const [fastest] = sortOptions(r.options, "arrival");
         const minWalk = Math.min(...sorted.map((o) => o.walkS));
         return (
           <section
@@ -560,9 +561,9 @@ function Results({
             className="flex flex-col gap-1"
           >
             <h3 className="text-sm font-semibold">{name}</h3>
-            {sorted.map((o, idx) => {
+            {sorted.map((o) => {
               const tag =
-                idx === 0
+                o === fastest
                   ? t.tagFastest
                   : o.walkS === minWalk
                     ? t.tagLeastWalking
