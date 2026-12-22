@@ -145,12 +145,17 @@ export function ProjectionLayers({
             paint={{
               "line-color": byResort(
                 resorts,
-                (id) => LIFT_LIGHTS[liftLight(snowByResort?.get(id))],
-                LIFT_LIGHTS.unknown,
+                (id) => {
+                  // only a running resort's lamps shine
+                  const light = liftLight(snowByResort?.get(id));
+                  return light === "all" || light === "some"
+                    ? LIFT_LIGHTS[light]
+                    : "rgba(0,0,0,0)";
+                },
+                "rgba(0,0,0,0)",
               ),
-              "line-width": 10,
-              "line-blur": 8,
-              // only a running resort's lamps shine
+              "line-width": 14,
+              "line-blur": 11,
               "line-opacity": on("lifts", 0.7),
               "line-opacity-transition": FADE,
             }}
@@ -181,6 +186,9 @@ export function ProjectionLayers({
   );
 }
 
+/** A line's own colour as light: the darkest would be lost on the dark table. */
+const lit = (color = "#ffffff") => `color-mix(in oklab, ${color}, white 45%)`;
+
 const REDRAW_MS = 50;
 
 /** Draws the terrain's cached drape again until a fade is over: see table-redraw in the style. */
@@ -208,7 +216,7 @@ function redrawDrape(map: MapLibreMap): () => void {
 
 const PULSE_SPACING_PX = 90;
 const PULSE_PX_PER_S = 26;
-const TAIL_PX = 22;
+const TAIL_PX = 28;
 const FRAME_MS = 33; // 30 a second is plenty for lights this slow
 
 type Path = { color: string; xy: number[]; at: number[]; length: number };
@@ -241,7 +249,7 @@ function BusPulses({
       const ends = [coords[0], coords[coords.length - 1]].map(String).sort();
       const key = `${properties.color}/${ends}`;
       if ((lines.get(key)?.coords.length ?? 0) < coords.length)
-        lines.set(key, { color: properties.color ?? "#ffffff", coords });
+        lines.set(key, { color: lit(properties.color), coords });
     }
     const still = prefersReducedMotion();
     let paths: Path[] = [];
@@ -286,11 +294,11 @@ function BusPulses({
         for (let d = first; d < path.length + TAIL_PX; d += PULSE_SPACING_PX) {
           ctx.strokeStyle = path.color;
           ctx.globalAlpha = 0.9;
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 5;
           trace(ctx, path, d - TAIL_PX, d);
           ctx.strokeStyle = "#fff6df";
           ctx.globalAlpha = 1;
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 3;
           trace(ctx, path, d - 4, d);
         }
       }

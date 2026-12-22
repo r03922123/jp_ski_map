@@ -464,7 +464,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(#fff6e00d 0 1px, transparent 1px 4px);
+  background: repeating-linear-gradient(#fff6e007 0 1px, transparent 1px 4px);
   pointer-events: none;
 }
 .resort-label[aria-pressed="false"] [data-snow-badge] {

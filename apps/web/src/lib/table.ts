@@ -68,15 +68,19 @@ export function panorama({
   width,
   height,
   padding,
+  across = false,
 }: {
   width: number;
   height: number;
   padding: Padding;
+  /** From the side on a phone too: the slopes face you, for what is projected on them. */
+  across?: boolean;
 }): TableCamera {
   const clearW = Math.max(80, width - padding.left - padding.right);
   const clearH = Math.max(80, height - padding.top - padding.bottom);
-  const upright = clearW < clearH * 1.1;
-  const bearing = upright ? UPRIGHT_BEARING : TABLE_BEARING;
+  // by the window, not the clear part: a card that opens must not turn the table
+  const upright = width < height;
+  const bearing = upright && !across ? UPRIGHT_BEARING : TABLE_BEARING;
   const turn = (bearing * Math.PI) / 180;
   const tilt = (TABLE_PITCH * Math.PI) / 180;
   const cosLat = Math.cos((ORIGIN.lat * Math.PI) / 180);

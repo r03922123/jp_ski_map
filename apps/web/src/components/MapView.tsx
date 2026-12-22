@@ -69,7 +69,7 @@ import type { SavedMarker } from "@/lib/saved-places";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import { useCompactCredits } from "@/lib/use-compact-credits";
-import { SHEET_SETTLE_MS, useMapCamera } from "@/lib/use-map-camera";
+import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
 import { useTableStage } from "@/lib/use-table-stage";
@@ -384,15 +384,9 @@ export default function MapView({
     if (mapReady && map && !pressing) setCanvasSize(sizeOf(map));
   }, [pressing, mapReady]);
 
-  // on a phone a projection lowers the home sheet: once that has settled, the valley is
-  // framed anew in the room it leaves
-  const [roomy, setRoomy] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setRoomy(projection !== null), SHEET_SETTLE_MS);
-    return () => clearTimeout(t);
-  }, [projection]);
+  // on a phone a projection turns the table until the row of resorts faces you
   const mapWidth = Number(canvasSize.split("x")[0]);
-  const homeView = `${mapWidth}/${roomy && mapWidth < MD_BREAKPOINT_PX}`;
+  const across = projection !== null && mapWidth < MD_BREAKPOINT_PX;
 
   // the relief steps back while a route or the bus lines are read
   // and gives way to the sunlight of the chosen hour, which draws its own
@@ -448,7 +442,10 @@ export default function MapView({
     ski: card && card.kind !== "pin" ? card.frame : null,
     follow: cam && { key: camKey, camera: cam },
     table,
-    home: table && atHome && styleReady ? { key: homeView } : null,
+    home:
+      table && atHome && styleReady
+        ? { key: `${mapWidth}/${across}`, across }
+        : null,
   });
   useTableStage(mapRef, { styleReady, on: table, look: tableLook });
 

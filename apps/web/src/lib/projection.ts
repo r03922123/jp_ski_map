@@ -8,15 +8,16 @@ import type { ResortSnow } from "@/lib/snow-contract";
 export type Projection = "snow" | "lifts" | "buses" | "sun";
 export const PROJECTIONS: Projection[] = ["snow", "lifts", "buses", "sun"];
 
-export const NO_DATA = "#8b93a1";
+/** The dimmest: nothing known must not look like something. */
+export const NO_DATA = "#3f4756";
 
-/** New snow, cm: from this much, this colour. Pale to deep, like a rain chart on snow. */
+/** New snow, cm: from this much, this colour. Light on a dark table: the more, the brighter. */
 export const SNOW_STEPS: { from: number; color: string }[] = [
-  { from: 0, color: "#d3dcea" },
-  { from: 1, color: "#8fb4ee" },
-  { from: 5, color: "#4f83e0" },
-  { from: 15, color: "#3b4fc4" },
-  { from: 30, color: "#6a2fa8" },
+  { from: 0, color: "#59637c" },
+  { from: 1, color: "#6c78d6" },
+  { from: 5, color: "#9a7af2" },
+  { from: 15, color: "#d584f6" },
+  { from: 30, color: "#ffc9f3" },
 ];
 
 export function snowColor(cm: number | null | undefined): string {
@@ -27,10 +28,10 @@ export function snowColor(cm: number | null | undefined): string {
 export type LiftLight = "all" | "some" | "none" | "unknown";
 /** Lamps: lit green or amber, out, and no report. */
 export const LIFT_LIGHTS: Record<LiftLight, string> = {
-  all: "#1fae62",
-  some: "#f0a91b",
-  none: "#5a6272",
-  unknown: "#b9c0cb",
+  all: "#35d07f",
+  some: "#ffb52e",
+  none: "#6b7486",
+  unknown: NO_DATA,
 };
 
 /** Resorts publish how many lifts run, not which: every lift of one shares a light. */

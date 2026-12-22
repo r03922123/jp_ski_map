@@ -71,7 +71,12 @@ export function useMapCamera(
     served.current = next.served;
     if (!map || !next.command) return;
     if (next.command.kind === "panorama") {
-      showValley(map, wishes.mapReady ? "back" : "arriving", entry);
+      showValley(
+        map,
+        wishes.mapReady ? "back" : "arriving",
+        entry,
+        wishes.home?.across,
+      );
       return;
     }
     entry.current = null; // whatever comes next replaces an entry still waiting
@@ -92,6 +97,7 @@ function showValley(
   map: MapRef,
   visit: "arriving" | "back",
   entry: RefObject<(() => void) | null>,
+  across?: boolean,
 ) {
   const canvas = map.getCanvas();
   const padding = cardPaddingOf(map);
@@ -116,6 +122,7 @@ function showValley(
     width: canvas.clientWidth,
     height: canvas.clientHeight,
     padding,
+    across,
   });
   if (visit === "back") {
     map.easeTo({

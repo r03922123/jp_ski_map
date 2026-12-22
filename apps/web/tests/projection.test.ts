@@ -13,6 +13,21 @@ import type { ResortSnow } from "@/lib/snow-contract";
 const withLifts = (open: number, total: number) =>
   ({ lifts: { open, total } }) as ResortSnow;
 
+/** Relative luminance, WCAG 2. */
+const light = (hex: string) =>
+  [1, 3, 5]
+    .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+
+describe("colours on the dark table", () => {
+  it("gets brighter with more snow, and is dimmest with no report", () => {
+    const steps = [NO_DATA, ...SNOW_STEPS.map((s) => s.color)].map(light);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(new Set(steps).size).toBe(steps.length);
+  });
+});
+
 describe("what the table's projections draw (SPEC-hakuba-table T3)", () => {
   it("no snow and no data are different colours", () => {
     expect(snowColor(null)).toBe(NO_DATA);

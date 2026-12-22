@@ -150,11 +150,12 @@ export function ProjectionLegend({
 
 function Swatches({ items }: { items: { color: string; label: string }[] }) {
   return (
-    <ul className="mt-1 flex flex-wrap gap-x-2.5 gap-y-1">
+    // on the table's own dark, where the colours are lights
+    <ul className="mt-1 mb-1.5 flex flex-wrap justify-between gap-x-1 gap-y-1 rounded-lg bg-[#10151d] px-2 py-1.5 text-[11px] text-[#fff6e8]">
       {items.map(({ color, label }) => (
         <li key={label} className="flex items-center gap-1 tabular-nums">
           <span
-            className="size-3 rounded-sm border border-black/20"
+            className="size-2.5 rounded-full border border-white/40"
             style={{ background: color }}
           />
           {label}

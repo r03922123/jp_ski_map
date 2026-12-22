@@ -35,7 +35,7 @@ export type CameraWishes = {
   /** The map is the tilted table, not the flat field map (SPEC-hakuba-table). */
   table: boolean;
   /** Nothing is picked on the table: the whole valley. Due before the map has loaded. */
-  home: { key: string } | null;
+  home: { key: string; across?: boolean } | null;
 };
 
 /** The key each wish was last served for ("" for none). */

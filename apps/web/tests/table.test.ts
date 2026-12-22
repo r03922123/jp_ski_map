@@ -27,6 +27,8 @@ describe("panorama", () => {
     expect(panorama(desk)).toMatchObject({ pitch: 60, bearing: -74 });
     const upright = { ...phone, padding: { ...phone.padding, bottom: 170 } };
     expect(panorama(upright)).toMatchObject({ pitch: 60, bearing: -16 });
+    // a projection turns the slopes to face you there as well
+    expect(panorama({ ...upright, across: true }).bearing).toBe(-74);
   });
 
   it("has the valley's middle in view", () => {
