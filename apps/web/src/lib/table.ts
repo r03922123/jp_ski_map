@@ -207,6 +207,9 @@ export const entryStart = (to: TableCamera): TableCamera => ({
 
 // --- does the device keep up ---
 
+/** Fired on the map when the light over the table has given something up. */
+export const LIGHT_CHANGED = "table-light-changed";
+
 const SLOW_FRAME_MS = 50; // under 20 frames a second a moving map stutters
 const JUDGE_AFTER_MS = 1000; // of movement, however few frames that is
 const WARM_UP_FRAMES = 2; // the first ones load tiles and compile shaders

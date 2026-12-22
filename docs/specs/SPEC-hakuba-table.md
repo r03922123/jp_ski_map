@@ -15,6 +15,7 @@ look and the camera change; every number still comes from the API and stays on a
 | T3 projections | New-snow heat, lift status light, bus pulses, sunlight at a chosen hour; one at a time, 300 ms fade | Each reads an existing contract and works out no number of its own |
 | T4 modes | Three stages: the valley on the table, one resort close up on it (a region), and Field (flat, big buttons, offline, one hand), which only "Go here" or a route opens | The stage is in the URL and a link reopens it; the user can switch by hand; every resort is in frame |
 | T5 acceptance | Visual baselines (3 views, 390 px, offline terrain), the frame-rate fallback tested, the original 9 e2e pass in Field | All green |
+| T6 light | Side light with real shadows, a glowing cut, reflection, haze, shafts, dust; an entry that builds the model; light that answers the pointer (owner, 2026-12-22) | It moves while the terrain is not drawn again; rests when left alone; stands still with reduced motion; gives way on a slow device before the table does |
 
 ## T1: the terrain files
 
@@ -101,3 +102,28 @@ Picked in the layers panel, on the table only. The number on each resort's label
 - `apps/web/e2e/table.spec.ts` (behaviour, on the Mac's GPU), `apps/web/e2e/table-slow.spec.ts` (the guard, with WebGL
   drawn on the CPU) and `apps/web/e2e/table-look.spec.ts` (baselines).
 - The rest of the suite runs on the flat map, which is what the field map is. `E2E_TABLE=1` runs it on the 3D table.
+
+## T6: the light
+
+What the table should feel like: a precious model in a dark projection room, with a low warm lamp over the Alps, cold
+light behind the ridge, and dust in the beam.
+
+- `apps/web/src/components/map/TableLight.tsx` draws it with WebGL2 on a canvas of its own, over the map and under the
+  labels and cards. A MapLibre layer would redraw the whole terrain for every frame of dust. An empty custom layer
+  only passes MapLibre's camera on. No package was added.
+- The scene (`apps/web/src/lib/table-light/scene.ts`, `apps/web/src/lib/table-light/shaders.ts`) has the block's own
+  heights, zoom 11 of the T1 file (`apps/web/src/lib/table-light/heights.ts`), so mountains throw shadows and hide
+  what is behind them.
+- **It is decoration.** The side light is no real sun: under the sunlight projection it goes out, so that only the
+  API's sun shows, and under the others it dims, so that their colours still match the legend. Dust is amber and rises.
+  White snow falls only under the new-snow projection, over resorts with a number, more of it with more snow.
+- **It answers.** A warm lamp follows the mouse or a pressed finger and brings out finer contours; a tap, or picking a
+  resort, sends a ring of light over the ground; a resort's beam brightens under its label.
+- **Close up** on a resort the shade, haze and beams step back, because the names of runs lie under them.
+- **Entry**: it waits for the map's first rest, so it never slows the entry flight, and then builds the model.
+- **Battery and slow devices**: 30 frames a second on a still map, with the map's own frames on a moving one, at rest after
+  30 s without a touch. Late frames first cost it most of its pixels, haze, shafts and reflection, then all of it
+  (`apps/web/src/lib/table-light/pace.ts`); the frame guard of T2 judges anew after each step, and
+  has the map draw for about a second if the flight is over by then. Reduced motion gets one still picture. Without WebGL2 or the file the table stands as in T2.
+- Tests: `apps/web/tests/table-light.test.ts` (arithmetic), `apps/web/e2e/table-light.spec.ts` (behaviour), and the
+  baselines of T5.
