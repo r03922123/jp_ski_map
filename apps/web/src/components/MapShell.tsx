@@ -1198,7 +1198,7 @@ export function MapShell() {
               )}
             </button>
             {layersOpen && (
-              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:759px)]:top-12 max-md:[@media(max-height:759px)]:-right-13 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] overflow-auto">
+              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:759px)]:top-12 max-md:[@media(max-height:759px)]:-right-26 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] overflow-auto">
                 <legend className="sr-only">{t.mapLayers}</legend>
                 {[
                   {

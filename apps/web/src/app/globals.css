@@ -232,6 +232,13 @@
     font-size: 10px;
     line-height: 1.25;
   }
+  /* on a short phone they would reach up under the buttons: the end of them scrolls */
+  @media (height < 640px) {
+    .maplibregl-ctrl-attrib.maplibregl-compact-show {
+      max-height: 62px;
+      overflow-y: auto;
+    }
+  }
 }
 
 /* Phones: the collapsed sheet (BottomSheet, 40dvh above the home bar) covers the map's corner, so the
@@ -261,6 +268,12 @@
     :has(> [data-sheet][data-home][data-state="collapsed"])
       .maplibregl-ctrl-bottom-right
       > .maplibregl-ctrl {
+      margin-right: 64px;
+    }
+    /* with a start the compass alone: the last button reaches down to it */
+    :has(> [data-sheet][data-state="collapsed"]:not([data-phone-hidden]))
+      .maplibregl-ctrl-bottom-right
+      > .maplibregl-ctrl-group {
       margin-right: 64px;
     }
     /* an open card frames its lines beside the buttons: the credits' button goes back under
