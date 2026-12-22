@@ -6,6 +6,7 @@ from typing import Literal
 from hakuba_api.catalog.models import Resort
 from hakuba_api.common.models import ApiModel
 from hakuba_api.routing.models import MatrixCell
+from hakuba_api.snow.conditions import headline_depth_cm
 from hakuba_api.snow.models import SnowReport
 
 SortKey = Literal[
@@ -27,7 +28,7 @@ class Factors(ApiModel):
 
     walk_time: float | None  # seconds
     fresh_snow: float | None  # cm: past 24 h + half of next 24 h
-    snow_depth: float | None  # cm at the summit
+    snow_depth: float | None  # cm: reported, else the model at the summit
     runs: float | None  # as the resort counts them
     area: float | None  # ha skiable
     run_length: float | None  # m: total run length, as the resort reports it
@@ -77,7 +78,7 @@ def factors_for(item: RankInput) -> Factors:
     return Factors(
         walk_time=item.walk.duration_s,
         fresh_snow=_fresh_snow(item.snow),
-        snow_depth=item.snow.depth_cm.summit if item.snow else None,
+        snow_depth=headline_depth_cm(item.snow.depth_cm) if item.snow else None,
         runs=stats.runs,
         area=stats.area_ha,
         run_length=stats.total_runs_m,

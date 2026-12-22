@@ -34,6 +34,14 @@ CONTRACT_KEYS = {
     "source",
     "asOf",
 }
+SOURCE_KEYS = {  # additive: where each quantity comes from
+    "depthSource",
+    "reportedDepthCm",
+    "reportedDepthAt",
+    "newSnowSource",
+    "temperatureSource",
+    "temperatureAsOf",
+}
 
 
 def _fixture_fetch() -> Any:
@@ -89,9 +97,10 @@ def test_every_resort_gets_exactly_the_contract_shape(api: TestClient) -> None:
     body = api.get("/api/snow/resorts").json()
 
     assert len(body) == 10
-    assert all(set(r) == CONTRACT_KEYS for r in body)
+    assert all(set(r) == CONTRACT_KEYS | SOURCE_KEYS for r in body)
     happo = next(r for r in body if r["resortId"] == "happo-one")
-    assert happo["source"] == "Open-Meteo model"
+    assert happo["source"] == "Open-Meteo model estimate"
+    assert happo["depthSource"] == "model"
     assert happo["asOf"] == "2026-01-12T07:00:00+09:00"
     assert happo["elevationM"] == 1831
     assert isinstance(happo["temperatureC"], float)
@@ -107,7 +116,7 @@ def test_contract_values_are_the_snow_report_values(api: TestClient) -> None:
         assert s["temperatureC"] == rep["tempC"]["summitNow"]
 
 
-def test_map_weather_shows_the_contract_not_weathernews(api: TestClient) -> None:
+def test_map_weather_shows_the_contract_values(api: TestClient) -> None:
     snow = {s["resortId"]: s for s in api.get("/api/snow/resorts").json()}
     weather = api.get("/api/weather").json()
 
@@ -115,7 +124,6 @@ def test_map_weather_shows_the_contract_not_weathernews(api: TestClient) -> None
         s = snow[w["resortId"]]
         assert w["snowDepthCm"] == s["summitDepthCm"]
         assert w["summitTempC"] == s["temperatureC"]
-        assert w["snowDepthCm"] != 70 and w["summitTempC"] != 4.0
         assert w["snowQuality"] == "Powder"  # what only Weathernews knows stays
 
 
@@ -123,8 +131,8 @@ def test_three_loads_in_the_window_are_identical_and_cdn_cacheable(api: TestClie
     loads = [api.get("/api/snow/resorts") for _ in range(3)]
 
     assert loads[0].json() == loads[1].json() == loads[2].json()
-    # 07:10 → the CDN may keep it until 08:00, the hour it reports
-    assert loads[0].headers["cache-control"] == "public, max-age=0, s-maxage=3000"
+    # 07:10 → the CDN may keep it until 07:30, when the resorts are read again
+    assert loads[0].headers["cache-control"] == "public, max-age=0, s-maxage=1200"
 
 
 def test_one_resort(api: TestClient) -> None:

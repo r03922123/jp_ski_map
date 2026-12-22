@@ -1,7 +1,7 @@
 """Weathernews Ski JSON adapters (spotobs, fcst_v2, and ameyuki radar).
 
-Snow depth, snowfall and air temperature are deliberately not read here: they come only from
-the snow module (snow/conditions.py), so the map and the list can't disagree.
+Its reported depth and temperature forecast reach users only through `snow.router.get_snow`,
+so the map and the list can't disagree.
 """
 
 from dataclasses import dataclass
@@ -20,6 +20,7 @@ AMEYUKI_URL = "https://tile.weathernews.jp/json/ameyuki.json"
 
 @dataclass(frozen=True)
 class WeathernewsObs:
+    snow_depth_cm: int | None
     status_text: str | None
     is_open: bool | None
     headline: str | None
@@ -27,6 +28,9 @@ class WeathernewsObs:
 
 @dataclass(frozen=True)
 class WeathernewsFcst:
+    summit_elevation_m: int | None
+    summit_temps: dict[datetime, float]  # hourly °C by JST hour
+    base_temps: dict[datetime, float]
     wind_speed_ms: float | None
     wind_dir_deg: float | None
     weather_code: int | None
@@ -100,11 +104,24 @@ def parse_spot_obs(data: Any) -> WeathernewsObs | None:
         )
     hitokoto = obj.get("hitokoto")
     headline = str(hitokoto).strip() if isinstance(hitokoto, str) and hitokoto.strip() else None
+    depth = _to_int(obj.get("depth"))
     return WeathernewsObs(
+        # 999 is its "no report"
+        snow_depth_cm=depth if depth is not None and 0 <= depth < 999 else None,
         status_text=status_text,
         is_open=is_open,
         headline=headline,
     )
+
+
+def _hourly_temps(rows: list[dict[str, Any]]) -> dict[datetime, float]:
+    """By timestamp, not position: the first row is not always the current hour."""
+    temps: dict[datetime, float] = {}
+    for row in rows:
+        tm, temp = _to_int(row.get("tm")), _to_float(row.get("AIRTMP"))
+        if tm is not None and temp is not None and -60 <= temp <= 50:
+            temps[datetime.fromtimestamp(tm, tz=JST)] = temp
+    return temps
 
 
 def parse_spot_fcst(data: Any) -> WeathernewsFcst | None:
@@ -113,8 +130,12 @@ def parse_spot_fcst(data: Any) -> WeathernewsFcst | None:
         return None
     top_fcst = _as_dict(obj.get("top_fcst")) or {}
     top_srf = _as_dict_list(top_fcst.get("srf"))
+    base_srf = _as_dict_list((_as_dict(obj.get("bottom_fcst")) or {}).get("srf"))
     top_now: dict[str, Any] = top_srf[0] if top_srf else {}
     return WeathernewsFcst(
+        summit_elevation_m=_to_int(obj.get("top_elev")),
+        summit_temps=_hourly_temps(top_srf),
+        base_temps=_hourly_temps(base_srf),
         wind_speed_ms=_to_float(top_now.get("WNDSPD")),
         wind_dir_deg=_wnddir_to_deg(top_now.get("WNDDIR")),
         weather_code=_to_int(top_now.get("WX")),

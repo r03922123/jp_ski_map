@@ -10,9 +10,10 @@ from hakuba_api.catalog.store import load_resorts
 from hakuba_api.common.cache import TtlCache
 from hakuba_api.common.upstream import UpstreamBusyError, UpstreamError
 from hakuba_api.snow.compute import JST, HourlySeries, build_report
-from hakuba_api.snow.conditions import ResortSnow, resort_snow
-from hakuba_api.snow.models import SnowReport
+from hakuba_api.snow.conditions import ResortSnow, resort_snow, with_reported
+from hakuba_api.snow.models import NewSnow, SnowDepth, SnowReport, SummitTemps
 from hakuba_api.snow.openmeteo import Point, fetch_hourly
+from hakuba_api.snow.reported import ReportedSnow, fetch_reported
 
 log = logging.getLogger(__name__)
 
@@ -37,11 +38,17 @@ _failed: dict[int, tuple[datetime, str]] = {}  # when, and which source
 # answer instead of each calling Open-Meteo, or each waiting out its timeout.
 _fetching = threading.Lock()
 
+# Read at most once per half-hour slot (SPEC-snow-conditions). A source that fails is not
+# retried inside the slot: the next one in line answers, and the values stay put.
+_reported_cache = TtlCache[datetime, dict[str, ReportedSnow]](ttl_s=3600, max_size=4)
+_fetching_reported = threading.Lock()
+
 
 def clear_cache() -> None:
     _cache.clear()
     _last_good.clear()
     _failed.clear()
+    _reported_cache.clear()
 
 
 def get_hourly_fetcher() -> HourlyFetcher:
@@ -67,18 +74,26 @@ def snow_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
     ]
 
 
-def cache_seconds(reports: list[SnowReport], now: datetime) -> int:
-    """How long a shared cache may keep a snow answer: until the clock hour it reports ends.
+def slot_of(now: datetime) -> datetime:
+    """The half hour `now` is in: reported values are read once per slot."""
+    jst = now.astimezone(JST)
+    return jst.replace(minute=jst.minute // 30 * 30, second=0, microsecond=0)
 
-    Every Vercel instance keeps its own `_cache`, so without this two page loads could reach
-    two instances that fetched Open-Meteo minutes apart. With it the CDN serves one copy per
-    hour, and values change only when the hour does. A stale answer (Open-Meteo down) is
-    kept a minute only, so the fresh one replaces it soon after the upstream is back.
+
+def cache_seconds(reports: list[SnowReport], now: datetime) -> int:
+    """How long a shared cache may keep a snow answer: until its half-hour slot ends.
+
+    Every Vercel instance keeps its own caches, so without this two page loads could reach
+    two instances that asked upstream minutes apart. With it the CDN serves one copy per
+    slot. A stale or model-less answer (Open-Meteo down) is kept a minute only, so the fresh
+    one replaces it soon after the upstream is back.
     """
     hour = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
     if not reports or reports[0].as_of != hour:
         return 60
-    return max(60, int((hour + timedelta(hours=1) - now).total_seconds()))
+    if all(r.new_snow_cm.past24h is None for r in reports):  # only reported values: model down
+        return 60
+    return max(60, int((slot_of(now) + timedelta(minutes=30) - now).total_seconds()))
 
 
 def set_cache_headers(response: Response, reports: list[SnowReport], now: datetime) -> None:
@@ -127,8 +142,45 @@ def snow_for_resort_endpoint(
     return match
 
 
+def reported_snow(now: datetime) -> dict[str, ReportedSnow]:
+    slot = slot_of(now)
+    with _fetching_reported:
+        if (cached := _reported_cache.get(slot)) is None:
+            # read as of the slot, so two Vercel instances give the same times
+            cached = fetch_reported(slot)
+            _reported_cache.set(slot, cached)
+        return cached
+
+
+def _no_model(resort_id: str, now: datetime) -> SnowReport:
+    return SnowReport(
+        resort_id=resort_id,
+        as_of=now.astimezone(JST).replace(minute=0, second=0, microsecond=0),
+        depth_cm=SnowDepth(base=None, summit=None, source="model"),
+        new_snow_cm=NewSnow(past24h=None, past72h=None, next24h=None, next72h=None),
+        temp_c=SummitTemps(summit_min=None, summit_max=None),
+    )
+
+
 def get_snow(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
-    """Snow for every resort and the current hour: the only snow fetch in the API."""
+    """Snow for every resort: the only place depth, new snow or temperature is composed.
+
+    Reported depth and the Weathernews forecast win; the Open-Meteo model fills in per
+    resort. With the model down, what is reported is still served.
+    """
+    reported = reported_snow(now)
+    try:
+        model = model_reports(fetch, now)
+    except UpstreamError:
+        if not any(r.depth or r.forecast for r in reported.values()):
+            raise
+        model = [_no_model(r.id, now) for r in load_resorts()]
+    hour = now.astimezone(JST)
+    return [with_reported(m, reported.get(m.resort_id), hour) for m in model]
+
+
+def model_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
+    """The Open-Meteo model's report for every resort, once an hour."""
     key = f"{now:%Y-%m-%dT%H}|{id(fetch)}"
     if (cached := _cache.get(key)) is not None:
         return cached

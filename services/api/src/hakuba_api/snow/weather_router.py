@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends
 
 from hakuba_api.common.cache import TtlCache
 from hakuba_api.snow.compute import JST
+from hakuba_api.snow.conditions import headline_depth_cm
 from hakuba_api.snow.models import SnowReport
 from hakuba_api.snow.router import get_snow_by_resort
 from hakuba_api.snow.sources import HAKUBA_SOURCES, ResortSourceIds
@@ -89,17 +90,15 @@ def get_weather_snow() -> SnowByResort:
 
 
 def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> WeatherSnapshot:
-    """Snow depth, new snow and temperatures from the snow module (snow/conditions.py), so the
-    map shows exactly what the ranked list and resort detail show. Weathernews stays the
-    source of what only it knows: open status, snow quality, wind, weather code and radar.
-    A resort the snow module has no report for shows None ("—"), never a second source."""
+    """Depth, new snow and temperatures as `get_snow` composed them, so this answer can't
+    disagree with the list or the resort card. No report shows None ("—")."""
     resorts: list[ResortWeather] = []
     for w in snapshot.resorts:
         rep = snow.get(w.resort_id)
         resorts.append(
             w.model_copy(
                 update={
-                    "snow_depth_cm": rep.depth_cm.summit if rep else None,
+                    "snow_depth_cm": headline_depth_cm(rep.depth_cm) if rep else None,
                     "summit_temp_c": rep.temp_c.summit_now if rep else None,
                     "base_temp_c": rep.temp_c.base_now if rep else None,
                     "snowfall_next24h_cm": rep.new_snow_cm.next24h if rep else None,

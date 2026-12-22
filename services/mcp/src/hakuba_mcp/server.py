@@ -186,12 +186,13 @@ def rank_resorts(
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
     origin: 'lat,lng'. sort: walk_time (shortest walk first), fresh_snow
-    (cm, past 24 h + half of next 24 h), snow_depth (summit cm),
+    (cm, past 24 h + half of next 24 h), snow_depth (cm, reported by the resort, else
+    the model's summit),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
     Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit)
-    and snow in cm. snowAsOf is the local time (JST) of the snow forecast, which may be
-    a few hours old if the weather service is unreachable.
+    and snow in cm: reportedDepthCm where the resort reports a depth, else the model
+    estimate summitDepthCm. snowAsOf is the local time (JST) of that depth.
     """
     ranked = _get(
         "/api/rank",
@@ -206,6 +207,7 @@ def rank_resorts(
     out: list[dict[str, Any]] = []
     for r in ranked[:top]:
         snow = _obj(r.get("snow"))
+        depth = _obj(snow.get("depthCm"))
         out.append(
             {
                 "rank": r["rank"],
@@ -213,9 +215,10 @@ def rank_resorts(
                 "name": r["name"],
                 "sortValue": r["sortValue"],
                 "walkMin": _min(r.get("walkS")),
-                "summitDepthCm": _obj(snow.get("depthCm")).get("summit"),
+                "reportedDepthCm": depth.get("reported"),
+                "summitDepthCm": depth.get("summit"),
                 "newSnow24hCm": _obj(snow.get("newSnowCm")).get("past24h"),
-                "snowAsOf": _to_minute(snow.get("asOf")),
+                "snowAsOf": _to_minute(depth.get("asOf") or snow.get("asOf")),
             }
         )
     return out
@@ -388,11 +391,14 @@ def route(origin: str, destination: str) -> dict[str, Any]:
 
 @public_tool("Check resort snow forecasts")
 def snow_conditions() -> list[dict[str, Any]]:
-    """Current Open-Meteo snow forecasts in cm for every Hakuba resort.
+    """Current snow depth, new snow and temperature for every Hakuba resort.
 
-    snowAsOf gives the forecast timestamp in Japan time. Forecasts can be a few
-    hours old if the weather service is unavailable. temperatureC is the current
-    air temperature at elevationM metres (null when unknown). No crowd data is included.
+    Depth is what the resort reports (reportedDepthCm, measured at reportedDepthAt; the
+    resort doesn't say if that is base or summit) or, only where nothing is reported, a
+    model estimate (summitDepthCm, baseDepthCm). depthSource says which ("reported" or
+    "model"), source names it and snowAsOf gives its time in Japan time, which can be hours
+    old. New snow is always a model estimate in cm. temperatureC is a forecast for this hour
+    at elevationM metres. null means unknown, not 0. No crowd data is included.
     """
     reports = _get("/api/snow")
     # the same values the web map and list show (the API's ResortSnow contract)
@@ -409,10 +415,15 @@ def snow_conditions() -> list[dict[str, Any]]:
                 "newSnowPast24hCm": new.get("past24h"),
                 "newSnowNext24hCm": new.get("next24h"),
                 "newSnowNext72hCm": new.get("next72h"),
-                "snowAsOf": _to_minute(s.get("asOf")),
+                "reportedDepthCm": c.get("reportedDepthCm"),
+                "reportedDepthAt": c.get("reportedDepthAt"),
+                "depthSource": c.get("depthSource"),
+                "source": c.get("source"),
+                "snowAsOf": _to_minute(c.get("asOf") or s.get("asOf")),
+                "newSnowSource": c.get("newSnowSource"),
                 "temperatureC": c.get("temperatureC"),
                 "elevationM": c.get("elevationM"),
-                "source": c.get("source"),
+                "temperatureSource": c.get("temperatureSource"),
             }
         )
     return out

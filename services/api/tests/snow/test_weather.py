@@ -75,7 +75,7 @@ def test_parse_spot_obs_open_and_sentinel() -> None:
         }
     )
     assert obs is not None
-    assert not hasattr(obs, "snow_depth_cm")  # depth comes from the snow module only
+    assert obs.snow_depth_cm == 113
     assert obs.is_open is True
     assert obs.status_text == "一部滑走可"
     assert obs.headline == "パノラマゲレンデオープン！"
@@ -83,6 +83,7 @@ def test_parse_spot_obs_open_and_sentinel() -> None:
     closed = parse_spot_obs({"depth": 999, "rank_num": "4", "rank_text": "滑走不可"})
     assert closed is not None
     assert closed.is_open is False
+    assert closed.snow_depth_cm is None  # 999 is "no report", never a depth
 
 
 def test_parse_spot_fcst_and_wind_dir() -> None:
@@ -95,7 +96,7 @@ def test_parse_spot_fcst_and_wind_dir() -> None:
         }
     )
     assert fcst is not None
-    assert not hasattr(fcst, "summit_temp_c")  # temperatures come from the snow module only
+    assert fcst.summit_temps == {}  # rows without a time can't be matched to an hour
     assert fcst.wind_speed_ms == 3.5
     assert fcst.wind_dir_deg == 0.0
     assert fcst.weather_code == 400
