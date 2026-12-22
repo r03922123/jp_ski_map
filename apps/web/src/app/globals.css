@@ -244,19 +244,29 @@
       --home-half: 40dvh;
     }
   }
-  /* half up, the home sheet leaves the right-hand buttons no room for the corner's own: the
-     compass waits for a lower sheet, and the credits stand beside the buttons */
-  :has(> [data-sheet][data-home][data-state="collapsed"])
-    .maplibregl-ctrl-bottom-right
-    .maplibregl-ctrl-group {
-    display: none;
-  }
-  /* on its side the buttons stand in a row that already leaves the corner free */
+  /* half up, the home sheet leaves the corner no room under the right-hand buttons: the
+     compass and the credits stand beside them. On its side the buttons are a row that
+     already leaves the corner free */
   @media (height >= 480px) {
     :has(> [data-sheet][data-home][data-state="collapsed"])
       .maplibregl-ctrl-bottom-right
-      .maplibregl-ctrl-attrib {
+      > .maplibregl-ctrl {
       margin-right: 64px;
+    }
+    /* an open card frames its lines beside the buttons: the credits' button goes back under
+       them, and the compass, which has no room there, waits for the card to close */
+    main:has([data-map-card]):has(
+        > [data-sheet][data-home][data-state="collapsed"]
+      ) .maplibregl-ctrl-bottom-right
+      > .maplibregl-ctrl-attrib {
+      margin-right: 10px;
+    }
+    main:has([data-map-card]):has(
+        > [data-sheet][data-home][data-state="collapsed"]
+      )
+      .maplibregl-ctrl-bottom-right
+      > .maplibregl-ctrl-group {
+      display: none;
     }
   }
   [data-pill] [data-trip-header] > div {

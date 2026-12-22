@@ -38,6 +38,15 @@ vi.mock("react-map-gl/maplibre", async () => {
   ) {
     h.props = p;
     React.useImperativeHandle(ref, () => map);
+    // the style is in and its own layers are drawn: the ski lines may join them
+    React.useEffect(() => {
+      const target = {
+        getLayer: () => ({}),
+        getStyle: () => ({ layers: [] }),
+        moveLayer: () => {},
+      };
+      (h.props.onStyleData as (e: unknown) => void)({ target });
+    }, []);
     return (
       <div
         data-map

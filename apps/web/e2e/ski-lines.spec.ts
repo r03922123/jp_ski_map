@@ -156,7 +156,7 @@ test("a click on a lift opens its card, the start unchanged", async ({
 });
 
 // SPEC-ski-runs v1.4: the resort card, and the run card's height profile on the map
-test("a click on a resort chip opens its card with the resort's numbers", async ({
+test("a click on a resort chip opens its card, and the report has the resort's numbers", async ({
   page,
 }) => {
   await openMap(page);
@@ -164,6 +164,9 @@ test("a click on a resort chip opens its card with the resort's numbers", async 
   const card = page.getByRole("group", {
     name: "Hakuba Happo-One Snow Resort",
   });
+  // v1.37: the card is the snow; the run and lift counts are on the resort's page
+  await expect(card).toContainText("New snow, 24 h");
+  await card.getByRole("button", { name: "Full report" }).click();
   await expect(card).toContainText("Downhill runs");
   // the lift counts are the resort's own (the catalogue), not the lines OpenSkiMap has
   const resorts = (await (await page.request.get("/api/resorts")).json()) as {
@@ -305,7 +308,7 @@ for (const size of [
       else await chip.click();
       await expect(
         page.getByRole("group", { name: "Hakuba Happo-One Snow Resort" }),
-      ).toContainText("Downhill runs");
+      ).toContainText("New snow, 24 h");
       await expect(async () => {
         expect(await hiddenVertices(page, { resortId: "happo-one" })).toEqual(
           [],

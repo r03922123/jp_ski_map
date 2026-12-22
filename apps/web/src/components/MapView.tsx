@@ -249,6 +249,7 @@ export default function MapView({
   const mapRef = useRef<MapRef>(null);
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
+  const [pinsReady, setPinsReady] = useState(false);
   const tilesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gestures = useMapGestures({
     piloting: pilot !== null,
@@ -490,7 +491,10 @@ export default function MapView({
         }
       }}
       onMoveEnd={(e: ViewStateChangeEvent) => reportView(e.target)}
-      onStyleData={(e) => keepRouteLayerOrder(e.target)}
+      onStyleData={(e) => {
+        keepRouteLayerOrder(e.target);
+        if (e.target.getLayer(LODGING_LAYER)) setPinsReady(true);
+      }}
       onDragStart={() => pilot?.onUserMove()}
       // wired when the map is created, so a press during loading counts too
       onMouseDown={press}
@@ -544,11 +548,14 @@ export default function MapView({
         weather={weather}
         snowByResort={snowByResort}
       />
-      <SkiLinesLayer
-        visible={showSkiLines}
-        selectedId={card?.kind === "line" ? card.id : null}
-        selectedResortId={card?.kind === "resort" ? card.id : null}
-      />
+      {/* these go under the lodging pins, which must be on the map first */}
+      {pinsReady && (
+        <SkiLinesLayer
+          visible={showSkiLines}
+          selectedId={card?.kind === "line" ? card.id : null}
+          selectedResortId={card?.kind === "resort" ? card.id : null}
+        />
+      )}
       <BusLinesLayer visible={showBusLines} routeId={routeFilter} />
       <AlternateRoutes routes={routes} activeRoute={activeRoute} />
       {/* Route layers stay mounted, empty when unused, so MapLibre stacks them in this
