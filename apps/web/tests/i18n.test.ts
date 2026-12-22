@@ -15,3 +15,20 @@ it("has no English text left in the Japanese dictionary", () => {
   });
   expect(left).toEqual([]);
 });
+
+// every `detail` label services/api can send (places/index.py, places/suggest.py, PlaceKind)
+it("has a Japanese name for every kind of search result", () => {
+  for (const label of [
+    ...["Ski resort", "Ski resort base", "Bus stop", "Address", "Place"],
+    ...["Hotel", "Guest House", "Hostel", "Apartment", "Chalet", "Other"],
+    ...["Café", "Coffee shop", "Restaurant", "Fast food", "Bar", "Pub"],
+    ...["Food court", "Bakery", "Onsen", "Spa", "Hot spring"],
+  ])
+    expect(ja.placeTypes[label], label).toMatch(/[ぁ-んァ-ヶ一-龠]/);
+});
+
+it("writes a date and time the Japanese way", () => {
+  expect(ja.dateTimeText?.("2026-12-22T18:21")).toBe("2026/12/22(火) 18:21");
+  expect(ja.dateTimeText?.("")).toBe("");
+  expect(en.dateTimeText).toBeNull(); // English keeps the browser's own format
+});

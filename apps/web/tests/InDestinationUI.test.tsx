@@ -69,6 +69,20 @@ describe("In-destination UI surfaces (T1–T2)", () => {
     expect(screen.getByText("Open")).toBeInTheDocument();
   });
 
+  // Sanosaka and Cortina, 2026-12-22: "0 cm" on its own reads as a snowless open resort
+  it("says Closed right beside the depth, and leaves the number alone", () => {
+    const { container } = render(
+      <I18nProvider>
+        <SnowSummaryBlock
+          snow={reportedSnow({ reportedDepthCm: 0, reportedDepthAt: null })}
+          isOpen={false}
+        />
+      </I18nProvider>,
+    );
+    const depth = container.querySelector("[data-snow-depth]");
+    expect(depth?.textContent).toBe("Reported depth: 0 cmClosed");
+  });
+
   it("says every model number is an estimate and the temperature a forecast", () => {
     const { container } = render(
       <I18nProvider>

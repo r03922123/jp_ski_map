@@ -236,8 +236,9 @@ export const en = {
 
   // /connect page (T2)
   connectTitle: "Connect an AI assistant",
-  connectSubtitle: (n: number) =>
-    `Give your assistant access to ${n} read-only tools for places, walking routes, snow, resorts and shuttle schedules in Hakuba Valley.`,
+  // null: the number of tools isn't known (loading, or the list failed)
+  connectSubtitle: (n: number | null) =>
+    `Give your assistant access to ${n === null ? "" : `${n} `}read-only tools for places, walking routes, snow, resorts and shuttle schedules in Hakuba Valley.`,
   connectManualSetup: "Manual setup for other apps",
   connectManualDesc:
     "In a compatible app, choose Streamable HTTP and set authentication to None.",
@@ -486,6 +487,10 @@ export const en = {
     `Walk now · Check buses to ${place} after ${time} JST`,
   guideNote:
     "Approximate pins · © OpenStreetMap contributors. Check availability and hours with the business. Walking estimates exclude fitting and shopping.",
+  /** The API's label for a search result, by its English text; missing = shown as sent. */
+  placeTypes: {} as Record<string, string>,
+  /** A `YYYY-MM-DDTHH:mm` value as text; null = the browser's own format is right. */
+  dateTimeText: null as ((value: string) => string) | null,
   listNames: {
     starred: "Starred",
     favorites: "Favorites",

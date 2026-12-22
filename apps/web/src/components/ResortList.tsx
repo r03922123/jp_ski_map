@@ -228,6 +228,7 @@ export function ResortList({
                     className="text-sm font-medium text-foreground tabular-nums"
                   >
                     {snowLine}
+                    {w?.isOpen === false && ` · ${t.closedNow}`}
                   </span>
                 )}
                 {snowLine && snowIsOld && snow && (

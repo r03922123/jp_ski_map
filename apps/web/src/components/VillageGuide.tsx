@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ClaudeHint } from "@/components/ClaudeHint";
+import { DateTimeField } from "@/components/DateTimeField";
 import {
   type Coord,
   fetchRoute,
@@ -266,10 +267,10 @@ export function VillageGuide({
                       ))}
                     </select>
                   </label>
-                  <label className="block text-sm">
+                  <label htmlFor="meet-at" className="block text-sm">
                     {t.meetAtJst}
-                    <input
-                      type="datetime-local"
+                    <DateTimeField
+                      id="meet-at"
                       value={time}
                       className="block w-full min-h-11 rounded-lg border px-2"
                       onChange={(e) => {

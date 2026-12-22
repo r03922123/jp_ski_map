@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Coord, Suggestion } from "@/lib/api";
+import { en, type Messages } from "@/lib/i18n/en";
 
 /**
  * Saved places and lists, kept only in this browser (SPEC-saved-places).
@@ -413,9 +414,15 @@ const fold = (text: string) => text.normalize("NFKC").toLowerCase();
  * Saved places as search suggestions (`source: "saved"`): those whose name contains
  * the query, or for an empty query My hotel first and then the most recent saves.
  */
-export function savedMatches(state: SavedState, query: string): Suggestion[] {
+export function savedMatches(
+  state: SavedState,
+  query: string,
+  t: Messages = en,
+): Suggestion[] {
   const q = fold(query.trim());
-  const names = new Map(state.lists.map((l) => [l.id, l.name]));
+  const names = new Map(
+    state.lists.map((l) => [l.id, t.listNames[l.id] ?? l.name]),
+  );
   const ordered = [...state.places].sort(
     (a, b) =>
       Number(b.label === "hotel") - Number(a.label === "hotel") ||
@@ -426,7 +433,7 @@ export function savedMatches(state: SavedState, query: string): Suggestion[] {
       const at = q ? fold(p.name).indexOf(q) : -1;
       if (q && at < 0) return [];
       const lists = p.lists.flatMap((id) => names.get(id) ?? []);
-      const detail = [p.label === "hotel" ? "My hotel" : null, ...lists]
+      const detail = [p.label === "hotel" ? t.chipMyHotel : null, ...lists]
         .filter(Boolean)
         .join(" · ");
       return [

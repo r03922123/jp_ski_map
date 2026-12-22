@@ -280,7 +280,8 @@ export function RightNowHome({
       {/* Quick-action chips (visible in peek / half / full) */}
       <fieldset
         aria-label={t.rightNowTitle}
-        className="m-0 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5"
+        // min-w-0: a fieldset is otherwise as wide as its longest chip (a hotel name)
+        className="m-0 flex min-w-0 flex-wrap gap-1.5 border-0 p-0 pb-0.5"
       >
         <button
           type="button"
@@ -310,10 +311,12 @@ export function RightNowHome({
           type="button"
           onClick={onOpenMyHotel}
           title={myHotel ? myHotel.name : t.myHotelNotSet}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-semibold text-foreground hover:bg-muted"
+          className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-semibold text-foreground hover:bg-muted"
         >
-          <Home size={14} aria-hidden />
-          {myHotel ? myHotel.name : t.chipMyHotel}
+          <Home size={14} aria-hidden className="shrink-0" />
+          <span className="truncate">
+            {myHotel ? myHotel.name : t.chipMyHotel}
+          </span>
         </button>
       </fieldset>
 
