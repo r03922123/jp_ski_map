@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ListPicker } from "@/components/ListPicker";
+import { useI18n } from "@/lib/i18n";
 import { isSaved, type PlaceInput, useSaved } from "@/lib/saved-places";
 import { cn } from "@/lib/utils";
 
@@ -13,13 +14,14 @@ export function SaveButton({
   place: PlaceInput;
   className?: string;
 }) {
+  const { t } = useI18n();
   const saved = isSaved(useSaved(), place.id);
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        aria-label={saved ? `Saved: ${place.name}` : `Save ${place.name}`}
+        aria-label={(saved ? t.savedPlace : t.savePlace)(place.name)}
         aria-pressed={saved}
         aria-haspopup="dialog"
         className={cn(

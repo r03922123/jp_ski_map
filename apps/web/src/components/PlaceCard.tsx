@@ -41,7 +41,7 @@ export function PlaceCard({
 
   return (
     <fieldset
-      aria-label={onStart ? "Selected place" : "From here"}
+      aria-label={onStart ? t.selectedPlace : t.fromHere}
       className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
     >
       {onStart && (

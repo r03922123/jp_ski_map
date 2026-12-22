@@ -535,7 +535,7 @@ export function MapShell() {
       <PilotScreens session={session} basis={busBasis} />
       {!pilotRoute && (
         <BottomSheet
-          label="Directions"
+          label={t.directions}
           onHeaderResize={setTripHeaderHeight}
           header={
             <TripCard
@@ -622,7 +622,7 @@ export function MapShell() {
               saveDestination={toPlace && <SaveButton place={toPlace} />}
               categories={
                 <fieldset
-                  aria-label="Categories"
+                  aria-label={t.categoriesLabel}
                   data-search-categories
                   className="m-0 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5"
                 >

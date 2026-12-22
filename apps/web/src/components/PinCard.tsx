@@ -4,6 +4,7 @@ import { CircleDot, CornerUpRight, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { MapCard } from "@/components/MapCard";
 import type { Coord } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 // T2: one prominent action (Go here, Google's Directions; Start here in Bus), the rest
 // outlined. Google's pills: an icon and a word, in one row that scrolls sideways
@@ -37,9 +38,10 @@ export function PinCard({
   /** the place's Save (☆) button, beside the actions */
   save?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <MapCard
-      title={name ?? "Dropped pin"}
+      title={name ?? t.droppedPin}
       subtitle={`${coord.lat.toFixed(5)}, ${coord.lng.toFixed(5)}`}
       onClose={onClose}
     >
@@ -52,7 +54,7 @@ export function PinCard({
             className={PRIMARY}
           >
             <CornerUpRight aria-hidden="true" className={ICON} />
-            Go here
+            {t.goHere}
           </button>
         )}
         <button
@@ -62,7 +64,7 @@ export function PinCard({
           className={onGo ? SECONDARY : PRIMARY}
         >
           <CircleDot aria-hidden="true" className={ICON} />
-          Start here
+          {t.startHere}
         </button>
         {onAddStop && (
           <button
@@ -72,7 +74,7 @@ export function PinCard({
             className={SECONDARY}
           >
             <Plus aria-hidden="true" className={ICON} />
-            Add stop
+            {t.addStop}
           </button>
         )}
         {save}

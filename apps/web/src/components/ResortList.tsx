@@ -42,6 +42,7 @@ const SNOW_OLD_MS = 90 * 60 * 1000;
 const WEB_URL = /(https?:\/\/[^\s;,()]*[^\s;,().:'])/;
 
 function SourceLink({ href }: { href: string }) {
+  const { t } = useI18n();
   return (
     <a
       href={href}
@@ -50,7 +51,7 @@ function SourceLink({ href }: { href: string }) {
       className="break-all underline"
     >
       {href}
-      <span className="sr-only"> (opens in a new tab)</span>
+      <span className="sr-only"> {t.opensNewTab}</span>
     </a>
   );
 }
@@ -78,7 +79,7 @@ function DataSources({
       <dl className="mt-1 space-y-1 text-muted-foreground">
         <dt className="font-medium">{t.sortWalkTime}</dt>
         <dd>
-          OpenStreetMap roads, Valhalla router:{" "}
+          {t.walkTimeSource}:{" "}
           <SourceLink href="https://www.openstreetmap.org/copyright" />
         </dd>
         <dt className="font-medium">{t.todaysSnow}</dt>
@@ -101,7 +102,7 @@ function DataSources({
             "—"
           )}
         </dd>
-        <dt className="font-medium">Resort stats</dt>
+        <dt className="font-medium">{t.resortStats}</dt>
         <dd>{linkify(r.statsSource)}</dd>
         <dt className="font-medium">{t.website}</dt>
         <dd>{linkify(r.website)}</dd>
@@ -152,7 +153,7 @@ export function ResortList({
   return (
     <ol
       ref={listRef}
-      aria-label="Ranked resorts"
+      aria-label={t.rankedResorts}
       className="flex flex-col divide-y"
     >
       {resorts.map((r) => {
@@ -217,8 +218,8 @@ export function ResortList({
                       scale={1}
                       alt=""
                     />
-                    World {worlds.get(r.resortId)} ·{" "}
-                    {rider.stamps[r.resortId] ? "★ stamped" : "☆ not yet"}
+                    {t.worldN(worlds.get(r.resortId))} ·{" "}
+                    {rider.stamps[r.resortId] ? t.stamped : t.notStamped}
                   </span>
                 )}
                 {snowLine && (
@@ -236,7 +237,9 @@ export function ResortList({
                 )}
               </span>
               <span className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums">
-                {r.walkS != null ? `~ ${formatDuration(r.walkS)}` : "no route"}
+                {r.walkS != null
+                  ? `~ ${formatDuration(r.walkS, locale)}`
+                  : t.noRoute}
               </span>
             </button>
             <details className="px-2 pl-11 text-xs">

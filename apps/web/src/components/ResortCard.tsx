@@ -129,7 +129,7 @@ export function ResortCard({
               </span>
               <span className="sr-only">
                 {summary.runKmByColour
-                  .map((b) => `${b.label} ${b.km.toFixed(1)} km`)
+                  .map((b) => `${t[`run${b.label}`]} ${b.km.toFixed(1)} km`)
                   .join(", ")}
               </span>
             </Row>

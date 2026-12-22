@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBackToClose } from "@/lib/back-close";
+import { useI18n } from "@/lib/i18n";
 import {
   addList,
   findPlace,
@@ -29,6 +30,7 @@ export function ListPicker({
   place: PlaceInput;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const state = useSaved();
   const current = findPlace(state, place.id);
   const [newName, setNewName] = useState("");
@@ -54,7 +56,7 @@ export function ListPicker({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 md:items-center">
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t.closeWord}
         tabIndex={-1}
         className="absolute inset-0 cursor-default"
         onClick={onClose}
@@ -75,7 +77,7 @@ export function ListPicker({
       >
         <div>
           <h2 id={titleId} className="font-semibold">
-            Save to list
+            {t.saveToList}
           </h2>
           <p className="truncate text-sm text-muted-foreground">{place.name}</p>
         </div>
@@ -111,9 +113,9 @@ export function ListPicker({
               />
               <span aria-hidden="true">🏨</span>
               <span className="text-sm">
-                My hotel
+                {t.chipMyHotel}
                 <span className="block text-xs text-muted-foreground">
-                  The app opens with this as your starting point
+                  {t.hotelIsStart}
                 </span>
               </span>
             </label>
@@ -128,8 +130,8 @@ export function ListPicker({
           }}
         >
           <input
-            aria-label="New list name"
-            placeholder="+ New list"
+            aria-label={t.newListName}
+            placeholder={t.newListHint}
             maxLength={80}
             className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 text-sm"
             value={newName}
@@ -137,11 +139,11 @@ export function ListPicker({
           />
           <button
             type="submit"
-            aria-label="Add list"
+            aria-label={t.addList}
             disabled={!newName.trim()}
             className="rounded-md border px-3 text-sm disabled:opacity-50"
           >
-            Add
+            {t.addWord}
           </button>
         </form>
 
@@ -150,7 +152,7 @@ export function ListPicker({
           className="rounded-full bg-primary py-2 text-sm font-semibold text-primary-foreground"
           onClick={onClose}
         >
-          Done
+          {t.doneWord}
         </button>
       </div>
     </div>,

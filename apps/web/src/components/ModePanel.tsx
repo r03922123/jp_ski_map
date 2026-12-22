@@ -7,20 +7,20 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Coord, Mode, Resort, Route } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { formatDistance, formatDuration } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { type Locale, type Messages, useI18n } from "@/lib/i18n";
 import { useNow } from "@/lib/use-now";
 
 export type PanelMode = Mode | "bus";
 
 /** "Walk" plus its time; on phones only the icon and time show, as in Google's mode row (v1.24) */
-const tabLabel = (word: string, seconds: number | undefined) =>
+const tabLabel = (word: string, seconds: number | undefined, locale: Locale) =>
   seconds === undefined ? (
     word
   ) : (
     // spaces outside the spans: inside them, the tab's name reads "Walk8 min"
     <>
       <span className="max-sm:sr-only">{word}</span>{" "}
-      <span className="text-xs">{formatDuration(seconds)}</span>
+      <span className="text-xs">{formatDuration(seconds, locale)}</span>
     </>
   );
 
@@ -66,12 +66,12 @@ export type ModePanelProps = {
 
 const LONG_WALK_S = 45 * 60;
 
-const ERROR_TEXT: Record<string, string> = {
-  no_route:
-    "No route found between these points. Try a point closer to a road.",
-  routing_unavailable:
-    "Routing is unavailable right now. Please try again shortly.",
-};
+const errorText = (error: string, t: Messages) =>
+  error === "no_route"
+    ? t.noRouteFound
+    : error === "routing_unavailable"
+      ? t.routingUnavailable
+      : t.routeError;
 
 export function ModePanel({
   mode,
@@ -97,7 +97,7 @@ export function ModePanel({
   onStart,
   startKind,
 }: ModePanelProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const touch = useCoarsePointer();
   // with no chosen time (Walk), "Arrive ~" counts from now, and now moves on while the
   // screen stays open (known C2). useNow reads the clock after mount (the epoch before),
@@ -131,7 +131,7 @@ export function ModePanel({
           </TabsTrigger>
           <TabsTrigger value="walk">
             <Footprints size={16} aria-hidden />{" "}
-            {tabLabel(t.modeWalk, durations.walk)}
+            {tabLabel(t.modeWalk, durations.walk, locale)}
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -164,10 +164,10 @@ export function ModePanel({
         <div className="flex flex-col gap-1 text-sm font-medium">
           {mode === "walk" && rankingFailed && (
             <p role="alert" className="font-normal text-destructive">
-              Couldn't rank resorts right now. You can still choose one here.
+              {t.rankingFallback}
             </p>
           )}
-          <label htmlFor="resort-picker">Resort</label>
+          <label htmlFor="resort-picker">{t.resortWord}</label>
           <select
             id="resort-picker"
             className="rounded-md border bg-background px-2 py-1.5 font-normal"
@@ -175,11 +175,11 @@ export function ModePanel({
             onChange={(e) => onSelectResort(e.target.value)}
           >
             <option value="" disabled>
-              Choose a resort…
+              {t.chooseResort}
             </option>
             {resorts.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.name.en}
+                {locale === "ja" ? r.name.ja : r.name.en}
               </option>
             ))}
           </select>
@@ -190,7 +190,7 @@ export function ModePanel({
 }
 
 function RouteSummary({ mode, route }: { mode: PanelMode; route: RouteState }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   if (route.status === "idle") return null;
   if (route.status === "loading") {
     return <p className="text-sm text-muted-foreground">{t.findingRoute}</p>;
@@ -198,7 +198,7 @@ function RouteSummary({ mode, route }: { mode: PanelMode; route: RouteState }) {
   if (route.status === "error") {
     return (
       <p role="alert" className="text-sm text-destructive">
-        {ERROR_TEXT[route.error] ?? "Something went wrong loading the route."}
+        {errorText(route.error, t)}
       </p>
     );
   }
@@ -206,7 +206,8 @@ function RouteSummary({ mode, route }: { mode: PanelMode; route: RouteState }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-lg font-semibold">
-        {t.etaPrefix} {formatDuration(durationS)} · {formatDistance(distanceM)}
+        {t.etaPrefix} {formatDuration(durationS, locale)} ·{" "}
+        {formatDistance(distanceM)}
       </p>
       {mode === "walk" && durationS > LONG_WALK_S && (
         <p className="text-sm text-amber-700">{t.longWalkNote}</p>

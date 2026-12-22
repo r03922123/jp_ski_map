@@ -16,6 +16,7 @@ import { ja } from "./ja";
  * Extensible locale registry: adding 繁體中文 ("zh-TW") later only requires
  * adding a dictionary file and extending this map—no component refactors.
  */
+export type { Messages };
 export type Locale = "en" | "ja";
 
 const DICTIONARIES: Record<Locale, Messages> = { en, ja };

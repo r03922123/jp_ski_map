@@ -55,13 +55,13 @@ export function SortControls({
           <option value="">{t.any}</option>
           {MAX_WALK_OPTIONS.map((m) => (
             <option key={m} value={m}>
-              {m} min
+              {t.minutesOnly(m)}
             </option>
           ))}
         </select>
       </div>
       <fieldset className="flex flex-col justify-end gap-1">
-        <legend className="sr-only">Filters</legend>
+        <legend className="sr-only">{t.filtersLabel}</legend>
         <label className="flex items-center gap-2">
           <input
             type="checkbox"

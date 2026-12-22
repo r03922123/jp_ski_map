@@ -15,6 +15,7 @@ import {
 } from "@/lib/api";
 import { nowInHakuba } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { busLineColor } from "@/lib/mode-colors";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
 import { stopMatchName } from "@/lib/nav/bus-place";
@@ -61,6 +62,7 @@ export function useBusTrip({
   busStop: Coord | null;
   showNight: boolean;
 }) {
+  const { locale } = useI18n();
   const [departAt, setDepartAt] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
   useEffect(() => setDepartAt(nowInHakuba()), []); // client clock only, avoids SSR mismatch
@@ -177,10 +179,19 @@ export function useBusTrip({
             color: busLineColor(busChoice.routeId, routeColors),
             routeId: busChoice.routeId,
             label:
-              busChoice.rideS != null ? formatDuration(busChoice.rideS) : null,
+              busChoice.rideS != null
+                ? formatDuration(busChoice.rideS, locale)
+                : null,
           }
         : null,
-    [busStop, busChoice, effectiveRideRoute, rideStopMarks, routeColors],
+    [
+      busStop,
+      busChoice,
+      effectiveRideRoute,
+      rideStopMarks,
+      routeColors,
+      locale,
+    ],
   );
 
   return {

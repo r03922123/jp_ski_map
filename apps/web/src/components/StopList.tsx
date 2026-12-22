@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type StopRow = { stopId: string; name: string; time: string | null };
@@ -19,6 +20,7 @@ export function StopList({
   nextIndex?: number | null;
   className?: string;
 }) {
+  const { t } = useI18n();
   const nextRef = useRef<HTMLLIElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when the next stop changes
   useEffect(() => {
@@ -27,7 +29,7 @@ export function StopList({
   const last = stops.length - 1;
   return (
     <ol
-      aria-label="Bus stops"
+      aria-label={t.busStopsLabel}
       className={cn("flex flex-col text-xs", className)}
     >
       {stops.map((s, i) => {
@@ -59,9 +61,11 @@ export function StopList({
               {s.name}
             </span>
             <span className="shrink-0 text-muted-foreground">
-              {s.time ?? "time not published"}
+              {s.time ?? t.timeNotPublished}
             </span>
-            {state === "passed" && <span className="sr-only"> (passed)</span>}
+            {state === "passed" && (
+              <span className="sr-only"> {t.passedWord}</span>
+            )}
           </li>
         );
       })}

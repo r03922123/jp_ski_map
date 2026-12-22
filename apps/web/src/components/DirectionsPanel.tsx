@@ -40,7 +40,7 @@ export function DirectionsPanel({
   onStart,
   startKind = "start",
 }: DirectionsPanelProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [showAll, setShowAll] = useState(false);
   // whether the active option's steps are open: only a click on it opens them
   const [isOpen, setIsOpen] = useState(false);
@@ -83,7 +83,7 @@ export function DirectionsPanel({
           aria-atomic="true"
           className="min-w-0 text-lg font-semibold max-md:[@media(max-height:479px)]:truncate max-md:group-data-[state=low]/sheet:truncate"
         >
-          {t.etaPrefix} {formatDuration(route.durationS)} ·{" "}
+          {t.etaPrefix} {formatDuration(route.durationS, locale)} ·{" "}
           {formatDistance(route.distanceM)}
         </p>
         {onStart && (
@@ -161,7 +161,7 @@ export function DirectionsPanel({
                     <span
                       className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${MODE_COLORS.walk.bg}`}
                     >
-                      🚶 {formatDuration(r.durationS)}
+                      🚶 {formatDuration(r.durationS, locale)}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {formatDistance(r.distanceM)}
@@ -179,7 +179,7 @@ export function DirectionsPanel({
                 {i === open && (
                   <div className="flex flex-col gap-2 pt-1">
                     <ol
-                      aria-label="Steps"
+                      aria-label={t.stepsLabel}
                       className="flex flex-col divide-y text-sm"
                     >
                       {steps.map((s, j) => (

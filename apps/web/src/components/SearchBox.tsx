@@ -320,7 +320,7 @@ export function SearchBox({
       {surfaceOpen ? (
         <button
           type="button"
-          aria-label="Back"
+          aria-label={t.back}
           // out of the Tab order: Escape is the keyboard path, and a Tab onto a button that
           // vanishes as the box blurs would drop focus to the page (review of #115)
           tabIndex={-1}
@@ -416,7 +416,7 @@ export function SearchBox({
       )}
       {showCategories && (
         <fieldset
-          aria-label="Categories"
+          aria-label={t.categoriesLabel}
           data-search-categories
           className="m-0 mt-1.5 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5"
         >

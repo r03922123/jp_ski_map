@@ -6,18 +6,20 @@ import {
   type StopLines as Lines,
   type StopLine,
 } from "@/lib/api";
+import { type Locale, type Messages, useI18n } from "@/lib/i18n";
 
 /** The official map shows live bus positions; we only have timetables (SPEC-bus-schedules v1.3). */
 export const OFFICIAL_MAP = "https://gelandemap.com/v/hakubavalley";
 
-const RULE: Record<StopLine["rule"], string> = {
-  board_and_alight: "",
-  board_only: " · boarding only",
-  alight_only: " · drop-off only",
-};
+const ruleText = (rule: StopLine["rule"], t: Messages) =>
+  ({
+    board_and_alight: "",
+    board_only: t.boardingOnly,
+    alight_only: t.dropOffOnly,
+  })[rule];
 
-const shortDate = (iso: string) =>
-  new Date(`${iso}T00:00:00+09:00`).toLocaleDateString("en", {
+const shortDate = (iso: string, locale: Locale) =>
+  new Date(`${iso}T00:00:00+09:00`).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     timeZone: "Asia/Tokyo",
@@ -51,22 +53,20 @@ function LinesList({
   lines: Loaded;
   colors?: Record<string, string>;
 }) {
+  const { locale, t } = useI18n();
   return (
     <>
       {lines.status === "loading" && (
-        <p className="text-muted-foreground">Loading…</p>
+        <p className="text-muted-foreground">{t.loadingWord}</p>
       )}
       {lines.status === "error" && (
-        <p className="text-muted-foreground">Couldn't load the lines.</p>
+        <p className="text-muted-foreground">{t.linesFailed}</p>
       )}
       {lines.status === "success" && lines.data.lines.length === 0 && (
-        <p className="text-muted-foreground">No line stops here that day.</p>
+        <p className="text-muted-foreground">{t.noLines}</p>
       )}
       {lines.status === "success" && lines.data.lines.length > 0 && (
-        <ul
-          aria-label="Lines at this stop"
-          className="mt-1 flex flex-col gap-1"
-        >
+        <ul aria-label={t.linesHere} className="mt-1 flex flex-col gap-1">
           {lines.data.lines.map((l) => (
             <li key={`${l.routeId}-${l.toward}-${l.rule}`}>
               <span
@@ -80,22 +80,24 @@ function LinesList({
               >
                 {l.routeId.toUpperCase()}
               </span>{" "}
-              to {l.toward}
-              {RULE[l.rule]}
+              {t.toward(l.toward)}
+              {ruleText(l.rule, t)}
               <br />
               <span className="text-muted-foreground">
                 {l.nextTimes.length > 0
-                  ? `${l.rule === "alight_only" ? "Arrives" : "Next"} ${l.nextTimes.join(", ")}`
+                  ? t.nextTimes(
+                      l.nextTimes.join(", "),
+                      l.rule === "alight_only",
+                    )
                   : l.lastTime
-                    ? "Service ended"
-                    : "No time printed at this stop"}
-                {l.lastTime &&
-                  ` · Last ${l.rule === "alight_only" ? "arrival" : "departure"} ${l.lastTime}`}
-                {" · runs "}
-                {shortDate(l.serviceFrom)}–{shortDate(l.serviceTo)}
-                {l.freeWithPass
-                  ? " · free with a Hakuba Valley pass"
-                  : ` · ¥${l.adultJpy}`}
+                    ? t.serviceEnded
+                    : t.noTimePrinted}
+                {l.lastTime && t.lastTime(l.lastTime, l.rule === "alight_only")}
+                {t.runsOn(
+                  shortDate(l.serviceFrom, locale),
+                  shortDate(l.serviceTo, locale),
+                )}
+                {l.freeWithPass ? t.freeWithPass : ` · ¥${l.adultJpy}`}
               </span>
             </li>
           ))}
@@ -103,16 +105,16 @@ function LinesList({
       )}
       <p className="mt-1 text-muted-foreground">
         {lines.status === "success" && lines.data.basis === "expected"
-          ? "Times expected from last season's Hakuba Valley Promotion Board timetables; this season's aren't out yet."
-          : "Times from the Hakuba Valley Promotion Board's published timetables."}{" "}
-        Live bus positions:{" "}
+          ? t.linesExpected
+          : t.linesPublished}{" "}
+        {t.livePositions}{" "}
         <a
           className="underline"
           href={OFFICIAL_MAP}
           target="_blank"
           rel="noopener"
         >
-          Hakuba Valley Promotion Board map
+          {t.officialMap}
         </a>
       </p>
     </>
@@ -144,6 +146,7 @@ export function StopLinesNow({
  * has, from the same timetables our trip answer uses, so the two never disagree.
  */
 export function StopLines({ stopId, at }: { stopId: string; at: string }) {
+  const { t } = useI18n();
   const { lines, load } = useStopLines(stopId, at);
   return (
     <details
@@ -152,7 +155,7 @@ export function StopLines({ stopId, at }: { stopId: string; at: string }) {
       data-stop-lines={stopId}
     >
       <summary className="cursor-pointer text-teal-800 underline">
-        All lines at this stop
+        {t.allLinesAtStop}
       </summary>
       <LinesList lines={lines} />
     </details>
