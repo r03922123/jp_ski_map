@@ -18,6 +18,8 @@ const DATA_PRECACHE = [
   "/api/bus/season",
   "/api/weather",
   "/api/snow/resorts",
+  "/api/snow/ski-days",
+  "/api/elevation-profiles",
 ];
 
 const TILE_HOSTS = ["tiles.openfreemap.org", "s3.amazonaws.com"];
@@ -100,6 +102,7 @@ function isApiDataRequest(url) {
       url.pathname.startsWith("/api/ski-lines") ||
       url.pathname.startsWith("/api/weather") ||
       url.pathname.startsWith("/api/snow") ||
+      url.pathname === "/api/elevation-profiles" ||
       url.pathname.startsWith("/api/rank") ||
       // a link's place ids: without the start's name the kept buses don't match offline
       url.pathname === "/api/places/resolve")

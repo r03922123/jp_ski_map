@@ -11,7 +11,7 @@ from datetime import datetime
 
 import httpx
 
-from hakuba_api.snow.hakubavalley import fetch_depth
+from hakuba_api.snow.hakubavalley import LiftReading, fetch_page
 from hakuba_api.snow.sources import HAKUBA_SOURCES, ResortSourceIds
 from hakuba_api.snow.weathernews import WeathernewsFcst, fetch_spot_fcst, fetch_spot_obs
 
@@ -31,18 +31,22 @@ class ReportedDepth:
 class ReportedSnow:
     depth: ReportedDepth | None = None
     forecast: WeathernewsFcst | None = None
+    lifts: LiftReading | None = None
+    surface: str | None = None  # the resort's own words
 
 
 def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> ReportedSnow:
     forecast = fetch_spot_fcst(src.weathernews_spot_id, client, now)
-    if (page := fetch_depth(src.hakubavalley_slug, client, now)) is not None:
-        depth = ReportedDepth(page.depth_cm, page.at, page.as_of, RESORT_REPORT)
-        return ReportedSnow(depth, forecast)
-    obs = fetch_spot_obs(src.weathernews_spot_id, client)
-    if obs is None or obs.snow_depth_cm is None:
-        return ReportedSnow(None, forecast)
-    # Weathernews gives no time for the depth: `now` is the half hour we read it in
-    return ReportedSnow(ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT), forecast)
+    page = fetch_page(src.hakubavalley_slug, client, now)
+    if (d := page.depth) is not None:
+        depth = ReportedDepth(d.depth_cm, d.at, d.as_of, RESORT_REPORT)
+    else:
+        obs = fetch_spot_obs(src.weathernews_spot_id, client)
+        depth = None
+        if obs is not None and obs.snow_depth_cm is not None:
+            # Weathernews gives no time for the depth: `now` is the half hour we read it in
+            depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
+    return ReportedSnow(depth, forecast, page.lifts, page.surface)
 
 
 def fetch_reported(now: datetime) -> dict[str, ReportedSnow]:

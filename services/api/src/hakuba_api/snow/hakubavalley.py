@@ -1,9 +1,11 @@
-"""Resort-reported snow depth from hakubavalley.com Weather & Snow (SPEC-snow-conditions).
+"""Resort-reported snow depth, snow surface and lift status from hakubavalley.com
+(SPEC-snow-conditions).
 
-One server-rendered page per resort, with one row: the measuring point, the weather, and the
-depth the resort itself publishes, under the time of its last update. The page says where the
-snow was measured ("黒菱", "Top(1450)", "山麓") or nothing at all; it never says "base depth" or
-"summit depth", so neither do we. Fixtures recorded 2026-12-22 (tests/fixtures/hakubavalley).
+One server-rendered page per resort. Its snow table has one row: the measuring point, the
+weather, and the depth the resort itself publishes, under the time of its last update. The page
+says where the snow was measured ("黒菱", "Top(1450)", "山麓") or nothing at all; it never says
+"base depth" or "summit depth", so neither do we. A second table lists every lift as OPEN or
+CLOSED, under its own update time. Fixtures recorded 2026-12-22 (tests/fixtures/hakubavalley).
 """
 
 import re
@@ -18,6 +20,8 @@ from hakuba_api.snow.compute import JST
 
 DETAIL_URL = "https://www.hakubavalley.com/en/weather_en/detail_{slug}_en/"
 DEPTH_HEADER = "Snow Depth(cm)"
+SURFACE_HEADER = "Snow Condition"
+LIFT_HEADER = "lift name"
 MAX_DEPTH_CM = 900  # 999 is a common "no data" sentinel, and no resort here gets near it
 # A resort that stopped updating (season over, page forgotten) no longer reports today's snow
 MAX_AGE = timedelta(hours=72)
@@ -31,6 +35,22 @@ class DepthReading:
     depth_cm: int
     at: str | None  # the measuring point as published; None when the page names none
     as_of: datetime  # when the resort updated it
+
+
+@dataclass(frozen=True)
+class LiftReading:
+    open: int
+    total: int
+    as_of: datetime
+
+
+@dataclass(frozen=True)
+class PageReading:
+    """What one resort's page says; each part is None on its own when it says nothing."""
+
+    depth: DepthReading | None
+    surface: str | None  # as published: "Groomed", "Corn Snow Snow", "Icy"
+    lifts: LiftReading | None
 
 
 class _Rows(HTMLParser):
@@ -64,33 +84,83 @@ def _point(label: str) -> str | None:
     return label
 
 
-def parse_detail(html: str, now: datetime) -> DepthReading | None:
-    """The page's depth reading; None when it has none, is too old, or changed shape."""
-    header_at = html.find(DEPTH_HEADER)
+def _table(html: str, header: str) -> tuple[datetime, list[list[str]]] | None:
+    """The table with this header, and the update time above it."""
+    header_at = html.find(header)
     if header_at < 0:
         return None
-    updated = _UPDATED.findall(html[:header_at])
+    # Each table has its own time. One without a time must not borrow the other table's
+    # (Iwatake's page has neither), so look no further back than the previous table.
+    start, end = html.rfind("<table", 0, header_at), html.find("</table>", header_at)
+    if end < 0:  # cut off: a part of the lifts would pass for all of them
+        return None
+    updated = _UPDATED.findall(html[max(html.rfind("</table>", 0, start), 0) : header_at])
     if not updated:
         return None
     as_of = datetime.strptime(updated[-1], "%Y/%m/%d %H:%M").replace(tzinfo=JST)
-    if not -MAX_CLOCK_SKEW <= now - as_of <= MAX_AGE:
-        return None
     parser = _Rows()
-    parser.feed(html[html.rfind("<table", 0, header_at) : html.find("</table>", header_at)])
-    header, *rows = parser.rows
-    column = header.index(DEPTH_HEADER)
+    parser.feed(html[start:end])
+    return as_of, parser.rows
+
+
+def _snow_row(html: str, now: datetime) -> tuple[datetime, dict[str, str]] | None:
+    """The snow table's one filled row by header; None when missing or too old."""
+    table = _table(html, DEPTH_HEADER)
+    if table is None or not -MAX_CLOCK_SKEW <= now - table[0] <= MAX_AGE:
+        return None
+    as_of, (header, *rows) = table
     for row in rows:
-        if len(row) == len(header) and row[column].isdecimal():
-            depth = int(row[column])
-            return DepthReading(depth, _point(row[0]), as_of) if depth <= MAX_DEPTH_CM else None
+        if len(row) == len(header) and row[header.index(DEPTH_HEADER)].isdecimal():
+            return as_of, dict(zip(header, row, strict=True)) | {"": row[0]}
     return None
 
 
-def fetch_depth(slug: str, client: httpx.Client, now: datetime) -> DepthReading | None:
-    """One resort's reading; any failure is None, so the next source in line answers."""
+def parse_detail(html: str, now: datetime) -> DepthReading | None:
+    """The page's depth reading; None when it has none, is too old, or changed shape."""
+    found = _snow_row(html, now)
+    if found is None:
+        return None
+    as_of, row = found
+    depth = int(row[DEPTH_HEADER])
+    return DepthReading(depth, _point(row[""]), as_of) if depth <= MAX_DEPTH_CM else None
+
+
+def parse_surface(html: str, now: datetime) -> str | None:
+    """The page's words for the snow surface, or None."""
+    found = _snow_row(html, now)
+    return (found[1].get(SURFACE_HEADER) or None) if found else None
+
+
+def parse_lifts(html: str, now: datetime) -> LiftReading | None:
+    """How many lifts run, from today's update only: yesterday's lifts say nothing now.
+
+    A lift can have several rows, "Toomi Sky Four Lift" and "Toomi Sky Four Lift（Night Ski）";
+    it is one lift, and open if any of them is.
+    """
+    table = _table(html, LIFT_HEADER)
+    if table is None:
+        return None
+    as_of, (_, *rows) = table
+    if as_of.date() != now.astimezone(JST).date():
+        return None
+    is_open: dict[str, bool] = {}
+    for row in rows:
+        if len(row) < 2 or row[1] not in ("OPEN", "CLOSED"):
+            return None  # a status we don't know: no count beats a wrong one
+        name = row[0].split("（")[0].strip()
+        is_open[name] = is_open.get(name, False) or row[1] == "OPEN"
+    if not is_open:
+        return None
+    return LiftReading(open=sum(is_open.values()), total=len(is_open), as_of=as_of)
+
+
+def fetch_page(slug: str, client: httpx.Client, now: datetime) -> PageReading:
+    """One resort's page; any failure is an empty reading, so the next source answers."""
     try:
         r = client.get(DETAIL_URL.format(slug=slug), headers={"User-Agent": USER_AGENT}, timeout=8)
         r.raise_for_status()
-        return parse_detail(r.text, now)
+        return PageReading(
+            parse_detail(r.text, now), parse_surface(r.text, now), parse_lifts(r.text, now)
+        )
     except (httpx.HTTPError, ValueError):
-        return None
+        return PageReading(None, None, None)

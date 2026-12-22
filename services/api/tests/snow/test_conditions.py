@@ -97,7 +97,7 @@ def test_every_resort_gets_exactly_the_contract_shape(api: TestClient) -> None:
     body = api.get("/api/snow/resorts").json()
 
     assert len(body) == 10
-    assert all(set(r) == CONTRACT_KEYS | SOURCE_KEYS for r in body)
+    assert all(set(r) == CONTRACT_KEYS | SOURCE_KEYS | {"lifts"} for r in body)
     happo = next(r for r in body if r["resortId"] == "happo-one")
     assert happo["source"] == "Open-Meteo model estimate"
     assert happo["depthSource"] == "model"

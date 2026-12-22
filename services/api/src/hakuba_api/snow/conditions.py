@@ -12,8 +12,9 @@ from typing import Literal
 
 from hakuba_api.catalog.models import Resort
 from hakuba_api.common.models import ApiModel
-from hakuba_api.snow.models import SnowDepth, SnowReport, SummitTemps
-from hakuba_api.snow.reported import ReportedDepth, ReportedSnow
+from hakuba_api.snow.models import LiftStatus, SnowDepth, SnowReport, SummitTemps
+from hakuba_api.snow.reported import RESORT_REPORT, ReportedDepth, ReportedSnow
+from hakuba_api.snow.surface import surface_of
 from hakuba_api.snow.weathernews import WeathernewsFcst
 
 NO_DEPTH = "No depth data"
@@ -38,6 +39,7 @@ class ResortSnow(ApiModel):
     new_snow_source: str
     temperature_source: str
     temperature_as_of: datetime
+    lifts: LiftStatus | None = None
 
 
 def headline_depth_cm(depth: SnowDepth) -> int | None:
@@ -54,6 +56,11 @@ def with_reported(report: SnowReport, reported: ReportedSnow | None, now: dateti
         update["depth_cm"] = _reported_depth(reported.depth)
     if (temps := _forecast_temps(reported.forecast, now)) is not None:
         update["temp_c"] = temps
+    if (lifts := reported.lifts) is not None:
+        update["lifts"] = LiftStatus(
+            open=lifts.open, total=lifts.total, as_of=lifts.as_of, source=RESORT_REPORT
+        )
+    update["surface"] = surface_of(reported.surface)
     return report.model_copy(update=update)
 
 
@@ -105,4 +112,5 @@ def resort_snow(report: SnowReport, resort: Resort) -> ResortSnow:
         new_snow_source="Open-Meteo model estimate",
         temperature_source=temps.source,
         temperature_as_of=temps.as_of or report.as_of,
+        lifts=report.lifts,
     )

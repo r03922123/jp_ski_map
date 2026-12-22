@@ -228,6 +228,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/snow/ski-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ski Days Endpoint */
+        get: operations["ski_days_endpoint_api_snow_ski_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/weather": {
         parameters: {
             query?: never;
@@ -405,6 +422,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/elevation-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Elevation Profiles
+         * @description Every resort's base-to-summit profile, so one answer also serves the app offline.
+         */
+        get: operations["elevation_profiles_api_elevation_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -553,6 +590,26 @@ export interface components {
             lng: number;
         };
         /**
+         * ElevationProfile
+         * @description A resort's side view: the ground under a straight line from its base to the top of its
+         *     highest ski lift. Not a run: nobody skis this line.
+         */
+        ElevationProfile: {
+            /** Resortid */
+            resortId: string;
+            /** Points */
+            points: components["schemas"]["ProfilePoint"][];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "terrain" | "straight";
+            /** Source */
+            source: string;
+            /** Lifts */
+            lifts: components["schemas"]["ProfileLift"][];
+        };
+        /**
          * Factors
          * @description Raw values, in their natural units; None = unknown.
          */
@@ -578,6 +635,39 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HourForecast */
+        HourForecast: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Tempc */
+            tempC: number | null;
+            /** Snowcm */
+            snowCm: number | null;
+            /** Windms */
+            windMs: number | null;
+            /** Weathercode */
+            weatherCode: number | null;
+        };
+        /**
+         * LiftStatus
+         * @description How many lifts the resort says are running, at the time it says so.
+         */
+        LiftStatus: {
+            /** Open */
+            open: number;
+            /** Total */
+            total: number;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Source */
+            source: string;
         };
         /** LineDirection */
         LineDirection: {
@@ -829,6 +919,26 @@ export interface components {
             /** Resolutionm */
             resolutionM: number;
         };
+        /** ProfileLift */
+        ProfileLift: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Lifttype */
+            liftType: string;
+            /** Baseelevationm */
+            baseElevationM: number;
+            /** Topelevationm */
+            topElevationM: number;
+        };
+        /** ProfilePoint */
+        ProfilePoint: {
+            /** Distancem */
+            distanceM: number;
+            /** Elevationm */
+            elevationM: number;
+        };
         /** RadarLayer */
         RadarLayer: {
             /** Tileurltemplate */
@@ -893,6 +1003,22 @@ export interface components {
             /** Options */
             options: components["schemas"]["BusOption"][];
         };
+        /** ResortSkiDays */
+        ResortSkiDays: {
+            /** Resortid */
+            resortId: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Days */
+            days: components["schemas"]["SkiDay"][];
+            /** Hours */
+            hours: components["schemas"]["HourForecast"][];
+            /** Hourssource */
+            hoursSource: string | null;
+        };
         /**
          * ResortSnow
          * @description The frozen contract is the first eight fields (never rename or remove them); the rest
@@ -934,6 +1060,7 @@ export interface components {
              * Format: date-time
              */
             temperatureAsOf: string;
+            lifts?: components["schemas"]["LiftStatus"] | null;
         };
         /**
          * ResortStats
@@ -995,6 +1122,10 @@ export interface components {
             snowfallNext24HCm: number | null;
             /** Weathercode */
             weatherCode: number | null;
+            /** Surface */
+            surface?: ("powder" | "groomed" | "icy" | "wet" | "spring") | null;
+            /** Surfacesource */
+            surfaceSource?: string | null;
         };
         /** RideStop */
         RideStop: {
@@ -1046,6 +1177,41 @@ export interface components {
              * Format: date
              */
             end: string;
+        };
+        /** SkiDay */
+        SkiDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            overnight: components["schemas"]["SkiDaySegment"];
+            daytime: components["schemas"]["SkiDaySegment"];
+            /** Windmaxms */
+            windMaxMs: number | null;
+            /** Flags */
+            flags: ("strong_wind" | "night_freeze" | "day_thaw")[];
+        };
+        /** SkiDaySegment */
+        SkiDaySegment: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Snowcm */
+            snowCm: number | null;
+            /** Summitminc */
+            summitMinC: number | null;
+            /** Summitmaxc */
+            summitMaxC: number | null;
+            /** Source */
+            source: string | null;
         };
         /** SkiLine */
         SkiLine: {
@@ -1141,6 +1307,9 @@ export interface components {
             depthCm: components["schemas"]["SnowDepth"];
             newSnowCm: components["schemas"]["NewSnow"];
             tempC: components["schemas"]["SummitTemps"];
+            lifts?: components["schemas"]["LiftStatus"] | null;
+            /** Surface */
+            surface?: ("powder" | "groomed" | "icy" | "wet" | "spring") | null;
         };
         /** Step */
         Step: {
@@ -1698,6 +1867,26 @@ export interface operations {
             };
         };
     };
+    ski_days_endpoint_api_snow_ski_days_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResortSkiDays"][];
+                };
+            };
+        };
+    };
     get_weather_api_weather_get: {
         parameters: {
             query?: never;
@@ -1980,6 +2169,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkiLines"];
+                };
+            };
+        };
+    };
+    elevation_profiles_api_elevation_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElevationProfile"][];
                 };
             };
         };

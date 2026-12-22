@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import ConfigDict
 
 from hakuba_api.common.models import ApiModel
+from hakuba_api.snow.surface import Surface
 
 
 class SnowDepth(ApiModel):
@@ -43,9 +44,20 @@ class SummitTemps(ApiModel):
     summit_elevation_m: int | None = None  # what the summit temperatures refer to
 
 
+class LiftStatus(ApiModel):
+    """How many lifts the resort says are running, at the time it says so."""
+
+    open: int
+    total: int  # as the resort lists them, which can differ from the catalogue's count
+    as_of: datetime
+    source: str
+
+
 class SnowReport(ApiModel):
     resort_id: str
     as_of: datetime
     depth_cm: SnowDepth
     new_snow_cm: NewSnow
     temp_c: SummitTemps
+    lifts: LiftStatus | None = None  # None: not reported today
+    surface: Surface | None = None  # the resort's own report

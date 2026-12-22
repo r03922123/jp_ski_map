@@ -1,0 +1,141 @@
+"""Elevation profiles from Terrarium tiles. The tiles are the real ones over Happo."""
+
+import struct
+import zlib
+from collections.abc import Iterator
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+from fastapi.testclient import TestClient
+
+from hakuba_api.main import app
+from hakuba_api.terrain.dem import SIZE, TILE_URL, ZOOM, decode_terrarium, sample, tiles_for
+from hakuba_api.terrain.profile import STATED_SOURCE, TERRAIN_SOURCE, clear_tiles
+
+TILES = Path(__file__).parents[1] / "fixtures" / "terrain"
+GRAT_QUAD_TOP = (36.69697, 137.79927)
+
+
+@pytest.fixture(autouse=True)
+def fresh_tiles() -> Iterator[None]:
+    clear_tiles()
+    yield
+    clear_tiles()
+
+
+def png(rows: list[tuple[int, bytes]], colour: int = 2, size: int = SIZE) -> bytes:
+    """A PNG from (filter, already filtered bytes) rows."""
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        )
+
+    raw = b"".join(bytes([f]) + row for f, row in rows)
+    header = struct.pack(">IIBBBBB", size, size, 8, colour, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+
+
+def flat(metres: int) -> bytes:
+    v = metres + 32768
+    return png([(0, bytes([v >> 8, v & 0xFF, 0]) * SIZE)] * SIZE)
+
+
+def test_every_png_filter_gives_back_the_same_heights() -> None:
+    """Rows of one slope written with each of PNG's five filters decode to that slope."""
+    want = [[(y * 7 + x * 3) % 256 for x in range(SIZE)] for y in range(SIZE)]
+    plain = [bytes(b for v in row for b in (134, v, 128)) for row in want]
+    rows: list[tuple[int, bytes]] = []
+    for y, row in enumerate(plain):
+        up = plain[y - 1] if y else bytes(len(row))
+        kind, out = y % 5, bytearray()
+        for i, value in enumerate(row):
+            a = row[i - 3] if i >= 3 else 0
+            b, c = up[i], up[i - 3] if i >= 3 else 0
+            p = a + b - c
+            paeth = min((a, b, c), key=lambda n: abs(p - n))
+            out.append((value - (0, a, b, (a + b) // 2, paeth)[kind]) & 0xFF)
+        rows.append((kind, bytes(out)))
+    got = decode_terrarium(png(rows))
+    for y in range(SIZE):
+        for x in range(0, SIZE, 17):
+            assert got.at(x, y) == 134 * 256 + want[y][x] + 0.5 - 32768
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b"",
+        b"<Error>NoSuchKey</Error>",
+        flat(100)[:-200],
+        png([(9, bytes(SIZE * 3))] * SIZE),
+        png([(0, bytes(128 * 3))] * 128, size=128),
+        png([(0, bytes(SIZE))] * SIZE, colour=0),
+    ],
+)
+def test_anything_but_a_whole_terrarium_tile_is_refused(bad: bytes) -> None:
+    with pytest.raises(ValueError):
+        decode_terrarium(bad)
+
+
+def test_the_real_tile_puts_the_top_of_happo_near_its_stated_height() -> None:
+    tiles = {
+        t: decode_terrarium((TILES / f"{ZOOM}-{t[0]}-{t[1]}.png").read_bytes())
+        for t in tiles_for([GRAT_QUAD_TOP])
+    }
+    assert sample(tiles, *GRAT_QUAD_TOP) == pytest.approx(1831, abs=15)  # pyright: ignore[reportUnknownMemberType]
+
+
+def serve_real_happo(request: httpx.Request) -> httpx.Response:
+    x, y = request.url.path.removesuffix(".png").split("/")[-2:]
+    recorded = TILES / f"{ZOOM}-{x}-{y}.png"
+    return httpx.Response(200, content=recorded.read_bytes() if recorded.exists() else flat(900))
+
+
+def test_happos_profile_climbs_from_its_base_to_the_grat_quad() -> None:
+    with respx.mock() as mock:
+        route = mock.get(url__startswith=TILE_URL.split("{")[0]).mock(side_effect=serve_real_happo)
+        api = TestClient(app)
+        first = api.get("/api/elevation-profiles")
+        fetched = route.call_count
+        assert api.get("/api/elevation-profiles").json() == first.json()
+        assert route.call_count == fetched  # the ground doesn't change: read once
+    assert len(first.json()) == 10
+    assert "s-maxage=86400" in first.headers["cache-control"]
+    happo = next(p for p in first.json() if p["resortId"] == "happo-one")
+    assert (happo["shape"], happo["source"], len(happo["points"])) == (
+        "terrain",
+        TERRAIN_SOURCE,
+        61,
+    )
+    start, end = happo["points"][0], happo["points"][-1]
+    assert start["distanceM"] == 0 and 3300 < end["distanceM"] < 3500
+    assert abs(start["elevationM"] - 779) <= 10 and abs(end["elevationM"] - 1828) <= 10
+    assert max(p["elevationM"] for p in happo["points"]) <= 1840
+    assert happo["lifts"][0]["liftType"] == "gondola"
+
+
+def test_without_tiles_it_is_a_straight_line_between_the_stated_heights() -> None:
+    with respx.mock() as mock:
+        mock.get(url__startswith=TILE_URL.split("{")[0]).respond(503)
+        r = TestClient(app).get("/api/elevation-profiles")
+    happo = next(p for p in r.json() if p["resortId"] == "happo-one")
+    assert (happo["shape"], happo["source"]) == ("straight", STATED_SOURCE)
+    assert [p["elevationM"] for p in happo["points"]] == [760, 1831]
+    assert "s-maxage=60" in r.headers["cache-control"]
+
+
+def test_tsugaikes_sightseeing_ropeway_is_not_its_summit() -> None:
+    with respx.mock() as mock:
+        mock.get(url__startswith=TILE_URL.split("{")[0]).respond(503)
+        r = TestClient(app).get("/api/elevation-profiles")
+    tsugaike = next(p for p in r.json() if p["resortId"] == "tsugaike")
+    assert "cable_car" not in {lift["liftType"] for lift in tsugaike["lifts"]}
+    assert max(lift["topElevationM"] for lift in tsugaike["lifts"]) < 1720
