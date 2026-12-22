@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { PlaceCard } from "@/components/PlaceCard";
@@ -122,14 +123,26 @@ describe("In-destination UI surfaces (T1–T2)", () => {
           name={SAMPLE_RESORT.name}
           website={SAMPLE_RESORT.website}
           stats={SAMPLE_RESORT.stats}
-          summary={null}
+          summary={
+            {
+              totalRunKm: 0,
+              runKmByColour: [],
+              // OpenSkiMap counts one chair lift fewer than the catalogue
+              liftsByType: [
+                { liftType: "gondola", count: 1 },
+                { liftType: "chair_lift", count: 20 },
+              ],
+            } as unknown as ComponentProps<typeof ResortCard>["summary"]
+          }
           failed={false}
           snow={SAMPLE_SNOW}
           onClose={() => {}}
         />
       </I18nProvider>,
     );
-    expect(screen.getByText(/22 \(/)).toBeInTheDocument();
+    expect(
+      screen.getByText("22 (1 Gondolas, 21 Chair lifts)"),
+    ).toBeInTheDocument();
     expect(screen.getByText("760 m")).toBeInTheDocument();
     expect(screen.getByText("1831 m")).toBeInTheDocument();
     expect(screen.getByText(/1071 m/)).toBeInTheDocument();

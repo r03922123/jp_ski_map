@@ -337,7 +337,7 @@ export function RightNowHome({
           </p>
         )}
 
-        {busQuery.isPending || stopLinesFallback.isPending ? (
+        {busQuery.isPending || stopLinesFallback.isLoading ? (
           <p className="mt-2 text-xs text-muted-foreground">
             {t.loadingDepartures}
           </p>

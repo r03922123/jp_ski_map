@@ -54,25 +54,16 @@ export function ResortCard({
 
   const catalogLiftsTotal =
     stats != null ? (stats.gondolas ?? 0) + (stats.chairLifts ?? 0) : null;
-  const osmLiftsTotal = summary
-    ? summary.liftsByType.reduce((sum, l) => sum + l.count, 0)
-    : null;
-  const liftCount =
-    catalogLiftsTotal != null && catalogLiftsTotal > 0
-      ? catalogLiftsTotal
-      : osmLiftsTotal;
-
-  const liftBreakdown = summary?.liftsByType.length
-    ? liftsText(summary.liftsByType)
-    : stats
-      ? [
-          (stats.gondolas ?? 0) > 0 ? `${stats.gondolas} ${t.gondolas}` : null,
-          (stats.chairLifts ?? 0) > 0
-            ? `${stats.chairLifts} ${t.chairLifts}`
-            : null,
+  // the total and its breakdown come from one source, so they add up: the catalogue's count,
+  // else OpenSkiMap's
+  const catalogLifts =
+    stats && catalogLiftsTotal
+      ? `${catalogLiftsTotal} (${[
+          stats.gondolas ? `${stats.gondolas} ${t.gondolas}` : null,
+          stats.chairLifts ? `${stats.chairLifts} ${t.chairLifts}` : null,
         ]
           .filter(Boolean)
-          .join(", ")
+          .join(", ")})`
       : null;
 
   const primaryTitle = locale === "ja" ? name.ja : name.en;
@@ -145,11 +136,10 @@ export function ResortCard({
           )}
           <Row label={t.lifts}>
             <span data-resort-lifts>
-              {summary?.liftsByType.length && !stats
-                ? liftsText(summary.liftsByType)
-                : liftCount != null
-                  ? `${liftCount}${liftBreakdown ? ` (${liftBreakdown})` : ""}`
-                  : "—"}
+              {catalogLifts ??
+                (summary?.liftsByType.length
+                  ? liftsText(summary.liftsByType)
+                  : "—")}
             </span>
           </Row>
         </dl>
