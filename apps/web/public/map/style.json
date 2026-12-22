@@ -93,6 +93,16 @@
       }
     },
     {
+      "id": "table-redraw",
+      "type": "background",
+      "layout": {
+        "visibility": "none"
+      },
+      "paint": {
+        "background-opacity": 0
+      }
+    },
+    {
       "id": "shade-far",
       "type": "raster",
       "source": "shade-far",

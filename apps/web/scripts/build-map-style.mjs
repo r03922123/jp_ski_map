@@ -208,6 +208,15 @@ style.layers.splice(
     },
   },
 );
+// MapLibre keeps what it has drawn onto the terrain until a tile, the zoom or the set of
+// visible layers changes; a paint change alone shows nothing. ProjectionLayers.tsx turns this
+// empty layer on and off to have the drape drawn again.
+style.layers.splice(1, 0, {
+  id: "table-redraw",
+  type: "background",
+  layout: hidden,
+  paint: { "background-opacity": 0 },
+});
 
 writeFileSync(
   new URL("../public/map/style.json", import.meta.url),

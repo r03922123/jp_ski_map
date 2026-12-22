@@ -1,6 +1,7 @@
 import { Marker } from "react-map-gl/maplibre";
 import type { Resort, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import type { Projection } from "@/lib/projection";
 import { shortResortName } from "@/lib/resort-name";
 import { fmtCm, type ResortSnow } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
@@ -18,6 +19,7 @@ export function ResortMarkers({
   piloting,
   weatherByResort,
   snowByResort,
+  projection = null,
   onSelectResort,
 }: {
   resorts: Resort[];
@@ -27,6 +29,8 @@ export function ResortMarkers({
   piloting: boolean;
   weatherByResort?: Map<string, ResortWeather>;
   snowByResort?: Map<string, ResortSnow>;
+  /** The number on a label is what the table shows: new snow or lifts, else the depth. */
+  projection?: Projection | null;
   onSelectResort: (id: string) => void;
 }) {
   const { locale, t } = useI18n();
@@ -40,6 +44,15 @@ export function ResortMarkers({
       const w = weatherByResort?.get(r.id);
       const s = snowByResort?.get(r.id);
       const closed = w?.isOpen === false;
+      const projected =
+        projection === "snow"
+          ? { name: t.projectionTitle.snow, value: fmtCm(s?.newSnowCm) }
+          : projection === "lifts"
+            ? {
+                name: t.liftsRunning,
+                value: s?.lifts ? `${s.lifts.open}/${s.lifts.total}` : "—",
+              }
+            : null;
 
       return (
         <Marker
@@ -60,6 +73,7 @@ export function ResortMarkers({
               locale === "ja" ? r.name.ja : r.name.en,
               closed && t.closedNow,
               s && `${t.snowReportedDepth} ${fmtCm(s.reportedDepthCm)}`,
+              projected && `${projected.name} ${projected.value}`,
             ]
               .filter(Boolean)
               .join(", ")}
@@ -82,7 +96,15 @@ export function ResortMarkers({
             </span>
             {/* one number, and only one the resort reported: a model's depth has its label
                 on the resort's page, where there is room for it */}
-            {s && !selected && !cardOpen && (
+            {projected && !selected && !cardOpen && (
+              <span
+                data-projected={projection}
+                className="font-bold leading-tight tabular-nums"
+              >
+                {projected.value}
+              </span>
+            )}
+            {s && !projected && !selected && !cardOpen && (
               <span
                 data-snow-badge={r.id}
                 data-snow-depth-cm={s.reportedDepthCm ?? ""}

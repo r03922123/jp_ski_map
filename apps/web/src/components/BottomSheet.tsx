@@ -29,6 +29,7 @@ export function BottomSheet({
   collapseKey,
   revealKey,
   raiseKey,
+  lowered = false,
   hiddenOnPhone = false,
   slim = false,
   home = false,
@@ -42,6 +43,8 @@ export function BottomSheet({
   collapseKey?: string;
   revealKey?: string;
   raiseKey?: string;
+  /** The home sheet steps down to its lowest while the map has something to show. */
+  lowered?: boolean;
   hiddenOnPhone?: boolean;
   slim?: boolean;
   /** the "right now" screen: 18, 52 and 92% of the screen, a stage of content each */
@@ -94,6 +97,12 @@ export function BottomSheet({
     // Saved or an imported list opens inside the card: a collapsed one comes back
     setPanelHidden(false);
   }, [raiseKey]);
+  const wasLowered = useRef(lowered);
+  useEffect(() => {
+    if (lowered === wasLowered.current) return;
+    wasLowered.current = lowered;
+    setState((s) => (lowered ? "low" : s === "low" ? "collapsed" : s));
+  }, [lowered]);
   const dragStartY = useRef<number | null>(null);
   // a mouse drag still sends a click afterwards; it must not undo the swipe. (A moving
   // touch on Android sends none, so the swipe acts on pointerup, not on click.)

@@ -12,6 +12,10 @@ const VIEW = { center: [137.86, 36.7], zoom: 11 };
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: FULL });
+// the flat map: the table has its own backdrop
+await page.addInitScript(() =>
+  localStorage.setItem("hakuba:table-look", "flat"),
+);
 await page.goto(process.argv[2] ?? "http://127.0.0.1:3000");
 await page
   .locator("main[data-map-loaded='true']")
@@ -23,7 +27,7 @@ await page.addStyleTag({
 await page.evaluate(async (view) => {
   const map = window.__hakubaMap;
   for (const { id } of map.getStyle().layers)
-    if (!/^(background|hillshade|water|landcover_|landuse_|park$)/.test(id))
+    if (!/^(background$|shade|water|landcover_|landuse_|park$)/.test(id))
       map.setLayoutProperty(id, "visibility", "none");
   map.jumpTo(view);
   map.triggerRepaint();

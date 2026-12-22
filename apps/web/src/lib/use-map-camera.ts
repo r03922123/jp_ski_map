@@ -23,7 +23,7 @@ import {
 } from "@/lib/table";
 
 // BottomSheet's `duration-200` height transition, and a frame to spare
-const SHEET_SETTLE_MS = 250;
+export const SHEET_SETTLE_MS = 250;
 
 /**
  * MapView's camera: after each commit, decideCamera picks the one move that is due, and
@@ -119,7 +119,7 @@ function showValley(
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 
-const prefersReducedMotion = () =>
+export const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -219,7 +219,7 @@ const cardPaddingOf = (map: MapRef) => {
   // from md the sheet is the side panel, which the padding's left already clears
   const covers = document.querySelectorAll(
     phone
-      ? "[data-map-card], [data-sheet]:not([data-phone-hidden])"
+      ? "[data-map-card], [data-projection-legend], [data-sheet]:not([data-phone-hidden])"
       : "[data-map-card]",
   );
   return cardPadding({

@@ -12,6 +12,13 @@ export const TABLE_EXAGGERATION = 1.5;
 export const TABLE_PITCH = 60;
 /** From the south-east: the row of resorts across the view, the Alps behind them. */
 export const TABLE_BEARING = -45;
+/** The block of terrain, degrees (pipeline terrain.py BLOCK). */
+export const BLOCK = {
+  west: 137.70263671875,
+  south: 36.54494944,
+  east: 137.98828125,
+  north: 36.8444608,
+};
 /** From the high oblique view down to the valley, on the first visit. */
 export const ENTRY_MS = 2500;
 
@@ -121,16 +128,20 @@ export const entryStart = (to: TableCamera): TableCamera => ({
 // --- does the device keep up ---
 
 const SLOW_FRAME_MS = 50; // under 20 frames a second a moving map stutters
-const FRAMES_TO_JUDGE = 20;
-const WARM_UP_FRAMES = 4; // the first ones load tiles and compile shaders
+const JUDGE_AFTER_MS = 1000; // of movement, however few frames that is
+const WARM_UP_FRAMES = 2; // the first ones load tiles and compile shaders
 
-/** Whether a move's frames were too slow; null while there are too few to say. */
+/** Whether a moving map's frames were too slow; null while there are too few to say. */
 export function tooSlow(frameMs: number[]): boolean | null {
-  const steady = frameMs.slice(WARM_UP_FRAMES);
-  if (steady.length < FRAMES_TO_JUDGE) return null;
-  const sorted = [...steady].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] > SLOW_FRAME_MS;
+  const steady = frameMs.slice(WARM_UP_FRAMES).sort((a, b) => a - b);
+  const total = steady.reduce((sum, ms) => sum + ms, 0);
+  if (steady.length < 3 || total < JUDGE_AFTER_MS) return null;
+  return steady[Math.floor(steady.length / 2)] > SLOW_FRAME_MS;
 }
+
+/** The same for one whole camera move, which may be over before enough frames were drawn. */
+export const moveTooSlow = (ms: number, frames: number): boolean =>
+  ms >= JUDGE_AFTER_MS && ms / Math.max(1, frames) > SLOW_FRAME_MS;
 
 // --- the look this device gets, remembered ---
 
@@ -219,32 +230,31 @@ type Place = { lift: number; slide: number };
 /**
  * How far to raise each label above its point, and slide it along its leader line, so that
  * none covers another or a map button. The nearest stand lowest: the far ones have the sky
- * behind them. A crowd that this leaves no room for is tried from either side instead. A
- * label still without room, or whose point is out of sight, stays on its point.
+ * behind them. A label left without room has the first choice in another round; one that
+ * still finds none, or whose point is out of sight, stays on its point.
  */
 export function placeLabels(
   labels: Label[],
   taken: Box[],
   clear: Box,
 ): Map<string, Place> {
-  const orders: ((a: Label, b: Label) => number)[] = [
-    (a, b) => b.y - a.y,
-    (a, b) => b.x - a.x,
-    (a, b) => a.x - b.x,
-  ];
-  let best: ReturnType<typeof placeInOrder> | null = null;
-  for (const order of orders) {
-    const tried = placeInOrder([...labels].sort(order), taken, clear);
-    if (!best || tried.crowded < best.crowded) best = tried;
-    if (best.crowded === 0) break;
+  const order = [...labels].sort((a, b) => b.y - a.y);
+  let best = placeInOrder(order, taken, clear);
+  let tried = best;
+  for (let i = 0; i < labels.length && tried.crowded.length > 0; i++) {
+    // whoever found no room chooses first next time
+    const first = new Set(tried.crowded);
+    order.sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)));
+    tried = placeInOrder(order, taken, clear);
+    if (tried.crowded.length < best.crowded.length) best = tried;
   }
-  return best?.places ?? new Map();
+  return best.places;
 }
 
 function placeInOrder(labels: Label[], taken: Box[], clear: Box) {
   const placed = [...taken];
   const places = new Map<string, Place>();
-  let crowded = 0;
+  const crowded: string[] = [];
   for (const { id, x, y, w, h } of labels) {
     const boxAt = ({ lift, slide }: Place): Box => ({
       left: x + slide - w / 2 - LABEL_GAP_PX,
@@ -278,7 +288,7 @@ function placeInOrder(labels: Label[], taken: Box[], clear: Box) {
         box.right <= clear.right;
       if (fits && (!best || cost(place) < cost(best))) best = place;
     }
-    if (inSight && !best) crowded++;
+    if (inSight && !best) crowded.push(id);
     // no room: on its point, but whole
     const over = Math.max(0, clear.left - (x - w / 2));
     const place = best ?? { lift: 0, slide: inSight ? over : 0 };

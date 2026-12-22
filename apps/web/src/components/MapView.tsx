@@ -27,6 +27,7 @@ import {
 } from "@/components/map/BusRide";
 import { LiveCamMarkers } from "@/components/map/LiveCamMarkers";
 import { LODGING_LAYER, LodgingLayer } from "@/components/map/LodgingLayer";
+import { ProjectionLayers } from "@/components/map/ProjectionLayers";
 import { ResortMarkers } from "@/components/map/ResortMarkers";
 import { RouteLabels } from "@/components/map/RouteLabels";
 import { SavedMarkers } from "@/components/map/SavedMarkers";
@@ -43,6 +44,7 @@ import { PixelSprite } from "@/components/PixelSprite";
 import type {
   Bbox,
   Coord,
+  HourForecast,
   Place,
   Resort,
   Route,
@@ -59,6 +61,7 @@ import {
 } from "@/lib/map-config";
 import type { Camera } from "@/lib/nav/camera";
 import { addPmtiles } from "@/lib/pmtiles";
+import type { Projection } from "@/lib/projection";
 import type { RideStopMark } from "@/lib/ride-stops";
 import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
@@ -66,7 +69,7 @@ import type { SavedMarker } from "@/lib/saved-places";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import { useCompactCredits } from "@/lib/use-compact-credits";
-import { useMapCamera } from "@/lib/use-map-camera";
+import { SHEET_SETTLE_MS, useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
 import { useTableStage } from "@/lib/use-table-stage";
@@ -174,6 +177,9 @@ export type MapViewProps = {
   table?: boolean;
   /** Who decided that this device gets the 3D table, or not. */
   tableLook?: TableLook;
+  /** What is thrown onto the table, and the hour of its sunlight. */
+  projection?: Projection | null;
+  sunHour?: HourForecast | null;
   /** Nothing is picked: on the table, the camera shows the whole valley. */
   atHome?: boolean;
 };
@@ -248,6 +254,8 @@ export default function MapView({
   table = false,
   tableLook = "auto",
   atHome = false,
+  projection = null,
+  sunHour = null,
   card = null,
   slimSheet = false,
   weather = null,
@@ -376,18 +384,35 @@ export default function MapView({
     if (mapReady && map && !pressing) setCanvasSize(sizeOf(map));
   }, [pressing, mapReady]);
 
+  // on a phone a projection lowers the home sheet: once that has settled, the valley is
+  // framed anew in the room it leaves
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setRoomy(projection !== null), SHEET_SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [projection]);
+  const mapWidth = Number(canvasSize.split("x")[0]);
+  const homeView = `${mapWidth}/${roomy && mapWidth < MD_BREAKPOINT_PX}`;
+
   // the relief steps back while a route or the bus lines are read
-  const relief = table
-    ? 1
-    : navigating
-      ? 0.45
-      : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
+  // and gives way to the sunlight of the chosen hour, which draws its own
+  const sunlit = table && projection === "sun";
+  const night = sunlit && sunHour !== null && sunHour.sun.altitudeDeg <= 0;
+  const relief = sunlit
+    ? 0.75
+    : table
+      ? 1
+      : navigating
+        ? 0.45
+        : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
   useEffect(() => {
     const map = mapReady ? mapRef.current?.getMap() : null;
     for (const layer of ["shade-far", "shade"])
-      if (map?.getLayer(layer))
+      if (map?.getLayer(layer)) {
+        map.setPaintProperty(layer, "raster-brightness-max", night ? 0.3 : 1);
         map.setPaintProperty(layer, "raster-opacity", relief);
-  }, [mapReady, relief]);
+      }
+  }, [mapReady, relief, night]);
 
   // One end and no route yet: nothing to fit, so if a panel has it, bring it into the
   // clear part, once per place and window size (afterwards the user may pan it away).
@@ -423,8 +448,7 @@ export default function MapView({
     ski: card && card.kind !== "pin" ? card.frame : null,
     follow: cam && { key: camKey, camera: cam },
     table,
-    home:
-      table && atHome && styleReady ? { key: canvasSize.split("x")[0] } : null,
+    home: table && atHome && styleReady ? { key: homeView } : null,
   });
   useTableStage(mapRef, { styleReady, on: table, look: tableLook });
 
@@ -557,17 +581,29 @@ export default function MapView({
         </Marker>
       )}
       <LodgingLayer lodging={lodging} />
-      <WeatherOverlay
-        resorts={resorts}
-        weather={weather}
-        snowByResort={snowByResort}
-      />
+      {/* its depth glow would read as part of a projection */}
+      {!(table && projection) && (
+        <WeatherOverlay
+          resorts={resorts}
+          weather={weather}
+          snowByResort={snowByResort}
+        />
+      )}
       {/* these go under the lodging pins, which must be on the map first */}
       {pinsReady && (
         <SkiLinesLayer
           visible={showSkiLines}
           selectedId={card?.kind === "line" ? card.id : null}
           selectedResortId={card?.kind === "resort" ? card.id : null}
+        />
+      )}
+      {pinsReady && styleReady && (
+        <ProjectionLayers
+          mapRef={mapRef}
+          shown={table ? projection : null}
+          resorts={resorts}
+          snowByResort={snowByResort}
+          hour={sunHour}
         />
       )}
       <BusLinesLayer visible={showBusLines} routeId={routeFilter} />
@@ -593,6 +629,7 @@ export default function MapView({
         piloting={piloting}
         weatherByResort={navigating ? undefined : weatherByResort}
         snowByResort={navigating ? undefined : snowByResort}
+        projection={table ? projection : null}
         onSelectResort={onSelectResort}
       />
       <LiveCamMarkers

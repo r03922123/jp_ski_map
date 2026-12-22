@@ -402,6 +402,32 @@
     transition: none;
   }
 }
+/* the picked one has a frame's four corners, like a selection in a drawing program */
+[data-map-view="table"] .resort-label[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  --corner: linear-gradient(#fff, #fff);
+  background:
+    var(--corner) 0 0 / 9px 1px,
+    var(--corner) 0 0 / 1px 9px,
+    var(--corner) 100% 0 / 9px 1px,
+    var(--corner) 100% 0 / 1px 9px,
+    var(--corner) 0 100% / 9px 1px,
+    var(--corner) 0 100% / 1px 9px,
+    var(--corner) 100% 100% / 9px 1px,
+    var(--corner) 100% 100% / 1px 9px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+/* the projector's faint lines, over the map and under every label and card */
+[data-map-view="table"][data-projection] .maplibregl-canvas-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#fff6e00d 0 1px, transparent 1px 4px);
+  pointer-events: none;
+}
 .resort-label[aria-pressed="false"] [data-snow-badge] {
   color: var(--color-reported);
 }

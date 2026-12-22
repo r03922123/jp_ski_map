@@ -4,6 +4,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 import { BASE_SOURCE } from "@/lib/map-config";
 import {
   type Box,
+  moveTooSlow,
   placeLabels,
   setTableLook,
   type TableLook,
@@ -90,7 +91,7 @@ function raiseLabels(map: MapLibreMap): () => void {
     // not the attribution: it folds away on its own, and lies over the labels until then
     const buttons: Box[] = Array.from(
       document.querySelectorAll(
-        "[data-map-controls] > *, .maplibregl-ctrl-group, [data-trip-header]",
+        "[data-map-controls] > *, .maplibregl-ctrl-group, [data-trip-header], [data-projection-legend]",
       ),
       (el) => el.getBoundingClientRect(),
     ).filter((r) => r.width > 0 && r.height > 0);
@@ -136,6 +137,9 @@ function raiseLabels(map: MapLibreMap): () => void {
     attributes: true,
     attributeFilter: ["style"],
   });
+  // the legend card comes and goes beside the map
+  const shell = box.closest("main");
+  if (shell) watch.observe(shell, { childList: true });
   return () => {
     cancelAnimationFrame(due);
     watch.disconnect();
@@ -152,22 +156,35 @@ function raiseLabels(map: MapLibreMap): () => void {
 function guardFrames(map: MapLibreMap): () => void {
   let frames: number[] = [];
   let last = 0;
+  let began = 0;
+  let drawn = 0;
   const start = () => {
-    frames = [];
-    last = 0;
+    last = 0; // the pause since the last move was no frame
+    began = performance.now();
+    drawn = 0;
   };
   const frame = () => {
     if (!map.isMoving()) return;
     const now = performance.now();
     if (last) frames.push(now - last);
     last = now;
-    if (tooSlow(frames)) setTableLook("slow");
+    drawn++;
+    const slow = tooSlow(frames);
+    if (slow) setTableLook("slow");
+    if (slow !== null) frames = [];
+  };
+  // a finger resting on the map draws nothing, so only the map's own moves are timed whole
+  const end = (e: { originalEvent?: unknown }) => {
+    if (!e.originalEvent && moveTooSlow(performance.now() - began, drawn))
+      setTableLook("slow");
   };
   map.on("movestart", start);
   map.on("render", frame);
+  map.on("moveend", end);
   return () => {
     map.off("movestart", start);
     map.off("render", frame);
+    map.off("moveend", end);
   };
 }
 

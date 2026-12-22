@@ -29,6 +29,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PilotScreens } from "@/components/PilotScreens";
 import { PinCard } from "@/components/PinCard";
 import { PlaceCard } from "@/components/PlaceCard";
+import { ProjectionLegend } from "@/components/ProjectionLegend";
 import { RankingPanel } from "@/components/RankingPanel";
 import {
   HAKUBA_STATION,
@@ -54,12 +55,14 @@ import {
   resortsQuery,
   type SearchCategory,
   type Suggestion,
+  skiDaysQuery,
   weatherQuery,
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
+import { firstSunnyHour, PROJECTIONS, type Projection } from "@/lib/projection";
 import {
   kindFromSuggestion,
   placeAt,
@@ -78,6 +81,9 @@ import { pinPlace, type TripEvent, useTrip } from "@/lib/use-trip";
 import { useViewUrl } from "@/lib/use-view-url";
 
 // MapLibre needs WebGL and `window`, so the map is rendered in the browser only.
+/** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
+const SUN_RESORT = "happo-one";
+
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
 export function MapShell() {
@@ -175,6 +181,10 @@ export function MapShell() {
   // table or field: picked by hand, or null to follow the trip (SPEC-hakuba-table T4)
   const [pickedView, setPickedView] = useState<MapMode | null>(null);
   const tableLook = useTableLook();
+  // what is thrown onto the table, one at a time (T3)
+  const [projection, setProjection] = useState<Projection | null>(null);
+  const [pickedHour, setPickedHour] = useState<number | null>(null);
+  const skiDays = useQuery({ ...skiDaysQuery, enabled: projection === "sun" });
   const linkRead = useViewUrl({
     view: pickedView,
     setView: setPickedView,
@@ -491,6 +501,10 @@ export function MapShell() {
   // an old phone, or one whose owner said so, gets the flat map in both
   const in3D =
     mapView === "table" && (tableLook === "auto" || tableLook === "full");
+  const forecast =
+    skiDays.data?.find((d) => d.resortId === SUN_RESORT) ?? skiDays.data?.[0];
+  const hours = forecast?.hours ?? [];
+  const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
 
   return (
     <main
@@ -505,6 +519,7 @@ export function MapShell() {
       data-map-view={in3D ? "table" : "field"}
       data-map-mode={mapView}
       data-table-look={tableLook}
+      data-projection={(in3D && projection) || undefined}
       data-route-points={routeData?.geometry.coordinates.length ?? 0}
       data-route-layers={routeLayers}
       data-lodging-pins={lodgingPins.length}
@@ -753,6 +768,7 @@ export function MapShell() {
           hiddenOnPhone={noStart && !savedOpen && showToBox}
           slim={slimSheet}
           home={atHome}
+          lowered={atHome && in3D && projection !== null}
           pill={atHome && !explorePlace}
         >
           {savedOpen ? (
@@ -1073,6 +1089,8 @@ export function MapShell() {
         // a link may open on a trip: no table until it is read
         table={in3D && linkRead}
         tableLook={tableLook}
+        projection={projection}
+        sunHour={hours[hour] ?? null}
         atHome={atHome && !card.view && !explorePlace}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
         saved={savedMarkers}
@@ -1110,7 +1128,7 @@ export function MapShell() {
           >
             <Hero pose="idle" alt="Rider avatar" scale={1.5} />
           </div>
-          <div className="relative">
+          <div className={layersOpen ? "relative z-10" : "relative"}>
             <button
               type="button"
               className="surface grid size-11 place-items-center rounded-full text-slate-800"
@@ -1180,6 +1198,28 @@ export function MapShell() {
                     {label}
                   </button>
                 ))}
+                {in3D && (
+                  <fieldset className="col-span-2 mt-1 grid grid-cols-2 gap-1">
+                    <legend className="mb-1 text-xs font-semibold">
+                      {t.projection}
+                    </legend>
+                    {PROJECTIONS.map((p) => (
+                      <button
+                        type="button"
+                        key={p}
+                        aria-pressed={projection === p}
+                        data-projection={p}
+                        onClick={() => {
+                          setProjection(projection === p ? null : p);
+                          setLayersOpen(false);
+                        }}
+                        className="min-h-11 rounded-xl bg-slate-100 font-medium aria-pressed:bg-primary aria-pressed:text-white"
+                      >
+                        {t.projections[p]}
+                      </button>
+                    ))}
+                  </fieldset>
+                )}
                 {showBusLines && (
                   <label className="col-span-2 text-xs font-semibold mt-1">
                     {t.shuttleRoute}
@@ -1293,7 +1333,8 @@ export function MapShell() {
           !!card.view ||
           !!mapEndpoint ||
           savedOpen ||
-          !!explorePlace
+          !!explorePlace ||
+          (in3D && projection !== null)
         }
         onRoute={(place, at) => {
           card.close();
@@ -1306,6 +1347,23 @@ export function MapShell() {
           setMeeting(at ? { at, name: place.name } : null);
         }}
       />
+      {in3D && projection && !card.view && !savedOpen && !explorePlace && (
+        <div
+          className={`pointer-events-none fixed z-[4] ${atHome ? "max-md:bottom-[calc(max(18dvh,112px)+var(--safe-bottom)+0.5rem)]" : "max-md:bottom-[calc(40dvh+var(--safe-bottom)+0.5rem)]"} max-md:left-2 max-md:w-[calc(100vw-4.75rem)] md:bottom-14 md:left-[27rem] md:w-80`}
+        >
+          <ProjectionLegend
+            shown={projection}
+            snow={[...snowByResort.values()]}
+            hours={hours}
+            hour={hour}
+            onHour={setPickedHour}
+            hoursSource={forecast?.hoursSource ?? null}
+            hoursAsOf={forecast?.hoursAsOf ?? null}
+            hoursAt={resorts.data?.find((r) => r.id === forecast?.resortId)}
+            onClose={() => setProjection(null)}
+          />
+        </div>
+      )}
       <OfflineBanner />
       {card.view}
       <StampMoment />

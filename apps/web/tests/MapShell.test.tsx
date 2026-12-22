@@ -610,6 +610,19 @@ describe("MapShell mode", () => {
 });
 
 describe("MapShell pilot", () => {
+  it("navigating is on the field map, even from a table picked by hand", async () => {
+    renderShell(
+      "?from=36.69736,137.85393&mode=walk&resort=happo-one&view=table",
+    );
+    await waitFor(() => expect(mapProps?.table).toBe(true));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /start navigation/i }),
+    );
+    expect(map().table).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Exit navigation" }));
+    expect(map().table).toBe(true);
+  });
+
   it("Start hands the route to the pilot; Exit returns to the planner", async () => {
     const { container } = renderShell(
       "?from=36.69736,137.85393&mode=walk&resort=happo-one",
