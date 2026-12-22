@@ -419,6 +419,14 @@
 [data-map-view="table"] .maplibregl-marker {
   z-index: 1;
 }
+/* a raised label leaves its marker's empty box behind, under other labels: only what shows is
+   pressed */
+[data-map-view="table"] .maplibregl-marker:has(> .resort-label) {
+  pointer-events: none;
+}
+[data-map-view="table"] .resort-label {
+  pointer-events: auto;
+}
 @media (hover: hover) {
   [data-map-view="table"] .resort-label:hover {
     border-color: #ffd9a6;

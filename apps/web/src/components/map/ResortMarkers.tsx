@@ -65,7 +65,8 @@ export function ResortMarkers({
           anchor={
             (selected || cardOpen) && !onTable ? "bottom-right" : "bottom"
           }
-          style={{ zIndex: selected || cardOpen ? 2 : 1 }}
+          // on the table use-table-stage.ts stacks them: a render must not undo that mid-press
+          style={onTable ? undefined : { zIndex: selected || cardOpen ? 2 : 1 }}
           onClick={(e) => {
             e.originalEvent.stopPropagation();
             if (!piloting) onSelectResort(r.id);
