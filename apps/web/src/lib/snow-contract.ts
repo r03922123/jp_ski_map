@@ -2,134 +2,16 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import {
-  type Resort,
-  type ResortWeather,
-  resortsQuery,
-  type WeatherSnapshot,
-  weatherQuery,
-} from "@/lib/api";
+import { fetchResortSnow, type ResortSnow } from "@/lib/api";
+import type { Messages } from "@/lib/i18n/en";
 
-/**
- * Frozen snow contract (owned by fix/data-search — consume, never redefine).
- */
-export interface ResortSnow {
-  resortId: string;
-  baseDepthCm: number | null;
-  summitDepthCm: number | null;
-  newSnowCm: number | null;
-  temperatureC: number | null;
-  elevationM: number | null; // elevation the temperature refers to
-  source: string; // e.g. "Open-Meteo model"
-  asOf: string; // ISO timestamp
-}
+/** The API's record (services/api snow/conditions.py), generated into api-types.ts. */
+export type { ResortSnow } from "@/lib/api";
 
-const SNOW_CACHE_KEY = "hakuba:snow-contract:v1";
-const SNOW_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes: 3 reloads within 10 min never change values
+const CACHE_KEY = "hakuba:snow-contract:v2"; // v1 held made-up fallback values
+const CACHE_TTL_MS = 10 * 60 * 1000; // reloads within 10 min show the same numbers
 
-type CachedSnow = {
-  savedAt: number;
-  items: ResortSnow[];
-};
-
-function readSnowCache(): CachedSnow | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(SNOW_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CachedSnow;
-    if (!Array.isArray(parsed.items) || typeof parsed.savedAt !== "number")
-      return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeSnowCache(items: ResortSnow[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    const payload: CachedSnow = { savedAt: Date.now(), items };
-    window.localStorage.setItem(SNOW_CACHE_KEY, JSON.stringify(payload));
-  } catch {
-    // quota or private mode
-  }
-}
-
-/**
- * Deterministic mock fallback matching the exact ResortSnow contract shape
- * when neither /api/snow nor /api/weather is available yet.
- */
-const MOCK_AS_OF = "2026-12-22T06:00:00+09:00";
-
-const MOCK_SNOW: Record<
-  string,
-  Pick<
-    ResortSnow,
-    "baseDepthCm" | "summitDepthCm" | "newSnowCm" | "temperatureC"
-  >
-> = {
-  "happo-one": {
-    baseDepthCm: 115,
-    summitDepthCm: 235,
-    newSnowCm: 24,
-    temperatureC: -7,
-  },
-  tsugaike: {
-    baseDepthCm: 130,
-    summitDepthCm: 250,
-    newSnowCm: 28,
-    temperatureC: -6,
-  },
-  goryu: {
-    baseDepthCm: 110,
-    summitDepthCm: 220,
-    newSnowCm: 20,
-    temperatureC: -6,
-  },
-  hakuba47: {
-    baseDepthCm: 105,
-    summitDepthCm: 215,
-    newSnowCm: 19,
-    temperatureC: -6,
-  },
-  iwatake: {
-    baseDepthCm: 95,
-    summitDepthCm: 185,
-    newSnowCm: 16,
-    temperatureC: -4,
-  },
-  cortina: {
-    baseDepthCm: 145,
-    summitDepthCm: 270,
-    newSnowCm: 34,
-    temperatureC: -5,
-  },
-  norikura: {
-    baseDepthCm: 135,
-    summitDepthCm: 245,
-    newSnowCm: 30,
-    temperatureC: -5,
-  },
-  kashimayari: {
-    baseDepthCm: 85,
-    summitDepthCm: 170,
-    newSnowCm: 14,
-    temperatureC: -4,
-  },
-  jigatake: {
-    baseDepthCm: 75,
-    summitDepthCm: 140,
-    newSnowCm: 12,
-    temperatureC: -3,
-  },
-  sanosaka: {
-    baseDepthCm: 70,
-    summitDepthCm: 135,
-    newSnowCm: 10,
-    temperatureC: -3,
-  },
-};
+type CachedSnow = { savedAt: number; items: ResortSnow[] };
 
 function isResortSnow(x: unknown): x is ResortSnow {
   if (!x || typeof x !== "object") return false;
@@ -138,6 +20,7 @@ function isResortSnow(x: unknown): x is ResortSnow {
     typeof o.resortId === "string" &&
     "baseDepthCm" in o &&
     "summitDepthCm" in o &&
+    "reportedDepthCm" in o &&
     "newSnowCm" in o &&
     "temperatureC" in o &&
     "elevationM" in o &&
@@ -146,130 +29,105 @@ function isResortSnow(x: unknown): x is ResortSnow {
   );
 }
 
-/**
- * Adapt legacy WeatherSnapshot into the frozen ResortSnow contract,
- * deterministically using resort elevations and reported/model fields.
- */
-export function adaptWeatherToSnow(
-  weather: WeatherSnapshot | null | undefined,
-  resorts: Resort[],
-): ResortSnow[] {
-  const byId = new Map<string, ResortWeather>(
-    weather?.resorts.map((w) => [w.resortId, w]) ?? [],
-  );
-  const resortList =
-    resorts.length > 0
-      ? resorts
-      : Object.keys(MOCK_SNOW).map(
-          (id) =>
-            ({
-              id,
-              stats: { topElevationM: null, baseElevationM: null },
-            }) as unknown as Resort,
-        );
-
-  return resortList.map((r) => {
-    const w = byId.get(r.id);
-    const mock = MOCK_SNOW[r.id];
-    const topM = r.stats?.topElevationM ?? null;
-    const baseM = r.stats?.baseElevationM ?? null;
-    if (w) {
-      const hasSummitTemp = w.summitTempC != null;
-      const temp = hasSummitTemp ? w.summitTempC : (w.baseTempC ?? null);
-      const elev = hasSummitTemp ? topM : baseM;
-      return {
-        resortId: r.id,
-        baseDepthCm: null,
-        summitDepthCm: w.snowDepthCm ?? null,
-        newSnowCm: w.snowfallNext24HCm ?? null,
-        temperatureC: temp != null ? Math.round(temp * 10) / 10 : null,
-        elevationM: elev,
-        source:
-          w.snowDepthCm != null
-            ? "Resort report / Open-Meteo model"
-            : "Open-Meteo model",
-        asOf: w.asOf ?? weather?.asOf ?? MOCK_AS_OF,
-      };
-    }
-    return {
-      resortId: r.id,
-      baseDepthCm: mock?.baseDepthCm ?? null,
-      summitDepthCm: mock?.summitDepthCm ?? null,
-      newSnowCm: mock?.newSnowCm ?? null,
-      temperatureC: mock?.temperatureC ?? null,
-      elevationM: topM,
-      source: "Open-Meteo model (mock)",
-      asOf: MOCK_AS_OF,
-    };
-  });
-}
-
-async function fetchContractSnow(): Promise<ResortSnow[] | null> {
-  // Check fresh local cache first so reloads within 10 min never drift
-  const cached = readSnowCache();
-  if (cached && Date.now() - cached.savedAt < SNOW_CACHE_TTL_MS) {
-    return cached.items;
-  }
+function readCache(): CachedSnow | null {
   try {
-    const res = await fetch("/api/snow");
-    if (!res.ok) return null;
-    const data = await res.json();
-    const list = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.resorts)
-        ? data.resorts
-        : null;
-    if (list && list.length > 0 && list.every(isResortSnow)) {
-      writeSnowCache(list);
-      return list;
-    }
-    return null;
+    const cached = JSON.parse(
+      window.localStorage.getItem(CACHE_KEY) ?? "null",
+    ) as CachedSnow | null;
+    return typeof cached?.savedAt === "number" &&
+      Array.isArray(cached.items) &&
+      cached.items.every(isResortSnow)
+      ? cached
+      : null;
   } catch {
-    return cached?.items ?? null;
+    return null;
   }
 }
 
+async function loadSnow(): Promise<ResortSnow[]> {
+  const cached = readCache();
+  const age = cached ? Date.now() - cached.savedAt : Number.POSITIVE_INFINITY;
+  if (cached && age >= 0 && age < CACHE_TTL_MS) return cached.items;
+  try {
+    const items = await fetchResortSnow();
+    try {
+      const payload: CachedSnow = { savedAt: Date.now(), items };
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    } catch {
+      // quota or private mode
+    }
+    return items;
+  } catch (e) {
+    // offline: the last answer, which is shown with its own time
+    if (cached) return cached.items;
+    throw e;
+  }
+}
+
+export const resortSnowQuery = {
+  queryKey: ["resort-snow"],
+  queryFn: loadSnow,
+  staleTime: CACHE_TTL_MS,
+  gcTime: 30 * 60 * 1000,
+  retry: 1,
+};
+
 /**
- * Single source of truth for snow/temperature across all UI surfaces:
- * map markers, ranked list, "Right now" home, resort detail, and search cards.
+ * Snow and temperature for every UI surface: map markers, the ranked list, the "Right now"
+ * home and the resort cards. No answer means no values, never made-up ones.
  */
 export function useResortSnow() {
-  const resorts = useQuery(resortsQuery);
-  const weather = useQuery(weatherQuery);
-  const contractQuery = useQuery({
-    queryKey: ["snow-contract"],
-    queryFn: fetchContractSnow,
-    staleTime: SNOW_CACHE_TTL_MS,
-    gcTime: 30 * 60 * 1000,
-    retry: false,
-  });
+  const { data } = useQuery(resortSnowQuery);
+  return useMemo(() => {
+    const items = data ?? [];
+    return { items, byResort: new Map(items.map((s) => [s.resortId, s])) };
+  }, [data]);
+}
 
-  const items = useMemo<ResortSnow[]>(() => {
-    if (contractQuery.data && contractQuery.data.length > 0) {
-      return contractQuery.data;
-    }
-    const cached = readSnowCache();
-    if (cached && Date.now() - cached.savedAt < SNOW_CACHE_TTL_MS) {
-      return cached.items;
-    }
-    const adapted = adaptWeatherToSnow(weather.data, resorts.data ?? []);
-    if (weather.data && adapted.length > 0) {
-      writeSnowCache(adapted);
-    }
-    return adapted;
-  }, [contractQuery.data, weather.data, resorts.data]);
+/**
+ * The one depth to show where there is room for one: what the resort reports, else the
+ * model's summit estimate. Null when neither is known.
+ */
+export function headlineDepth(
+  snow: ResortSnow | null | undefined,
+): { cm: number; reported: boolean } | null {
+  if (snow?.reportedDepthCm != null)
+    return { cm: snow.reportedDepthCm, reported: true };
+  if (snow?.summitDepthCm != null)
+    return { cm: snow.summitDepthCm, reported: false };
+  return null;
+}
 
-  const byResort = useMemo(
-    () => new Map(items.map((s) => [s.resortId, s])),
-    [items],
-  );
+/** The API's source names in the reader's language; an unknown one is shown as sent. */
+export function sourceLabel(source: string, t: Messages): string {
+  switch (source) {
+    case "Reported by the resort (hakubavalley.com)":
+      return t.sourceResort;
+    case "Reported depth (Weathernews)":
+      return t.sourceWeathernews;
+    case "Open-Meteo model estimate":
+      return t.sourceModel;
+    case "Weathernews forecast":
+      return t.sourceWeathernewsForecast;
+    case "Open-Meteo forecast":
+      return t.sourceOpenMeteoForecast;
+    case "No depth data":
+      return t.sourceNone;
+    default:
+      return source;
+  }
+}
 
-  return {
-    items,
-    byResort,
-    isLoading:
-      weather.isLoading && contractQuery.isLoading && items.length === 0,
-  };
+// The measuring points the resorts publish (seen 2026-12-22), for readers without Japanese
+const POINT_EN: Record<string, string> = {
+  黒菱: "Kurobishi",
+  アルプス平: "Alps-daira",
+  栂の森: "Tsuganomori",
+  山麓: "foot of the mountain",
+};
+
+export function pointLabel(point: string, locale: "en" | "ja"): string {
+  return locale === "en" ? (POINT_EN[point] ?? point) : point;
 }
 
 /** Format a nullable metric: null renders as "—". */

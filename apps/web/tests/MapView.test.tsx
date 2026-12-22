@@ -223,7 +223,7 @@ describe("MapView taps while navigating", () => {
     act(() => vi.advanceTimersByTime(299));
     expect(drop).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
-    expect(drop).toHaveBeenCalledWith({ lat: 36.7, lng: 137.85 }, null);
+    expect(drop).toHaveBeenCalledWith({ lat: 36.7, lng: 137.85 }, null, null);
     expect(pick).not.toHaveBeenCalled();
   });
 
@@ -315,7 +315,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     act(() => vi.advanceTimersByTime(499));
     expect(drop).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
-    expect(drop).toHaveBeenCalledWith(at, null);
+    expect(drop).toHaveBeenCalledWith(at, null, null);
     act(() => {
       touch("onTouchEnd");
       click();
@@ -363,7 +363,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
         {
           layer: { id: "lodging-pins" },
           geometry: { type: "Point", coordinates: [137.86, 36.71] },
-          properties: { name: "Hotel Hakuba" },
+          properties: { name: "Hotel Hakuba", placeId: "osm:node/7" },
         },
       ]),
     );
@@ -371,6 +371,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     expect(drop).toHaveBeenCalledWith(
       { lat: 36.71, lng: 137.86 },
       "Hotel Hakuba",
+      "osm:node/7",
     );
     expect(pick).not.toHaveBeenCalled();
   });
@@ -384,7 +385,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
         {
           layer: { id: "lodging-pins" },
           geometry: { type: "Point", coordinates: [137.86, 36.71] },
-          properties: { name: "Hotel Hakuba" },
+          properties: { name: "Hotel Hakuba", placeId: "osm:node/7" },
         },
       ]),
     );
@@ -392,6 +393,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     expect(drop).toHaveBeenCalledWith(
       { lat: 36.71, lng: 137.86 },
       "Hotel Hakuba",
+      "osm:node/7",
     );
     expect(pick).not.toHaveBeenCalled();
   });
@@ -410,7 +412,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
           {
             layer: { id: "lodging-pins" },
             geometry: { type: "Point", coordinates: [137.86, 36.71] },
-            properties: { name: "Hotel Hakuba" },
+            properties: { name: "Hotel Hakuba", placeId: "osm:node/7" },
           },
         ],
       }),
@@ -419,6 +421,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     expect(drop).toHaveBeenCalledWith(
       { lat: 36.71, lng: 137.86 },
       "Hotel Hakuba",
+      "osm:node/7",
     );
   });
 

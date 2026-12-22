@@ -11,7 +11,12 @@ import { useRider } from "@/lib/game/rider";
 import { worldBadge } from "@/lib/game/sprites";
 import { worldNumbers } from "@/lib/game/worlds";
 import { useI18n } from "@/lib/i18n";
-import { type ResortSnow, useResortSnow } from "@/lib/snow-contract";
+import {
+  headlineDepth,
+  type ResortSnow,
+  sourceLabel,
+  useResortSnow,
+} from "@/lib/snow-contract";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -78,13 +83,23 @@ function DataSources({
         </dd>
         <dt className="font-medium">{t.todaysSnow}</dt>
         <dd>
-          {r.snow?.depthCm.source === "reported"
-            ? "Reported by the resort; forecast from Open-Meteo"
-            : (snow?.source ?? "Open-Meteo model")}
-          {(() => {
-            const ts = r.snow?.asOf ?? snow?.asOf;
-            return ts ? `, as of ${formatAsOfShort(ts)}` : null;
-          })()}: <SourceLink href="https://open-meteo.com/" />
+          {snow ? (
+            <>
+              {sourceLabel(snow.source, t)}
+              {snow.depthSource !== null &&
+                `, ${t.snowAsOf} ${formatAsOfShort(snow.asOf)}`}
+              :{" "}
+              {snow.source.includes("hakubavalley.com") && (
+                <SourceLink href="https://www.hakubavalley.com/en/weather_en/" />
+              )}{" "}
+              {sourceLabel(snow.temperatureSource, t)}:{" "}
+              <SourceLink href="https://weathernews.jp/ski/" />{" "}
+              {sourceLabel(snow.newSnowSource, t)}:{" "}
+              <SourceLink href="https://open-meteo.com/" />
+            </>
+          ) : (
+            "—"
+          )}
         </dd>
         <dt className="font-medium">Resort stats</dt>
         <dd>{linkify(r.statsSource)}</dd>
@@ -142,24 +157,7 @@ export function ResortList({
     >
       {resorts.map((r) => {
         const cat = catalog.data?.find((c) => c.id === r.resortId);
-        const contractSnow = snowByResort.get(r.resortId);
-        const snow: ResortSnow | undefined =
-          r.snow != null &&
-          (contractSnow == null || contractSnow.source.includes("(mock)"))
-            ? {
-                resortId: r.resortId,
-                baseDepthCm: r.snow.depthCm.base ?? null,
-                summitDepthCm: r.snow.depthCm.summit ?? null,
-                newSnowCm: r.snow.newSnowCm.past24h ?? null,
-                temperatureC: contractSnow?.temperatureC ?? null,
-                elevationM: cat?.stats.topElevationM ?? null,
-                source:
-                  r.snow.depthCm.source === "reported"
-                    ? "Reported by the resort; Open-Meteo model"
-                    : "Open-Meteo model",
-                asOf: r.snow.asOf,
-              }
-            : contractSnow;
+        const snow = snowByResort.get(r.resortId);
         const w = weatherById.get(r.resortId);
         const stats = cat?.stats;
         const totalLifts =
@@ -169,16 +167,14 @@ export function ResortList({
         const displayName =
           locale === "ja" && cat?.name.ja ? cat.name.ja : r.name;
         const secondaryName = locale === "ja" ? r.name : cat?.name.ja;
-        const snowBits = snow
-          ? [
-              snow.newSnowCm != null
-                ? `${Math.round(snow.newSnowCm)} cm new`
-                : null,
-              snow.summitDepthCm != null
-                ? `${Math.round(snow.summitDepthCm)} cm summit`
-                : null,
-            ].filter(Boolean)
-          : [];
+        const depth = headlineDepth(snow);
+        const snowBits = [
+          depth &&
+            (depth.reported ? t.snowLineReported : t.snowLineModel)(
+              Math.round(depth.cm),
+            ),
+          snow?.newSnowCm != null && t.snowLineNew(Math.round(snow.newSnowCm)),
+        ].filter(Boolean);
         const snowLine = snowBits.length ? `❄ ${snowBits.join(" · ")}` : null;
         const snowIsOld =
           snow != null &&
@@ -235,7 +231,7 @@ export function ResortList({
                 )}
                 {snowLine && snowIsOld && snow && (
                   <span className="text-xs text-muted-foreground">
-                    Snow as of {formatAsOfShort(snow.asOf)}
+                    {t.snowOldAsOf(formatAsOfShort(snow.asOf))}
                   </span>
                 )}
               </span>

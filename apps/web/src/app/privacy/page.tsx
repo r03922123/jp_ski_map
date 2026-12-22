@@ -34,8 +34,10 @@ export default function ConnectorPrivacy() {
           Vercel hosts the connector and trip API. Place searches may send
           queries to Cloudflare Workers AI for matching, Photon for geocoding or
           Japan’s Geospatial Information Authority for address lookup. Google
-          may receive shortened Maps links for expansion. Open-Meteo supplies
-          forecasts for resort locations. Walking routes use our routing engine.
+          may receive shortened Maps links for expansion. Weathernews,
+          Open-Meteo and hakubavalley.com supply snow and weather for the
+          resorts and receive no user data. Walking routes use our routing
+          engine.
         </p>
         <h2 className="pt-3 text-xl font-semibold">Storage and retention</h2>
         <p>

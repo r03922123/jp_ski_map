@@ -339,13 +339,20 @@ export function MapShell() {
     }
   };
   const clearTo = () => edit({ type: "destinationCleared" });
-  function pickEndpoint(coord: Coord, name: string | null = null) {
+  function pickEndpoint(
+    coord: Coord,
+    name: string | null = null,
+    id: string | null = null,
+  ) {
     if (mapEndpoint === "from") {
-      edit({ type: "startSet", start: { by: "pin", pin: { coord, name } } });
+      edit({
+        type: "startSet",
+        start: { by: "pin", pin: { coord, name, id } },
+      });
     } else if (mapEndpoint === "to") {
       edit({
         type: "destinationChosen",
-        place: { ...pinPlace({ coord, name }), kind: "place" },
+        place: { ...pinPlace({ coord, name, id }), kind: "place" },
       });
     }
     setMapEndpoint(null);
@@ -394,7 +401,10 @@ export function MapShell() {
       if (from)
         edit({
           type: "startSet",
-          start: { by: "pin", pin: { coord: stop.coord, name: stop.name } },
+          start: {
+            by: "pin",
+            pin: { coord: stop.coord, name: stop.name, id: stop.stopId },
+          },
         });
       else
         edit({
@@ -442,6 +452,14 @@ export function MapShell() {
       );
     },
   });
+  // the Right-now home's start: where the user is, else the station
+  const homeStart = homeGeo
+    ? { coord: homeGeo, name: t.yourLocation }
+    : {
+        id: HAKUBA_STATION.id,
+        coord: HAKUBA_STATION.coord,
+        name: locale === "ja" ? HAKUBA_STATION.nameJa : HAKUBA_STATION.name,
+      };
   const savedMarkers = useMemo(() => visibleMarkers(savedState), [savedState]);
   const addStopRef = useRef<HTMLButtonElement>(null);
   // the sheet shows DirectionsPanel, whose sticky ETA + Start row is the landscape bar
@@ -471,7 +489,7 @@ export function MapShell() {
         origin={origin}
         onShow={(p) => {
           setLayersOpen(false);
-          card.dropPin(p.coord, p.name);
+          card.dropPin(p.coord, p.name, p.id);
         }}
         onwardName={toPlace?.name ?? fromPlace?.name}
         onContinue={(place, at) => {
@@ -762,7 +780,11 @@ export function MapShell() {
               onGoHere={(place) => {
                 edit({
                   type: "pointChosen",
-                  point: { coord: place.coord, name: place.name },
+                  point: {
+                    coord: place.coord,
+                    name: place.name,
+                    id: place.kind === "pin" ? null : place.id,
+                  },
                 });
                 setSavedOpen(false);
               }}
@@ -779,33 +801,21 @@ export function MapShell() {
               }
               onSelectResort={(id) => card.openResort(id)}
               onOpenSkiToday={() => {
-                const startCoord = homeGeo ?? HAKUBA_STATION.coord;
-                const startName = homeGeo
-                  ? t.yourLocation
-                  : locale === "ja"
-                    ? HAKUBA_STATION.nameJa
-                    : HAKUBA_STATION.name;
                 edit({
                   type: "startSet",
                   start: {
                     by: "pin",
-                    pin: { coord: startCoord, name: startName },
+                    pin: homeStart,
                   },
                 });
                 edit({ type: "modeChanged", mode: "walk" });
               }}
               onOpenBus={() => {
-                const startCoord = homeGeo ?? HAKUBA_STATION.coord;
-                const startName = homeGeo
-                  ? t.yourLocation
-                  : locale === "ja"
-                    ? HAKUBA_STATION.nameJa
-                    : HAKUBA_STATION.name;
                 edit({
                   type: "startSet",
                   start: {
                     by: "pin",
-                    pin: { coord: startCoord, name: startName },
+                    pin: homeStart,
                   },
                 });
                 edit({ type: "modeChanged", mode: "bus" });
@@ -831,17 +841,11 @@ export function MapShell() {
                 }
               }}
               onPickDeparture={(opt) => {
-                const startCoord = homeGeo ?? HAKUBA_STATION.coord;
-                const startName = homeGeo
-                  ? t.yourLocation
-                  : locale === "ja"
-                    ? HAKUBA_STATION.nameJa
-                    : HAKUBA_STATION.name;
                 edit({
                   type: "startSet",
                   start: {
                     by: "pin",
-                    pin: { coord: startCoord, name: startName },
+                    pin: homeStart,
                   },
                 });
                 edit({ type: "modeChanged", mode: "bus" });

@@ -6,7 +6,7 @@ import { ResortCard } from "@/components/ResortCard";
 import { SnowSummaryBlock } from "@/components/SnowSummaryBlock";
 import type { Resort } from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
-import type { ResortSnow } from "@/lib/snow-contract";
+import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 const SAMPLE_RESORT = {
   id: "happo-one",
@@ -39,16 +39,12 @@ const SAMPLE_RESORT = {
   liveCameras: [],
 } as unknown as Resort;
 
-const SAMPLE_SNOW: ResortSnow = {
-  resortId: "happo-one",
+const SAMPLE_SNOW = modelSnow({
   baseDepthCm: 115,
   summitDepthCm: 235,
   newSnowCm: null,
-  temperatureC: -7,
-  elevationM: 1831,
-  source: "Open-Meteo model",
-  asOf: "2026-12-22T06:00:00+09:00",
-};
+  elevationM: 1840,
+});
 
 describe("In-destination UI surfaces (T1–T2)", () => {
   beforeEach(() => {
@@ -65,9 +61,58 @@ describe("In-destination UI surfaces (T1–T2)", () => {
     expect(screen.getByText("115 cm")).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText("-7°C")).toBeInTheDocument();
-    expect(screen.getByText(/1831 m/)).toBeInTheDocument();
-    expect(screen.getByText(/Open-Meteo model/)).toBeInTheDocument();
+    expect(screen.getByText(/1840 m/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Depth: Open-Meteo model estimate/),
+    ).toBeInTheDocument();
     expect(screen.getByText("Open")).toBeInTheDocument();
+  });
+
+  it("says every model number is an estimate and the temperature a forecast", () => {
+    const { container } = render(
+      <I18nProvider>
+        <SnowSummaryBlock snow={modelSnow()} />
+      </I18nProvider>,
+    );
+    const text = container.textContent;
+    expect(text).toContain("Summit depth (model est.): 299 cm");
+    expect(text).toContain("Base depth (model est.): 41 cm");
+    expect(text).toContain("New snow 24 h (model est.): 46 cm");
+    expect(text).toContain("Forecast temp (1837 m): -7°C");
+    expect(text).toContain("Temp: Weathernews forecast");
+  });
+
+  it("shows a reported depth with its place and time, never as base or summit", () => {
+    const { container } = render(
+      <I18nProvider>
+        <SnowSummaryBlock snow={reportedSnow()} />
+      </I18nProvider>,
+    );
+    const text = container.textContent;
+    expect(text).toContain("Reported depth (Kurobishi): 70 cm");
+    expect(text).toContain("Reported by the resort (hakubavalley.com)");
+    expect(text).toContain("06:05");
+    expect(text).not.toMatch(/Summit depth|Base depth/);
+  });
+
+  it("shows — and no source time when no depth is known", () => {
+    const { container } = render(
+      <I18nProvider>
+        <SnowSummaryBlock
+          snow={modelSnow({
+            baseDepthCm: null,
+            summitDepthCm: null,
+            newSnowCm: null,
+            temperatureC: null,
+            depthSource: null,
+            source: "No depth data",
+          })}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getAllByText("—")).toHaveLength(4);
+    expect(container.textContent).not.toMatch(/\b0 cm|\b0°C/);
+    expect(container.querySelector("[data-snow-as-of]")).toBeNull();
   });
 
   it("renders ResortCard with lift count, base/summit elevation, vertical drop from catalog stats", () => {

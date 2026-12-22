@@ -5,7 +5,7 @@ import type { Resort, ResortWeather } from "@/lib/api";
 import { WEATHER_SPRITES, worldBadge } from "@/lib/game/sprites";
 import { worldNumbers } from "@/lib/game/worlds";
 import { useI18n } from "@/lib/i18n";
-import { fmtCm, type ResortSnow } from "@/lib/snow-contract";
+import { fmtCm, headlineDepth, type ResortSnow } from "@/lib/snow-contract";
 import {
   snowMeterBars,
   snowQualityLabel,
@@ -35,7 +35,7 @@ export function ResortMarkers({
   snowByResort?: Map<string, ResortSnow>;
   onSelectResort: (id: string) => void;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const worlds = useMemo(() => worldNumbers(resorts), [resorts]);
   return resorts
     .filter((r) => !shownResortIds || shownResortIds.includes(r.id))
@@ -46,8 +46,8 @@ export function ResortMarkers({
       const w = weatherByResort?.get(r.id);
       const s = snowByResort?.get(r.id);
       const quality = snowQualityLabel(w?.snowQuality);
-      const summitDepth = s?.summitDepthCm ?? null;
-      const bars = snowMeterBars(summitDepth);
+      const depth = headlineDepth(s);
+      const bars = snowMeterBars(depth?.cm ?? null);
       const wxKind = weatherKindOf(w?.weatherCode);
 
       const shortEn = r.name.en
@@ -92,7 +92,8 @@ export function ResortMarkers({
             {s && !selected && !cardOpen && (
               <span
                 data-snow-badge={r.id}
-                data-snow-summit-cm={summitDepth ?? ""}
+                data-snow-depth-cm={depth?.cm ?? ""}
+                data-snow-reported={depth?.reported ?? ""}
                 className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-medium leading-tight ${
                   w?.isOpen === false
                     ? "bg-muted text-muted-foreground"
@@ -122,7 +123,13 @@ export function ResortMarkers({
                       />
                     ))}
                   </span>
-                  <span>{fmtCm(summitDepth)}</span>
+                  <span>
+                    {fmtCm(depth?.cm)}
+                    {depth && !depth.reported && ` ${t.estShort}`}
+                  </span>
+                  {depth?.reported && (
+                    <span className="sr-only">{t.reportedShort}</span>
+                  )}
                 </span>
                 {quality && <span className="sr-only">· {quality}</span>}
               </span>

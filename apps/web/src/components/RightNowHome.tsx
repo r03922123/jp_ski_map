@@ -17,13 +17,25 @@ import { nowInHakuba } from "@/lib/depart-at";
 import { useI18n } from "@/lib/i18n";
 import { busLineColor, MODE_COLORS } from "@/lib/mode-colors";
 import type { SavedPlace } from "@/lib/saved-places";
-import { fmtCm, formatSnowAsOf, useResortSnow } from "@/lib/snow-contract";
+import {
+  fmtCm,
+  formatSnowAsOf,
+  headlineDepth,
+  sourceLabel,
+  useResortSnow,
+} from "@/lib/snow-contract";
 import { useNow } from "@/lib/use-now";
 
 /** Fallback origin when geolocation is denied or unavailable: JR Hakuba Station. */
-export const HAKUBA_STATION: { coord: Coord; name: string; nameJa: string } = {
-  coord: { lat: 36.6975, lng: 137.8617 },
-  name: "Hakuba Station",
+export const HAKUBA_STATION: {
+  id: string;
+  coord: Coord;
+  name: string;
+  nameJa: string;
+} = {
+  id: "stop-jr-hakuba",
+  coord: { lat: 36.69568, lng: 137.86327 },
+  name: "JR Hakuba Station",
   nameJa: "白馬駅",
 };
 
@@ -247,13 +259,10 @@ export function RightNowHome({
       .sort((a, b) => {
         const newDiff = (b.newSnowCm ?? -1) - (a.newSnowCm ?? -1);
         if (newDiff !== 0) return newDiff;
-        return (b.summitDepthCm ?? -1) - (a.summitDepthCm ?? -1);
+        return (headlineDepth(b)?.cm ?? -1) - (headlineDepth(a)?.cm ?? -1);
       })
       .slice(0, 4);
   }, [snowItems, resortById]);
-
-  const snapshotAsOf = topSnowResorts[0]?.asOf;
-  const snapshotSource = topSnowResorts[0]?.source;
 
   return (
     <div data-right-now-home className="flex flex-col gap-3">
@@ -393,25 +402,16 @@ export function RightNowHome({
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
               {t.topResortsBySnow}
             </h2>
-            {snapshotAsOf && (
-              <time
-                dateTime={snapshotAsOf}
-                className="text-[11px] text-muted-foreground"
-              >
-                {t.snowAsOf} {formatSnowAsOf(snapshotAsOf, locale)} JST
-              </time>
-            )}
           </div>
-          {snapshotSource && (
-            <p className="text-[11px] text-muted-foreground">
-              {t.snowSource}: {snapshotSource}
-            </p>
-          )}
+          <p className="text-[11px] text-muted-foreground">
+            {t.snowNew24h}: {sourceLabel(topSnowResorts[0].newSnowSource, t)}
+          </p>
           <ul className="mt-1.5 flex flex-col divide-y">
             {topSnowResorts.map((s) => {
               const resort = resortById.get(s.resortId);
               if (!resort) return null;
               const w = weatherById.get(s.resortId);
+              const depth = headlineDepth(s);
               const name = locale === "ja" ? resort.name.ja : resort.name.en;
               return (
                 <li key={s.resortId} className="py-1.5 first:pt-0 last:pb-0">
@@ -421,15 +421,27 @@ export function RightNowHome({
                     onClick={() => onSelectResort(s.resortId)}
                     className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-left hover:bg-muted"
                   >
-                    <span className="min-w-0 truncate text-sm font-medium">
-                      {name}
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium">
+                        {name}
+                      </span>
+                      {depth && (
+                        <time
+                          dateTime={s.asOf}
+                          className="text-[11px] text-muted-foreground"
+                        >
+                          {formatSnowAsOf(s.asOf, locale)} JST
+                        </time>
+                      )}
                     </span>
                     <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums">
                       <span className="font-semibold text-sky-900">
                         +{fmtCm(s.newSnowCm)}
                       </span>
                       <span className="text-muted-foreground">
-                        {t.snowSummitDepth} {fmtCm(s.summitDepthCm)}
+                        {fmtCm(depth?.cm)}
+                        {depth &&
+                          ` ${depth.reported ? t.reportedShort : t.estShort}`}
                       </span>
                       {w?.isOpen != null && (
                         <span

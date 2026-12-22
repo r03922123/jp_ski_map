@@ -120,7 +120,7 @@ const NEW_TRIP: TripState = {
 };
 
 export const pinPlace = (pin: TripPoint): PlaceInput => ({
-  id: pinId(pin.coord),
+  id: pin.id ?? pinId(pin.coord), // a hotel's or stop's pin is that place
   name: pin.name ?? "Dropped pin",
   coord: pin.coord,
   kind: "pin",

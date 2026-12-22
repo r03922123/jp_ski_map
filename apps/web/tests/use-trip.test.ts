@@ -480,6 +480,33 @@ describe("a route link's place names (fromId / destId)", () => {
     expect(originIdOf(startAtPin(link(""), "Pin"))).toBeNull();
   });
 
+  it("carries a hotel pin's id from the map through a reload, at both ends", () => {
+    const pin = {
+      coord: { lat: 36.70161, lng: 137.84674 },
+      name: "Hotel Hakuba",
+      id: "osm:node/7",
+    };
+    const started = edit(link(""), {
+      type: "startSet",
+      start: { by: "pin", pin },
+    });
+    const going = edit(link(""), { type: "pointChosen", point: pin });
+    expect(originIdOf(started)).toBe("osm:node/7");
+    expect(going.point?.id).toBe("osm:node/7");
+
+    const view = parseViewState(
+      `?from=36.70161,137.84674&fromId=${originIdOf(started)}&mode=walk&dest=pt:36.70161,137.84674&destId=${going.point?.id}`,
+    );
+    const hotel = {
+      id: "osm:node/7",
+      name: pin.name,
+      kind: "lodging" as const,
+    };
+    const reloaded = nameFromLink(restoreTrip(view, undefined), view, [hotel]);
+    expect(reloaded.searchLabel).toBe("Hotel Hakuba");
+    expect(reloaded.point?.name).toBe("Hotel Hakuba");
+  });
+
   it("keeps the destination's id when a To-box place is chosen", () => {
     const trip = edit(link(""), {
       type: "destinationChosen",

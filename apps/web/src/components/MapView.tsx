@@ -113,7 +113,7 @@ export type MapViewProps = {
    * A mouse click, a touch long-press or a tap on a hotel pin drops a pin there. A click
    * or tap never edits the trip itself (Google Maps, docs/ux/behaviour-cards.md BC-A1).
    */
-  onDropPin?: (coord: Coord, name: string | null) => void;
+  onDropPin?: (coord: Coord, name: string | null, id?: string | null) => void;
   /** Touch: a tap on the map that edits nothing (it closes the open card). */
   onMapTap?: () => void;
   /** A tap or click on a run or lift (SPEC-ski-runs v1.1). */
@@ -551,7 +551,11 @@ export default function MapView({
         />
       </Source>
       <LodgingLayer lodging={lodging} />
-      <WeatherOverlay resorts={resorts} weather={weather} />
+      <WeatherOverlay
+        resorts={resorts}
+        weather={weather}
+        snowByResort={snowByResort}
+      />
       <SkiLinesLayer
         visible={showSkiLines}
         selectedId={card?.kind === "line" ? card.id : null}

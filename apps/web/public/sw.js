@@ -1,7 +1,7 @@
 /* Hakuba Ski Map Service Worker — caches app shell, Hakuba tile pack, and GTFS/shuttle data */
 
 const SHELL_CACHE = "hakuba-shell-v1";
-const DATA_CACHE = "hakuba-data-v1";
+const DATA_CACHE = "hakuba-data-v2";
 const TILE_CACHE = "hakuba-tiles-v1";
 
 const SHELL_PRECACHE = [
@@ -16,6 +16,7 @@ const DATA_PRECACHE = [
   "/api/bus/map",
   "/api/bus/season",
   "/api/weather",
+  "/api/snow/resorts",
 ];
 
 const TILE_HOSTS = ["tiles.openfreemap.org", "tiles.mapterhorn.com"];

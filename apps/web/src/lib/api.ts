@@ -12,6 +12,8 @@ export type Coord = components["schemas"]["Coord"];
 export type Place = components["schemas"]["Place"];
 export type RankedResort = components["schemas"]["RankedResort"];
 export type ResortWeather = components["schemas"]["ResortWeather"];
+/** Snow and temperature per resort: the only definition is the API's. */
+export type ResortSnow = components["schemas"]["ResortSnow"];
 export type RadarLayer = components["schemas"]["RadarLayer"];
 export type WeatherSnapshot = components["schemas"]["WeatherSnapshot"];
 export type BusResult = components["schemas"]["BusResult"];
@@ -127,6 +129,8 @@ export const weatherQuery = queryOptions({
   staleTime: 10 * 60 * 1000,
   retry: 1,
 });
+
+export const fetchResortSnow = () => getJson<ResortSnow[]>("/api/snow/resorts");
 
 export const fetchRoute = (mode: Mode, from: Coord, to: Coord) =>
   getJson<Route>(

@@ -10,13 +10,18 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResortList } from "@/components/ResortList";
 import { SortControls } from "@/components/SortControls";
-import type { RankedResort } from "@/lib/api";
+import type { RankedResort, ResortSnow } from "@/lib/api";
+import { resortSnowQuery } from "@/lib/snow-contract";
 import { DEFAULT_RANK } from "@/lib/url-state";
+import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 // resort cards carry a Check in button, which reads the resort catalog
 // a wrapper (not a wrapped element), so rerender keeps the provider
-const render = (ui: ReactElement) => {
-  const client = new QueryClient();
+const render = (ui: ReactElement, snow: ResortSnow[] = [modelSnow()]) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+  });
+  client.setQueryData(resortSnowQuery.queryKey, snow);
   return rtlRender(ui, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -43,13 +48,7 @@ function ranked(overrides: Partial<RankedResort> = {}): RankedResort {
       vertical: 1071,
       price: null,
     },
-    snow: {
-      resortId: "happo-one",
-      asOf: "2026-01-12T07:00:00+09:00",
-      depthCm: { base: 41, summit: 299, source: "model" },
-      newSnowCm: { past24h: 45.6, past72h: 72.2, next24h: 2.5, next72h: 9.1 },
-      tempC: { summitMin: -13.5, summitMax: -6.2 },
-    },
+    snow: null, // the card reads /api/snow/resorts, not the ranking's copy
     statsSource:
       "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.happo-one.jp/price/ (checked 2026-11-06)",
     website: "https://www.happo-one.jp/",
@@ -68,30 +67,33 @@ describe("ResortList", () => {
     expect(within(item).getByText(/Happo-One/)).toBeInTheDocument();
     expect(within(item).getByText("~ 6 min")).toBeInTheDocument();
     expect(
-      within(item).getByText(/46 cm new · 299 cm summit/),
+      within(item).getByText(
+        /299 cm summit \(model est\.\) · 46 cm new \(model est\.\)/,
+      ),
     ).toBeInTheDocument();
     expect(within(item).queryByText(/crowd/i)).not.toBeInTheDocument();
   });
 
-  it("shows the past 24 h of new snow and the summit depth on the card", () => {
-    const snow = {
-      ...ranked().snow,
-      depthCm: { base: 20, summit: 76, source: "model" },
-      newSnowCm: { past24h: 0, past72h: 55.9, next24h: 14.4, next72h: 20 },
-    } as RankedResort["snow"];
+  it("shows the depth the resort reports, and says so", () => {
     render(
-      <ResortList
-        resorts={[ranked({ snow })]}
-        selectedId={null}
-        onSelect={vi.fn()}
-      />,
+      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
+      [reportedSnow({ newSnowCm: 0 })],
     );
 
+    const item = screen.getByRole("button", { name: /Happo-One/ });
     expect(
-      within(screen.getByRole("button", { name: /Happo-One/ })).getByText(
-        "❄ 0 cm new · 76 cm summit",
-      ),
+      within(item).getByText("❄ 70 cm reported · 0 cm new (model est.)"),
     ).toBeInTheDocument();
+    expect(within(item).queryByText(/summit/)).not.toBeInTheDocument();
+  });
+
+  it("shows no snow line when nothing is known, never 0 cm", () => {
+    render(
+      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
+      [],
+    );
+
+    expect(document.querySelector("[data-ranked-snow]")).toBeNull();
   });
 
   it("selects a resort", () => {
@@ -205,7 +207,9 @@ describe("ResortList", () => {
       expect(within(details).queryByText(gone)).not.toBeInTheDocument();
     }
     expect(
-      within(details).getByText(/Open-Meteo model, as of 01\/12 07:00/),
+      within(details).getByText(
+        /Open-Meteo model estimate, As of 01\/12 07:00/,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -230,6 +234,7 @@ describe("ResortList", () => {
 
     expect(hrefs).toEqual([
       "https://www.openstreetmap.org/copyright",
+      "https://weathernews.jp/ski/",
       "https://open-meteo.com/",
       "https://www.hakubavalley.com/en/ski_resort_info_en/",
       "https://www.happo-one.jp/price/",

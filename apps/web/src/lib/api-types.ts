@@ -889,7 +889,9 @@ export interface components {
         };
         /**
          * ResortSnow
-         * @description The frozen contract shared with the web app (do not rename fields; add only).
+         * @description The frozen contract is the first eight fields (never rename or remove them); the rest
+         *     is additive and says where each quantity comes from. When the depth is reported,
+         *     `reported_depth_cm` has it and base and summit are None: no page says which it is.
          */
         ResortSnow: {
             /** Resortid */
@@ -911,6 +913,21 @@ export interface components {
              * Format: date-time
              */
             asOf: string;
+            /** Depthsource */
+            depthSource: ("reported" | "model") | null;
+            /** Reporteddepthcm */
+            reportedDepthCm: number | null;
+            /** Reporteddepthat */
+            reportedDepthAt: string | null;
+            /** Newsnowsource */
+            newSnowSource: string;
+            /** Temperaturesource */
+            temperatureSource: string;
+            /**
+             * Temperatureasof
+             * Format: date-time
+             */
+            temperatureAsOf: string;
         };
         /**
          * ResortStats
@@ -1079,7 +1096,11 @@ export interface components {
             /** Features */
             features: components["schemas"]["SkiLine"][];
         };
-        /** SnowDepth */
+        /**
+         * SnowDepth
+         * @description One source at a time. "reported": `reported` holds the resort's figure and base and
+         *     summit are None, because no page says which of the two it is. "model": the reverse.
+         */
         SnowDepth: {
             /** Base */
             base: number | null;
@@ -1090,6 +1111,17 @@ export interface components {
              * @enum {string}
              */
             source: "model" | "reported";
+            /** Reported */
+            reported?: number | null;
+            /** Reportedat */
+            reportedAt?: string | null;
+            /**
+             * Provider
+             * @default Open-Meteo model estimate
+             */
+            provider: string;
+            /** Asof */
+            asOf?: string | null;
         };
         /** SnowReport */
         SnowReport: {
@@ -1229,6 +1261,13 @@ export interface components {
             summitNow?: number | null;
             /** Basenow */
             baseNow?: number | null;
+            /**
+             * Source
+             * @default Open-Meteo forecast
+             */
+            source: string;
+            /** Summitelevationm */
+            summitElevationM?: number | null;
         };
         /** TerrainPct */
         TerrainPct: {

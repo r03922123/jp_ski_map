@@ -244,8 +244,8 @@ export function useMapCard({
     onMap: shown?.onMap ?? null,
     /** the open card, or null */
     view: shown && view(shown),
-    dropPin: (coord: Coord, name: string | null) =>
-      setPicked({ kind: "pin", pin: { coord, name } }),
+    dropPin: (coord: Coord, name: string | null, id: string | null = null) =>
+      setPicked({ kind: "pin", pin: { coord, name, id } }),
     selectLine: (line: SkiLine) =>
       setPicked({ kind: "line", line, ring: null }),
     /** a tapped resort chip's card, which the trip's rules open */
