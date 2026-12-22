@@ -18,6 +18,7 @@ export function MapCard({
   children,
   focusOnOpen = false,
   sky,
+  slope,
   full = false,
 }: {
   title: string;
@@ -26,8 +27,10 @@ export function MapCard({
   children?: ReactNode;
   /** opened from a button in a card it replaced: focus would otherwise fall to the page */
   focusOnOpen?: boolean;
-  /** a resort's page: its title stands on a sky, over this (its numbers and slope) */
+  /** a resort's page: its title stands on a sky, over this (its numbers) */
   sky?: ReactNode;
+  /** the ground below that sky; it draws the light end of the sky itself */
+  slope?: ReactNode;
   /** phones: nearly the whole screen, not the half that leaves the map in view */
   full?: boolean;
 }) {
@@ -62,7 +65,7 @@ export function MapCard({
           "md:top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] md:right-auto md:bottom-auto md:left-[calc(1rem+var(--safe-left))] md:max-h-[calc(100dvh-2.5rem-var(--safe-top)-var(--safe-bottom)-var(--trip-header-height))] md:w-[380px] md:rounded-[16px] md:pb-0",
         )}
       >
-        <div className="relative bg-linear-to-b from-[#0d2c5a] via-[#2a63a5] via-62% to-[#7fb0dd] text-white">
+        <div className="relative bg-linear-to-b from-[#0d2c5a] to-[#2a63a5] text-white">
           <div className="px-5 pt-4 pr-16">
             <h2 id={titleId} className="m-0 text-xl leading-tight font-bold">
               {title}
@@ -80,6 +83,7 @@ export function MapCard({
           </button>
           {sky}
         </div>
+        {slope}
         {children}
       </fieldset>
     );

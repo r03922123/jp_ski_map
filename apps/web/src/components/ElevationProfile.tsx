@@ -75,7 +75,8 @@ export function ElevationProfile({
       data-elevation-profile={profile.shape}
       viewBox={`0 0 ${WIDTH} ${height}`}
       // one pixel over the white below: between them a seam of sky showed
-      className="-mb-px block w-full"
+      // the light end of the sky starts here, below the white text over it
+      className="-mb-px block w-full bg-linear-to-b from-[#2a63a5] to-[#7fb0dd] to-75%"
       role="img"
       aria-label={[
         t.elevationProfile,

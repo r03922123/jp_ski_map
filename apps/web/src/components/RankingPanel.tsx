@@ -42,7 +42,10 @@ export function RankingPanel({
     <div className="flex flex-col gap-2">
       <SortControls value={options} onChange={onOptionsChange} />
       {ranking.status === "loading" && (
-        <p className="text-sm text-muted-foreground">{t.rankingResorts}</p>
+        // ten rows' height, so nothing jumps when they come
+        <p className="m-0 h-[640px] text-sm text-muted-foreground">
+          {t.rankingResorts}
+        </p>
       )}
       {ranking.status === "error" && (
         <p role="alert" className="text-sm text-destructive">

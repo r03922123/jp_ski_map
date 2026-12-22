@@ -181,30 +181,35 @@ export function ResortCard({
               onSky
             />
           </div>
-          {slope ? (
-            <ElevationProfile
-              profile={slope}
-              pins={
-                full
-                  ? slopePins({
-                      slope,
-                      snow,
-                      weather,
-                      baseM,
-                      summitM,
-                      locale,
-                      t,
-                    })
-                  : undefined
-              }
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              className={full ? "h-[230px]" : "h-[74px]"}
-            />
-          )}
         </>
+      }
+      slope={
+        slope ? (
+          <ElevationProfile
+            profile={slope}
+            pins={
+              full
+                ? slopePins({
+                    slope,
+                    snow,
+                    weather,
+                    baseM,
+                    summitM,
+                    locale,
+                    t,
+                  })
+                : undefined
+            }
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "bg-linear-to-b from-[#2a63a5] to-[#7fb0dd]",
+              full ? "h-[230px]" : "h-[74px]",
+            )}
+          />
+        )
       }
     >
       <div className="flex flex-col gap-7 px-5 pt-3 pb-5">

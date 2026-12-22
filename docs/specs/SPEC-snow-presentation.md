@@ -15,8 +15,15 @@ The API does every sum and every rule; the web only draws what it is given.
 | Snow surface | One chip: powder, groomed, icy, wet, spring | – | Beside the chip | No chip at all |
 | Ski day | Overnight and daytime snow, two segments with widths in proportion | Flags: strong wind, night freeze, day thaw | On each segment | "—" |
 | Hour by hour | Temperature | Snow, wind | Above the strip | The strip is left out |
-| Map pin | Name and one number, the headline depth | A grey dot when closed | On the resort page | "—" |
-| Ranking row (64px) | New snow | Next three ski days as bars, lifts n/m, bus time | One line above the list | "—" |
+| Map pin | Name and one number, the reported depth (never a model's) | A grey dot when closed | On the resort page | "—" |
+| Ranking row (64px) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Under the list | "—" |
+| Departure row (56px) | Minutes until it leaves | Line, where to, clock time | – | A bus that has left fades to 40% |
+| Chosen trip | Whole time (32px) | One bar, a coloured piece a leg | – | A leg with no time gets an even share |
+
+The resort opens as a half sheet (new snow, summit, slope); "Full report" gives the whole page. The home sheet has
+three stages: 18% the next departure, 52% the board, 92% the ranking. From 768 px wide all of it stands in one
+380 px column beside the map. Offline, a 28 px strip on top gives the time of the data, and countdowns become the
+saved clock times, marked "cached".
 
 - A depth reported at one point is drawn with that point's name (黒菱). Its height isn't published, so its pin sits
   at mid-slope, is labelled with the name, and never says "base" or "summit".
@@ -28,12 +35,14 @@ The API does every sum and every rule; the web only draws what it is given.
 ```jsonc
 { "resortId": "happo-one", "shape": "terrain", "source": "Terrain Tiles (SRTM)",
   "points": [{ "distanceM": 0, "elevationM": 779 }, …],   // 61, base first
-  "lifts": [{ "id": "…", "name": "…", "liftType": "gondola", "baseElevationM": 767, "topElevationM": 1391 }] }
+  "lifts": [{ "id": "…", "name": "…", "liftType": "gondola", "baseElevationM": 767, "topElevationM": 1391 }],
+  "ridges": [[…61 heights…], […]] }
 ```
 - The ground under a straight line from the resort's first access point to the top of its highest ski lift, read from
   the same Terrarium tiles the map draws (zoom 12, about 31 m a pixel). It isn't a run.
+- `ridges` is the real ground 0.6 and 1.2 km beside that line, at the same 61 distances, for the hills behind it.
 - Tsugaike's sightseeing ropeway doesn't count as a ski lift: it ends far above the top lift.
-- Tiles unreachable: `shape: "straight"`, two points from the resort's stated heights, cached one minute.
+- Tiles unreachable: `shape: "straight"`, two points from the resort's stated heights and no ridges, cached one minute.
 - All resorts in one answer, so the service worker keeps every profile for offline.
 
 ### `GET /api/snow/ski-days` → `ResortSkiDays[]`
@@ -57,6 +66,7 @@ The API does every sum and every rule; the web only draws what it is given.
 | `day_thaw` 日融 | Above 0 °C at the foot during the day |
 
 ### Added to existing answers
+- `ResortSnow.newSnowAsOf`: the time of the new-snow number, which can be from another source than the depth.
 - `ResortSnow.lifts` (`/api/snow/resorts`): `{open, total, asOf, source}` or `null`. Counted from the lift table on the
   resort's hakubavalley.com page, the page the depth comes from. Only an update from today counts. A lift listed twice
   (day and night) is one lift, open if either row is. An unknown status, or a table cut short, gives `null`.
