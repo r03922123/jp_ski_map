@@ -1,6 +1,7 @@
 """Elevation profiles, base to summit, for every resort (SPEC-snow-presentation)."""
 
 import contextlib
+import math
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from itertools import repeat
@@ -17,8 +18,10 @@ from hakuba_api.terrain.dem import Heights, Tile, fetch_tile, sample, tiles_for
 from hakuba_api.terrain.models import ElevationProfile, ProfileLift, ProfilePoint
 
 POINTS = 61
+RIDGES_KM = (0.6, 1.2)  # beside the line, to the left of someone looking uphill
 TERRAIN_SOURCE = "Terrain Tiles (SRTM)"
 STATED_SOURCE = "Elevations stated by the resort"
+KM_PER_DEGREE = 111.32
 # Tsugaike's ropeway carries sightseers to 1,829 m, far above the resort's top lift
 NOT_FOR_SKIING = {"cable_car"}
 
@@ -93,6 +96,16 @@ def _straight(resort: Resort, top: Coord, lifts: list[SkiLine]) -> ElevationProf
     )
 
 
+def _beside(line: list[Coord], offset_km: float) -> list[Coord]:
+    """The line moved sideways by `offset_km`."""
+    a, b = line[0], line[-1]
+    east_km = math.cos(math.radians(a.lat)) * KM_PER_DEGREE
+    north, east = (b.lat - a.lat) * KM_PER_DEGREE, (b.lng - a.lng) * east_km
+    length = math.hypot(north, east)
+    lat, lng = offset_km * east / length / KM_PER_DEGREE, -offset_km * north / length / east_km
+    return [Coord(lat=p.lat + lat, lng=p.lng + lng) for p in line]
+
+
 def resort_profile(resort: Resort) -> ElevationProfile | None:
     lifts = _ski_lifts(resort.id)
     if not lifts:
@@ -110,7 +123,8 @@ def resort_profile(resort: Resort) -> ElevationProfile | None:
             )
             for i in range(POINTS)
         ]
-        tiles = _need(line)
+        ridges = [_beside(line, d) for d in RIDGES_KM]
+        tiles = _need([*line, *(p for r in ridges for p in r)])
     except UpstreamError:
         # which end is the top isn't known without heights: the far one from the base
         return _straight(resort, max(ends, key=lambda c: km(base, c)), lifts)
@@ -126,6 +140,7 @@ def resort_profile(resort: Resort) -> ElevationProfile | None:
         ],
         shape="terrain",
         source=TERRAIN_SOURCE,
+        ridges=[[round(sample(tiles, p.lat, p.lng)) for p in r] for r in ridges],
         lifts=_lifts(lifts),
     )
 

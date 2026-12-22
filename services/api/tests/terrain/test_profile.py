@@ -110,11 +110,8 @@ def test_happos_profile_climbs_from_its_base_to_the_grat_quad() -> None:
     assert len(first.json()) == 10
     assert "s-maxage=86400" in first.headers["cache-control"]
     happo = next(p for p in first.json() if p["resortId"] == "happo-one")
-    assert (happo["shape"], happo["source"], len(happo["points"])) == (
-        "terrain",
-        TERRAIN_SOURCE,
-        61,
-    )
+    assert (happo["shape"], happo["source"]) == ("terrain", TERRAIN_SOURCE)
+    assert [len(x) for x in (happo["points"], *happo["ridges"])] == [61, 61, 61]
     start, end = happo["points"][0], happo["points"][-1]
     assert start["distanceM"] == 0 and 3300 < end["distanceM"] < 3500
     assert abs(start["elevationM"] - 779) <= 10 and abs(end["elevationM"] - 1828) <= 10
@@ -129,6 +126,7 @@ def test_without_tiles_it_is_a_straight_line_between_the_stated_heights() -> Non
     happo = next(p for p in r.json() if p["resortId"] == "happo-one")
     assert (happo["shape"], happo["source"]) == ("straight", STATED_SOURCE)
     assert [p["elevationM"] for p in happo["points"]] == [760, 1831]
+    assert happo["ridges"] == []
     assert "s-maxage=60" in r.headers["cache-control"]
 
 

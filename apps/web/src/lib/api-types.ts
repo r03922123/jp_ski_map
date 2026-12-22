@@ -606,6 +606,11 @@ export interface components {
             shape: "terrain" | "straight";
             /** Source */
             source: string;
+            /**
+             * Ridges
+             * @default []
+             */
+            ridges: number[][];
             /** Lifts */
             lifts: components["schemas"]["ProfileLift"][];
         };
@@ -616,10 +621,14 @@ export interface components {
         Factors: {
             /** Walktime */
             walkTime: number | null;
+            /** Newsnow */
+            newSnow: number | null;
             /** Freshsnow */
             freshSnow: number | null;
             /** Snowdepth */
             snowDepth: number | null;
+            /** Liftsopen */
+            liftsOpen: number | null;
             /** Runs */
             runs: number | null;
             /** Area */
@@ -1051,6 +1060,11 @@ export interface components {
             reportedDepthCm: number | null;
             /** Reporteddepthat */
             reportedDepthAt: string | null;
+            /**
+             * Newsnowasof
+             * Format: date-time
+             */
+            newSnowAsOf: string;
             /** Newsnowsource */
             newSnowSource: string;
             /** Temperaturesource */
@@ -1911,7 +1925,7 @@ export interface operations {
         parameters: {
             query: {
                 from: string;
-                sort?: "walk_time" | "fresh_snow" | "snow_depth" | "runs" | "area" | "run_length" | "vertical" | "price";
+                sort?: "walk_time" | "new_snow" | "fresh_snow" | "snow_depth" | "lifts_open" | "runs" | "area" | "run_length" | "vertical" | "price";
                 nightSkiing?: boolean | null;
                 hakubaValleyPass?: boolean | null;
                 maxWalkMin?: number | null;

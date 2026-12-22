@@ -36,6 +36,7 @@ class ResortSnow(ApiModel):
     depth_source: Literal["reported", "model"] | None
     reported_depth_cm: int | None
     reported_depth_at: str | None  # measuring point as published; None = not named
+    new_snow_as_of: datetime
     new_snow_source: str
     temperature_source: str
     temperature_as_of: datetime
@@ -109,6 +110,7 @@ def resort_snow(report: SnowReport, resort: Resort) -> ResortSnow:
         depth_source=depth.source if known else None,
         reported_depth_cm=depth.reported,
         reported_depth_at=depth.reported_at,
+        new_snow_as_of=report.as_of,
         new_snow_source="Open-Meteo model estimate",
         temperature_source=temps.source,
         temperature_as_of=temps.as_of or report.as_of,

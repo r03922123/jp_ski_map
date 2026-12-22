@@ -13,7 +13,7 @@ from hakuba_api.ranking.rank import Filters, RankInput, rank
 from hakuba_api.ranking.router import get_snow_reports
 from hakuba_api.routing.models import MatrixCell, Mode
 from hakuba_api.routing.router import get_valhalla
-from hakuba_api.snow.models import NewSnow, SnowDepth, SnowReport, SummitTemps
+from hakuba_api.snow.models import LiftStatus, NewSnow, SnowDepth, SnowReport, SummitTemps
 
 JST = ZoneInfo("Asia/Tokyo")
 
@@ -274,3 +274,16 @@ def test_rank_endpoint_carries_each_resorts_sources(api: TestClient) -> None:
         assert resort is not None
         assert row["statsSource"] == resort.stats_source
         assert row["website"] == resort.website
+
+
+def test_new_snow_and_open_lifts_rank_highest_first_with_unknown_last() -> None:
+    a, b, c = inputs()
+    assert a.snow and b.snow
+    a.snow.lifts = LiftStatus(open=3, total=4, as_of=a.snow.as_of, source="s")
+    b.snow.lifts = LiftStatus(open=5, total=20, as_of=b.snow.as_of, source="s")
+    c.snow = None
+    # past 24 h alone: 30 cm fell at b, 10 at a
+    assert [r.resort_id for r in rank([a, b, c], "new_snow", Filters())] == ["b", "a", "c"]
+    # the share, not the count: 3 of 4 before 5 of 20
+    ranked = rank([a, b, c], "lifts_open", Filters())
+    assert [(r.resort_id, r.sort_value) for r in ranked] == [("a", 0.75), ("b", 0.25), ("c", None)]

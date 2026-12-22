@@ -24,4 +24,7 @@ class ElevationProfile(ApiModel):
     points: list[ProfilePoint]  # base first; two of them when `shape` is "straight"
     shape: Literal["terrain", "straight"]  # "straight": the terrain tiles couldn't be read
     source: str
+    # the ground beside the line, further away each time, at the same distances: what stands
+    # behind the slope in a drawing. Empty when the shape is "straight"
+    ridges: list[list[int]] = []
     lifts: list[ProfileLift]  # tallest climb first
