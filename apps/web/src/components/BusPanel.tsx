@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { DateTimeField } from "@/components/DateTimeField";
 import { StopLines } from "@/components/StopLines";
 import { StopList } from "@/components/StopList";
 import type {
@@ -702,9 +703,8 @@ export function BusPanel(props: BusPanelProps) {
           <label htmlFor="depart-at" className="font-medium">
             {t.leaveAfter}
           </label>
-          <input
+          <DateTimeField
             id="depart-at"
-            type="datetime-local"
             className="rounded-md border bg-background px-2 py-1"
             value={draftDepart}
             min={range.min}

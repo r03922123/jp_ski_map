@@ -10,7 +10,7 @@ import {
   type Suggestion,
 } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
-import { useI18n } from "@/lib/i18n";
+import { type Messages, useI18n } from "@/lib/i18n";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
@@ -45,10 +45,18 @@ function Highlighted({
   );
 }
 
+/** "Café · 120 m" in the page's language; savedMatches already words a saved place's. */
+function detailText(s: Suggestion, t: Messages): string | null {
+  if (!s.detail || s.source === "saved") return s.detail;
+  const [type, ...rest] = s.detail.split(" · ");
+  return [t.placeTypes[type] ?? type, ...rest].join(" · ");
+}
+
 function Row({ s }: { s: Suggestion }) {
+  const { t } = useI18n();
   const icon =
     s.source === "saved"
-      ? s.detail?.startsWith("My hotel")
+      ? s.detail?.startsWith(t.chipMyHotel)
         ? "🏨"
         : "★"
       : (ICONS[s.kind] ?? "📍");
@@ -71,7 +79,7 @@ function Row({ s }: { s: Suggestion }) {
         </span>
         {s.detail && (
           <span className="line-clamp-1 break-words text-xs text-muted-foreground">
-            {s.detail}
+            {detailText(s, t)}
           </span>
         )}
       </span>
@@ -150,7 +158,10 @@ export function SearchBox({
   // every page with a destination would search for its name (found by the resilience
   // journey: a broken suggest endpoint crashed the page on load)
   const [typed, setTyped] = useState(false);
-  const query = useDebouncedValue(typed ? text.trim() : "", DEBOUNCE_MS);
+  const live = typed ? text.trim() : "";
+  const query = useDebouncedValue(live, DEBOUNCE_MS);
+  // the box says something the last request didn't ask: its rows answer the old text
+  const settling = live !== query;
   const listId = useId();
 
   useEffect(() => setRecent(loadRecent()), []); // browser storage: client only
@@ -166,7 +177,7 @@ export function SearchBox({
   }, [label, restoreOnBlur]);
 
   // a chip alone lists its nearest places: an empty query, not a search for its name
-  const asking = query !== "" || category !== null;
+  const asking = live !== "" || category !== null;
   const results = useQuery({
     queryKey: ["suggest", query, near, category],
     queryFn: async () => {
@@ -178,33 +189,44 @@ export function SearchBox({
         ? fetchSuggestions(query, near, category)
         : fetchSuggestions(query, near);
     },
-    enabled: asking,
+    enabled: query !== "" || category !== null,
     retry: false,
     staleTime: 60_000,
-    placeholderData: (previous) => previous, // keep rows while the next keystroke loads
+    // the map moved: the same question's rows stay up while the nearer ones load. New text
+    // or another chip shows none, or Enter could pick a row of the old question
+    placeholderData: (previous, last) =>
+      last?.queryKey[1] === query && last.queryKey[3] === category
+        ? previous
+        : undefined,
   });
+  const found = settling ? undefined : results.data;
   const saved = useSaved();
   // Saved places first, like Google: instant (no request) and never listed twice.
   const savedRows = useMemo(
-    () => (category ? [] : savedMatches(saved, query)),
-    [saved, query, category],
+    () => (category ? [] : savedMatches(saved, live, t)),
+    [saved, live, category, t],
   );
+  const failed =
+    !settling &&
+    // offline the request waits, unsent: say so rather than show nothing
+    (results.isError ||
+      (results.isPaused && found === undefined && savedRows.length === 0));
   const savedIds = new Set(savedRows.map((s) => s.id));
   const notSaved = (s: Suggestion) => !savedIds.has(s.id);
   const suggestions = asking
-    ? [...savedRows, ...(results.data ?? []).filter(notSaved)]
+    ? [...savedRows, ...(found ?? []).filter(notSaved)]
     : [];
   const recentRows = [...savedRows, ...recent.filter(notSaved)];
   const showRecent = open && !asking && recentRows.length > 0;
   const showList =
-    open && asking && (results.data !== undefined || savedRows.length > 0);
+    open && asking && (found !== undefined || savedRows.length > 0);
   const rows = showRecent ? recentRows : suggestions;
-  // T2: the first answer for a query is on its way (later keystrokes keep the old rows)
+  // T2: the answer for this text is on its way
   const searching =
     open &&
     asking &&
-    results.isFetching &&
-    results.data === undefined &&
+    (settling || results.isFetching) &&
+    found === undefined &&
     savedRows.length === 0;
   // T2: a Back action while the search surface is open, as in Google Maps
   const surfaceOpen = showList || showRecent || searching;
@@ -262,7 +284,7 @@ export function SearchBox({
       rows.length > 0 &&
       // only an explicit choice: typed text (Enter = its top suggestion) or a row
       // highlighted with the arrows; never the top recent of a box nobody typed in
-      (query.length > 0 || active >= 0)
+      (live.length > 0 || active >= 0)
     ) {
       e.preventDefault();
       choose(rows[Math.max(active, 0)]);
@@ -353,17 +375,17 @@ export function SearchBox({
           ✕
         </button>
       )}
-      {results.isError && (
+      {failed && (
         <p role="alert" className="mt-1 px-2 text-xs text-destructive">
           {t.searchUnavailable}
         </p>
       )}
-      {searching && !results.isError && (
+      {searching && !failed && (
         <output className="absolute left-0 top-full z-20 mt-1 block min-w-full sm:min-w-[26rem] max-w-[calc(100vw-1rem)] rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
           {t.searching}
         </output>
       )}
-      {(showList || showRecent) && !results.isError && (
+      {(showList || showRecent) && !failed && (
         <div
           id={listId}
           role="listbox"

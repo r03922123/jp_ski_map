@@ -81,6 +81,7 @@ const MapView = dynamic(() => import("./MapView"), { ssr: false });
 export function MapShell() {
   const { locale, t } = useI18n();
   const [loaded, setLoaded] = useState(false);
+  const [tiles, setTiles] = useState(false);
   const [routeSetup, setRouteSetup] = useState(false);
   const [explorePlace, setExplorePlace] = useState<Suggestion | null>(null);
   const [searchCategory, setSearchCategory] = useState<SearchCategory | null>(
@@ -478,6 +479,7 @@ export function MapShell() {
         { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
       }
       data-map-loaded={loaded}
+      data-map-tiles={tiles}
       data-theme={style}
       data-route-points={routeData?.geometry.coordinates.length ?? 0}
       data-route-layers={routeLayers}
@@ -582,7 +584,7 @@ export function MapShell() {
                   data-search-categories
                   // a phone on its side has no room for this row once a start's actions
                   // show: it pushed the header over the map credits
-                  className={`m-0 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5 ${origin ? "max-md:[@media(max-height:479px)]:hidden" : ""}`}
+                  className={`m-0 flex gap-1 overflow-x-auto border-0 p-0 pb-0.5 ${origin ? "max-md:[@media(max-height:479px)]:hidden" : ""}`}
                 >
                   {(
                     [
@@ -980,9 +982,11 @@ export function MapShell() {
           )}
         </BottomSheet>
       )}
+      <div aria-hidden="true" className="map-placeholder" />
       {/* after the sheet in the DOM, so Tab reaches the search box before the map's
           ~20 markers and links (T78); it paints below everything (z-index 0) */}
       <MapView
+        onTiles={() => setTiles(true)}
         terrainStyle={style}
         slimSheet={slimSheet}
         weather={weather.data ?? null}

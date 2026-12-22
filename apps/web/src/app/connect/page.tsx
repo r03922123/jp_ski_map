@@ -38,7 +38,10 @@ export default function ConnectPage() {
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("fail"))))
       .then((data: { tools?: RegisteredTool[] }) => {
         if (!active) return;
-        setTools(Array.isArray(data.tools) ? data.tools : []);
+        // the registry is never empty: no tools means the list could not be read
+        if (Array.isArray(data.tools) && data.tools.length > 0)
+          setTools(data.tools);
+        else setToolsError(true);
       })
       .catch(() => {
         if (!active) return;
@@ -82,7 +85,7 @@ export default function ConnectPage() {
           {t.connectTitle}
         </h1>
         <p className="mt-3 text-slate-700">
-          {t.connectSubtitle(tools?.length ?? 0)}
+          {t.connectSubtitle(tools?.length ?? null)}
         </p>
         <div className="mt-5">
           <ClaudeHint />

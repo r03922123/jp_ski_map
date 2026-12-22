@@ -1,6 +1,8 @@
 export const HAKUBA_VIEW = { latitude: 36.7, longitude: 137.86, zoom: 11 };
 
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+/** The style's source of land, water, roads and labels. */
+export const BASE_SOURCE = "openmaptiles";
 
 /**
  * Terrain for the hillshade (SPEC-ski-runs v1.3); Japan at 1–10 m, free for app use per its FAQ.

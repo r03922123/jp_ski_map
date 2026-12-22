@@ -240,8 +240,8 @@ export const ja: Messages = {
 
   // /connect page (T2)
   connectTitle: "AIアシスタントと連携",
-  connectSubtitle: (n: number) =>
-    `白馬バレーの場所検索・徒歩経路・積雪・スキー場・シャトル時刻の${n}種類の読み取り専用ツールをAIアシスタントに接続します。`,
+  connectSubtitle: (n: number | null) =>
+    `白馬バレーの場所検索・徒歩経路・積雪・スキー場・シャトル時刻の${n === null ? "" : `${n}種類の`}読み取り専用ツールをAIアシスタントに接続します。`,
   connectManualSetup: "その他のアプリでの手動設定",
   connectManualDesc:
     "対応アプリで「Streamable HTTP」を選び、認証を「なし (None)」に設定してください。",
@@ -485,6 +485,45 @@ export const ja: Messages = {
     `いま歩いて行く · ${time}以降の${place}行きバスを見る`,
   guideNote:
     "ピンの位置は目安です · © OpenStreetMap contributors。在庫や営業時間は各店舗にご確認ください。徒歩時間に試着や買い物の時間は含みません。",
+  placeTypes: {
+    "Ski resort": "スキー場",
+    "Ski resort base": "スキー場ベース",
+    "Bus stop": "バス停",
+    Hotel: "ホテル",
+    "Guest House": "ゲストハウス",
+    Hostel: "ホステル",
+    Apartment: "アパートメント",
+    Chalet: "シャレー",
+    Other: "その他",
+    Place: "場所",
+    Address: "住所",
+    Café: "カフェ",
+    "Coffee shop": "コーヒーショップ",
+    Restaurant: "レストラン",
+    "Fast food": "ファストフード",
+    Bar: "バー",
+    Pub: "パブ",
+    "Food court": "フードコート",
+    Bakery: "ベーカリー",
+    Onsen: "温泉",
+    Spa: "スパ",
+    "Hot spring": "温泉",
+  },
+  dateTimeText: (value) => {
+    // read as UTC and written as UTC: the value is already Hakuba wall-clock time
+    const d = new Date(`${value}Z`);
+    return Number.isNaN(d.getTime())
+      ? ""
+      : d.toLocaleString("ja-JP", {
+          timeZone: "UTC",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+  },
   listNames: {
     starred: "スター付き",
     favorites: "お気に入り",

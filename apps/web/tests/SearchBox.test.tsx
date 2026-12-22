@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -12,6 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchBox } from "@/components/SearchBox";
 import type { Suggestion } from "@/lib/api";
 import * as api from "@/lib/api";
+import { I18nProvider } from "@/lib/i18n";
+import { ja } from "@/lib/i18n/ja";
 import { loadRecent, RECENT_KEY, rememberRecent } from "@/lib/recent-searches";
 import { savedStore, setHotel, toggleInList } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
@@ -378,6 +384,119 @@ describe("SearchBox", () => {
       await screen.findByRole("option", { name: /Hotel Hakuba/ }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Searching/)).toBeNull();
+  });
+
+  // Phase 1.5: "happo" rows stayed up, and Enter picked one, while "cortina" was loading
+  it("drops the old rows as soon as the text changes, and Enter can't pick one", async () => {
+    let resolve: (v: Suggestion[]) => void = () => {};
+    vi.spyOn(api, "fetchSuggestions").mockImplementation((q) =>
+      q === "hotel"
+        ? Promise.resolve([hotelHakuba])
+        : new Promise((r) => {
+            resolve = r;
+          }),
+    );
+    const { input, onSelect } = renderBox();
+    fireEvent.change(input, { target: { value: "hotel" } });
+    await screen.findByRole("option", { name: /Hotel Hakuba/ });
+
+    fireEvent.change(input, { target: { value: "tokyu" } });
+    // before the debounce ends …
+    expect(screen.queryByRole("option")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(/Searching/);
+    // … and while the new request is out
+    await waitFor(() =>
+      expect(api.fetchSuggestions).toHaveBeenCalledWith("tokyu", NEAR),
+    );
+    expect(screen.queryByRole("option")).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await act(async () => resolve([tokyuStop]));
+    expect(await screen.findByRole("option")).toHaveTextContent("Tokyu");
+  });
+
+  it("keeps the rows when only the map centre moved", async () => {
+    vi.spyOn(api, "fetchSuggestions").mockImplementation((_q, near) =>
+      near === NEAR ? Promise.resolve([hotelHakuba]) : new Promise(() => {}),
+    );
+    const client = new QueryClient();
+    const box = (near: typeof NEAR) => (
+      <QueryClientProvider client={client}>
+        <SearchBox onSelect={() => {}} near={near} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(box(NEAR));
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "hotel" },
+    });
+    await screen.findByRole("option", { name: /Hotel Hakuba/ });
+    rerender(box({ lat: 36.8, lng: 137.9 }));
+    expect(
+      screen.getByRole("option", { name: /Hotel Hakuba/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("names each kind of place in Japanese", async () => {
+    localStorage.setItem("hakuba:locale", "ja");
+    const cafe = {
+      ...tokyuStop,
+      id: "osm:node/1",
+      kind: "place" as const,
+      name: "Lion",
+      detail: "Café · 120 m",
+    };
+    vi.spyOn(api, "fetchSuggestions").mockResolvedValue([
+      hotelHakuba,
+      tokyuStop,
+      cafe,
+    ]);
+    render(
+      <I18nProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <SearchBox onSelect={() => {}} near={NEAR} />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "h" } });
+    const rows = await screen.findAllByRole("option");
+    expect(rows[0]).toHaveTextContent("ホテル");
+    expect(rows[0]).not.toHaveTextContent(/Hotel$/);
+    expect(rows[1]).toHaveTextContent(/バス停$/);
+    expect(rows[2]).toHaveTextContent(/カフェ · 120 m$/);
+  });
+
+  it("names My hotel and the built-in lists in Japanese", async () => {
+    localStorage.setItem("hakuba:locale", "ja");
+    savedStore.update((st) =>
+      toggleInList(
+        setHotel(st, { ...hotelHakuba, kind: "lodging" }),
+        { ...hotelHakuba, kind: "lodging" },
+        "starred",
+      ),
+    );
+    render(
+      <I18nProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <SearchBox onSelect={() => {}} near={NEAR} />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+    fireEvent.focus(screen.getByRole("combobox"));
+    const row = await screen.findByRole("option");
+    expect(row).toHaveTextContent(`${ja.chipMyHotel} · スター付き`);
+    expect(row).toHaveTextContent("🏨");
+  });
+
+  it("offline, says search is unavailable instead of showing nothing", async () => {
+    onlineManager.setOnline(false);
+    try {
+      const { input } = renderBox();
+      fireEvent.change(input, { target: { value: "Hotel" } });
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   // T2: a Back action leaves the search surface without changing the trip

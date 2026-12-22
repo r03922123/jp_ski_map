@@ -330,3 +330,24 @@
     0 4px 20px #1634491f,
     0 1px 4px #10334c21;
 }
+
+/* Until the base map's tiles arrive, the canvas is clear and the valley's own relief shows
+   through: our hillshade of the opening view (HAKUBA_VIEW, 2048 x 1408 px, stored at 768),
+   so the real map fades in over the same mountains. */
+.map-placeholder {
+  position: absolute;
+  inset: 0;
+  background:
+    #f5f9fc url("/terrain-placeholder.webp") center / 2048px 1408px no-repeat;
+}
+.maplibregl-map .maplibregl-canvas {
+  transition: opacity 250ms;
+}
+[data-map-tiles="false"] .maplibregl-canvas {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .maplibregl-map .maplibregl-canvas {
+    transition: none;
+  }
+}
