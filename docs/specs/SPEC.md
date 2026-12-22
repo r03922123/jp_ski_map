@@ -42,6 +42,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `pipeline` | Rebuild every data artifact from the shuttle-bus URL with no human step: stage DAG, snapshot store, lock file, automatic verification *(proposed 2026-11-18, ADR-0007)* | every data-producing module |
 | `ask-maps` | Ask the map a question: a bounded tool loop over the agent-tools, cited answers, cited places pinned *(proposed 2026-11-18, ADR-0007)* | `agent-tools` |
 | `ski-runs` | Runs and lifts of the 10 resorts on the map, coloured by difficulty (OpenSkiMap snapshot) *(proposed 2026-11-23)* | `resort-catalog` |
+| `hakuba-table` | The valley as a bounded terrain model: baked elevation, camera moves, projection layers, Table and Field modes *(in progress, 2026-12-22)* | `web-app`, `ski-runs`, `bus-schedules` (contracts only) |
 
 **Build order:** `resort-catalog` → `place-search`, `routing` → `web-app` (🚶 + 🚗 route) → `snow-conditions` → `resort-ranking` → `bus-schedules` + 🚌 tab
 **v1.6 build order:** `game-theme` → `progression` → `web-app` wiring
