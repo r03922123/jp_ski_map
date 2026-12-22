@@ -151,7 +151,8 @@ for (const [name, viewport] of [
 
 // UX panel F1 (2026-11-23): with a start set, the sheet covered the compass, so a tap on it
 // reached the sheet. It is the only way back to north (review of #119): it rises with the
-// credits, and a touch phone with the sheet up shows no zoom buttons (pinch zooms)
+// credits, and a touch phone with the sheet up shows no zoom buttons (pinch zooms). Since the
+// Right now home the sheet is up with no start too
 type DevMap = { setBearing(b: number): void; getBearing(): number };
 /** The map's bearing in whole degrees, after turning it to `to` when given. */
 const bearing = (page: Page, to?: number) =>
@@ -174,7 +175,7 @@ async function swipeSheetDown(page: Page) {
 
 const PHONE = { width: 390, height: 844 };
 for (const [name, viewport, url, sheet, zoomButtons] of [
-  ["phone 390x844, no start", PHONE, "/", null, true],
+  ["phone 390x844, no start", PHONE, "/", null, false],
   ["phone 390x844, ranked list", PHONE, START, "collapsed", false],
   ["phone 390x844, with a trip", PHONE, TRIP, "collapsed", false],
   ["phone 390x844, low sheet", PHONE, TRIP, "low", false],

@@ -22,6 +22,7 @@ type DevMap = {
   jumpTo(o: { center: [number, number]; zoom: number }): void;
   isMoving(): boolean;
   unproject(p: [number, number]): { lng: number; lat: number };
+  panBy(offset: [number, number], o: { duration: number }): void;
   once(event: "idle", done: () => void): void;
 };
 
@@ -151,7 +152,7 @@ test("a click on a lift opens its card, the start unchanged", async ({
 });
 
 // SPEC-ski-runs v1.4: the resort card, and the run card's height profile on the map
-test("a click on a resort chip opens its card with OpenSkiMap's numbers", async ({
+test("a click on a resort chip opens its card with the resort's numbers", async ({
   page,
 }) => {
   await openMap(page);
@@ -160,7 +161,16 @@ test("a click on a resort chip opens its card with OpenSkiMap's numbers", async 
     name: "Hakuba Happo-One Snow Resort",
   });
   await expect(card).toContainText("Downhill runs");
-  await expect(card).toContainText("1 Gondola, 21 Chair lifts");
+  // the lift counts are the resort's own (the catalogue), not the lines OpenSkiMap has
+  const resorts = (await (await page.request.get("/api/resorts")).json()) as {
+    id: string;
+    stats: { gondolas: number; chairLifts: number };
+  }[];
+  const stats = resorts.find((r) => r.id === "happo-one")?.stats;
+  expect(stats?.chairLifts).toBeGreaterThan(15);
+  await expect(card).toContainText(
+    `${stats?.gondolas} Gondola, ${stats?.chairLifts} Chair lifts`,
+  );
   // since #197 the card only offers the resort: its Directions button makes it the destination
   expect(new URL(page.url()).searchParams.get("resort")).toBeNull();
   await card.getByRole("button", { name: "Directions" }).click();
@@ -282,6 +292,8 @@ for (const size of [
             .__hakubaMap;
           const c = map.unproject(at);
           map.jumpTo({ center: [c.lng, c.lat], zoom: 14 });
+          // clear of the home sheet, which covers the middle of a phone's map
+          map.panBy([0, window.innerWidth < 768 ? 200 : 0], { duration: 0 });
         },
         [box.x + box.width / 2, box.y + box.height / 2] as [number, number],
       );

@@ -695,6 +695,15 @@ export function BusPanel(props: BusPanelProps) {
   useEffect(() => {
     setDraftDepart(departAt);
   }, [departAt]);
+  // The season can load after an edit, which was then held to today–a year ahead: hold it to
+  // the season too. "Now" (no edit) stays, and the panel says when the shuttles start.
+  const edited = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the range moves, not on each edit
+  useEffect(() => {
+    if (!edited.current || document.activeElement?.id === "depart-at") return;
+    const clamped = clampDepart(departAt, range);
+    if (clamped !== departAt) onDepartAtChange(clamped);
+  }, [range.min, range.max]);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -711,6 +720,7 @@ export function BusPanel(props: BusPanelProps) {
             max={range.max}
             onChange={(e) => {
               const next = e.target.value;
+              edited.current = true;
               if (next !== "" && next > range.max) {
                 setDraftDepart(range.max);
                 onDepartAtChange(range.max);

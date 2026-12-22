@@ -954,4 +954,43 @@ describe("BusPanel sort and total time (v1.35)", () => {
 
     expect(screen.queryByLabelText("Sort")).not.toBeInTheDocument();
   });
+
+  it("pulls an edited date into the season when the season loads after the edit", () => {
+    vi.useFakeTimers({ now: new Date("2026-11-03T10:00:00+09:00") });
+    onTestFinished(() => void vi.useRealTimers());
+    const onDepartAtChange = vi.fn();
+    const props: BusPanelProps = {
+      resorts,
+      result: { status: "loading" },
+      night: { status: "idle" },
+      showNight: false,
+      onShowNightChange: vi.fn(),
+      freeOnly: false,
+      onFreeOnlyChange: vi.fn(),
+      departAt: "2026-11-03T10:00",
+      onDepartAtChange,
+      selected: null,
+      onSelect: vi.fn(),
+    };
+    const seasonSpan = { start: "2026-12-12", end: "2027-03-31" };
+
+    // not edited: "now" stays, and the panel says when the shuttles start
+    const view = render(<BusPanel {...props} />);
+    view.rerender(<BusPanel {...props} seasonSpan={seasonSpan} />);
+    expect(onDepartAtChange).not.toHaveBeenCalled();
+
+    view.rerender(<BusPanel {...props} />);
+    const box = screen.getByLabelText("Leave after");
+    fireEvent.change(box, { target: { value: "2020-01-15T08:00" } });
+    fireEvent.blur(box);
+    expect(onDepartAtChange).toHaveBeenLastCalledWith("2026-11-03T00:00");
+    view.rerender(
+      <BusPanel
+        {...props}
+        departAt="2026-11-03T00:00"
+        seasonSpan={seasonSpan}
+      />,
+    );
+    expect(onDepartAtChange).toHaveBeenLastCalledWith("2026-12-12T00:00");
+  });
 });

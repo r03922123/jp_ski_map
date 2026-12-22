@@ -351,6 +351,8 @@ test.describe("offline mid-journey, then back online", () => {
         page,
         context,
       }) => {
+        // an in-season morning: in the evening the recovered answer is "No more departures"
+        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
         await page.goto(JOURNEY);
         await expect(eta(page)).toBeVisible({ timeout: 25_000 });
         await context.setOffline(true);
