@@ -311,7 +311,7 @@ test.describe("offline mid-journey, then back online", () => {
   const cases = [
     {
       // v1.24 (#106) asks for the Walk route up front for its tab time, so switching to Walk
-      // offline usually shows it from the cache with nothing to recover; Bus is never prefetched
+      // offline usually shows it from the cache with nothing to recover; Bus is asked for by its tab
       name: "phone: switch to Bus",
       device: PHONE,
       tab: /bus/i,
@@ -352,7 +352,9 @@ test.describe("offline mid-journey, then back online", () => {
         context,
       }) => {
         // an in-season morning: in the evening the recovered answer is "No more departures"
-        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
+        // 08:03, because the ranking has already asked for the buses at 08:00: at that minute
+        // the tab would show them, marked cached, with nothing to recover
+        await page.clock.setFixedTime(new Date("2027-01-20T08:03:00+09:00"));
         await page.goto(JOURNEY);
         await expect(eta(page)).toBeVisible({ timeout: 25_000 });
         await context.setOffline(true);

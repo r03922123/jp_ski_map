@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { devOnly } from "./dev-only";
 
 /**
  * Visual baselines (Phase 2): the map from three fixed viewpoints, and the phone's screens at
@@ -192,6 +193,7 @@ test.describe("the map", () => {
     ["village", [137.8605, 36.6985], 13.6],
   ] as const)
     test(`viewpoint: ${name}`, async ({ page }) => {
+      devOnly("moves the map through window.__hakubaMap");
       await open(page);
       await page.addStyleTag({
         content:
@@ -218,6 +220,7 @@ test.describe("390 px", () => {
   const handle = (page: Page) => page.locator("[data-sheet] > button").first();
 
   test("home: peek, half and full", async ({ page }) => {
+    devOnly("waits for the map through window.__hakubaMap");
     await open(page);
     await expect(page.locator("[data-departure-mins]").first()).toBeVisible();
     // the phone folds the map's credits after five seconds

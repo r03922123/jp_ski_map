@@ -756,66 +756,70 @@ export function MapShell() {
               notice={savedNotice}
             />
           ) : atHome ? (
-            <RightNowHome
-              origin={homeGeo ?? HAKUBA_STATION.coord}
-              usingFallback={homeGeo === null}
-              resorts={resorts.data ?? []}
-              myHotel={
-                savedState.places.find((p) => p.label === "hotel") ?? null
-              }
-              onSelectResort={(id) => card.openResort(id)}
-              onOpenSkiToday={() => {
-                edit({
-                  type: "startSet",
-                  start: {
-                    by: "pin",
-                    pin: homeStart,
-                  },
-                });
-                edit({ type: "modeChanged", mode: "walk" });
-              }}
-              onOpenBus={() => {
-                edit({
-                  type: "startSet",
-                  start: {
-                    by: "pin",
-                    pin: homeStart,
-                  },
-                });
-                edit({ type: "modeChanged", mode: "bus" });
-              }}
-              onOpenFoodNearby={() => {
-                const chip = document.querySelector<HTMLButtonElement>(
-                  '[data-category-chip="food"]',
-                );
-                chip?.click();
-              }}
-              onOpenMyHotel={() => {
-                const hotel = savedState.places.find(
-                  (p) => p.label === "hotel",
-                );
-                if (hotel) {
+            // a shared link opens on its trip: until it is read, a home shown for a moment
+            // would take a tap that the link's trip then throws away
+            linkRead && (
+              <RightNowHome
+                origin={homeGeo ?? HAKUBA_STATION.coord}
+                usingFallback={homeGeo === null}
+                resorts={resorts.data ?? []}
+                myHotel={
+                  savedState.places.find((p) => p.label === "hotel") ?? null
+                }
+                onSelectResort={(id) => card.openResort(id)}
+                onOpenSkiToday={() => {
                   edit({
                     type: "startSet",
-                    start: { by: "saved", place: hotel },
+                    start: {
+                      by: "pin",
+                      pin: homeStart,
+                    },
                   });
-                  setFlyTo(hotel.coord);
-                } else {
-                  setSavedOpen(true);
-                }
-              }}
-              onPickDeparture={(opt) => {
-                edit({
-                  type: "startSet",
-                  start: {
-                    by: "pin",
-                    pin: homeStart,
-                  },
-                });
-                edit({ type: "modeChanged", mode: "bus" });
-                edit({ type: "busTapped", bus: opt });
-              }}
-            />
+                  edit({ type: "modeChanged", mode: "walk" });
+                }}
+                onOpenBus={() => {
+                  edit({
+                    type: "startSet",
+                    start: {
+                      by: "pin",
+                      pin: homeStart,
+                    },
+                  });
+                  edit({ type: "modeChanged", mode: "bus" });
+                }}
+                onOpenFoodNearby={() => {
+                  const chip = document.querySelector<HTMLButtonElement>(
+                    '[data-category-chip="food"]',
+                  );
+                  chip?.click();
+                }}
+                onOpenMyHotel={() => {
+                  const hotel = savedState.places.find(
+                    (p) => p.label === "hotel",
+                  );
+                  if (hotel) {
+                    edit({
+                      type: "startSet",
+                      start: { by: "saved", place: hotel },
+                    });
+                    setFlyTo(hotel.coord);
+                  } else {
+                    setSavedOpen(true);
+                  }
+                }}
+                onPickDeparture={(opt) => {
+                  edit({
+                    type: "startSet",
+                    start: {
+                      by: "pin",
+                      pin: homeStart,
+                    },
+                  });
+                  edit({ type: "modeChanged", mode: "bus" });
+                  edit({ type: "busTapped", bus: opt });
+                }}
+              />
+            )
           ) : (
             <ModePanel
               mode={mode}

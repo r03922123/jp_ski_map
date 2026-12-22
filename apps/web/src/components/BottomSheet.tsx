@@ -255,7 +255,8 @@ export function BottomSheet({
           : home
             ? expanded
               ? "h-[calc(92dvh-var(--safe-top))]"
-              : "h-[calc(52dvh+var(--safe-bottom))]"
+              : // a phone on its side keeps room for the map's credits above
+                "h-[calc(52dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(40dvh+var(--safe-bottom))]"
             : expanded
               ? "h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-166px-var(--safe-top)))] max-md:[@media(max-height:479px)]:h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-136px))]"
               : slim

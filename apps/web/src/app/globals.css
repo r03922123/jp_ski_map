@@ -239,6 +239,11 @@
     --home-low: max(18dvh, 112px);
     --home-half: 52dvh;
   }
+  @media (max-height: 479px) {
+    :root:has([data-sheet][data-home]) {
+      --home-half: 40dvh;
+    }
+  }
   /* half up, the home sheet leaves the right-hand buttons no room for the corner's own: the
      compass waits for a lower sheet, and the credits stand beside the buttons */
   :has(> [data-sheet][data-home][data-state="collapsed"])
