@@ -17,6 +17,8 @@ Model: `mlx-community/Qwen2.5-VL-3B-Instruct-4bit` (2.9 GB in `~/.cache/huggingf
 | `timetable_vlm/target.py` | the prompt, and the target JSON: stops and times in the printed order |
 | `timetable_vlm/metric.py` | parse, cell and stop accuracy against a target |
 | `timetable_vlm/compare.py` | scores the old labels (app records) and the new ones against a blind transcription; writes `label_comparison.json` |
+| `timetable_vlm/ocr_check.py`, `tools/ocr.swift` | checks the printed labels against macOS Vision, which reads only pixels; writes `ocr_check.json` |
+| `timetable_vlm/label_effect.py` | scores the same model outputs against the old and the new labels; writes `label_effect.json` |
 | `timetable_vlm/synth.py` | renders synthetic posters from train and validation labels (+ perturbed copies), writes the training JSONL |
 | `timetable_vlm/evaluate.py` | runs the model (optionally with a LoRA adapter) on test crops and scores them |
 
@@ -80,6 +82,8 @@ score 1.0 against its label; anything lower marks a correct reading wrong.
   is 0 of 3,142. That number carries the reference's limit: both passes came from one model
   family, so an error the two share would stay hidden. A reviewer also compared 240 cells of six
   routes by eye earlier: 0 mismatches.
+- That reference was not kept, so `compare` cannot be rerun without making a new one. `ocr_check`
+  replaces it for times, with a reader from outside that model family: 1,656 of 1,656 times seen.
 - Per-route numbers: `label_comparison.json`. The reference stays in the gitignored
   `out/reference/`.
 
@@ -95,6 +99,19 @@ They can mislead because the renders are cleaner and simpler than the real poste
 second line under each stop, no arrows for first-stop-only trips, no "Arr./Dep." split cells, no
 footnote stars. A model can get good at the renders and no better (or worse) at the posters. That
 is why the test set is real crops only, and why synthetic accuracy is never reported as the result.
+
+## Results (2026–27)
+
+Same outputs, two label sets, 10 test routes ([the experiment](../../docs/experiments/2026-12-23-timetable-labels.md)):
+
+| Reader | Old labels | Printed labels |
+|---|---|---|
+| A perfect reading | 0.506 | 1.000 |
+| Qwen2.5-VL-3B, zero-shot | 0.000 | 0.000 |
+| Qwen3-VL-4B, zero-shot | 0.466 | **0.890** (+0.424 ± 0.089, paired) |
+
+The old labels made a model that reads 99.5% of the times look like a coin toss. For this PDF the text
+layer is still better than any model: no wrong time found in 1,656.
 
 ## Results (2025–26 data, old labels: history only)
 

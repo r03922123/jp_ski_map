@@ -7,17 +7,20 @@ The model's text is fixed and only the label changes, so a difference comes from
 The protocol was committed before any model ran on the 2026-27 crops (docs/experiments/
 2026-12-23-timetable-labels.md). "perfect" is a perfect reading, i.e. the printed label scored as
 if a model had written it: under the old labels it shows the highest score a model could get.
+times_f1 was added after the first run, to explain it; it decides nothing.
 """
 
 import argparse
 import json
 import math
+import re
+from collections import Counter
 from itertools import combinations
 from statistics import mean, stdev
 
 from hakuba_api.bus.models import Timetable
 
-from timetable_vlm.metric import score
+from timetable_vlm.metric import norm_time, parse_output, score
 from timetable_vlm.paths import GOLD_DIR, MANIFEST, OUT, PKG, PRINTED
 from timetable_vlm.printed import APP_ID
 from timetable_vlm.target import from_printed, to_target
@@ -31,6 +34,22 @@ def both(text: str, new: dict, olds: list[dict]) -> dict:
         "old": max(score(text, o)["cell_acc"] for o in olds),
         "new": score(text, new)["cell_acc"],
     }
+
+
+def times_f1(text: str, new: dict) -> float:
+    """Times read right, wherever they were put: tells misread digits from a misread layout."""
+
+    def times(target: dict | None) -> Counter:
+        return Counter(
+            str(norm_time(m)) for m in re.findall(r"\d{1,2}:\d{2}", json.dumps(cells(target)))
+        )
+
+    def cells(target: dict | None) -> list:
+        dirs = (target or {}).get("directions") or []
+        return [t.get("times") for d in dirs for t in d.get("trips") or []]
+
+    a, b = times(parse_output(text)), times(new)
+    return 2 * (a & b).total() / (a.total() + b.total())
 
 
 def paired(diffs: list[float]) -> dict:
@@ -52,6 +71,7 @@ def summarize(rows: dict[str, dict[str, dict]]) -> dict:
             "old": round(mean(r["old"] for r in by_route.values()), 3),
             "new": round(mean(r["new"] for r in by_route.values()), 3),
             "new_minus_old": paired([r["new"] - r["old"] for r in by_route.values()]),
+            "times_f1": round(mean(r["times_f1"] for r in by_route.values()), 3),
         }
     for a, b in combinations([s for s in rows if s != "perfect"], 2):
         out["model_gap"][f"{b} - {a}"] = {
@@ -78,7 +98,8 @@ def main() -> None:
         olds = apps[APP_ID.get(route, route)]
         texts = {t: (OUT / f"pred-{t}" / f"{route}.txt").read_text() for t in tags}
         for name, text in {"perfect": json.dumps(new), **texts}.items():
-            rows[name][route] = {k: round(v, 4) for k, v in both(text, new, olds).items()}
+            got = both(text, new, olds) | {"times_f1": times_f1(text, new)}
+            rows[name][route] = {k: round(v, 4) for k, v in got.items()}
     result = {**summarize(rows), "routes": rows}
     RESULT.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps({k: result[k] for k in ("systems", "model_gap")}, indent=1))
