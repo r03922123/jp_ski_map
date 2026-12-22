@@ -107,11 +107,9 @@ Lines F/G (and N's return) publish only first-stop departures. The bus query lis
 - `ok` with no departures left: "No more departures after this time today."
 
 **Regular refresh of the operator page:**
-- `timetable-watch.yml` cron:
-  - **daily** 09:00 JST from October to January (`0 0 * 10-12,1 *`), when the new season is published and revised;
-  - **weekly** on Mondays the rest of the year (`0 0 * 2-9 1`).
+- The scheduled GitHub watch was removed on 2026-12-20, after all 2026-27 timetables were transcribed and the operator page dropped its season links. Run `check_sources` by hand before each season instead.
 - `check_sources` already detects new/changed/removed timetable images and the 13 stop-map KMLs. It now also prints `NEW SEASON <S>` when the page's season PDF is newer than the transcribed season, and the issue title then becomes "New shuttle season <S> published".
-- The issue body is a checklist for a Claude Code session (no API budget): the changed files with links, `transcribe → validate → review → check_sources --accept → import_mymaps → locate_stops`.
+- The watch's issue body was a checklist for a Claude Code session (no API budget): the changed files with links, `transcribe → validate → review → check_sources --accept → import_mymaps → locate_stops`.
 - `data.validate` checks that the manifest season is ≥ the latest transcribed season.
 - This needs the repo pushed to GitHub. Until then the same check runs locally with `uv run … check_sources`.
 
@@ -153,7 +151,7 @@ Lines F/G (and N's return) publish only first-stop departures. The bus query lis
 
 **One row per departure of first-stop-only buses.** Several G routes leave the same stop at the same minute, each to different hotels, and could fill every row and hide later timed buses (from Goryu Escal to JR Hakuba at 14:30, all five rows left at 15:00). So first-stop-only trips keep one row per boarding stop and departure minute: the shortest walk from the stop. Timed trips are never thinned, because their different arrivals are a real choice.
 
-**First-stop-only rows.** "Departs <first stop> HH:MM · stop times not published", with `arrivesAt` and `doorArrivesAt` null. We never estimate an arrival. The operator also says the order of stops may vary, so the row names the stop and the walk and says so.
+**First-stop-only rows.** "Departs <first stop> HH:MM · stop times not published", with `arrivesAt` and `doorArrivesAt` null. We never estimate an arrival. The operator also says the order of stops may vary, so the row names the stop and the walk and says so. (Since v1.4 this applies only to directions marked `variableStopOrder`; fixed-order ones get road-time estimates, marked ≈.)
 
 **Known gaps.**
 - N's outward trip publishes no arrival at Norikura, so it is not offered as a way to reach a lodging there; V2 covers that area.
@@ -217,3 +215,108 @@ To precompute a fixed-order direction, run
 from the API environment. Save the JSON output under `data/bus/estimates/<season>/`
 using the timetable filename. The loader checks the three input hashes before use.
 Estimates use cumulative bus-road travel time and do not include dwell or live traffic.
+
+## v1.3: Own stop first, GTFS export, lines per stop (approved 2026-12-18)
+
+The operator published a stop-by-line chart, a line-by-stop chart and a digital map
+(SUPERゲレンデMAP, live bus positions). Checking our answers against that map found one bug
+and two gaps.
+
+**Own stop first.** With the hotel's name given, the hotel's own stop counts as 0 min walk,
+but options were ranked by arrival alone, so a paid bus a 15-minute walk away that arrives
+5 minutes sooner pushed the free shuttle from the hotel door out of the 3 options per
+resort. Now the best walk-0 option leads its resort's list; the rest stay earliest first.
+Regression test: Hotel Hakuba → Iwatake and Happo-One gives E2 at 08:14, Tokyu Hotel →
+Tsugaike gives T3 at 08:15 (2026-12-27 07:30), as the official map does.
+
+**GTFS export.** `python -m hakuba_api.bus.gtfs [--season] [--check]` writes the reviewed
+timetables of a season to `data/bus/gtfs/<season>/` as GTFS static files, the format
+transit apps and MobilityData's validator read, plus `<season>.report.json` with the
+coverage. One calendar service per timetable period (all lines run daily); ● board-only is
+`drop_off_type=1`, ▲ alight-only is `pickup_type=1`; `timepoint=1` only for printed times.
+A trip keeps its timed ends: a blank inner stop is served but untimed, so it is left out,
+and a trip with fewer than 2 timed stops is dropped and counted in the report. Credit:
+`attributions.txt` names the Hakuba Valley Promotion Board.
+
+Acceptance gates, all in CI: MobilityData `gtfs-validator` 7.1.0 reports no ERROR
+(job `gtfs`, jar pinned by SHA-256); Pandera schemas (known ids, times never go backwards
+along a trip, dates inside the season, no stop closed both ways); the committed feed equals
+a fresh export (`--check`); departures read off the official map are in the feed.
+
+2026-27 at merge: 267 of 374 trips (71%), 2186 printed stop times, 0 estimated (v1.4: 374
+of 374, see below). Of the 107
+dropped trips, 106 are the first-stop-only lines F1–F6 and G1–G9: their road-time estimates
+no longer match `bus_stops.json` (stale hashes), so they come back when the estimates are
+regenerated with Valhalla tiles. The other is the first N1 return trip, which prints only
+its first time.
+
+**Lines per stop.** `GET /api/bus/stops/{stopId}/lines?at=` lists every line at a stop with
+its direction, rule (board and alight, board only, drop-off only), next 3 times, last time,
+service period and fare; `GET /api/bus/lines/{routeId}?at=` lists a line's stops in order
+with first and last printed times. Both use the same day's timetables as `/options`. The
+MCP tools `stop_lines` and `line_stops` wrap them; Ask Maps keeps its 5 evaluated tools
+until an eval run includes the new ones. On the web, the chosen trip's boarding step opens
+"All lines at this stop" and links to the official map for live positions; we do not use
+that map's data feed (it publishes no terms).
+
+Verified 2026-12-19 against the [Hotel Hakuba stop sheet](https://www.hakubavalley.com/cms/wp-content/uploads/2026/12/shuttlebus-21.pdf).
+It lists F3 to Hakuba47 and G1 to Goryu. Keep the stops and the road-estimate labels.
+The earlier interactive map result did not offer F3.
+
+## v1.4: Road-time estimates for F/G (2026-12-19)
+
+F1–F6 and G1–G9 print only their first stop's time. Their reviewed directions have a fixed
+stop order, so `python -m hakuba_api.bus.estimates` fills each blank with cumulative Valhalla
+bus-road time from the local tiles (`infra/valhalla/hakuba-tiles.sha256`). Two rules changed:
+
+- **Re-anchor at every printed time.** Time after a printed stop counts from that printed
+  time, not from the first one, so a road-time underestimate before it doesn't carry over.
+  (I2 return printed Happo 14:40 but was estimated at Tsugaike 14:44 via Iwatake; now 14:53.)
+- **Route past a stop without coordinates.** Such a stop gets no estimate, but the legs on
+  either side are joined instead of ending the trip there (G4's Rakuten STAY VILLA).
+
+An estimate is never shown as a printed time. GTFS: `timepoint=0`. API: `departureTimeSource`
+or `arrivalTimeSource` is `estimated`. Web: the time gets a "≈" and the journey says
+"estimated from road time". MCP `next_buses`: `estimated` lists `departs` and/or `arrives`.
+Estimates are cumulative road time with no dwell or traffic, and the API only uses them when
+`VALHALLA_TILES` is set and all three input hashes match (production has the tiles).
+
+Regenerate all of a season after `bus_stops.json` or a timetable changes; a stale hash
+silently drops the estimates (that is how F/G fell out of the v1.3 feed).
+
+2026-27: 374 of 374 trips exported, 2293 printed and 667 estimated stop times, 0 untimed;
+gtfs-validator 7.1.0 reports no notices.
+
+## v1.5: Bus lines on the map (2026-12-19)
+
+**Why.** The official map draws every line in its own colour and opens a stop's lines on a tap. Ours
+only drew the one ride of a planned trip.
+
+**What.**
+- `python -m hakuba_api.bus.shapes <tiles.tar>` routes each direction of each reviewed timetable through
+  its located stops with Valhalla (`ValhallaClient.path`, bus costing) and writes
+  `data/bus/shapes/<season>.geojson`: one LineString per direction (`shapeId` = `<line file>-<direction>`)
+  with the line's colour from `LINE_COLORS`, close to the official map's.
+- The GTFS export uses it: `routes.txt` gains `route_color` and `route_text_color`, `trips.txt` gains
+  `shape_id`, and `shapes.txt` is new. gtfs-validator 7.1.0 (`-c jp`): 0 errors; one warning,
+  `stop_has_too_many_matches_for_shape` (2), where a loop passes the same stop twice.
+- `GET /api/bus/map` returns those lines plus every located stop the season's reviewed timetables
+  serve, as one FeatureCollection, cached for an hour. `deploy-vercel.sh` ships `data/bus/shapes`.
+- Web: a "Bus lines" toggle draws them (`BusLinesLayer`, under the hotel pins). A tap on a stop opens
+  `BusStopCard`: each line in its map colour, where it goes, the next times from now, the days it runs,
+  the fare, and the credit to the Hakuba Valley Promotion Board with a link to its live map. Like every
+  map card it is a bottom sheet on a phone and a card on a wide screen.
+
+**Checks.** `tests/bus/test_shapes.py` (shapes, colours, every GTFS `shape_id` has a shape, the
+endpoint), `tests/BusLinesLayer.test.ts`, and a phone-viewport screenshot of a tapped stop.
+
+**Not covered.** The paths are Valhalla's guess at the road between stops, not the operator's own
+route; a stop without coordinates is skipped, so a line can cut a corner there.
+
+## Source watch at closeout (2026-12-19)
+
+The operator now links route PNGs and individual stop PDFs without a season PDF.
+`check_sources` blocks comparison and `--accept` (exit 2) for this layout.
+The scheduled watch fails explicitly until the source can be verified. An unreadable upstream also exits 2
+and fails the job. Keep the reviewed manifest until a person verifies the season and
+the new source mapping. An upload date alone cannot establish service dates.

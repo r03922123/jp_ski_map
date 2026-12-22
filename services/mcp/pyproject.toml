@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.10,<3",
     "httpx>=0.28.1",
-    "langfuse>=5.2,<6",
+    "mlflow-tracing>=3.18,<4",
     "mcp>=1.20.0",
 ]
 
@@ -30,6 +30,7 @@ dev = [
     "ruff>=0.17.3",
 ]
 eval = [
+    "litellm>=1.70",
     "mlflow>=3.18,<4",
 ]
 

@@ -1,0 +1,222 @@
+"""The ski day: night before (16:00-06:00) and daytime (06:00-16:00), counted apart."""
+
+import json
+from collections.abc import Iterator
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.main import app
+from hakuba_api.snow import router as snow_router
+from hakuba_api.snow.compute import JST, HourlySeries
+from hakuba_api.snow.openmeteo import parse_hourly
+from hakuba_api.snow.reported import ReportedSnow
+from hakuba_api.snow.router import get_hourly_fetcher, get_now
+from hakuba_api.snow.ski_day import (
+    OPEN_METEO,
+    VALLEY,
+    WEATHERNEWS,
+    Hours,
+    build_ski_days,
+    from_open_meteo,
+    from_weathernews,
+    ski_day_of,
+)
+from hakuba_api.snow.sun import sun_at
+from hakuba_api.snow.weathernews import parse_spot_fcst
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
+HOUR = timedelta(hours=1)
+D = datetime(2027, 1, 20, tzinfo=JST)  # midnight; its ski day began at 16:00 the day before
+SEVEN = D + 7 * HOUR
+
+
+def hours(
+    source: str = OPEN_METEO,
+    start: datetime = D - 48 * HOUR,
+    n: int = 144,
+    snow: float = 0.0,
+    base: float = -5.0,
+    as_of: datetime = SEVEN,
+) -> Hours:
+    at = [start + HOUR * i for i in range(n)]
+    return Hours(
+        source=source,
+        as_of=as_of,
+        snow_cm=dict.fromkeys(at, snow),
+        summit_c=dict.fromkeys(at, -10.0),
+        base_c=dict.fromkeys(at, base),
+        wind_ms=dict.fromkeys(at, 3.0),
+    )
+
+
+@pytest.mark.parametrize(("hour", "day"), [(0, 20), (6, 20), (15, 20), (16, 21), (23, 21)])
+def test_from_four_in_the_afternoon_it_is_the_next_ski_day(hour: int, day: int) -> None:
+    assert ski_day_of(D + hour * HOUR) == date(2027, 1, day)
+
+
+def test_snow_overnight_and_by_day_are_summed_apart_at_the_exact_hours() -> None:
+    h = hours()
+    # one centimetre in the last hour before each border and two in the first after it
+    for border, before, after in ((-8, 100.0, 1.0), (6, 2.0, 4.0), (16, 8.0, 100.0)):
+        h.snow_cm[D + border * HOUR - HOUR] = before
+        h.snow_cm[D + border * HOUR] = after
+    today = build_ski_days("happo-one", [h], SEVEN).days[0]
+    assert today.date == date(2027, 1, 20)
+    assert (today.overnight.start, today.overnight.end) == (D - 8 * HOUR, D + 6 * HOUR)
+    assert today.overnight.snow_cm == 3.0  # 1 + 2, not the 100 before 16:00
+    assert today.daytime.snow_cm == 12.0  # 4 + 8
+
+
+def test_a_missing_hour_makes_the_sum_unknown_not_smaller() -> None:
+    h = hours(snow=1)
+    del h.snow_cm[D + 3 * HOUR]
+    today = build_ski_days("happo-one", [h], SEVEN).days[0]
+    assert today.overnight.snow_cm is None
+    assert today.overnight.source is None
+    assert today.daytime.snow_cm == 10
+
+
+def test_one_provider_answers_for_a_whole_segment() -> None:
+    """Weathernews starts at the current hour: the running day is the model's, whole."""
+    news = hours(WEATHERNEWS, start=SEVEN, n=72, snow=2)
+    today, tomorrow, _ = build_ski_days("happo-one", [news, hours(snow=1)], SEVEN).days
+    assert (today.daytime.source, today.daytime.snow_cm) == (OPEN_METEO, 10)
+    assert (tomorrow.overnight.source, tomorrow.overnight.snow_cm) == (WEATHERNEWS, 28)
+    assert (tomorrow.daytime.source, tomorrow.daytime.snow_cm) == (WEATHERNEWS, 20)
+
+
+def test_each_part_says_when_its_own_source_was_read() -> None:
+    """A model run saved hours ago, beside a fresh forecast, keeps its own time."""
+    news = hours(WEATHERNEWS, start=SEVEN, n=72)
+    saved = hours(as_of=SEVEN - 5 * HOUR)
+    got = build_ski_days("happo-one", [news, saved], SEVEN)
+    assert got.days[0].overnight.as_of == SEVEN - 5 * HOUR
+    assert got.days[1].overnight.as_of == SEVEN
+    assert got.hours_as_of == SEVEN
+    assert build_ski_days("happo-one", [saved], SEVEN).hours_as_of == SEVEN - 5 * HOUR
+
+
+def test_strong_wind_looks_only_at_daytime_hours_still_ahead() -> None:
+    h = hours()
+    h.wind_ms[D + 6 * HOUR] = 20  # over by 07:00
+    h.wind_ms[D + 18 * HOUR] = 20  # after the lifts
+    assert build_ski_days("x", [h], SEVEN).days[0].flags == []
+    h.wind_ms[D + 13 * HOUR] = 15
+    today = build_ski_days("x", [h], SEVEN).days[0]
+    assert (today.flags, today.wind_max_ms) == (["strong_wind"], 15)
+
+
+def test_no_wind_forecast_is_unknown_not_calm() -> None:
+    h = hours()
+    h.wind_ms.clear()
+    assert build_ski_days("x", [h], SEVEN).days[0].wind_max_ms is None
+
+
+def test_night_freeze_needs_a_thaw_the_day_before() -> None:
+    always_cold = hours(base=-5)
+    assert build_ski_days("x", [always_cold], SEVEN).days[0].flags == []
+    thawed = hours(base=-5)
+    thawed.base_c[D - 11 * HOUR] = 4  # 13:00 yesterday
+    assert build_ski_days("x", [thawed], SEVEN).days[0].flags == ["night_freeze"]
+
+
+def test_day_thaw_is_above_freezing_at_the_foot() -> None:
+    h = hours(base=-1)
+    h.base_c[D + 12 * HOUR] = 0
+    assert build_ski_days("x", [h], SEVEN).days[0].flags == []
+    h.base_c[D + 12 * HOUR] = 1
+    assert build_ski_days("x", [h], SEVEN).days[0].flags == ["day_thaw"]
+
+
+def test_open_meteo_stamps_an_hour_by_its_end() -> None:
+    times = [D, D + HOUR]
+    s = HourlySeries(times, [1.0, None], [None, None], [-3.0, -4.0])
+    h = from_open_meteo(base=s, summit=s, as_of=D)
+    assert h.snow_cm == {D - HOUR: 1.0}  # fell 23:00-00:00; the missing hour stays missing
+    assert h.summit_c == {D: -3.0, D + HOUR: -4.0}
+
+
+def test_the_recorded_forecast_fills_the_hourly_strip() -> None:
+    now = datetime(2026, 12, 22, 15, 30, tzinfo=JST)
+    raw = json.loads((FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text())
+    fcst = parse_spot_fcst(raw, now)
+    assert fcst is not None
+    got = build_ski_days("happo-one", [from_weathernews(fcst, now)], now)
+    first = got.hours[0]
+    assert (first.at.hour, first.temp_c, first.snow_cm, first.wind_ms) == (15, -2, 0, 0)
+    assert first.weather_code == 100
+    assert (len(got.hours), got.hours_source) == (24, WEATHERNEWS)
+    # 30 hours of forecast from 15:00 cover tonight, not the day already under way
+    assert got.days[0].daytime.source is None
+    assert got.days[1].overnight.source == WEATHERNEWS
+
+
+# --- the endpoint -----------------------------------------------------------------
+
+MODEL_NOW = datetime(2026, 1, 12, 7, 10, tzinfo=JST)  # inside the Open-Meteo fixture
+
+
+@pytest.fixture
+def api() -> Iterator[TestClient]:
+    series = parse_hourly(json.loads((FIXTURES / "openmeteo" / "winter_week.json").read_text()))
+
+    def fetch(_points: list[tuple[float, float, int]]) -> list[HourlySeries]:
+        return series
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: fetch
+    app.dependency_overrides[get_now] = lambda: MODEL_NOW
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def test_every_resort_gets_three_ski_days_with_a_named_source(api: TestClient) -> None:
+    r = api.get("/api/snow/ski-days")
+    body = r.json()
+    assert len(body) == 10
+    happo = next(d for d in body if d["resortId"] == "happo-one")
+    assert [d["date"] for d in happo["days"]] == ["2026-01-12", "2026-01-13", "2026-01-14"]
+    assert happo["days"][0]["overnight"]["snowCm"] > 0
+    assert happo["days"][0]["overnight"]["source"] == OPEN_METEO
+    assert "s-maxage" in r.headers["cache-control"]
+
+
+def test_with_the_model_down_and_no_forecast_it_is_an_error_not_an_empty_day(
+    api: TestClient,
+) -> None:
+    def down(_points: list[tuple[float, float, int]]) -> list[HourlySeries]:
+        raise UpstreamError("open-meteo", "timeout")
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: down
+    assert api.get("/api/snow/ski-days").status_code == 502
+
+
+def test_with_the_model_down_a_forecast_still_answers(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def down(_points: list[tuple[float, float, int]]) -> list[HourlySeries]:
+        raise UpstreamError("open-meteo", "timeout")
+
+    now = datetime(2026, 12, 22, 15, 30, tzinfo=JST)
+    raw = json.loads((FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text())
+    reported = {"happo-one": ReportedSnow(None, parse_spot_fcst(raw, now))}
+
+    def fetch_reported(_now: datetime) -> dict[str, ReportedSnow]:
+        return reported
+
+    monkeypatch.setattr(snow_router, "fetch_reported", fetch_reported)
+    app.dependency_overrides[get_hourly_fetcher] = lambda: down
+    app.dependency_overrides[get_now] = lambda: now
+    body = {d["resortId"]: d for d in api.get("/api/snow/ski-days").json()}
+    assert body["happo-one"]["hoursSource"] == WEATHERNEWS
+    assert body["goryu"]["hours"] == []
+    assert body["goryu"]["days"][0]["daytime"]["snowCm"] is None
+
+
+def test_each_hour_says_where_the_sun_is_halfway_through_it() -> None:
+    got = build_ski_days("happo-one", [hours()], SEVEN).hours
+    assert [h.sun for h in got] == [sun_at(h.at + HOUR / 2, *VALLEY) for h in got]
+    assert got[0].sun.altitude_deg > 0 > got[12].sun.altitude_deg  # 07:30 and 19:30

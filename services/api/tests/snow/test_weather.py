@@ -14,7 +14,12 @@ from hakuba_api.snow.surfsnow import (
     parse_snow_quality_en,
 )
 from hakuba_api.snow.weather_models import RadarLayer, ResortWeather, WeatherSnapshot
-from hakuba_api.snow.weather_router import clear_weather_cache, get_weather_fetcher, get_weather_now
+from hakuba_api.snow.weather_router import (
+    clear_weather_cache,
+    get_weather_fetcher,
+    get_weather_now,
+    get_weather_snow,
+)
 from hakuba_api.snow.weathernews import (
     AMEYUKI_URL,
     FCST_V2_URL,
@@ -77,25 +82,34 @@ def test_parse_spot_obs_open_and_sentinel() -> None:
 
     closed = parse_spot_obs({"depth": 999, "rank_num": "4", "rank_text": "滑走不可"})
     assert closed is not None
-    assert closed.snow_depth_cm is None
     assert closed.is_open is False
+    assert closed.snow_depth_cm is None  # 999 is "no report", never a depth
 
 
 def test_parse_spot_fcst_and_wind_dir() -> None:
     fcst = parse_spot_fcst(
         {
             "top_fcst": {
-                "srf": [{"AIRTMP": -4, "WNDSPD": 3.5, "WNDDIR": 16, "SNOW": 1.2, "WX": 400}]
+                "srf": [
+                    {
+                        "tm": int(NOW.timestamp()) // 3600 * 3600,
+                        "AIRTMP": -4,
+                        "WNDSPD": 3.5,
+                        "WNDDIR": 16,
+                        "SNOW": 1.2,
+                        "WX": 400,
+                    }
+                ]
             },
             "bottom_fcst": {"srf": [{"AIRTMP": 2}]},
-        }
+        },
+        NOW,
     )
     assert fcst is not None
-    assert fcst.summit_temp_c == -4.0
-    assert fcst.base_temp_c == 2.0
+    assert fcst.summit_temps[NOW] == -4
+    assert fcst.base_temps == {}  # a row without a time can't be matched to an hour
     assert fcst.wind_speed_ms == 3.5
     assert fcst.wind_dir_deg == 0.0
-    assert fcst.snowfall_next24h_cm == 1.2
     assert fcst.weather_code == 400
 
 
@@ -133,11 +147,11 @@ def test_respx_fetchers_handle_success_and_http_error() -> None:
         )
         with httpx.Client() as client:
             obs = fetch_spot_obs("34810", client)
-            fcst = fetch_spot_fcst("34810", client)
+            fcst = fetch_spot_fcst("34810", client, NOW)
             radar = fetch_ameyuki_radar(client)
             quality = fetch_snow_quality("r0142", client)
 
-    assert obs is not None and obs.snow_depth_cm == 120
+    assert obs is not None and obs.is_open is True
     assert fcst is None
     assert radar is not None
     assert quality == "New Snow"
@@ -179,6 +193,7 @@ def test_weather_endpoint_caches_snapshot() -> None:
 
     app.dependency_overrides[get_weather_fetcher] = lambda: fake_fetch
     app.dependency_overrides[get_weather_now] = lambda: NOW
+    app.dependency_overrides[get_weather_snow] = lambda: dict
     try:
         client = TestClient(app)
         r1 = client.get("/api/weather")
@@ -193,6 +208,8 @@ def test_weather_endpoint_caches_snapshot() -> None:
     body: dict[str, Any] = r1.json()
     assert len(body["resorts"]) == 10
     happo = next(r for r in body["resorts"] if r["resortId"] == "happo-one")
-    assert happo["snowDepthCm"] == 113
+    # the fetcher's 113 cm and -4 °C are overwritten: no snow report → no data, not Weathernews
+    assert happo["snowDepthCm"] is None
+    assert happo["summitTempC"] is None
     assert happo["snowQuality"] == "パウダースノー"
     assert body["radar"]["maxZoom"] == 9

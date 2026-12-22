@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * Phones: the directions sheet waits for a start. With no start it holds only a hint,
- * so it stays off the map; the search card on top stays. A start from search, a shared
- * link or My hotel brings it up, and so does the Saved list (tasks/todo.md, Task J13).
+ * Phones: with nothing chosen the sheet holds the home screen; the directions tabs wait
+ * for a start. A destination with no start would leave only a hint, so then the sheet is
+ * hidden. A start from search, a shared link or My hotel brings the directions up.
  */
 
 const sheet = (page: Page) => page.locator("[data-sheet]");
@@ -24,13 +24,18 @@ test.describe("phone", () => {
     hasTouch: true,
   });
 
-  test("no start: the sheet is hidden and the search card stays", async ({
+  test("nothing chosen: the home sheet shows, without directions tabs", async ({
     page,
   }) => {
     await openMap(page, "/");
     await expect(searchBox(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Next bus" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Walk/ })).toHaveCount(0);
+  });
+
+  test("a destination with no start hides the sheet", async ({ page }) => {
+    await openMap(page, "/?mode=walk&resort=happo-one");
     await expect(sheet(page)).toBeHidden();
-    await expect(page.getByRole("tab", { name: /Walk/ })).toBeHidden();
     // with no sheet to clear, the credits stay down in the map's corner
     const credits = await page.locator(".maplibregl-ctrl-attrib").boundingBox();
     expect((credits?.y ?? 0) + (credits?.height ?? 0)).toBeGreaterThan(
@@ -42,10 +47,12 @@ test.describe("phone", () => {
     page,
   }) => {
     await openMap(page, "/?mode=bus");
-    await expect(sheet(page)).toBeHidden();
+    await expect(page.getByRole("tab", { name: /Bus/ })).toHaveCount(0);
 
     await searchBox(page).fill("Hakuba Tokyu");
     await page.getByRole("option", { name: /Tokyu/ }).first().tap();
+    // a picked place is only selected until it is made the start (#197)
+    await page.getByRole("button", { name: "Use as start" }).tap();
 
     await expect(sheet(page)).toBeVisible();
     await expect(page.getByRole("tab", { name: /Bus/ })).toHaveAttribute(
@@ -66,15 +73,15 @@ test.describe("phone", () => {
     await expect(sheet(page)).toBeVisible();
   });
 
-  test("Saved opens the sheet without a start, and closing it hides it again", async ({
+  test("Saved opens in the sheet without a start, and closing it brings home back", async ({
     page,
   }) => {
     await openMap(page, "/");
     await page.getByRole("button", { name: "Saved places" }).tap();
-    await expect(sheet(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Next bus" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Saved places" }).tap();
-    await expect(sheet(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "Next bus" })).toBeVisible();
   });
 });
 

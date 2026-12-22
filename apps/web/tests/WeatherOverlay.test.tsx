@@ -2,8 +2,9 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { WeatherOverlay } from "@/components/map/WeatherOverlay";
-import type { Resort, WeatherSnapshot } from "@/lib/api";
+import type { Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
 import { snowMeterBars, snowQualityLabel } from "@/lib/weather-ui";
+import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 vi.mock("react-map-gl/maplibre", () => ({
   Source: ({
@@ -61,9 +62,38 @@ describe("WeatherOverlay & weather-ui", () => {
     expect(container.querySelector("[data-source]")).toBeNull();
   });
 
+  const drawn = (snow: ResortSnow[]) => {
+    const { container } = render(
+      <WeatherOverlay
+        resorts={RESORTS}
+        weather={WEATHER}
+        snowByResort={new Map(snow.map((s) => [s.resortId, s]))}
+      />,
+    );
+    const data = container.querySelector("[data-source]");
+    return data && JSON.parse(data.getAttribute("data-data") ?? "null");
+  };
+
+  it("sizes the glow by the reported depth, a real 0 included", () => {
+    expect(drawn([reportedSnow()]).features[0].properties.snowDepthCm).toBe(70);
+    expect(
+      drawn([reportedSnow({ reportedDepthCm: 0 })]).features[0].properties
+        .snowDepthCm,
+    ).toBe(0);
+  });
+
+  it("draws nothing where no depth is known, instead of 0", () => {
+    expect(drawn([modelSnow({ summitDepthCm: null })])).toBeNull();
+    expect(drawn([])).toBeNull();
+  });
+
   it("renders 2D snow-depth glow layer with English snow quality flags", () => {
     const { container } = render(
-      <WeatherOverlay resorts={RESORTS} weather={WEATHER} />,
+      <WeatherOverlay
+        resorts={RESORTS}
+        weather={WEATHER}
+        snowByResort={new Map([["happo-one", modelSnow()]])}
+      />,
     );
     const glow = container.querySelector('[data-layer="snow-depth-glow"]');
     expect(glow?.getAttribute("data-type")).toBe("circle");

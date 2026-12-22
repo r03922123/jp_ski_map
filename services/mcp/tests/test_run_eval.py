@@ -1,14 +1,17 @@
 import json
-import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
 import pytest
 import run_eval
+from graders import L2Result
 from run_eval import (
+    Grade,
     Outcome,
+    Step,
     api_label,
+    grade_one,
     parse_steps,
     parse_stream,
     redact,
@@ -22,7 +25,6 @@ from run_eval import (
 Q = {
     "required": ["search_place", "rank_resorts"],
     "optional": ["route"],
-    "answer_regex": "(?i)happo",
 }
 
 
@@ -60,15 +62,70 @@ def test_parse_stream_collects_tool_calls_answer_and_auth_errors() -> None:
     assert parse_stream(failed)[3] == "Login"
 
 
-def test_score_precision_recall_parts_and_pass() -> None:
-    s = score(Q, ["search_place", "rank_resorts", "rank_resorts", "next_buses"], "Go to Happo")
-    assert (s["hit"], s["required"], s["relevant"], s["distinct"]) == (2, 2, 2, 3)
-    assert s["extra"] == ["next_buses"]
-    assert s["passed"]
-    missing = score(Q, ["rank_resorts"], "Happo")
-    assert missing["missing"] == ["search_place"]
-    assert not missing["passed"]
-    assert not score(Q, ["search_place", "rank_resorts"], "Goryu")["passed"]
+def test_score_precision_recall_parts_and_missing() -> None:
+    # every call counts: without the calls' arguments a second rank_resorts is not a repeat
+    s = score(Q, ["search_place", "rank_resorts", "rank_resorts", "next_buses"])
+    assert (s["hit"], s["required"], s["relevant"], s["calls"]) == (2, 2, 3, 4)
+    assert (s["precision"], s["extra"], s["repeats"]) == (0.75, ["next_buses"], [])
+    assert s["missing"] == []
+    assert score(Q, ["rank_resorts"])["missing"] == ["search_place"]
+
+
+def step(tool: str, args: dict[str, Any], *, ok: bool = True) -> Step:
+    return Step(tool, args, "{}" if ok else "timeout", not ok, 1, 2, True)
+
+
+def test_precision_counts_a_repeated_call_with_the_same_arguments_as_waste() -> None:
+    q = {"required": ["search_place", "next_buses"], "optional": []}
+    called = ["search_place", "next_buses", "next_buses"]
+    at8, at9 = {"origin": "a", "at": "08:00"}, {"origin": "a", "at": "09:00"}
+    same = score(
+        q,
+        called,
+        [
+            step("search_place", {"q": "x"}),
+            step("next_buses", at8),
+            step("next_buses", dict(reversed(at8.items()))),
+        ],
+    )
+    assert (same["relevant"], same["calls"], same["repeats"]) == (2, 3, ["next_buses"])
+    assert same["precision"] == 2 / 3
+    # other arguments are another question to the tool, not a repeat
+    other = score(
+        q,
+        called,
+        [step("search_place", {"q": "x"}), step("next_buses", at8), step("next_buses", at9)],
+    )
+    assert (other["relevant"], other["repeats"]) == (3, [])
+    # a retry after the same call failed is the recovery L2 wants, not waste
+    retry = score(
+        q,
+        called,
+        [
+            step("search_place", {"q": "x"}),
+            step("next_buses", at8, ok=False),
+            step("next_buses", at8),
+        ],
+    )
+    assert (retry["relevant"], retry["repeats"]) == (3, [])
+    # recall stays by tool name
+    assert (same["hit"], same["required"], same["missing"]) == (2, 2, [])
+    assert score(q, [])["precision"] is None
+
+
+def test_l2_fails_a_question_below_the_precision_bar_but_not_a_decline() -> None:
+    q = {"id": "a", "required": ["search_place", "next_buses"], "optional": [], "check": "x"}
+    at8 = {"origin": "a", "at": "08:00"}
+    steps = [step("search_place", {"q": "x"}), step("next_buses", at8), step("next_buses", at8)]
+    o = Outcome("a", "en", [s.tool for s in steps], "08:13", 3, 1.0, steps=steps)
+    g = grade_one(q, o)
+    assert not g.passed and g.l2.reasons == ["low_tool_precision:0.67<0.80"]
+    assert g.l2.tool_precision == 2 / 3
+    assert grade_one(q, o, min_tool_precision=0.6).passed
+    # a question the agent rightly answered without a tool has no precision to gate
+    decline: dict[str, Any] = {"id": "d", "required": [], "optional": [], "check": "no data"}
+    none = grade_one(decline, Outcome("d", "en", [], "I have no crowd data.", 1, 1.0))
+    assert none.passed and none.l2.tool_precision is None
 
 
 def test_any_of_needs_one_tool_of_the_group() -> None:
@@ -77,13 +134,11 @@ def test_any_of_needs_one_tool_of_the_group() -> None:
         "required": ["search_place", "next_buses"],
         "any_of": [["snow_conditions", "rank_resorts"]],
         "optional": ["route"],
-        "answer_regex": "08:",
     }
-    via_rank = score(q, ["search_place", "rank_resorts", "next_buses"], "08:13")
-    assert via_rank["passed"] and (via_rank["hit"], via_rank["required"]) == (3, 3)
-    assert via_rank["relevant"] == via_rank["distinct"] == 3
-    neither = score(q, ["search_place", "next_buses"], "08:13")
-    assert not neither["passed"]
+    via_rank = score(q, ["search_place", "rank_resorts", "next_buses"])
+    assert not via_rank["missing"] and (via_rank["hit"], via_rank["required"]) == (3, 3)
+    assert via_rank["relevant"] == via_rank["calls"] == 3
+    neither = score(q, ["search_place", "next_buses"])
     assert neither["missing"] == ["rank_resorts|snow_conditions"]
 
 
@@ -94,7 +149,7 @@ def test_report_gives_the_pass_rate_with_its_error_and_the_cost() -> None:
         Outcome("a", "en", tools, "Happo", 3, 40.0, cost_usd=0.04),
         Outcome("b", "en", tools, "Happo", 3, 60.0, cost_usd=0.06),
         Outcome("c", "ja", tools, "Happo", 4, 50.0, cost_usd=0.05),
-        Outcome("d", "zh", tools, "Goryu", 2, 90.0, cost_usd=0.05),
+        Outcome("d", "zh", ["search_place"], "Goryu", 2, 90.0, cost_usd=0.05),  # no ranking
     ]
     lines = report(questions, outcomes).splitlines()
     # 3 of 4: sample sd 0.5 / sqrt(4) = 0.25, the same formula as the search eval
@@ -102,6 +157,20 @@ def test_report_gives_the_pass_rate_with_its_error_and_the_cost() -> None:
     assert "cost $0.20 ($0.050 per question, 4 of 4 reported)" in lines[0]
     assert "median 55 s" in lines[0]
     assert lines[4].endswith("| 3 | 40 | 0.040 |")  # question a's own row
+
+
+def test_report_counts_passes_by_language_and_capability() -> None:
+    langs = {"a": "en", "b": "ja", "c": "zh-TW", "d": "zh-CN"}
+    questions = [
+        Q | {"id": i, "lang": lang, "capability": "rank", "check": "names Happo"}
+        for i, lang in langs.items()
+    ]
+    tools = ["search_place", "rank_resorts"]
+    outcomes = [Outcome(i, lang, tools, "Happo", 3, 40.0) for i, lang in langs.items()]
+    outcomes[3] = Outcome("d", "zh-CN", ["search_place"], "Goryu", 2, 40.0)  # no ranking
+    lines = report(questions, outcomes).splitlines()
+    assert "Passed by language: en 1/1 · ja 1/1 · zh-CN 0/1 · zh-TW 1/1" in lines
+    assert "Passed by capability: rank 3/4" in lines
 
 
 def test_a_run_that_reported_no_cost_is_left_out_of_the_average() -> None:
@@ -233,7 +302,7 @@ def test_summary_numbers_match_the_report() -> None:
     s = summarize(questions, outcomes)
     assert (s["passed"], s["n"], s["pass_rate"]) == (1, 2, 0.5)
     # b called next_buses, which is neither required nor optional: 3 of 4 calls relevant
-    assert (s["hit"], s["required"], s["relevant"], s["distinct"]) == (3, 4, 3, 4)
+    assert (s["hit"], s["required"], s["relevant"], s["calls"]) == (3, 4, 3, 4)
     assert (s["tool_recall"], s["tool_precision"]) == (0.75, 0.75)
     assert (s["cost_usd"], s["cost_reported"], s["median_seconds"]) == (0.04, 1, 50.0)
     assert s["tool_errors"] == 0
@@ -291,7 +360,8 @@ def test_plain_string_content_is_skipped_not_a_crash() -> None:
 
 
 def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -> None:
-    mlflow = pytest.importorskip("mlflow")  # the eval group; CI installs only dev
+    pytest.importorskip("mlflow.genai")  # full MLflow (eval group), not the tracing SDK
+    mlflow = pytest.importorskip("mlflow")
     from mlflow_log import log_mlflow
 
     uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
@@ -302,7 +372,9 @@ def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -
         Outcome("b", "en", ["route"], "Goryu", 2, 3.0, error="timeout"),
     ]
 
-    run_id = log_mlflow(questions, outcomes, {"model": "test"}, "report", uri, tmp_path)
+    # a's rank_resorts call failed, so its own L2 would fail; pass the grades to test logging only
+    grades = [Grade(L2Result(passed=True)), Grade(L2Result(passed=False))]
+    run_id = log_mlflow(questions, outcomes, {"model": "test"}, "report", uri, tmp_path, grades)
 
     mlflow.set_tracking_uri(uri)
     run = mlflow.get_run(run_id)
@@ -319,10 +391,20 @@ def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -
     assert [(x.name, x.value) for x in b.info.assessments] == [("passed", False)]
 
 
-QUESTIONS = json.loads((run_eval.HERE / "trip_questions.json").read_text())
-TOOLS = {"search_place", "rank_resorts", "next_buses", "route", "snow_conditions"}
-# what an agent says when every tool call failed: no question that needs a tool may pass on it
-NO_DATA = "Sorry, I couldn't reach the Hakuba API, so I can't check that right now."
+QUESTIONS = [
+    q
+    for name in ("trip_questions.json", "trip_questions_heldout.json")
+    for q in run_eval.load_questions(run_eval.HERE / name)
+]
+TOOLS = {
+    "search_place",
+    "rank_resorts",
+    "next_buses",
+    "route",
+    "snow_conditions",
+    "stop_lines",
+    "line_stops",
+}
 
 
 def test_question_ids_are_unique_and_tools_are_real() -> None:
@@ -331,18 +413,10 @@ def test_question_ids_are_unique_and_tools_are_real() -> None:
     for q in QUESTIONS:
         named = {*q["required"], *q["optional"], *(t for g in q.get("any_of", []) for t in g)}
         assert named <= TOOLS, q["id"]
-        assert q["lang"] in ("en", "zh", "ja"), q["id"]
+        assert q["lang"] in ("en", "ja", "zh-TW", "zh-CN"), q["id"]
 
 
 @pytest.mark.parametrize("q", QUESTIONS, ids=[q["id"] for q in QUESTIONS])
-def test_regex_takes_the_right_answer_and_rejects_wrong_ones(q: dict[str, Any]) -> None:
-    pattern = re.compile(q["answer_regex"])
-    assert q["regex_why"].strip()
-    for right in [q["positive"], *q.get("more_positives", [])]:
-        assert pattern.search(right), f"correct answer did not match: {right}"
-    assert len(q["negatives"]) >= 2
-    for wrong in q["negatives"]:
-        assert not pattern.search(wrong), f"wrong answer matched: {wrong}"
-    assert not pattern.search(q["question"]), "echoing the question must not pass"
-    if q["required"] or q.get("any_of"):
-        assert not pattern.search(NO_DATA), "an answer with no data must not pass"
+def test_every_question_gives_the_judge_an_expected_answer(q: dict[str, Any]) -> None:
+    # L3 grades correctness against `check`; an empty one would let any answer pass R1_CORRECT
+    assert len(q["check"].split()) >= 3, q["id"]

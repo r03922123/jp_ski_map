@@ -143,3 +143,28 @@ def test_a_full_lexical_page_skips_the_semantic_call(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: calls.append(q) or [])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType, reportUnknownMemberType]
     assert len(suggest("hakuba", NEAR, 3, use_photon=False)) == 3
     assert calls == []
+
+
+def test_neither_the_url_key_nor_the_query_is_logged(
+    mock: respx.MockRouter, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Vercel sets the root logger to INFO, where httpx logs every full URL
+    monkeypatch.setenv("HAKUBA_SEMANTIC_URL", f"{URL}/sekret")
+    mock.get(f"{URL}/sekret/search").respond(json=[])
+    with caplog.at_level("INFO"):
+        semantic_ids("ramen", 5)
+    assert "semantic search ms=" in caplog.text
+    assert "sekret" not in caplog.text and "ramen" not in caplog.text
+
+
+def test_url_setting_may_end_in_a_slash_or_newline(
+    mock: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HAKUBA_SEMANTIC_URL", f"{URL}/\n")
+    mock.get(f"{URL}/search").respond(json=[{"id": "x", "score": 0.9}])
+    assert semantic_ids("ramen", 5) == ["x"]
+
+
+def test_invalid_url_setting_falls_back_to_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HAKUBA_SEMANTIC_URL", "http://bad\nhost")
+    assert semantic_ids("ramen", 5) == []

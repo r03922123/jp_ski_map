@@ -370,8 +370,6 @@ for (const dev of DEVICES) {
       browser,
       baseURL,
     }) => {
-      // known: E — the start comes back from the URL as bare coordinates ("Dropped pin")
-      test.fail();
       await open(page, "/?mode=walk&resort=happo-one");
       await searchAndPick(dev, page, "Hotel Hakuba", /Hotel Hakuba/);
       await expect.poll(() => fromParam(page)).toMatch(HOTEL.from);
@@ -562,9 +560,8 @@ test.describe(`${LAPTOP.name}: saved place twice`, () => {
   test("Start from here again after a search: the box shows the saved place", async ({
     page,
   }) => {
-    // known: S3 — searchLabel only changes on a *different* value, so starting from the
-    // same saved place a second time leaves the last typed name in the box
-    test.fail();
+    // fixed: S3 — searchLabel only changed on a *different* value, so starting from the
+    // same saved place a second time left the last typed name in the box
     await page.addInitScript(() => {
       if (localStorage.getItem("hakuba:saved")) return;
       localStorage.setItem(
@@ -638,18 +635,22 @@ for (const dev of DEVICES) {
       });
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(searchBox(page)).toBeInViewport();
+      // the in-destination home: what to do now, from Hakuba Station until located
+      // over the table the panel starts low: the first departure only
+      if (process.env.E2E_TABLE !== "1")
+        await expect(
+          page.getByRole("button", { name: "Next bus" }),
+        ).toBeInViewport();
       await expect(
-        page.getByText(
-          dev.touch
-            ? /long-press the map, to set\s+your starting point/
-            : /click the map, to set\s+your starting point/,
-        ),
+        page.getByRole("region", { name: "Next departures" }),
       ).toBeInViewport();
       // nothing grabs focus (no keyboard pops over the map); the first Tab is the search box
+      // (on phones, after the home sheet's handle)
       expect(
         await page.evaluate(() => document.activeElement === document.body),
       ).toBe(true);
       await page.keyboard.press("Tab");
+      if (dev.touch) await page.keyboard.press("Tab");
       await expect(searchBox(page)).toBeFocused();
     });
   });
@@ -713,9 +714,6 @@ test.describe(`${PHONE.name}: search API failing`, () => {
 test.describe(`${LAPTOP_SMALL.name}: offline`, () => {
   test.use(LAPTOP_SMALL.use);
   test("typing a hotel while offline says so", async ({ page, context }) => {
-    // known: S2 — the suggest query is paused offline (React Query networkMode
-    // "online"): no rows, no alert, nothing at all
-    test.fail();
     await open(page, "/?mode=walk&resort=happo-one");
     await context.setOffline(true);
     await searchBox(page).fill("Hotel Hakuba");
@@ -756,8 +754,7 @@ test.describe(`${PHONE.name}: location`, () => {
   test("there is a 'use my location' way to set the start", async ({
     page,
   }) => {
-    // known: M15 — no control sets the start from the device's location
-    test.fail();
+    // fixed: M15 — no control set the start from the device's location
     await open(page, "/");
     await expect(
       page.getByRole("button", {

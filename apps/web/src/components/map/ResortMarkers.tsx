@@ -1,16 +1,16 @@
-import { useMemo } from "react";
 import { Marker } from "react-map-gl/maplibre";
-import { PixelSprite } from "@/components/PixelSprite";
 import type { Resort, ResortWeather } from "@/lib/api";
-import { WEATHER_SPRITES, worldBadge } from "@/lib/game/sprites";
-import { worldNumbers } from "@/lib/game/worlds";
-import {
-  snowMeterBars,
-  snowQualityLabel,
-  weatherKindOf,
-} from "@/lib/weather-ui";
+import { useI18n } from "@/lib/i18n";
+import type { Projection } from "@/lib/projection";
+import { shortResortName } from "@/lib/resort-name";
+import { fmtCm, type ResortSnow } from "@/lib/snow-contract";
+import { isStale } from "@/lib/snow-source";
+import { useNow } from "@/lib/use-now";
 
-/** A chip per resort with its world badge, pixel weather sprite, snow gauge, and English snow quality. */
+/**
+ * A resort on the map: its name and the depth it reports, nothing else. A closed one is grey
+ * with a dot.
+ */
 export function ResortMarkers({
   resorts,
   shownResortIds,
@@ -18,18 +18,26 @@ export function ResortMarkers({
   openResortId = null,
   piloting,
   weatherByResort,
+  snowByResort,
+  onTable = false,
+  projection = null,
   onSelectResort,
 }: {
   resorts: Resort[];
-  /** which resorts keep a label; every one when absent (numbers still count them all) */
   shownResortIds?: string[];
   selectedResortId: string | null;
   openResortId?: string | null;
   piloting: boolean;
   weatherByResort?: Map<string, ResortWeather>;
+  snowByResort?: Map<string, ResortSnow>;
+  /** Pinned to the model by a beam of light (globals.css) instead of beside its point. */
+  onTable?: boolean;
+  /** The number on a label is what the table shows: new snow or lifts, else the depth. */
+  projection?: Projection | null;
   onSelectResort: (id: string) => void;
 }) {
-  const worlds = useMemo(() => worldNumbers(resorts), [resorts]);
+  const { locale, t } = useI18n();
+  const now = useNow(60_000);
   return resorts
     .filter((r) => !shownResortIds || shownResortIds.includes(r.id))
     .map((r) => {
@@ -37,89 +45,78 @@ export function ResortMarkers({
       const selected = r.id === selectedResortId;
       const cardOpen = r.id === openResortId;
       const w = weatherByResort?.get(r.id);
-      const quality = snowQualityLabel(w?.snowQuality);
-      const bars = snowMeterBars(w?.snowDepthCm);
-      const wxKind = weatherKindOf(w?.weatherCode);
+      const s = snowByResort?.get(r.id);
+      const closed = w?.isOpen === false;
+      const projected =
+        projection === "snow"
+          ? { name: t.projectionTitle.snow, value: fmtCm(s?.newSnowCm) }
+          : projection === "lifts"
+            ? {
+                name: t.liftsRunning,
+                value: s?.lifts ? `${s.lifts.open}/${s.lifts.total}` : "—",
+              }
+            : null;
 
       return (
         <Marker
           key={`${r.id}-${selected || cardOpen ? "sel" : "idle"}`}
           latitude={point.coord.lat}
           longitude={point.coord.lng}
-          anchor={selected || cardOpen ? "bottom-right" : "bottom"}
-          // labels stay readable above the idle hero (z auto), and the chosen world's
-          // chip stays above the destination flag on the same spot
+          anchor={
+            (selected || cardOpen) && !onTable ? "bottom-right" : "bottom"
+          }
           style={{ zIndex: selected || cardOpen ? 2 : 1 }}
           onClick={(e) => {
             e.originalEvent.stopPropagation();
-            if (!piloting) onSelectResort(r.id); // navigating: the trip stays
+            if (!piloting) onSelectResort(r.id);
           }}
         >
           <button
             type="button"
-            aria-label={r.name.en}
+            // all it shows, in words: a label replaces the text inside
+            aria-label={[
+              locale === "ja" ? r.name.ja : r.name.en,
+              closed && t.closedNow,
+              s && `${t.snowReportedDepth} ${fmtCm(s.reportedDepthCm)}`,
+              projected && `${projected.name} ${projected.value}`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
             aria-pressed={selected || cardOpen}
             data-resort-marker={r.id}
-            className={`flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] ${
+            data-closed={closed || undefined}
+            className={`resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] ${
               selected || cardOpen
                 ? "bg-primary text-primary-foreground"
-                : "bg-card/95 text-card-foreground backdrop-blur-xs"
+                : closed
+                  ? "bg-[#e4e8ee] text-[#3a475c]"
+                  : "bg-card text-ink"
             }`}
           >
-            <span className="flex items-center gap-1 font-medium leading-tight">
-              <PixelSprite
-                id={`world-${worlds.get(r.id)}`}
-                sprite={worldBadge(worlds.get(r.id) ?? 0)}
-                scale={1}
-                alt=""
-              />
-              <span>
-                {r.name.en.replace(
-                  / (Snow Resort|Snow Field|Mountain Resort|Ski Resort.*)$/,
-                  "",
-                )}
-              </span>
+            {closed && (
+              <span className="size-2 shrink-0 rounded-full bg-[#8390a3]" />
+            )}
+            <span className="font-semibold leading-tight">
+              {shortResortName(r.name, locale)}
             </span>
-            {w && !selected && !cardOpen && (
+            {/* one number, and only one the resort reported: a model's depth has its label
+                on the resort's page, where there is room for it */}
+            {projected && !selected && !cardOpen && (
+              <span
+                data-projected={projection}
+                className="font-bold leading-tight tabular-nums"
+              >
+                {projected.value}
+              </span>
+            )}
+            {s && !projected && !selected && !cardOpen && (
               <span
                 data-snow-badge={r.id}
-                className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-medium leading-tight ${
-                  w.isOpen
-                    ? "bg-sky-100 text-sky-900"
-                    : "bg-muted text-muted-foreground"
-                }`}
+                data-snow-depth-cm={s.reportedDepthCm ?? ""}
+                data-stale={isStale(s.asOf, now) || undefined}
+                className="font-bold leading-tight tabular-nums"
               >
-                <PixelSprite
-                  id={`wx-${wxKind}`}
-                  sprite={WEATHER_SPRITES[wxKind]}
-                  scale={1.5}
-                  alt={wxKind}
-                />
-                {w.summitTempC != null && (
-                  <span className="tabular-nums">
-                    {Math.round(w.summitTempC)}°
-                  </span>
-                )}
-                {w.snowDepthCm != null && (
-                  <span className="inline-flex items-center gap-0.5 tabular-nums">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex items-end gap-px"
-                    >
-                      {[1, 2, 3, 4].map((level) => (
-                        <span
-                          key={level}
-                          className={`inline-block w-[2px] ${
-                            level <= bars ? "bg-sky-600" : "bg-black/15"
-                          }`}
-                          style={{ height: `${3 + level * 1.5}px` }}
-                        />
-                      ))}
-                    </span>
-                    <span>{w.snowDepthCm}cm</span>
-                  </span>
-                )}
-                {quality && <span>· {quality}</span>}
+                {fmtCm(s.reportedDepthCm)}
               </span>
             )}
           </button>

@@ -3,11 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { type Coord, fetchSuggestions, type Suggestion } from "@/lib/api";
+import {
+  type Coord,
+  fetchSuggestions,
+  type SearchCategory,
+  type Suggestion,
+} from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
+import { type Messages, useI18n } from "@/lib/i18n";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+
+import { findGuide } from "@/lib/village";
 
 const DEBOUNCE_MS = 150; // the index answers in milliseconds, so keep up with typing
 
@@ -37,10 +45,18 @@ function Highlighted({
   );
 }
 
+/** "Café · 120 m" in the page's language; savedMatches already words a saved place's. */
+function detailText(s: Suggestion, t: Messages): string | null {
+  if (!s.detail || s.source === "saved") return s.detail;
+  const [type, ...rest] = s.detail.split(" · ");
+  return [t.placeTypes[type] ?? type, ...rest].join(" · ");
+}
+
 function Row({ s }: { s: Suggestion }) {
+  const { t } = useI18n();
   const icon =
     s.source === "saved"
-      ? s.detail?.startsWith("My hotel")
+      ? s.detail?.startsWith(t.chipMyHotel)
         ? "🏨"
         : "★"
       : (ICONS[s.kind] ?? "📍");
@@ -52,18 +68,18 @@ function Row({ s }: { s: Suggestion }) {
       >
         {icon}
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-medium">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="line-clamp-2 break-words font-medium leading-snug">
           <Highlighted name={s.name} match={s.match} />
           {s.nameJa && s.nameJa !== s.name && (
-            <span className="ml-2 font-normal text-muted-foreground">
+            <span className="ml-1.5 font-normal text-muted-foreground">
               {s.nameJa}
             </span>
           )}
         </span>
         {s.detail && (
-          <span className="truncate text-xs text-muted-foreground">
-            {s.detail}
+          <span className="line-clamp-1 break-words text-xs text-muted-foreground">
+            {detailText(s, t)}
           </span>
         )}
       </span>
@@ -88,6 +104,9 @@ export function SearchBox({
   disabled = false,
   restoreOnBlur = false,
   searchIcon = false,
+  showCategories = false,
+  category: controlledCategory,
+  onCategoryChange,
 }: {
   onSelect: (place: Suggestion) => void;
   /** The ✕ button: the text is cleared and the starting point should be dropped. */
@@ -112,17 +131,37 @@ export function SearchBox({
   restoreOnBlur?: boolean;
   /** A magnifier inside the box: the one bar shows it, the two bars have the rail. */
   searchIcon?: boolean;
+  /** Show Google-Maps-style category chips under the search bar. */
+  showCategories?: boolean;
+  /** Controlled category filter when chips are rendered outside the input container. */
+  category?: SearchCategory | null;
+  onCategoryChange?: (next: SearchCategory | null) => void;
 }) {
+  const { t } = useI18n();
   const touch = useCoarsePointer();
   const [text, setText] = useState("");
+  const [internalCategory, setInternalCategory] =
+    useState<SearchCategory | null>(null);
+  const category =
+    controlledCategory !== undefined ? controlledCategory : internalCategory;
+  const setCategory = (next: SearchCategory | null) => {
+    setInternalCategory(next);
+    onCategoryChange?.(next);
+  };
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (controlledCategory) setOpen(true);
+  }, [controlledCategory]);
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState<Suggestion[]>([]);
   // only typed text is a query: text the app puts in the box (a label, a pick) is not, or
   // every page with a destination would search for its name (found by the resilience
   // journey: a broken suggest endpoint crashed the page on load)
   const [typed, setTyped] = useState(false);
-  const query = useDebouncedValue(typed ? text.trim() : "", DEBOUNCE_MS);
+  const live = typed ? text.trim() : "";
+  const query = useDebouncedValue(live, DEBOUNCE_MS);
+  // the box says something the last request didn't ask: its rows answer the old text
+  const settling = live !== query;
   const listId = useId();
 
   useEffect(() => setRecent(loadRecent()), []); // browser storage: client only
@@ -137,36 +176,57 @@ export function SearchBox({
     else if (restoreOnBlur) setText("");
   }, [label, restoreOnBlur]);
 
+  // a chip alone lists its nearest places: an empty query, not a search for its name
+  const asking = live !== "" || category !== null;
   const results = useQuery({
-    queryKey: ["suggest", query, near],
-    queryFn: () => fetchSuggestions(query, near),
-    enabled: query.length > 0,
+    queryKey: ["suggest", query, near, category],
+    queryFn: async () => {
+      if (!category) {
+        const local = findGuide(query);
+        if (local) return local;
+      }
+      return category
+        ? fetchSuggestions(query, near, category)
+        : fetchSuggestions(query, near);
+    },
+    enabled: query !== "" || category !== null,
     retry: false,
     staleTime: 60_000,
-    placeholderData: (previous) => previous, // keep rows while the next keystroke loads
+    // the map moved: the same question's rows stay up while the nearer ones load. New text
+    // or another chip shows none, or Enter could pick a row of the old question
+    placeholderData: (previous, last) =>
+      last?.queryKey[1] === query && last.queryKey[3] === category
+        ? previous
+        : undefined,
   });
+  const found = settling ? undefined : results.data;
   const saved = useSaved();
   // Saved places first, like Google: instant (no request) and never listed twice.
-  const savedRows = useMemo(() => savedMatches(saved, query), [saved, query]);
+  const savedRows = useMemo(
+    () => (category ? [] : savedMatches(saved, live, t)),
+    [saved, live, category, t],
+  );
+  const failed =
+    !settling &&
+    // offline the request waits, unsent: say so rather than show nothing
+    (results.isError ||
+      (results.isPaused && found === undefined && savedRows.length === 0));
   const savedIds = new Set(savedRows.map((s) => s.id));
   const notSaved = (s: Suggestion) => !savedIds.has(s.id);
-  const suggestions =
-    query.length > 0
-      ? [...savedRows, ...(results.data ?? []).filter(notSaved)]
-      : [];
+  const suggestions = asking
+    ? [...savedRows, ...(found ?? []).filter(notSaved)]
+    : [];
   const recentRows = [...savedRows, ...recent.filter(notSaved)];
-  const showRecent = open && query.length === 0 && recentRows.length > 0;
+  const showRecent = open && !asking && recentRows.length > 0;
   const showList =
-    open &&
-    query.length > 0 &&
-    (results.data !== undefined || savedRows.length > 0);
+    open && asking && (found !== undefined || savedRows.length > 0);
   const rows = showRecent ? recentRows : suggestions;
-  // T2: the first answer for a query is on its way (later keystrokes keep the old rows)
+  // T2: the answer for this text is on its way
   const searching =
     open &&
-    query.length > 0 &&
-    results.isFetching &&
-    results.data === undefined &&
+    asking &&
+    (settling || results.isFetching) &&
+    found === undefined &&
     savedRows.length === 0;
   // T2: a Back action while the search surface is open, as in Google Maps
   const surfaceOpen = showList || showRecent || searching;
@@ -224,7 +284,7 @@ export function SearchBox({
       rows.length > 0 &&
       // only an explicit choice: typed text (Enter = its top suggestion) or a row
       // highlighted with the arrows; never the top recent of a box nobody typed in
-      (query.length > 0 || active >= 0)
+      (live.length > 0 || active >= 0)
     ) {
       e.preventDefault();
       choose(rows[Math.max(active, 0)]);
@@ -254,7 +314,7 @@ export function SearchBox({
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         placeholder={placeholder}
-        className={`w-full rounded-full border bg-background py-2 pr-10 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen ? "pl-12" : searchIcon ? "pl-9" : "pl-4"}`}
+        className={`w-full rounded-full border bg-background py-2 ${text ? "pr-10" : "pr-2"} text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen ? "pl-12" : searchIcon ? "pl-9" : "pl-4"}`}
         value={text}
         onChange={(e) => {
           setTyped(true);
@@ -279,7 +339,7 @@ export function SearchBox({
       {surfaceOpen ? (
         <button
           type="button"
-          aria-label="Back"
+          aria-label={t.back}
           // out of the Tab order: Escape is the keyboard path, and a Tab onto a button that
           // vanishes as the box blurs would drop focus to the page (review of #115)
           tabIndex={-1}
@@ -315,42 +375,40 @@ export function SearchBox({
           ✕
         </button>
       )}
-      {results.isError && (
+      {failed && (
         <p role="alert" className="mt-1 px-2 text-xs text-destructive">
-          Search is unavailable right now — paste a Google Maps link or tap the
-          map instead.
+          {t.searchUnavailable}
         </p>
       )}
-      {searching && !results.isError && (
-        <output className="absolute inset-x-0 top-full z-20 mt-1 block rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
-          Searching…
+      {searching && !failed && (
+        <output className="absolute left-0 top-full z-20 mt-1 block min-w-full sm:min-w-[26rem] max-w-[calc(100vw-1rem)] rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
+          {t.searching}
         </output>
       )}
-      {(showList || showRecent) && !results.isError && (
+      {(showList || showRecent) && !failed && (
         <div
           id={listId}
           role="listbox"
           aria-label={
             showRecent
               ? savedRows.length > 0
-                ? "Saved and recent places"
-                : "Recent searches"
+                ? t.savedAndRecentPlaces
+                : t.recentSearches
               : "Search results"
           }
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-background py-1 shadow-lg"
+          className="absolute left-0 top-full z-20 mt-1 max-h-80 min-w-full sm:min-w-[26rem] sm:w-max max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border bg-background py-1 shadow-lg"
           // keep input focus on any press in the list (a row, the heading, the padding):
           // a blur would close the list before the click lands
           onMouseDown={(e) => e.preventDefault()}
         >
           {showRecent && (
             <p className="px-4 pt-1 pb-0.5 text-xs text-muted-foreground">
-              {savedRows.length > 0 ? "Saved and recent" : "Recent"}
+              {savedRows.length > 0 ? t.savedAndRecent : t.recent}
             </p>
           )}
           {rows.length === 0 ? (
             <p className="px-4 py-2 text-sm text-muted-foreground">
-              No matches. Paste an address, Google Maps link, or{" "}
-              {touch ? "long-press" : "tap"} the map.
+              {touch ? t.noMatchesTouch : t.noMatches}
             </p>
           ) : (
             rows.map((s, i) => (
@@ -363,14 +421,58 @@ export function SearchBox({
                 role="option"
                 tabIndex={-1}
                 aria-selected={i === active}
-                className="cursor-pointer px-3 py-1.5 text-sm aria-selected:bg-muted hover:bg-muted"
-                onClick={() => choose(s)}
+                className="cursor-pointer px-3 py-2 text-sm aria-selected:bg-muted hover:bg-muted"
+                onClick={() => {
+                  setCategory(null);
+                  choose(s);
+                }}
               >
                 <Row s={s} />
               </div>
             ))
           )}
         </div>
+      )}
+      {showCategories && (
+        <fieldset
+          aria-label={t.categoriesLabel}
+          data-search-categories
+          className="m-0 mt-1.5 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5"
+        >
+          {(
+            [
+              ["resorts", t.catResorts],
+              ["stops", t.catStops],
+              ["food", t.catFood],
+              ["stays", t.catStays],
+              ["onsen", t.catOnsen],
+            ] as const
+          ).map(([slug, catLabel]) => {
+            const activeCat = category === slug;
+            return (
+              <button
+                key={slug}
+                type="button"
+                aria-pressed={activeCat}
+                data-category-chip={slug}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const next = activeCat ? null : slug;
+                  setCategory(next);
+                  setOpen(Boolean(next));
+                  setActive(-1);
+                }}
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  activeCat
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background/95 text-foreground hover:bg-muted"
+                }`}
+              >
+                {catLabel}
+              </button>
+            );
+          })}
+        </fieldset>
       )}
     </div>
   );

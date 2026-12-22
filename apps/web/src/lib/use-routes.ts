@@ -9,6 +9,7 @@ import {
   type Mode,
   type Route,
 } from "@/lib/api";
+import { type Locale, useI18n } from "@/lib/i18n";
 
 /** The route between the trip's ends, through its stops; shared by the panel and the mode tabs. */
 function routesQuery(
@@ -16,9 +17,10 @@ function routesQuery(
   origin: Coord | null,
   target: Coord | null | undefined,
   viaStops: Coord[],
+  lang: Locale,
 ) {
   return {
-    queryKey: ["routes", routeMode, origin, target, viaStops],
+    queryKey: ["routes", routeMode, origin, target, viaStops, lang],
     queryFn: async () => {
       if (!origin || !target)
         throw new Error("route query ran without both ends");
@@ -26,10 +28,11 @@ function routesQuery(
         ? {
             primary: await fetchPath(routeMode, [origin, ...viaStops, target], {
               stopAtPoints: true,
+              lang,
             }),
             alternates: [],
           }
-        : fetchRoutes(routeMode, origin, target);
+        : fetchRoutes(routeMode, origin, target, lang);
     },
     enabled: Boolean(origin && target),
     retry: false,
@@ -52,8 +55,11 @@ export function useModeDurations({
   target: Coord | null | undefined;
   viaStops: Coord[];
 }): Partial<Record<Mode, number>> {
+  const { locale } = useI18n();
   const results = useQueries({
-    queries: TAB_MODES.map((m) => routesQuery(m, origin, target, viaStops)),
+    queries: TAB_MODES.map((m) =>
+      routesQuery(m, origin, target, viaStops, locale),
+    ),
   });
   return Object.fromEntries(
     TAB_MODES.flatMap((m, i) => {
@@ -81,7 +87,10 @@ export function useRoutes({
   target: Coord | null | undefined;
   viaStops: Coord[];
 }) {
-  const routeQuery = useQuery(routesQuery(routeMode, origin, target, viaStops));
+  const { locale } = useI18n();
+  const routeQuery = useQuery(
+    routesQuery(routeMode, origin, target, viaStops, locale),
+  );
   // Primary first, then alternates; the bus tab shows only the walk to the stop.
   const routes = useMemo<Route[]>(() => {
     const set = routeQuery.data;

@@ -2,6 +2,63 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-19 · tidy: Let visitors use Hakuba from their own AI chat
+
+- **Give the public service a separate address.** A public timetable needs
+  no guest list. Existing private links still have their own token checks.
+- **Limit bursts.** Several people can share a chat provider's network address.
+  They can also share a limit. Separate server instances count independently,
+  so this limits bursts without guaranteeing a monthly budget.
+- **Test both ends.** Copying a server URL checks the setup page. Having a fresh
+  MCP client find Hotel Hakuba proves the service answers without credentials.
+
+## 2026-12-19 · tidy: Make the winter map easier to read
+
+- **Show one line at a time.** Like tracing a route on a paper timetable, choosing
+  E2 makes its path easier to follow. Stop pins still cover the entire network,
+  so riders need to check the stop card before boarding.
+- **Count the wait.** A five-minute ride after a twenty-minute wait takes at
+  least twenty-five minutes. Elapsed time makes walking a fair comparison.
+- **Share the meeting point.** A meeting link works like an invitation with a
+  place and time. Each guest supplies their own starting point, so the sender's
+  hotel stays private. Anyone with the link can see the meeting details.
+
+## 2026-12-19 · tidy: Close active development with reproducible evidence
+
+- **Keep the denominator visible.** A good directory leaves unknown names blank.
+  The cascade found 142 of 160 targets and rejected 38 of 40 absent queries. Calling
+  the combined 180 hits would hide the cost of false suggestions.
+- **Separate the grader from the agent.** Marking the same paper with a new rubric
+  changes the score without changing the answer. The 97/100 result predates the
+  timetable rule. Reusing the test set would weaken the evidence.
+- **Make failed monitoring visible.** The old watch treated an exception like a
+  changed file. The new page has no season link. Preserve the reviewed schedule
+  and flag the missing comparison rather than infer dates from an upload month.
+
+## 2026-12-19 · tidy: Use the same MLflow grades in CI and the report
+
+- **One decision per answer.** Like a teacher entering a mark once, we use the same verdict
+  in the report, MLflow and CI. Keeping a separate grade for comparison used to let a
+  bad answer look green in the report. The comparison is now diagnostic only.
+- **Check the source of each time.** An agent can type 09:13 into a search. Only the
+  question or a successful result can support that time in a table. This cheap check
+  still misses a real departure attached to the wrong route.
+- **Keep traces small.** Tool names, durations and status help diagnose failures without
+  storing hotel names. Production tracing stays off until a tracking server is configured.
+
+## 2026-12-16 · tidy: Keep search, buses and route setup stable during cleanup
+
+- **Give calendar tests a clock.** A timetable test is like rehearsing a journey on
+  a specific day. By December 16 the test's December 13 bus was in the past. We
+  set the test date explicitly and also check the season's last evening.
+- **Share only the rules that agree.** Search ranking and lodging refresh can use
+  the same distance formula. Most web requests can share error handling, but avatar
+  uploads prefer a more specific explanation. Keeping that exception visible protects
+  the message a user sees.
+- **Check the result of each action.** Back and Close directions both return focus
+  to Plan route. Only Close directions clears the destination. A screenshot alone
+  could miss a lost destination or keyboard focus, so tests check both state and focus.
+
 ## 2026-11-11 · build new features: phone map first load, credits fold and the sheet waits for a start
 
 **1. Principle: a licence obligation sets the floor, the design works above it.**
@@ -1130,3 +1187,15 @@ with the supplier before the dish goes on the public menu.
 - An endpoint is like a field on a form. Give From and To their own labels so a skier can pick the resort first or start with their hotel.
 - Typing is a draft. Keep the last route on the map until the skier chooses a result, and intercept Escape before the browser clears the restored input.
 - Map clicks can mean looking or choosing. Arm the endpoint picker before a tap changes the trip so exploring the map preserves the itinerary.
+
+## 2026-12-19 · tidy: Retire Gemini across the winter map
+
+- The bundled bear loads without sending a portrait to an AI provider. Everyone gets the same image, which removes the cost of custom generation.
+- Each project keeps its own dependency list, like separate packing lists for the same trip. Removing Gemini from the API also required refreshing the pipeline and both ML lockfiles.
+- GitHub allowed the merge while three jobs were red. The deploy waits for all eleven jobs, so check the full run before calling a release complete.
+
+## 2026-12-19 · tidy: Make the Claude directory easy to find
+
+- An existing connection is like a bookmark. A signed-out directory search showed what a new visitor can actually find.
+- Explore Hakuba keeps help near the map without covering a route. A visitor must open the guide to see the card.
+- Opening the tour loads the video on demand. A browser test watches for early downloads and checks the playback clock so a broken video cannot pass as a working button.

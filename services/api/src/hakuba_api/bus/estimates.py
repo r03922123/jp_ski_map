@@ -1,7 +1,7 @@
 """Offline travel-time offsets for blanks in a reviewed, fixed-order trip."""
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from itertools import pairwise
 from pathlib import Path
 
@@ -14,11 +14,20 @@ def _seconds(time: str) -> int:
     return hours * 3600 + minutes * 60
 
 
-def estimate_offsets(trip: Trip, leg_seconds: Callable[[int, int], int | None]) -> dict[int, int]:
-    """Seconds from the first served stop's printed departure, keyed by stop position."""
-    served = [i for i in range(len(trip.times)) if i not in trip.skips]
+def estimate_offsets(
+    trip: Trip,
+    leg_seconds: Callable[[int, int], int | None],
+    unlocated: Collection[int] = (),
+) -> dict[int, int]:
+    """Seconds from the first served stop's printed departure, keyed by stop position.
+
+    Stops in `unlocated` have no coordinates: the road time is measured past them, and
+    they get no estimate (the GTFS export leaves them out anyway).
+    """
+    served = [i for i in range(len(trip.times)) if i not in trip.skips and i not in unlocated]
     first = trip.times[served[0]] if served else None
-    if first is None:
+    # callers add offsets to the trip's first printed time, so count from that stop or not at all
+    if first is None or first != next((t for t in trip.times if t is not None), None):
         return {}
 
     start = _seconds(first)
@@ -45,6 +54,8 @@ def estimate_offsets(trip: Trip, leg_seconds: Callable[[int, int], int | None]) 
         previous_printed = _seconds(printed)
         offsets.update((i, s) for i, s in pending.items() if start + s <= previous_printed)
         pending.clear()
+        # the bus is at b at its printed time: later stops count from there
+        elapsed = previous_printed - start
     return offsets | pending
 
 
@@ -98,7 +109,8 @@ def build_estimate_artifact(
             return None
 
     def trip_offsets(names: list[str], trip: Trip) -> dict[int, int]:
-        return estimate_offsets(trip, lambda a, b: duration(names[a], names[b]))
+        unlocated = {i for i, name in enumerate(names) if stops[name].coord is None}
+        return estimate_offsets(trip, lambda a, b: duration(names[a], names[b]), unlocated)
 
     return EstimateArtifact(
         timetable_sha256=digest(timetable_path),

@@ -139,6 +139,27 @@ describe("BusPilotView", async () => {
     expect(onBoard).toHaveBeenCalled();
   });
 
+  // F/G mid-route stops: the boarding time is a road-time estimate (SPEC-bus-schedules v1.4)
+  it("waits with ≈ and an estimated label when the departure is estimated", () => {
+    const est = planBus({ ...option, departureTimeSource: "estimated" }, null);
+    const state = reduceBus(initialBus(), est, fix(east(0)), DEPART - 360_000);
+    render(
+      <BusPilotView
+        {...base}
+        plan={est}
+        basis="published"
+        state={state}
+        now={new Date(DEPART - 360_000)}
+        onBoard={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("region", { name: "Bus progress" }),
+    ).toHaveTextContent("≈08:11 · in 6 min");
+    expect(screen.getByText(/estimated from road time/)).toBeInTheDocument();
+    expect(screen.queryByText(/Scheduled times/)).toBeNull();
+  });
+
   it("rides: upcoming stops with times (or none published), then 'get off next'", () => {
     let state = boardManually(initialBus());
     state = reduceBus(state, plan, fix(east(300)), DEPART);

@@ -735,3 +735,21 @@ specs still pass.
 
 **Done when** `tests/BusPanel.test.tsx` ("numbers each option by its route…", "shows no timetable link…") and
 `services/api/tests/bus/test_query.py` ("…links the official timetable…") and `tests/bus/test_store.py` pass.
+
+## v1.37: The mountain and the snow at a glance (2026-12-22, Phase 2)
+
+What each card shows is in [SPEC-snow-presentation](SPEC-snow-presentation.md); colours and sizes in `DESIGN.md`.
+This replaces earlier rules here where they differ:
+
+1. With no trip, the phone's sheet has three heights: 18% (the next departure), 52% (the board; 40% on a phone on its side, so the map credits stay clear) and 92% (the
+   ranking). With a trip the heights of v1.17 and v1.26 stay.
+2. A resort's pin is its name and its reported depth. No weather, world badge or model depth; closed is grey with a
+   dot. The world and the stamp are on the resort's page.
+3. A ranking row opens the resort's card from its own button; choosing the row still sets the destination. The rows
+   have no Details fold: those facts are on the resort's page.
+4. Bus options are 56 px rows that lead with the minutes left; the chosen one shows the whole time at 32 px over a
+   bar of its legs.
+5. From 768 px the panel is a 380 px column over a full-width map, and a resort's card opens in it.
+6. Offline, a 28 px strip on top replaces the banner.
+
+**Done when** the unit tests, the full e2e and the visual baselines (`apps/web/e2e/visual.spec.ts`) pass.

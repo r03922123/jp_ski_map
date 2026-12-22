@@ -143,8 +143,8 @@ posters are third-party (the main repo is public). CI reads it with a deploy key
 Cortina). ADR-0003's five rules become a pure function, one test per rule. Access points: OSM
 lower lift terminals by the existing rule.
 
-**Running it.** CI job `pipeline-offline` on every PR. `timetable-watch.yml` (daily Oct–Jan,
-weekly otherwise) changes from "open an issue with a checklist" to `run --all`; when a source hash
+**Running it.** CI job `pipeline-offline` on every PR. A scheduled job (the old timetable watch,
+removed 2026-12-20, would come back for this) runs `run --all`; when a source hash
 changed it opens a data PR with the parity report. The PR is opened with a fine-grained token
 (secret `PIPELINE_PR_TOKEN`) because a PR opened by `GITHUB_TOKEN` doesn't start CI; it merges on
 green CI under the owner's standing OK. Deploying the merged data stays outside the pipeline
@@ -159,7 +159,7 @@ green CI under the owner's standing OK. Deploying the merged data stays outside 
 | P3 | 42/42 crops (PDF render, H/I headers); gold set; extractor eval harness; A model choice; B on `macos-14` | report with n, SE, coverage per extractor |
 | P4 | Canonical compare, agreement, re-read rule, field table | gate ≥ 99.5% and 42/42 accepted |
 | P5 | `resorts` with evidence quotes; ADR-0003 as code | one test per rule; 10/10 parity |
-| P6 | `calendar`; `pipeline-offline` CI; `timetable-watch.yml` opens data PRs | CI green; a dry run opens a PR that starts CI |
+| P6 | `calendar`; `pipeline-offline` CI; a scheduled job opens data PRs | CI green; a dry run opens a PR that starts CI |
 | P7 | API: `Timetable.verification` replaces `reviewed` (`bus/models.py:71`, `season.py:75,99`, the `awaiting_review` text in `services/mcp/.../server.py:169`, tests); ADR-0007 accepted; SPEC-bus-schedules and SPEC-resort-catalog updated | API + MCP gates; `test_provenance.py` |
 
 ## Boundaries

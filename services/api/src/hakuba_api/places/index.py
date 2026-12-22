@@ -14,7 +14,7 @@ from typing import Literal
 
 from hakuba_api.bus.models import BusStop
 from hakuba_api.catalog.models import Resort
-from hakuba_api.common.geo import Coord
+from hakuba_api.common.geo import Coord, km
 from hakuba_api.places.kana import sound_key, to_romaji
 from hakuba_api.places.models import Place
 
@@ -118,6 +118,9 @@ _TOKEN = re.compile(r"[^\s\-・,./()（）]+")
 
 def _tokens(text: str) -> list[str]:
     return _TOKEN.findall(text)
+
+
+tokens = _tokens  # public name for callers outside this module
 
 
 def _edits(a: str, b: str, cap: int = MAX_EDITS) -> int:
@@ -244,17 +247,6 @@ def _span(q: str, name: str) -> tuple[int, int] | None:
     return (i, i + len(q))
 
 
-def _km(a: Coord, b: Coord) -> float:
-    import math
-
-    la1, lo1, la2, lo2 = map(math.radians, (a.lat, a.lng, b.lat, b.lng))
-    h = (
-        math.sin((la2 - la1) / 2) ** 2
-        + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
-    )
-    return 2 * 6371 * math.asin(math.sqrt(h))
-
-
 def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]:
     q = normalize(query)
     # Only area/generic words ("iwatake", "goryu"): the user means the well-known place,
@@ -275,7 +267,7 @@ def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]
         if not scores:
             continue
         score = max(scores) + (RESORT_PROMINENCE if boost_resorts and e.kind == "resort" else 0)
-        hits.append(Hit(e, score, _span(q, e.name), _km(near, e.coord)))
+        hits.append(Hit(e, score, _span(q, e.name), km(near, e.coord)))
     hits.sort(key=lambda h: (-h.score, h.distance_km, KIND_ORDER[h.entry.kind]))
     return hits[:limit]
 

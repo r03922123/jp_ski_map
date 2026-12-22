@@ -1,10 +1,12 @@
 import re
 import unicodedata
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
+from hakuba_api.bus import shapes as bus_shapes
+from hakuba_api.bus.lines import LineStops, StopLines, line_stops, stop_lines
 from hakuba_api.bus.models import BusStop, SeasonSpan, Timetable
 from hakuba_api.bus.query import (
     BusResult,
@@ -198,3 +200,62 @@ def get_night_bus(
     alias = stop_alias_map()
     newer = _newer_source(manifest_season, timetables)
     return night_departures(walks, _when(at), timetables, stops, alias, newer_source_pending=newer)
+
+
+@router.get("/stops/{stop_id}/lines", response_model=StopLines, response_model_by_alias=True)
+def get_stop_lines(
+    stop_id: str,
+    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+    at: PlausibleDateTime | None = None,
+) -> StopLines:
+    stop = stops_by_id().get(stop_id)
+    if stop is None:
+        raise HTTPException(status_code=404, detail=f"unknown stop {stop_id!r}")
+    return stop_lines(stop, _when(at), timetables, stop_alias_map())
+
+
+@router.get("/lines/{route_id}", response_model=LineStops, response_model_by_alias=True)
+def get_line_stops(
+    route_id: str,
+    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+    at: PlausibleDateTime | None = None,
+) -> LineStops:
+    found = line_stops(
+        route_id.lower(), _when(at).date(), timetables, stops_by_id(), stop_alias_map()
+    )
+    if found is None:
+        raise HTTPException(status_code=404, detail=f"no line {route_id!r} runs that day")
+    return found
+
+
+@router.get("/map")
+def get_bus_map(
+    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+    response: Response,
+) -> dict[str, Any]:
+    """GeoJSON for the map's bus layer (SPEC-bus-schedules v1.5): each line's road path,
+    coloured by line, and every located stop a reviewed timetable serves this season."""
+    reviewed = [t for t in timetables if t.reviewed and not t.discontinued]
+    season = max((t.season for t in reviewed), default=None)
+    collection = (bus_shapes.load(season) if season else None) or {"features": []}
+    alias = stop_alias_map()
+    stops = stops_by_id()
+    served = {
+        alias[name]
+        for t in reviewed
+        if t.season == season
+        for d in t.directions
+        for name in d.stops
+        if name in alias
+    }
+    points = [
+        {
+            "type": "Feature",
+            "properties": {"stopId": s.id, "name": s.name.en, "nameJa": s.name.ja},
+            "geometry": {"type": "Point", "coordinates": [s.coord.lng, s.coord.lat]},
+        }
+        for sid in sorted(served)
+        if (s := stops.get(sid)) is not None and s.coord is not None
+    ]
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return {"type": "FeatureCollection", "features": [*collection["features"], *points]}

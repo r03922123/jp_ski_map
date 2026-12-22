@@ -1,7 +1,7 @@
 """Ask Maps: POST /ask answers a skier's question with the MCP tools and pins what it cites.
 
 SPEC-ask-maps.md. A bounded tool loop on Claude: every tool runs through `mcp.call_tool`, so
-validation, the Langfuse span and `ToolError` handling match the connector. Each list item a
+validation, the MLflow span and `ToolError` handling match the connector. Each list item a
 tool returns goes back as its own `search_result` block with citations on, and the pins are
 exactly the sources the final answer cites: a place the model names without a citation is
 never pinned.
@@ -52,8 +52,9 @@ tools' results. Never state a fact, time, place or number that no tool returned.
 
 - Cite every fact: each sentence about a place, bus, route or snow figure must cite the search \
 result it came from. A place you mention without citing it will not appear on the map.
-- Bus times are timetable estimates, not live positions; say so when you give one. Snow is a \
-model forecast as of `snowAsOf`; give that time when you quote snow. No tool has crowd data.
+- Bus times are timetable estimates, not live positions; say so when you give one. Snow depth \
+is what the resort reported, or a model estimate when `depthSource` is "model": say which, and \
+give `snowAsOf` when you quote snow. No tool has crowd data.
 - When the user names a hotel or place, find it with search_place first and pass its coord on.
 - If the tools can't answer, say what is missing instead of guessing.
 - Answer in the language of the question, in at most 5 short sentences, plain text, no \
@@ -162,10 +163,16 @@ async def _call(
 # ---- the loop ---------------------------------------------------------------------------------
 
 
+# The tools Ask Maps was evaluated with (dev 92/100, test 94/100). stop_lines and line_stops
+# are for MCP clients; they join Ask Maps only after an eval run that includes them.
+ASK_TOOLS = ("search_place", "rank_resorts", "next_buses", "route", "snow_conditions")
+
+
 async def _tools() -> list[ToolParam]:
     tools: list[ToolParam] = [
         {"name": t.name, "description": t.description or "", "input_schema": t.input_schema}
         for t in await mcp.list_tools()
+        if t.name in ASK_TOOLS
     ]
     tools[-1]["cache_control"] = {"type": "ephemeral"}  # tools + system: the stable prefix
     return tools
@@ -280,7 +287,7 @@ def _allow(ip: str) -> bool:
         return bucket.take()
 
 
-def _allowed_origins() -> set[str]:
+def allowed_origins() -> set[str]:
     """The site's own origins: production (PUBLIC_URL) and this deploy's own URL on Vercel."""
     origins: set[str] = set()
     if public := os.environ.get("PUBLIC_URL"):
@@ -293,7 +300,7 @@ def _allowed_origins() -> set[str]:
     return origins
 
 
-def _client_ip(request: Request) -> str:
+def client_ip(request: Request) -> str:
     # Vercel overwrites X-Forwarded-For with the client address (SPEC-deploy, TRUSTED_PROXY_HOPS=1)
     hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
     if hops:
@@ -314,7 +321,7 @@ async def _handle(request: Request) -> JSONResponse:
     if request.method != "POST":
         return JSONResponse({"error": "POST only"}, status_code=405, headers={"Allow": "POST"})
     # no token in the page, so this stops casual reuse from other sites, not a script
-    if request.headers.get("origin") not in _allowed_origins():
+    if request.headers.get("origin") not in allowed_origins():
         return _error(403, "Ask only answers this site's own pages.")
     try:
         body: Any = await request.json()
@@ -327,7 +334,7 @@ async def _handle(request: Request) -> JSONResponse:
         return _error(400, f"Keep the question under {MAX_QUESTION_CHARS} characters.")
     if start is not None and (not isinstance(start, str) or len(start) > MAX_START_CHARS):
         return _error(400, f"`start` must be text under {MAX_START_CHARS} characters.")
-    if not _allow(_client_ip(request)):
+    if not _allow(client_ip(request)):
         return _error(429, f"That's {QUESTIONS_PER_DAY} questions today. Try again tomorrow.")
     client = make_client()
     if client is None:

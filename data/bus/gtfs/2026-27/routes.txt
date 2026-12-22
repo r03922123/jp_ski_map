@@ -1,0 +1,38 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+e1,hakuba-valley,E1,From Echoland·Mizuho,3,1F77B4,FFFFFF
+e2,hakuba-valley,E2,From Misorano via Happo-guchi,3,1F77B4,FFFFFF
+e3,hakuba-valley,E3,From Warabidaira via JR Hakuba Sta.·Happo-guchi,3,1F77B4,FFFFFF
+e4,hakuba-valley,E4,From Iwatake·Happo Area via Wadano (loop),3,1F77B4,FFFFFF
+f1,hakuba-valley,F1,From Misorano,3,D62728,FFFFFF
+f2,hakuba-valley,F2,From Misorano via Echoland·Mizuho,3,D62728,FFFFFF
+f3,hakuba-valley,F3,From Happo-Guchi via Misorano·Iimori,3,D62728,FFFFFF
+f4,hakuba-valley,F4,From Happo via Sanroku·Wadano·Happo,3,D62728,FFFFFF
+f5,hakuba-valley,F5,From Wadano via Happo,3,D62728,FFFFFF
+f6,hakuba-valley,F6,From Warabidaira via JR Hakuba Sta.·Wadano,3,D62728,FFFFFF
+g1,hakuba-valley,G1,From Warabidaira via Happo-guchi·Goryu Area,3,1E7B1E,FFFFFF
+g2,hakuba-valley,G2,From Goryu Area,3,1E7B1E,FFFFFF
+g3,hakuba-valley,G3,From Misorano via Echoland,3,1E7B1E,FFFFFF
+g4,hakuba-valley,G4,From Happo via Wadano·Mizuho·Misorano,3,1E7B1E,FFFFFF
+g5,hakuba-valley,G5,From Wadano via Happo·Misorano,3,1E7B1E,FFFFFF
+g6,hakuba-valley,G6,From Omachi Onsenkyo,3,1E7B1E,FFFFFF
+g7,hakuba-valley,G7,From Warabidaira via JR Hakuba Sta.·Happo-Guchi·Mizuho·Misorano,3,1E7B1E,FFFFFF
+g8,hakuba-valley,G8,From Misorano via Echoland,3,1E7B1E,FFFFFF
+g9,hakuba-valley,G9,From Omachi Onsenkyo,3,1E7B1E,FFFFFF
+gurutto,hakuba-valley,GURUTTO,Omachi ↔ Hakuba Gurutto Bus,3,AD1457,FFFFFF
+h1,hakuba-valley,H1,From Happo via Sanroku·Wadano (loop),3,7B4FA6,FFFFFF
+h2,hakuba-valley,H2,From Happo via Wadano·Sanroku (loop),3,7B4FA6,FFFFFF
+h3,hakuba-valley,H3,From Misorano via Echoland,3,7B4FA6,FFFFFF
+i1,hakuba-valley,I1,From Wadano,3,B05000,FFFFFF
+i2,hakuba-valley,I2,From Happo,3,B05000,FFFFFF
+i3,hakuba-valley,I3,From Wadano via Iwatake Area,3,B05000,FFFFFF
+konayuki,hakuba-valley,KONAYUKI,Otari ↔ Hakuba “Konayuki” Night Bus,3,283593,FFFFFF
+l1,hakuba-valley,L1,Hakuba47·Hakuba GORYU (IIMORI & ESCAL PLAZA),3,8C564B,FFFFFF
+n1,hakuba-valley,N1,From Echoland via Happo,3,B3407F,FFFFFF
+o1,hakuba-valley,O1,From JR Shinano Omachi Sta. via Omachi Onsenkyo,3,0C7C88,FFFFFF
+r1,hakuba-valley,R1,From Misorano via Echoland·Sanosaka,3,6E6F00,FFFFFF
+r2,hakuba-valley,R2,From Happo-guchi·Warabidaira via Goryu,3,6E6F00,FFFFFF
+t1,hakuba-valley,T1,From Echoland via Happo,3,666666,FFFFFF
+t2,hakuba-valley,T2,From Sanroku via Wadano,3,666666,FFFFFF
+t3,hakuba-valley,T3,From Wadano via Happo·Ochikura,3,666666,FFFFFF
+v1,hakuba-valley,V1,Happo ↔ Jigatake,3,0B3C5D,FFFFFF
+v2,hakuba-valley,V2,Cortina ↔ Hakuba GORYU,3,0B3C5D,FFFFFF

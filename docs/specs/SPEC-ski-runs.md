@@ -126,7 +126,8 @@ No query parameters: the whole valley is 31 KB gzipped.
   under the route's time chip on a landscape phone; `Terrain: Mapterhorn` comes last instead, and
   `DATA-LICENSES.md` has a row for it. Checks: the unit and e2e zoom checks move from 12 to 10 (lifts drawn at 11,
   nothing at 9), the credits e2e, and a phone screenshot. Out of v1.3: contour lines (the `maplibre-contour`
-  package), 3D terrain.
+  package), 3D terrain. *Phase 2 replaced the source: AWS Terrain Tiles to z12, part of our own style
+  (`apps/web/public/map/style.json`); see `docs/design/phase-2/map/README.md`.*
 - **v1.4 (owner's request, 2026-11-24: "show resort information and interactive line information in openskimap in
   the application for both desktop and mobile user", with screenshots of OpenSkiMap's ski-area panel and its run
   panel's height profile).** This replaces v1.2's "a ski-area card is out": the owner still could not find a resort's
@@ -171,16 +172,19 @@ No query parameters: the whole valley is 31 KB gzipped.
 
   | Difficulty | Colour |
   |---|---|
-  | novice, easy | green `hsl(125,100%,33%)` |
-  | intermediate | red `hsl(359,94%,53%)` |
-  | advanced, expert | black |
+  | novice, easy | green `#1c8540` |
+  | intermediate | red `#cd2626` |
+  | advanced, expert | black `#141418` |
   | freeride, extreme | orange `hsl(34,100%,50%)`, dashed (v1 draws solid: none in the snapshot, `tasks/todo.md`) |
   | null | grey `hsl(0,0%,35%)` |
 
-  Lifts: `hsl(0,82%,42%)`, thinner than runs, with a white casing so they read over a red run.
+  Lifts: slate `#4a5068`, thinner than runs; runs and lifts both have a white casing, so they read over the relief
+  (Phase 2, `DESIGN.md`; lifts were red until then and read as intermediate runs).
 - `minzoom` 10 since v1.3 (v1: 12); line names from zoom 14, along the line, Japanese name as
   given.
 - Both phone and laptop. Shown in every mode; while navigating (pilot) the runs stay under the route line.
+- Part of the default map since Phase 2; the "Lift lines" button hides runs, lifts, names and the tap layer together
+  (#197 had them hidden until pressed).
 - Credits: `MAP_ATTRIBUTION` (`apps/web/src/lib/map-config.ts`) gains `Runs: OpenSkiMap` linking to
   https://openskimap.org.
 

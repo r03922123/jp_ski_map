@@ -1,0 +1,2 @@
+agency_id,agency_name,agency_url,agency_timezone,agency_lang
+hakuba-valley,Hakuba Valley Shuttle Bus,https://www.hakubavalley.com/en/access_en/shuttlebus_en/,Asia/Tokyo,en

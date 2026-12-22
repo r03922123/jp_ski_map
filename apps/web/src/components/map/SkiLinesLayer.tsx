@@ -2,22 +2,23 @@ import type { ExpressionSpecification } from "maplibre-gl";
 import { Layer, Source } from "react-map-gl/maplibre";
 import { LODGING_LAYER } from "@/components/map/LodgingLayer";
 
-// OpenSkiMap's Japan convention (SPEC-ski-runs "Map"): kept clear of the blue route
-const GREEN = "hsl(125,100%,33%)";
-const RED = "hsl(359,94%,53%)";
+// the Japanese difficulty colours (DESIGN.md): kept clear of the blue route
+const GREEN = "#1c8540";
+const RED = "#cd2626";
 const ORANGE = "hsl(34,100%,50%)";
 export const RUN_COLORS: Record<string, string> = {
   novice: GREEN,
   easy: GREEN,
   intermediate: RED,
-  advanced: "#000000",
-  expert: "#000000",
+  advanced: "#141418",
+  expert: "#141418",
   // shortcut: drawn solid, not dashed; the 2026-11-23 snapshot has no freeride or extreme run, add a dashed layer when one appears
   freeride: ORANGE,
   extreme: ORANGE,
 };
 export const UNKNOWN_RUN_COLOR = "hsl(0,0%,35%)";
-export const LIFT_COLOR = "hsl(0,82%,42%)";
+/** Slate, not red: a red lift read as an intermediate run. */
+export const LIFT_COLOR = "#4a5068";
 
 /** The colour a run of this difficulty is drawn in; the layer below uses the same table. */
 export const runColor = (difficulty: string | null) =>
@@ -26,6 +27,7 @@ export const runColor = (difficulty: string | null) =>
 export const SKI_HIT_LAYER = "ski-lines-hit";
 export const SKI_LAYERS = [
   "ski-selected",
+  "ski-runs-casing",
   "ski-runs",
   "ski-lifts-casing",
   "ski-lifts",
@@ -116,11 +118,25 @@ export function SkiLinesLayer({
   visible = true,
   selectedId = null,
   selectedResortId = null,
+  regionId = null,
 }: {
   visible?: boolean;
   selectedId?: string | null;
   selectedResortId?: string | null;
+  /** The resort the table is close up on: its lines are bold and named, the others step back. */
+  regionId?: string | null;
 }) {
+  const bold = regionId ? 1.7 : 1;
+  const faded = regionId
+    ? {
+        "line-opacity": [
+          "case",
+          ["==", ["get", "resortId"], regionId],
+          1,
+          0.3,
+        ] as ExpressionSpecification,
+      }
+    : {};
   const visibility = visible ? "visible" : "none";
   return (
     // MapLibre fetches and parses the URL in its worker; cached an hour by the API
@@ -143,6 +159,19 @@ export function SkiLinesLayer({
         }}
       />
       <Layer
+        id="ski-runs-casing"
+        type="line"
+        beforeId={LODGING_LAYER}
+        minzoom={MINZOOM}
+        filter={["==", ["get", "kind"], "run"]}
+        layout={{ visibility, "line-cap": "round", "line-join": "round" }}
+        paint={{
+          "line-color": "#ffffff",
+          "line-width": width(2.5 * bold, 8),
+          ...faded,
+        }}
+      />
+      <Layer
         id="ski-runs"
         type="line"
         beforeId={LODGING_LAYER}
@@ -151,7 +180,8 @@ export function SkiLinesLayer({
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": RUN_COLOR_BY_DIFFICULTY,
-          "line-width": width(1.5, 4),
+          "line-width": width(1.5 * bold, 5),
+          ...faded,
         }}
       />
       <Layer
@@ -163,7 +193,8 @@ export function SkiLinesLayer({
         layout={{ visibility }}
         paint={{
           "line-color": "#ffffff",
-          "line-width": width(2.5, 5),
+          "line-width": width(2.5 * bold, 5),
+          ...faded,
         }}
       />
       <Layer
@@ -175,25 +206,36 @@ export function SkiLinesLayer({
         layout={{ visibility }}
         paint={{
           "line-color": LIFT_COLOR,
-          "line-width": width(1, 2.5),
+          "line-width": width(1 * bold, 2.5),
+          ...faded,
         }}
       />
       <Layer
         id="ski-names"
         type="symbol"
         beforeId={LODGING_LAYER}
-        minzoom={14}
+        minzoom={regionId ? 12 : 14}
+        {...(regionId && {
+          filter: ["==", ["get", "resortId"], regionId],
+        })}
         layout={{
           visibility,
-          "symbol-placement": "line",
+          // on the table upright beside the line: laid along it on a slope a name can't be read
+          ...(regionId
+            ? {
+                "symbol-placement": "line-center" as const,
+                "text-rotation-alignment": "viewport" as const,
+                "text-pitch-alignment": "viewport" as const,
+              }
+            : { "symbol-placement": "line" as const }),
           "text-field": ["get", "name"],
           // a font the OpenFreeMap style serves; MapLibre's default (Open Sans) 404s
           "text-font": ["Noto Sans Regular"],
           "text-size": 11,
         }}
         paint={{
-          "text-color": "#1f2937",
-          "text-halo-color": "#ffffff",
+          "text-color": regionId ? "#fff6e8" : "#1f2937",
+          "text-halo-color": regionId ? "#0d1420" : "#ffffff",
           "text-halo-width": 1.5,
         }}
       />

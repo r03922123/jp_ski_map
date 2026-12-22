@@ -27,6 +27,39 @@ jobs:
       - name: Validate data/
         run: uv run python -m hakuba_api.data.validate
 
+  gtfs:
+    # MobilityData's canonical validator on the exported bus feed (SPEC-bus-schedules v1.3).
+    # Any ERROR notice fails the build; warnings are listed in the job summary.
+    runs-on: ubuntu-latest
+    env:
+      VALIDATOR_VERSION: 7.1.0
+      VALIDATOR_SHA256: 52c2785089aaf04e7ba1bb11b2db215692e2622eb0e196b823c194d156d9b58c
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download gtfs-validator
+        run: |
+          curl -fsSL -o gtfs-validator.jar \
+            "https://github.com/MobilityData/gtfs-validator/releases/download/v${VALIDATOR_VERSION}/gtfs-validator-${VALIDATOR_VERSION}-cli.jar"
+          echo "${VALIDATOR_SHA256}  gtfs-validator.jar" | sha256sum -c -
+      - name: Validate data/bus/gtfs
+        run: |
+          for feed in data/bus/gtfs/*/; do
+            season=$(basename "$feed")
+            java -jar gtfs-validator.jar -i "$feed" -o "out/$season" -c jp
+            jq -r --arg s "$season" \
+              '.notices[] | "- \($s): \(.severity) \(.code) (\(.totalNotices))"' \
+              "out/$season/report.json" >> "$GITHUB_STEP_SUMMARY"
+            errors=$(jq '[.notices[] | select(.severity == "ERROR")] | length' "out/$season/report.json")
+            if [ "$errors" -ne 0 ]; then
+              echo "::error::$season has $errors GTFS error codes"
+              exit 1
+            fi
+          done
+
   mcp:
     runs-on: ubuntu-latest
     defaults:
@@ -37,18 +70,21 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-      - run: uv sync --locked
+      # the eval group: the gate grades with MLflow's scorers, and their tests run too
+      - run: uv sync --locked --group eval
       - name: Lint
         run: uv run ruff check && uv run ruff format --check
       - name: Type check
         run: uv run pyright
       - name: Tests (respx, no network)
         run: uv run pytest -q
-      - name: Eval Gate (Exp B - L1 + L2 offline ablation)
+      - name: Eval Gate (MLflow code scorers on saved trajectories, offline)
+        env:
+          MLFLOW_TRACKING_URI: sqlite:///${{ runner.temp }}/mlflow.db
         run: >-
           uv run python evals/run_eval.py
           --grade-only evals/fixtures/ci_trajectories.jsonl
-          --ablation
+          --mlflow-scorers
           --baseline evals/baselines/main.json
 
   pipeline:
@@ -129,6 +165,17 @@ jobs:
         run: pnpm build
       # E2E needs Valhalla (≈10 min tile build) and live upstreams; run locally with `pnpm e2e`.
 
+  search-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Cosine search, and the shipped vectors match their ids
+        run: node --test
+        working-directory: services/search-worker
+
   deploy-script:
     runs-on: ubuntu-latest
     steps:
@@ -167,7 +214,7 @@ jobs:
     if: >-
       github.repository == 'r03922123/jp_ski_map' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && vars.DEPLOY_PAUSED != 'true'
-    needs: [api, mcp, pipeline, ml-search, ml-timetable-vlm, web, deploy-script, claude-hooks, docs]
+    needs: [api, gtfs, mcp, pipeline, ml-search, ml-timetable-vlm, web, search-worker, deploy-script, claude-hooks, docs]
     runs-on: ubuntu-latest
     environment: production
     concurrency:

@@ -123,8 +123,32 @@ export interface paths {
         /**
          * Suggest Places
          * @description Search-as-you-type: a pasted Google Maps link, else the local index, else Photon.
+         *
+         *     `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
+         *     place; with an empty `q` it lists the nearest ones to `near`.
          */
         get: operations["suggest_places_api_places_suggest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve
+         * @description The place a search result's `id` names, for restoring a route link's place names.
+         *     `at` ('lat,lng', the link's coordinate) lets an OpenStreetMap place resolve too.
+         */
+        get: operations["resolve_api_places_resolve_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -160,8 +184,59 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Snow */
-        get: operations["get_snow_api_snow_get"];
+        /** Snow Endpoint */
+        get: operations["snow_endpoint_api_snow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/snow/resorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Snow By Resort Endpoint */
+        get: operations["snow_by_resort_endpoint_api_snow_resorts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/snow/resorts/{resort_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Snow For Resort Endpoint */
+        get: operations["snow_for_resort_endpoint_api_snow_resorts__resort_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/snow/ski-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ski Days Endpoint */
+        get: operations["ski_days_endpoint_api_snow_ski_days_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -196,6 +271,23 @@ export interface paths {
         };
         /** Get Rank */
         get: operations["get_rank_api_rank_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bus/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bus Season */
+        get: operations["get_bus_season_api_bus_season_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -255,6 +347,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bus/stops/{stop_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stop Lines */
+        get: operations["get_stop_lines_api_bus_stops__stop_id__lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bus/lines/{route_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Line Stops */
+        get: operations["get_line_stops_api_bus_lines__route_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bus/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bus Map
+         * @description GeoJSON for the map's bus layer (SPEC-bus-schedules v1.5): each line's road path,
+         *     coloured by line, and every located stop a reviewed timetable serves this season.
+         */
+        get: operations["get_bus_map_api_bus_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ski-lines": {
         parameters: {
             query?: never;
@@ -267,6 +414,26 @@ export interface paths {
          * @description Every operating run and lift of the 10 resorts, as GeoJSON (SPEC-ski-runs).
          */
         get: operations["get_ski_lines_api_ski_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/elevation-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Elevation Profiles
+         * @description Every resort's base-to-summit profile, so one answer also serves the app offline.
+         */
+        get: operations["elevation_profiles_api_elevation_profiles_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -423,16 +590,45 @@ export interface components {
             lng: number;
         };
         /**
+         * ElevationProfile
+         * @description A resort's side view: the ground under a straight line from its base to the top of its
+         *     highest ski lift. Not a run: nobody skis this line.
+         */
+        ElevationProfile: {
+            /** Resortid */
+            resortId: string;
+            /** Points */
+            points: components["schemas"]["ProfilePoint"][];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "terrain" | "straight";
+            /** Source */
+            source: string;
+            /**
+             * Ridges
+             * @default []
+             */
+            ridges: number[][];
+            /** Lifts */
+            lifts: components["schemas"]["ProfileLift"][];
+        };
+        /**
          * Factors
          * @description Raw values, in their natural units; None = unknown.
          */
         Factors: {
             /** Walktime */
             walkTime: number | null;
+            /** Newsnow */
+            newSnow: number | null;
             /** Freshsnow */
             freshSnow: number | null;
             /** Snowdepth */
             snowDepth: number | null;
+            /** Liftsopen */
+            liftsOpen: number | null;
             /** Runs */
             runs: number | null;
             /** Area */
@@ -448,6 +644,100 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HourForecast */
+        HourForecast: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Tempc */
+            tempC: number | null;
+            /** Snowcm */
+            snowCm: number | null;
+            /** Windms */
+            windMs: number | null;
+            /** Weathercode */
+            weatherCode: number | null;
+            sun: components["schemas"]["Sun"];
+        };
+        /**
+         * LiftStatus
+         * @description How many lifts the resort says are running, at the time it says so.
+         */
+        LiftStatus: {
+            /** Open */
+            open: number;
+            /** Total */
+            total: number;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Source */
+            source: string;
+        };
+        /** LineDirection */
+        LineDirection: {
+            /** Id */
+            id: string;
+            /** Stops */
+            stops: components["schemas"]["LineStop"][];
+        };
+        /** LineStop */
+        LineStop: {
+            /** Stopid */
+            stopId: string;
+            /** Name */
+            name: string;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "board_and_alight" | "board_only" | "alight_only";
+            /** First */
+            first: string | null;
+            /** Last */
+            last: string | null;
+        };
+        /** LineStops */
+        LineStops: {
+            /** Routeid */
+            routeId: string;
+            /** Lineid */
+            lineId: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "day" | "night";
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "published" | "expected";
+            /**
+             * Servicefrom
+             * Format: date
+             */
+            serviceFrom: string;
+            /**
+             * Serviceto
+             * Format: date
+             */
+            serviceTo: string;
+            /** Freewithpass */
+            freeWithPass: boolean;
+            /** Adultjpy */
+            adultJpy: number;
+            /** Sourceurl */
+            sourceUrl: string | null;
+            /** Directions */
+            directions: components["schemas"]["LineDirection"][];
         };
         /**
          * LiveCamera
@@ -562,6 +852,12 @@ export interface components {
              * @default false
              */
             stopAtPoints: boolean;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "en" | "ja";
         };
         /** Place */
         Place: {
@@ -633,6 +929,26 @@ export interface components {
             /** Resolutionm */
             resolutionM: number;
         };
+        /** ProfileLift */
+        ProfileLift: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Lifttype */
+            liftType: string;
+            /** Baseelevationm */
+            baseElevationM: number;
+            /** Topelevationm */
+            topElevationM: number;
+        };
+        /** ProfilePoint */
+        ProfilePoint: {
+            /** Distancem */
+            distanceM: number;
+            /** Elevationm */
+            elevationM: number;
+        };
         /** RadarLayer */
         RadarLayer: {
             /** Tileurltemplate */
@@ -697,6 +1013,67 @@ export interface components {
             /** Options */
             options: components["schemas"]["BusOption"][];
         };
+        /** ResortSkiDays */
+        ResortSkiDays: {
+            /** Resortid */
+            resortId: string;
+            /** Days */
+            days: components["schemas"]["SkiDay"][];
+            /** Hours */
+            hours: components["schemas"]["HourForecast"][];
+            /** Hourssource */
+            hoursSource: string | null;
+            /** Hoursasof */
+            hoursAsOf: string | null;
+        };
+        /**
+         * ResortSnow
+         * @description The frozen contract is the first eight fields (never rename or remove them); the rest
+         *     is additive and says where each quantity comes from. When the depth is reported,
+         *     `reported_depth_cm` has it and base and summit are None: no page says which it is.
+         */
+        ResortSnow: {
+            /** Resortid */
+            resortId: string;
+            /** Basedepthcm */
+            baseDepthCm: number | null;
+            /** Summitdepthcm */
+            summitDepthCm: number | null;
+            /** Newsnowcm */
+            newSnowCm: number | null;
+            /** Temperaturec */
+            temperatureC: number | null;
+            /** Elevationm */
+            elevationM: number | null;
+            /** Source */
+            source: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Depthsource */
+            depthSource: ("reported" | "model") | null;
+            /** Reporteddepthcm */
+            reportedDepthCm: number | null;
+            /** Reporteddepthat */
+            reportedDepthAt: string | null;
+            /**
+             * Newsnowasof
+             * Format: date-time
+             */
+            newSnowAsOf: string;
+            /** Newsnowsource */
+            newSnowSource: string;
+            /** Temperaturesource */
+            temperatureSource: string;
+            /**
+             * Temperatureasof
+             * Format: date-time
+             */
+            temperatureAsOf: string;
+            lifts?: components["schemas"]["LiftStatus"] | null;
+        };
         /**
          * ResortStats
          * @description Unknown values are None, never guessed.
@@ -757,6 +1134,10 @@ export interface components {
             snowfallNext24HCm: number | null;
             /** Weathercode */
             weatherCode: number | null;
+            /** Surface */
+            surface?: ("powder" | "groomed" | "icy" | "wet" | "spring") | null;
+            /** Surfacesource */
+            surfaceSource?: string | null;
         };
         /** RideStop */
         RideStop: {
@@ -795,6 +1176,56 @@ export interface components {
             primary: components["schemas"]["Route"];
             /** Alternates */
             alternates: components["schemas"]["Route"][];
+        };
+        /** SeasonSpan */
+        SeasonSpan: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+        };
+        /** SkiDay */
+        SkiDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            overnight: components["schemas"]["SkiDaySegment"];
+            daytime: components["schemas"]["SkiDaySegment"];
+            /** Windmaxms */
+            windMaxMs: number | null;
+            /** Flags */
+            flags: ("strong_wind" | "night_freeze" | "day_thaw")[];
+        };
+        /** SkiDaySegment */
+        SkiDaySegment: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Snowcm */
+            snowCm: number | null;
+            /** Summitminc */
+            summitMinC: number | null;
+            /** Summitmaxc */
+            summitMaxC: number | null;
+            /** Source */
+            source: string | null;
+            /** Asof */
+            asOf: string | null;
         };
         /** SkiLine */
         SkiLine: {
@@ -851,7 +1282,11 @@ export interface components {
             /** Features */
             features: components["schemas"]["SkiLine"][];
         };
-        /** SnowDepth */
+        /**
+         * SnowDepth
+         * @description One source at a time. "reported": `reported` holds the resort's figure and base and
+         *     summit are None, because no page says which of the two it is. "model": the reverse.
+         */
         SnowDepth: {
             /** Base */
             base: number | null;
@@ -862,6 +1297,17 @@ export interface components {
              * @enum {string}
              */
             source: "model" | "reported";
+            /** Reported */
+            reported?: number | null;
+            /** Reportedat */
+            reportedAt?: string | null;
+            /**
+             * Provider
+             * @default Open-Meteo model estimate
+             */
+            provider: string;
+            /** Asof */
+            asOf?: string | null;
         };
         /** SnowReport */
         SnowReport: {
@@ -875,6 +1321,9 @@ export interface components {
             depthCm: components["schemas"]["SnowDepth"];
             newSnowCm: components["schemas"]["NewSnow"];
             tempC: components["schemas"]["SummitTemps"];
+            lifts?: components["schemas"]["LiftStatus"] | null;
+            /** Surface */
+            surface?: ("powder" | "groomed" | "icy" | "wet" | "spring") | null;
         };
         /** Step */
         Step: {
@@ -907,6 +1356,61 @@ export interface components {
                 number
             ];
         };
+        /** StopLine */
+        StopLine: {
+            /** Routeid */
+            routeId: string;
+            /** Lineid */
+            lineId: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "day" | "night";
+            /** Toward */
+            toward: string;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "board_and_alight" | "board_only" | "alight_only";
+            /** Nexttimes */
+            nextTimes: string[];
+            /** Lasttime */
+            lastTime: string | null;
+            /**
+             * Servicefrom
+             * Format: date
+             */
+            serviceFrom: string;
+            /**
+             * Serviceto
+             * Format: date
+             */
+            serviceTo: string;
+            /** Freewithpass */
+            freeWithPass: boolean;
+            /** Adultjpy */
+            adultJpy: number;
+            /** Sourceurl */
+            sourceUrl: string | null;
+        };
+        /** StopLines */
+        StopLines: {
+            /** Stopid */
+            stopId: string;
+            /** Name */
+            name: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "published" | "expected";
+            /** Lines */
+            lines: components["schemas"]["StopLine"][];
+        };
         /** Suggestion */
         Suggestion: {
             /** Id */
@@ -930,13 +1434,38 @@ export interface components {
             ] | null;
             /** Source */
             source: string;
+            /** Category */
+            category?: ("resorts" | "stops" | "food" | "stays" | "onsen") | null;
         };
-        /** SummitTemps */
+        /**
+         * SummitTemps
+         * @description °C. min/max are over the next 24 h at the summit; `*_now` are the current hour's.
+         */
         SummitTemps: {
             /** Summitmin */
             summitMin: number | null;
             /** Summitmax */
             summitMax: number | null;
+            /** Summitnow */
+            summitNow?: number | null;
+            /** Basenow */
+            baseNow?: number | null;
+            /**
+             * Source
+             * @default Open-Meteo forecast
+             */
+            source: string;
+            /** Asof */
+            asOf?: string | null;
+            /** Summitelevationm */
+            summitElevationM?: number | null;
+        };
+        /** Sun */
+        Sun: {
+            /** Azimuthdeg */
+            azimuthDeg: number;
+            /** Altitudedeg */
+            altitudeDeg: number;
         };
         /** TerrainPct */
         TerrainPct: {
@@ -1030,6 +1559,7 @@ export interface operations {
                 mode: "bus" | "walk";
                 from: string;
                 to: string;
+                lang?: "en" | "ja";
             };
             header?: never;
             path?: never;
@@ -1064,6 +1594,7 @@ export interface operations {
                 from: string;
                 to: string;
                 alternates?: number;
+                lang?: "en" | "ja";
             };
             header?: never;
             path?: never;
@@ -1191,10 +1722,11 @@ export interface operations {
     };
     suggest_places_api_places_suggest_get: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                q?: string;
                 near?: string;
                 limit?: number;
+                category?: ("resorts" | "stops" | "food" | "stays" | "onsen") | null;
             };
             header?: never;
             path?: never;
@@ -1209,6 +1741,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Suggestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_api_places_resolve_get: {
+        parameters: {
+            query: {
+                id: string;
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
                 };
             };
             /** @description Validation Error */
@@ -1253,7 +1817,7 @@ export interface operations {
             };
         };
     };
-    get_snow_api_snow_get: {
+    snow_endpoint_api_snow_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1269,6 +1833,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnowReport"][];
+                };
+            };
+        };
+    };
+    snow_by_resort_endpoint_api_snow_resorts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResortSnow"][];
+                };
+            };
+        };
+    };
+    snow_for_resort_endpoint_api_snow_resorts__resort_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResortSnow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ski_days_endpoint_api_snow_ski_days_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResortSkiDays"][];
                 };
             };
         };
@@ -1297,7 +1932,7 @@ export interface operations {
         parameters: {
             query: {
                 from: string;
-                sort?: "walk_time" | "fresh_snow" | "snow_depth" | "runs" | "area" | "run_length" | "vertical" | "price";
+                sort?: "walk_time" | "new_snow" | "fresh_snow" | "snow_depth" | "lifts_open" | "runs" | "area" | "run_length" | "vertical" | "price";
                 nightSkiing?: boolean | null;
                 hakubaValleyPass?: boolean | null;
                 maxWalkMin?: number | null;
@@ -1324,6 +1959,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bus_season_api_bus_season_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonSpan"] | null;
                 };
             };
         };
@@ -1431,6 +2086,94 @@ export interface operations {
             };
         };
     };
+    get_stop_lines_api_bus_stops__stop_id__lines_get: {
+        parameters: {
+            query?: {
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                stop_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopLines"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_line_stops_api_bus_lines__route_id__get: {
+        parameters: {
+            query?: {
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                route_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineStops"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bus_map_api_bus_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     get_ski_lines_api_ski_lines_get: {
         parameters: {
             query?: never;
@@ -1447,6 +2190,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkiLines"];
+                };
+            };
+        };
+    };
+    elevation_profiles_api_elevation_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElevationProfile"][];
                 };
             };
         };

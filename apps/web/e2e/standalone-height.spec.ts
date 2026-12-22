@@ -64,6 +64,8 @@ test("the map extends behind the clock and the phone search stays in place", asy
   // A non-interactive opaque overlay still passes hit testing. Check painted pixels.
   const canvas = page.locator(".maplibregl-canvas");
   await expect(canvas).toBeVisible();
+  // clear until the first tiles are in: the placeholder shows until then
+  await expect(canvas).toHaveCSS("opacity", "1", { timeout: 20_000 });
   const clip = { x: 120, y: 20, width: 2, height: 2 };
   await canvas.evaluate((el) => {
     el.style.filter = "brightness(0)";

@@ -12,15 +12,20 @@ const h = vi.hoisted(() => ({
   container: null as HTMLElement | null,
 }));
 
-vi.mock("maplibre-gl", () => ({ setWorkerUrl: () => {} }));
+vi.mock("maplibre-gl", () => ({
+  setWorkerUrl: () => {},
+  addProtocol: () => {},
+}));
 vi.mock("react-map-gl/maplibre", async () => {
   const React = await import("react");
   const json = (v: unknown) => JSON.stringify(v);
   const map = {
+    getMap: () => ({ getLayer: () => undefined }),
     easeTo: () => {},
     fitBounds: () => {},
     flyTo: () => {},
     getZoom: () => 14,
+    getPitch: () => 0,
     project: () => ({ x: 200, y: 400 }),
     getCanvas: () => ({ clientHeight: 800, clientWidth: 400 }),
     getContainer: () => h.container,
@@ -37,6 +42,16 @@ vi.mock("react-map-gl/maplibre", async () => {
   ) {
     h.props = p;
     React.useImperativeHandle(ref, () => map);
+    // the style is in and its own layers are drawn: the ski lines may join them
+    React.useEffect(() => {
+      const target = {
+        getLayer: () => ({}),
+        getStyle: () => ({ layers: [] }),
+        moveLayer: () => {},
+        getCanvas: () => ({ clientWidth: 400, clientHeight: 800 }),
+      };
+      (h.props.onStyleData as (e: unknown) => void)({ target });
+    }, []);
     return (
       <div
         data-map
@@ -200,6 +215,7 @@ const PILOT: Props["pilot"] = {
 const load = () =>
   act(() => (h.props.onLoad as (e: unknown) => void)({ target: mapOf() }));
 const mapOf = () => ({
+  getStyle: () => ({ layers: [] }),
   getCanvas: () => ({ clientHeight: 800, clientWidth: 400 }),
   getBounds: () => ({
     getSouth: () => 36.6,
@@ -208,6 +224,7 @@ const mapOf = () => ({
     getEast: () => 137.9,
   }),
   getZoom: () => 14,
+  getPitch: () => 0,
 });
 
 describe("MapView draws (characterization)", () => {
@@ -352,6 +369,10 @@ describe("MapView clicks on a route line and double-clicks", () => {
     expect(onDropPin).not.toHaveBeenCalled();
     click(undefined, 1);
     act(() => vi.advanceTimersByTime(300));
-    expect(onDropPin).toHaveBeenCalledWith({ lat: 36.7, lng: 137.85 }, null);
+    expect(onDropPin).toHaveBeenCalledWith(
+      { lat: 36.7, lng: 137.85 },
+      null,
+      null,
+    );
   });
 });

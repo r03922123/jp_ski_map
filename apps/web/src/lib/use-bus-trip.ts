@@ -1,17 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { PanelMode } from "@/components/ModePanel";
+import { lineColors } from "@/components/map/BusLinesLayer";
 import {
   type BusOption,
+  busMapQuery,
   type Coord,
   fetchBusOptions,
   fetchBusSeason,
   fetchBusToPlace,
   fetchNightBus,
   fetchPath,
+  type Route,
 } from "@/lib/api";
 import { nowInHakuba } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { busLineColor } from "@/lib/mode-colors";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
 import { stopMatchName } from "@/lib/nav/bus-place";
 import type { PlaceInput } from "@/lib/saved-places";
@@ -57,6 +62,7 @@ export function useBusTrip({
   busStop: Coord | null;
   showNight: boolean;
 }) {
+  const { locale } = useI18n();
   const [departAt, setDepartAt] = useState("");
   const [freeOnly, setFreeOnly] = useState(false);
   useEffect(() => setDepartAt(nowInHakuba()), []); // client clock only, avoids SSR mismatch
@@ -66,7 +72,9 @@ export function useBusTrip({
     queryFn: fetchBusSeason,
     enabled: mode === "bus",
     staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
+    // kept for the whole visit, so one failed fetch (a cold start, Vercel's bot check)
+    // would leave "Leave after" without the season's limits until a reload
+    retry: 2,
   });
 
   const busPlaceName = stopMatchName(busPlace?.name);
@@ -120,6 +128,12 @@ export function useBusTrip({
     () => rideStopMarks.map((m) => m.coord),
     [rideStopMarks],
   );
+  const busMap = useQuery({
+    ...busMapQuery,
+    enabled: mode === "bus",
+  });
+  const routeColors = useMemo(() => lineColors(busMap.data), [busMap.data]);
+
   const ride = useQuery({
     queryKey: [
       "ride",
@@ -133,24 +147,56 @@ export function useBusTrip({
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
+
+  // Fallback polyline through ordered stops so bus mode always draws a route line
+  // even while Valhalla is loading or unavailable (e.g. offline).
+  const fallbackRideRoute = useMemo<Route | null>(() => {
+    if (!busChoice || rideStops.length < 2) return null;
+    return {
+      mode: "bus",
+      durationS: busChoice.rideS ?? 0,
+      distanceM: 0,
+      isEstimate: true,
+      summary: busChoice.routeId.toUpperCase(),
+      geometry: {
+        type: "LineString",
+        coordinates: rideStops.map((c) => [c.lng, c.lat]),
+      },
+      steps: [],
+    };
+  }, [busChoice, rideStops]);
+
+  const effectiveRideRoute = ride.data ?? fallbackRideRoute;
+
   // Memoised: MapView re-fits the map when this changes, so it must not be a new
   // object on every render (that re-fit after each pan looped under reduced motion).
   const rideLeg = useMemo(
     () =>
-      busStop !== null && busChoice && ride.data
+      busStop !== null && busChoice && effectiveRideRoute
         ? {
-            route: ride.data,
+            route: effectiveRideRoute,
             stops: rideStopMarks,
+            color: busLineColor(busChoice.routeId, routeColors),
+            routeId: busChoice.routeId,
             label:
-              busChoice.rideS != null ? formatDuration(busChoice.rideS) : null,
+              busChoice.rideS != null
+                ? formatDuration(busChoice.rideS, locale)
+                : null,
           }
         : null,
-    [busStop, busChoice, ride.data, rideStopMarks],
+    [
+      busStop,
+      busChoice,
+      effectiveRideRoute,
+      rideStopMarks,
+      routeColors,
+      locale,
+    ],
   );
 
   return {
     /** the chosen bus's ride along the roads, once known */
-    rideRoute: ride.data ?? null,
+    rideRoute: effectiveRideRoute,
     rideLeg,
     results: {
       bus: loadable(bus),

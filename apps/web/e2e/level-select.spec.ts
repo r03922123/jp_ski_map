@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// SPEC-web-app v1.6: the resort ranking as level cards (world badge, stamp state).
+// SPEC-web-app v1.6: a resort is a level (world badge, stamp state), on its own page since
+// Phase 2.
 
 test.describe("level select", () => {
   test.use({
@@ -8,53 +9,31 @@ test.describe("level select", () => {
     geolocation: { latitude: 36.70179, longitude: 137.83683 }, // Happo-One's base
   });
 
-  test("a level card shows a new stamp; worlds keep their numbers in any order", async ({
+  test("the resort's page shows its world, and a new stamp once earned", async ({
     page,
   }) => {
     await page.goto("/?from=36.69711,137.85393&mode=walk");
-    const list = page.getByRole("list", { name: "Ranked resorts" });
-    await expect(list).toBeVisible({ timeout: 15_000 });
-    const happo = list
+    const row = page
+      .getByRole("list", { name: "Ranked resorts" })
       .getByRole("listitem")
-      .filter({ hasText: "Hakuba Happo-One" });
-    await expect(happo.locator("[data-world]")).toHaveAttribute(
+      .filter({ hasText: "Happo-One" });
+    await row
+      .getByRole("button", { name: "Full report" })
+      .click({ timeout: 15_000 });
+    const card = page.getByRole("group", {
+      name: "Hakuba Happo-One Snow Resort",
+    });
+    await card.getByRole("button", { name: "Full report" }).click();
+    await expect(card.locator("[data-world]")).toHaveAttribute(
       "data-world",
       "5",
     );
-    await expect(happo).toContainText("☆ not yet");
+    await expect(card).toContainText("☆ not yet");
 
-    await happo.getByText("Details").click();
-    await happo.getByRole("button", { name: "Check in" }).click();
+    await card.getByRole("button", { name: "Check in" }).click();
     await page
       .getByRole("button", { name: "OK", exact: true })
       .click({ timeout: 15_000 });
-    await expect(happo).toContainText("★ stamped");
-
-    // another sort: a different order, the same world numbers
-    const worldsBefore = await list
-      .locator("[data-world]")
-      .evaluateAll((els) =>
-        Object.fromEntries(
-          els.map((e) => [
-            e.closest("li")?.textContent?.slice(0, 30),
-            e.getAttribute("data-world"),
-          ]),
-        ),
-      );
-    await page.getByLabel("Sort by").selectOption("run_length");
-    await expect
-      .poll(() =>
-        list
-          .locator("[data-world]")
-          .evaluateAll((els) =>
-            Object.fromEntries(
-              els.map((e) => [
-                e.closest("li")?.textContent?.slice(0, 30),
-                e.getAttribute("data-world"),
-              ]),
-            ),
-          ),
-      )
-      .toEqual(worldsBefore);
+    await expect(card).toContainText("★ stamped");
   });
 });

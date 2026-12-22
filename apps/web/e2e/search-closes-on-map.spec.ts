@@ -1,4 +1,5 @@
 import { type CDPSession, expect, type Page, test } from "@playwright/test";
+import { devOnly } from "./dev-only";
 
 // the dev-only map handle, as much of it as the bare-map finder reads
 type SkiHitMap = {
@@ -99,6 +100,7 @@ test.describe("desktop", () => {
   test("a map click that drops a pin closes the Recent list", async ({
     page,
   }) => {
+    devOnly("finds a spot with no run or lift through the dev map handle");
     await openTrip(page);
     await openRecent(page);
     const at = await mapPoint(page, 300);

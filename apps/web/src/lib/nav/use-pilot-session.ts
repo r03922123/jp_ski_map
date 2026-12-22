@@ -7,6 +7,7 @@ import { earnVisit } from "@/lib/game/stamp-moment";
 import { arrivedAt } from "@/lib/game/stamps";
 import { addTrip, coveredKm, journeyArrived, tripKm } from "@/lib/game/stats";
 import { worldNumbers } from "@/lib/game/worlds";
+import { useI18n } from "@/lib/i18n";
 import {
   type BusPlan,
   type BusState,
@@ -29,8 +30,6 @@ import { useHiddenTimeout, useWakeLock } from "@/lib/wake-lock";
 
 /** Stop navigating after the page has been hidden this long (SPEC-pilot boundaries). */
 const PILOT_HIDDEN_STOP_MS = 10 * 60_000;
-const FAR_FROM_STOP =
-  "Bus guidance works near the start. You're far from it right now.";
 /** Preview, and `?simulate` in dev builds: replay the route at these speeds. */
 const SIMULATED_MPS = { bus: 15, walk: 5 } as const;
 
@@ -81,6 +80,7 @@ export function usePilotSession({
   const pastWalk = busPhase !== null && busPhase !== "walk";
   // Preview: the route plays instead of GPS (the phone is far from it; SPEC-pilot)
   const [preview, setPreview] = useState<null | "chosen" | "switched">(null);
+  const { locale, t } = useI18n();
   const [busNote, setBusNote] = useState<string | null>(null);
   const firstFixChecked = useRef(false);
   const pilot = usePilot(pilotRoute, pilotSource);
@@ -99,10 +99,11 @@ export function usePilotSession({
           ? numberStops(
               await fetchPath(m, [from, ...ahead.map((s) => s.coord), to], {
                 stopAtPoints: true,
+                lang: locale,
               }),
               ahead.map((s) => s.n),
             )
-          : (await fetchRoutes(m, from, to)).primary;
+          : (await fetchRoutes(m, from, to, locale)).primary;
       // only now: a failed reroute keeps the old route, whose stops are all still listed
       setPilotStops(ahead);
       return route;
@@ -162,7 +163,7 @@ export function usePilotSession({
   const startBusPilot = () => {
     if (!busChoice) return;
     if (proximity === "far") {
-      setBusNote(FAR_FROM_STOP);
+      setBusNote(t.busNoteFar);
       return;
     }
     const plan = planBus(busChoice, rideRoute);
@@ -209,7 +210,7 @@ export function usePilotSession({
     if (!isFarFromRoute(fix, start)) return;
     if (busPlan) {
       exitPilot(); // a bus journey depends on the real place and time: no preview
-      setBusNote(FAR_FROM_STOP);
+      setBusNote(t.busNoteFar);
       return;
     }
     setPreview("switched");

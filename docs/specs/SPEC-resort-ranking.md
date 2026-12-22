@@ -10,6 +10,8 @@
 
 *2026-11-25, last: `terrain_size` is gone. `runs`, `area` and `run_length` are each a sort key of their own, all with the lift tiebreak, and the web offers all three beside walk time. A card's Details lists only these sizes: walk time is in its header, ~~the crowd score and reasons are in Sources & weights,~~ and the snow time moved into the snow source there.*
 
+*2026-12-22: two more keys, `new_snow` and `lifts_open`. The web offers new snow (its default), snow depth, nearest (`walk_time`) and lifts open, in rows with four fixed cells ([SPEC-snow-presentation](SPEC-snow-presentation.md)); the sizes are on the resort's page. The API's own default stays `walk_time`.*
+
 *2026-11-26: the crowd estimate is removed ([ADR-0011](../adr/0011-remove-crowd-estimate.md)). The `crowd` sort key, the `crowd` factor and field, and the `date` parameter (it only chose the crowd estimate's day) are gone; `sort=crowd` is a 422. "Sources & weights" is now "Sources".*
 
 ## Objective
@@ -22,6 +24,8 @@ From the user's origin, rank all resorts by **one criterion the user chooses**, 
 |---|---|---|
 | `walk_time` (default) | Valhalla walking duration to the nearest access point | lower |
 | `fresh_snow` | newSnow past24h + 0.5 × next24h | higher |
+| `new_snow` | new snow in the past 24 h | higher |
+| `lifts_open` | lifts open out of all, as the resort reports today | higher |
 | `snow_depth` | summit depth | higher |
 | ~~`crowd`~~ | ~~crowd score for the date~~ (removed 2026-11-26) | ~~lower~~ |
 | `runs` | runs, as the resort counts them, then lifts as tiebreak | higher |
@@ -51,7 +55,7 @@ Filters: `nightSkiing`, `hakubaValleyPass`, `maxWalkMin`.
 - Ranking is a pure function `rank(resorts, factors, sort, filters) -> list[RankedResort]`. Data fetching happens in the router.
 
 ## Acceptance Criteria
-- [ ] Each of the 7 sort keys orders correctly on a fixture set (unit tests, no network).
+- [ ] Each sort key orders correctly on a fixture set (unit tests, no network).
 - [ ] Null handling: a resort with a null price comes last under `price` and is unaffected under the other keys.
 - [ ] Filters remove the right resorts (unit tests). `maxWalkMin` uses the walk time from the matrix.
 - [ ] Unknown `sort` → 422.

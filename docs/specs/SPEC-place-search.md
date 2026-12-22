@@ -243,7 +243,7 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 - **Photon suggest latency cap:** `places/suggest.py` caps the Photon fallback at `SUGGEST_PHOTON_TIMEOUT_S = 1.5` s (`places/search` keeps `10.0` s).
 - **L1 prefix cache:** thread-safe bounded `TtlCache` (`common/cache.py`, `max_size=1024`, `ttl_s=300`) caches local-complete or non-Photon `suggest()` responses.
 - **Stage-2 reranker & abstention gate (`places/rerank.py`):** combines `lexical_norm`, `semantic_score`, `distinctive_iou`, `geo_decay`, and `prominence_prior`. Semantic-only hits below `MIN_RERANK_SCORE = 0.20` or lodging/stop hits lacking both word overlap and `HIGH_CONFIDENCE_SEMANTIC = 0.92` are abstained.
-- **Consolidated eval datasets (`ml/search/evals/`):** `eval_dev.json` (98 cases: `hard_queries.json` + `heldout_v2.json` + `booking_eval.json` + 16 extra `absent` negatives) for calibration/tuning only; `eval_test_v3.json` (60 fresh cases, including 12 `absent` negatives) locked as the blind test set. Both are excluded by `synth.held_out()`.
+- **Consolidated eval datasets (`ml/search/evals/`):** `eval_dev.json` (98 cases: `hard_queries.json` + `heldout_v2.json` + `booking_eval.json` + 16 extra `absent` negatives) for calibration/tuning only; `eval_test_v3.json` (60 fresh cases, including 12 `absent` negatives) locked as the blind test set. Both are excluded by `synth.held_out()`. Since 2026-12-18 a v4 split adds 200 cases: `eval_dev_v4.json` (100: the 60 `eval_test_v3` cases, which earlier results had been used on, plus 40 new) and `eval_test_v4.json` (100 new cases, never run, the new blind set). Each new split has 40 lodging, 26 bus-stop, 14 resort and 20 `absent` cases, in English, Japanese and Chinese, with typos and aliases. Every label was checked against the place index; both are in `synth.HELD_OUT`. `evaluate.py` still defaults to `eval_test_v3.json`, so pass `--cases` to use v4 or v5. `eval_test_v4.json` was scored once with the lexical baseline on 2026-12-18 and had only 12 Chinese cases to find, too few to compare semantic models, so it is now dev material. The blind set is `eval_test_v5.json` (200 new cases, never scored): English 80, Japanese 50, Traditional Chinese 35, Simplified Chinese 35, each about 20% `absent`, with 80 lodging, 52 bus-stop and 28 resort cases in all. Its tuning set is `eval_dev_v5.json` (100 new cases, 2026-12-18) with the same mix: English 40, Japanese 25, Traditional Chinese 18, Simplified Chinese 17, 20 `absent`; no query repeats or nearly copies (trigram Jaccard ≥ 0.5) a test v4 or v5 query. It supersedes `eval_dev_v4.json`, which stays for comparison. Cases whose label is uncertain carry `doubt` tags: `self_translated` (a Chinese name we translated ourselves), `dual_match` (the label accepts more than one place or entry), `outside_knowledge` (needs more than the indexed names) and `spelling_mismatch` (the data spells the name differently); 37 of test v5 and 20 of dev v5 have one. They stay in the sets and are reported as their own slice. `evaluate.py` reports `hit5_lang_*`, `absent_ok_lang_*`, `hit5_doubt_*` and `hit5_clean` (the cases without a `doubt` tag) next to the total. Report each language slice and the doubt slice as well as the total.
 
 ## v1.9 — Query-side OOS Guard, Cross-Encoder Reranking & Readiness Probe
 
@@ -251,3 +251,69 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 - **Cross-Encoder + Platt Scaling (`ml/search/src/hakuba_search/reranker.py`, `server.py --reranker`):** Bi-Encoder (`e5-small`) recall followed by multilingual Cross-Encoder (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) and Platt calibration (`a=0.224, b=-2.545` fit on `eval_dev.json`, `min_prob=0.3`).
 - **Blind test (`eval_test_v3.json`, `56.4 ms/query`):** Lexical `0.771 ± 0.061 (37/48)` vs Hybrid `0.792 ± 0.059 (38/48)`, paired `+0.021 ± 0.021` (`1 gained, 0 lost`), `absent_ok = 11/12`; `eval_dev.json` `absent_ok = 20/20`; `booking_eval.json` `26/26` present, `4/4` absent.
 - **Demo readiness (`main.py` `/api/readyz`, `scripts/demo_preflight.py`):** deep readiness probe checking index entries, Valhalla matrix reachability, and optional semantic server status.
+
+## v1.10 — Exact search vs HNSW (experiment)
+
+**Question:** should the vector search behind semantic search use an approximate index (HNSW) instead of comparing the query with every place (exact)? Plan written before any result.
+
+- **Data:** the app's own index, plus every Overture lodging in Japan outside the Hakuba bbox (release 2026-11-18.0, confidence ≥ 0.5) as distractors, so there is a real larger corpus to test. Three nested sizes: Hakuba only, 10,000, all. The records are cleaned and de-duplicated by the v1.3 rules, then stored in the gitignored `ml/search/out/ann/` as Parquet, vectors (`.npy`) and a manifest naming the model and a hash of the texts. Nothing here reaches the app.
+- **Fixed:** model `intfloat/multilingual-e5-small`, FAISS for both methods (`IndexFlatIP`, `IndexHNSWFlat` with M = 16, efConstruction = 100), one thread, one query at a time.
+- **Queries:** synthetic ones from `synth.make_pairs`, split by place. The `train` places' queries (a sample of 500) choose `efSearch`; the `dev` places' queries report. `eval_dev.json` (hand-written) checks the user-visible result. `eval_test_v3.json` stays locked: an index choice does not need it.
+- **Metrics:** *recall@10*, the share of the exact top 10 that HNSW also returns; *hit@5*, whether a correct place is in the top 5 (paired, with standard error); *p50 and p95 search time* in ms, without the time to embed the query.
+- **Choice of efSearch:** the smallest of 10, 20, 40, 80, 160, 320 with recall@10 ≥ 0.99 on the tuning queries (320 if none).
+- **Decision rule:** at the Hakuba size, use HNSW only if its recall@10 is ≥ 0.99, it loses no hit@5 query, and it saves at least 1 ms at p95. Otherwise keep exact.
+
+**Results (2026-12-09, M1 Mac, FAISS 1.16.1).** 65,579 raw Japan lodgings → 62,156 kept outside Hakuba → 61,498 after de-duplication. Recall on 989 synthetic queries (any also used for tuning are dropped, a leak the review found), hit@5 on 52 hand-written ones (`eval_dev.json` without its absent and booking cases). Three runs gave the same recall and hits; times are from the third run.
+
+| Places | efSearch | HNSW recall@10 | hit@5 exact → HNSW | Exact p50 / p95 ms | HNSW p50 / p95 ms | HNSW build |
+|---|---|---|---|---|---|---|
+| 1,015 (Hakuba) | 160 | 0.995 ± 0.001 | 24 → 23 (−0.019 ± 0.019) | 0.036 / 0.040 | 0.075 / 0.085 | 0.04 s |
+| 10,000 | 320 (target missed) | 0.981 ± 0.002 | 22 → 21 (−0.019 ± 0.019) | 0.36 / 0.42 | 0.24 / 0.35 | 0.9 s |
+| 62,513 | 320 (target missed) | 0.911 ± 0.005 | 20 → 15 (−0.096 ± 0.041) | 2.21 / 2.74 | 0.53 / 0.82 | 11 s |
+
+**Decision: keep exact.** At the Hakuba size HNSW passes on recall but loses a hit@5 query and is about 2× slower at p95, because visiting 160 graph candidates costs more than one scan of 1,015 rows. The rule's 1 ms saving was out of reach at this size, since exact takes 0.04 ms: HNSW could not have passed whatever its recall. At 10,000 the p95 order changes between runs, so it is a tie.
+
+**Why HNSW's recall is low** (exploratory): [the ablation study](../experiments/2026-12-09-exact-vs-hnsw.md). At efSearch 320 `efConstruction` is the build setting that matters most; the base graph reaches 0.99 only at efSearch 2560, where it is slower than exact; and query text is harder for the graph than place text.
+
+**Limits:** one embedding model, one library, one machine; most queries are synthetic; times leave out embedding the query. In the larger sizes a same-named place elsewhere in Japan counts as a hit, for both methods alike.
+
+## v1.11 — Latest data and hybrid search by rank fusion (experiment, 2026-12-09)
+
+**Why:** check what the newest public data (Overture 2026-11-18, OSM of 2026-12-09) and a standard hybrid method (Reciprocal Rank Fusion of lexical and embedding rankings, with v1.9's cross-encoder + Platt as the score) do against production. The method changes once at a time against the data: [the write-up](../experiments/2026-12-09-latest-data-and-rrf.md).
+
+**Results (eval_test_v3, 48 present + 12 absent):** production lexical 37/48 hit@5, 11/12 absent, p95 44 ms. RRF on the same data 40/48, 11/12, p95 130 ms (+0.050 ± 0.028 paired over 60). The latest data loses 5 test places that OSM mappers deleted on 2026-11-26 (lexical 32/48; −0.083 ± 0.036).
+
+**Decision:** production unchanged. The latest data is not committed until a refresh flags vanished known places for review. RRF stays an experiment: the gain is 1.8 standard errors on a set used once before, and its cross-encoder doesn't fit the free Vercel function (v1.7).
+
+`evaluate.matches` now scores coordinate cases (`expect`, 150 m), so `--cases eval_dev.json` no longer crashes on its 26 booking cases.
+
+## v1.12 — BGE-M3 semantic search in production (2026-12-18)
+
+**Why:** production was lexical only, because no embedding model fits the Vercel bundle (v1.7). Cloudflare Workers AI hosts BGE-M3, and a cutoff chosen on the hand-written dev set removes v1.7's blocker.
+
+**How:** `services/search-worker` embeds the query with `@cf/baai/bge-m3` and compares it with the places' vectors, which ship with it as int8 (`export_vectors.py`). It answers the v1.4 contract, so `suggest()` is unchanged: lexical hits first, semantic hits only in the empty slots and through the abstention gate, lexical alone after 300 ms. There is no cross-encoder. The API now reuses one connection.
+
+**Results** (the deployed Worker through production `suggest()`, Photon off; cosine ≥ 0.46, chosen on dev; ± is one standard error; differences are paired over all cases):
+
+| Set | Lexical | With BGE-M3 | Absent places right | Difference |
+|---|---|---|---|---|
+| `eval_dev.json`, n=78 + 20 | 36/78 | 52/78 | 20/20 → 20/20 | +0.163 ± 0.038 |
+| `eval_test_v3.json`, n=48 + 12 | 37/48 | 43/48 | 11/12 → 10/12 | +0.083 ± 0.043 |
+
+Latency of the semantic step from the API in `hnd1`, 77 queries on a preview: p50 78 ms, p95 153 ms, 1 over 300 ms.
+
+**Limits:** the test set has been used several times, so it is no longer blind, and its gain is about 2 standard errors. One absent hotel (Hakuba Velvet Moon Villa) now gets a look-alike. A place added to the index is not found by meaning until its vectors are exported and the Worker is deployed again. Search text goes to Cloudflare.
+
+## v1.13 — Meilisearch → BGE-M3 cascade in production (2026-12-19)
+
+**Why:** on test v5 (200 queries, scored once) the cascade answered 180/200, Meilisearch alone 165, BGE-M3 alone 157, the lexical matcher 132 ([report](../experiments/2026-12-18-search-preprocessing-dev-v5.md)).
+
+**How:** `places/cascade.py` asks Meilisearch first and keeps hits with ranking score ≥ 0.35. If its best score is under 0.95, BGE-M3 (the v1.12 Worker) adds hits with cosine ≥ 0.50, but only when its top two differ by ≥ 0.05. The cascade gives at most 5 places, the page size it was scored on. The numbers come from `ml/search/experiments/2026-12-18-search/frozen-v5.json`. `clean_query` and the out-of-region rule run first, as before.
+
+- Unchanged around it: an address query (`parse_hakuba_address`) skips the cascade and takes the old path to the address lookup, and when the cascade finds fewer than 3 places Photon fills in, so restaurants and konbini are still found (ADR-0010). Photon was not part of the scored config.
+- On when `HAKUBA_MEILI_URL` is set; production also needs `HAKUBA_MEILI_KEY` (the search-only key). If Meilisearch is off, down or slower than 300 ms, search takes the v1.12 lexical path, and that page is cached for 5 minutes like any other.
+- Not like the frozen config: the Worker drops BGE-M3 hits under 0.46, so when the second-best place is under that, BGE-M3 keeps a lone top hit instead of measuring the gap. Matched-text highlighting (`match`) and v1.10's semantic abstention gate are not used on the cascade path.
+- Meilisearch 1.57 runs on Cloud Run in Tokyo (`infra/meilisearch/`). The index is baked into the image as a Meilisearch dump, so the service holds no state. It runs as its own service account, which may read only the master key, and scales to zero with at most one instance; Artifact Registry keeps the last 3 images. That keeps it in the free tier. After an idle period, the first search waits for a cold start and falls back to the lexical path.
+- Rebuild after the place data changes: `infra/meilisearch/deploy.sh`.
+
+**Parity:** the production code on dev v5 with fp32 BGE-M3 gives the frozen config's result exactly: hit@5 67/80, absent 20/20 (`cascade_parity.py`). Production calls the Worker's int8 vectors, whose scores can differ slightly.

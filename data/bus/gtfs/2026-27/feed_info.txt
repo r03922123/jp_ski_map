@@ -1,0 +1,2 @@
+feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version,feed_contact_url
+jp_ski_map (unofficial),https://github.com/r03922123/jp_ski_map,en,20261212,20270331,2026-27,https://github.com/r03922123/jp_ski_map/issues

@@ -12,7 +12,12 @@ import {
 import type { ViewState } from "@/lib/url-state";
 
 /** A free destination, with its name when it has one. */
-export type TripPoint = { coord: Coord; name: string | null };
+/** A point on the map, with its name and, for a search result, its place id (for links). */
+export type TripPoint = {
+  coord: Coord;
+  name: string | null;
+  id?: string | null;
+};
 
 /**
  * The trip being planned: the mode, the start, the destination (a resort or a free
@@ -26,6 +31,8 @@ export type TripState = {
   originName: string | null;
   // what the origin is, for saving it (a search result's id, else the pin's coordinate)
   originSource: PlaceInput | null;
+  // the place id a link gave the start, kept while it has not resolved to a place
+  originLinkId: string | null;
   // text the app puts in the search box when it sets the origin itself
   searchLabel: string | null;
   // bumped to remount (empty) the From box
@@ -35,7 +42,7 @@ export type TripState = {
   // the resort chosen as the destination: in a list, the To box, on the map or in the link
   chosenResortId: string | null;
   // a free destination (a saved place's or a pin's "Go here", a To-box place), with its
-  // name when it has one; the link holds only the coordinate (names in the URL: cluster E)
+  // name when it has one; the link holds its coordinate and, for a search result, its id
   point: TripPoint | null;
   // stops between start and destination; an empty one is waiting for typing or a map tap
   stops: TripStop[];
@@ -83,6 +90,7 @@ export type TripEvent =
   | { type: "busTapped"; bus: BusOption }
   // Free shuttles only was ticked
   | { type: "paidBusesHidden" }
+  | { type: "departureChanged" }
   // an empty stop box, or a pin's Add stop
   | { type: "stopAdded"; place: PlaceInput | null }
   | { type: "stopFilled"; key: string; place: PlaceInput }
@@ -103,6 +111,7 @@ const NEW_TRIP: TripState = {
   origin: null,
   originName: null,
   originSource: null,
+  originLinkId: null,
   searchLabel: null,
   searchKey: 0,
   focusedSearchKey: null,
@@ -114,7 +123,7 @@ const NEW_TRIP: TripState = {
 };
 
 export const pinPlace = (pin: TripPoint): PlaceInput => ({
-  id: pinId(pin.coord),
+  id: pin.id ?? pinId(pin.coord), // a hotel's or stop's pin is that place
   name: pin.name ?? "Dropped pin",
   coord: pin.coord,
   kind: "pin",
@@ -141,11 +150,12 @@ type StartFrom =
   | StartPick
   | { by: "swap"; place: PlaceInput }
   | { by: "hotel"; place: SavedPlace }
-  | { by: "link"; coord: Coord };
+  | { by: "link"; coord: Coord; id: string | null };
 
 // Sets the start, or clears it (null): the only writer of its fields, which each way of
 // setting it fills in its own way.
-function startAt(trip: TripState, from: StartFrom | null): TripState {
+function startAt(last: TripState, from: StartFrom | null): TripState {
+  const trip = { ...last, originLinkId: null };
   if (!from) {
     return {
       ...trip,
@@ -217,7 +227,7 @@ function startAt(trip: TripState, from: StartFrom | null): TripState {
       };
     }
     case "link":
-      return { ...trip, origin: from.coord };
+      return { ...trip, origin: from.coord, originLinkId: from.id };
   }
 }
 
@@ -259,12 +269,11 @@ function destinationAt(
   const next = { ...trip, storedBusChoice: null };
   return place.kind === "resort" && resorts?.some((r) => r.id === place.id)
     ? { ...next, chosenResortId: place.id, point: null }
-    : // no resort card stays pressed, and the link holds only the point (the same gap
-      // in Go here is D5, cluster J)
+    : // no resort card stays pressed; the link holds the point and its place id
       {
         ...next,
         chosenResortId: null,
-        point: { coord: place.coord, name: place.name },
+        point: { coord: place.coord, name: place.name, id: place.id },
       };
 }
 
@@ -357,6 +366,8 @@ export function editTrip(
       };
     case "busTapped":
       return { trip: { ...trip, storedBusChoice: event.bus } };
+    case "departureChanged":
+      return { trip: dropBus(trip) };
     case "paidBusesHidden":
       // a chosen paid bus would stay on the map while its row is hidden
       return {
@@ -436,14 +447,76 @@ export function restoreTrip(
     ...NEW_TRIP,
     mode: view.mode,
     chosenResortId: view.resortId,
-    point: view.point ? { coord: view.point, name: null } : null,
+    point: view.point
+      ? { coord: view.point, name: null, id: view.pointId }
+      : null,
     stops: view.stops.map((coord, i) => ({
       key: `stop-url-${i}`,
       place: pinPlace({ coord, name: null }),
     })),
   };
-  if (view.origin) return startAt(trip, { by: "link", coord: view.origin });
+  if (view.origin)
+    return startAt(trip, {
+      by: "link",
+      coord: view.origin,
+      id: view.originId,
+    });
   return hotel ? startAt(trip, { by: "hotel", place: hotel }) : trip;
+}
+
+const sameCoord = (a: Coord | null | undefined, b: Coord | null) =>
+  a != null &&
+  b != null &&
+  a.lat.toFixed(5) === b.lat.toFixed(5) &&
+  a.lng.toFixed(5) === b.lng.toFixed(5);
+
+/** The id a link may carry for the start: a searched or saved place's, never a pin's. */
+export function originIdOf(trip: TripState): string | null {
+  const source = trip.originSource;
+  if (!source) return trip.originLinkId;
+  if (!trip.origin || source.id === pinId(trip.origin)) return null;
+  return source.id;
+}
+
+/**
+ * Names a restored link's start and destination once the API has resolved their place ids
+ * (`url-state`'s `fromId` / `destId`). Only what is still as the link left it is named: a
+ * start or destination the user changed meanwhile, or one already named, is kept.
+ */
+export function nameFromLink(
+  trip: TripState,
+  view: Pick<ViewState, "origin" | "originId" | "point" | "pointId">,
+  places: Pick<Suggestion, "id" | "name" | "kind">[],
+): TripState {
+  const find = (id: string | null) =>
+    id ? places.find((p) => p.id === id) : undefined;
+  let next = trip;
+  const start = find(view.originId);
+  if (start && sameCoord(trip.origin, view.origin) && !trip.originSource) {
+    const coord = trip.origin as Coord;
+    next = {
+      ...next,
+      originName: start.name,
+      searchLabel: start.name,
+      originSource: {
+        id: start.id,
+        name: start.name,
+        coord,
+        kind: kindFromSuggestion(start.kind),
+      },
+    };
+  }
+  const end = find(view.pointId);
+  if (
+    end &&
+    trip.point &&
+    trip.point.name === null &&
+    trip.point.id === end.id &&
+    sameCoord(trip.point.coord, view.point)
+  ) {
+    next = { ...next, point: { ...trip.point, name: end.name } };
+  }
+  return next;
 }
 
 /** The trip as React state: every change goes through `edit` or `restore`. */
@@ -475,6 +548,11 @@ export function useTrip() {
     },
     restore: (view: ViewState, hotel: SavedPlace | undefined) =>
       commit(restoreTrip(view, hotel)),
+    /** Names the link's places once their ids resolve (see `nameFromLink`). */
+    nameFromLink: (
+      view: Parameters<typeof nameFromLink>[1],
+      places: Parameters<typeof nameFromLink>[2],
+    ) => commit(nameFromLink(latest.current, view, places)),
   };
 }
 

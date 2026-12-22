@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2026-12-19] — Hakuba trip planner enters Maintenance Mode
+
+### Added
+- Multilingual place lookup with Meilisearch on Cloud Run, BGE-M3 on Workers AI
+  and a lexical fallback. [Frozen comparison](docs/EXPERIMENT_SUMMARY.md).
+- Colour-coded shuttle routes and stop cards with service dates, boarding rules
+  and source attribution. The GTFS feed covers all 374 trips with estimates marked.
+- Stop and line lookups in MCP. The seven tools share the trip planner's API.
+
+### Changed
+- MLflow now decides the agent report and the offline regression gate. Tool precision
+  counts repeated calls. A table-time scorer rejects unsupported departures.
+  MLflow instrumentation replaces Langfuse. Production collection remains disabled.
+- [Acceptance and maintenance](docs/HANDOFF.md) replace the active development plan.
+
+### Fixed
+- Updated dependency overrides for three alerts. Evaluation subprocesses drop legacy
+  tracking credentials and remote evaluation exports require explicit opt-in.
+- The shuttle watch distinguishes unreadable pages from changed timetables.
+  The current unversioned page requires manual review before hash checks resume.
+
 ## [2026-12-02] — 2026–27 Shuttle Season & 2-VLM Timetable Pipeline
 
 ### Added

@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runColor } from "@/components/map/SkiLinesLayer";
 import { ResortCard } from "@/components/ResortCard";
+import type { ElevationProfile, ResortSkiDays, ResortWeather } from "@/lib/api";
 import type { ResortSummary } from "@/lib/ski-stats";
+import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 // SPEC-ski-runs v1.4: OpenSkiMap's ski-area panel, from the resort's own lines
 const summary: ResortSummary = {
@@ -26,11 +28,20 @@ const props = {
   onClose: () => {},
 };
 const value = (label: string) =>
-  screen.getByText(label).nextElementSibling?.textContent;
+  screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
 
 describe("ResortCard", () => {
+  // the numbers in the fixtures are from 12 January 2026, 07:00
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-12T07:30:00+09:00"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("shows the resort's vertical, runs and lifts, and its website", () => {
-    render(<ResortCard {...props} summary={summary} failed={false} />);
+    render(<ResortCard {...props} full summary={summary} failed={false} />);
     expect(
       screen.getByRole("group", { name: "Hakuba Happo-One Snow Resort" }),
     ).toBeInTheDocument();
@@ -48,7 +59,7 @@ describe("ResortCard", () => {
   });
 
   it("gives screen readers the split by difficulty the bar shows", () => {
-    render(<ResortCard {...props} summary={summary} failed={false} />);
+    render(<ResortCard {...props} full summary={summary} failed={false} />);
     expect(
       screen.getByText("Easy 12.3 km, Intermediate 14.0 km, Advanced 5.1 km"),
     ).toHaveClass("sr-only");
@@ -56,10 +67,10 @@ describe("ResortCard", () => {
 
   it("says so while the lines load, and when they could not", () => {
     const { rerender } = render(
-      <ResortCard {...props} summary={null} failed={false} />,
+      <ResortCard {...props} full summary={null} failed={false} />,
     );
     expect(screen.getByText("Loading runs and lifts…")).toBeInTheDocument();
-    rerender(<ResortCard {...props} summary={null} failed />);
+    rerender(<ResortCard {...props} full summary={null} failed />);
     expect(
       screen.getByText("Couldn't load the runs and lifts."),
     ).toBeInTheDocument();
@@ -72,5 +83,206 @@ describe("ResortCard", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  const at = "2026-01-12T07:00:00+09:00";
+  const profile: ElevationProfile = {
+    resortId: "happo-one",
+    shape: "terrain",
+    source: "Terrain Tiles (SRTM)",
+    points: [
+      { distanceM: 0, elevationM: 780 },
+      { distanceM: 1700, elevationM: 1200 },
+      { distanceM: 3400, elevationM: 1830 },
+    ],
+    ridges: [[700, 900, 1500]],
+    lifts: [
+      {
+        id: "adam",
+        name: "八方ゴンドラリフト「アダム」, Gondola Adam",
+        liftType: "gondola",
+        baseElevationM: 770,
+        topElevationM: 1391,
+      },
+    ],
+  };
+  const weather = {
+    resortId: "happo-one",
+    asOf: at,
+    isOpen: true,
+    baseTempC: -2.4,
+    surface: "powder",
+    surfaceSource: "Reported (SURF&SNOW)",
+  } as ResortWeather;
+  const segment = (snowCm: number | null, source: string | null) => ({
+    start: "2026-01-11T16:00:00+09:00",
+    end: "2026-01-12T06:00:00+09:00",
+    snowCm,
+    summitMinC: -9,
+    summitMaxC: -4,
+    source,
+    asOf: source && at,
+  });
+  const skiDays: ResortSkiDays = {
+    resortId: "happo-one",
+    hoursSource: "Weathernews forecast",
+    hoursAsOf: at,
+    hours: [
+      {
+        at,
+        tempC: -0.2,
+        snowCm: null,
+        windMs: 16.4,
+        weatherCode: 400,
+        sun: { azimuthDeg: 180, altitudeDeg: 30 },
+      },
+    ],
+    days: [
+      {
+        date: "2026-01-12",
+        overnight: segment(14, "Open-Meteo model estimate"),
+        daytime: segment(null, null),
+        windMaxMs: 16.4,
+        flags: ["strong_wind"],
+      },
+    ],
+  };
+  const page = (over: Partial<Parameters<typeof ResortCard>[0]> = {}) =>
+    render(
+      <ResortCard
+        {...props}
+        summary={summary}
+        failed={false}
+        snow={reportedSnow({
+          lifts: {
+            open: 3,
+            total: 19,
+            asOf: at,
+            source: "Reported by the resort (hakubavalley.com)",
+          },
+        })}
+        weather={weather}
+        profile={profile}
+        skiDays={skiDays}
+        full
+        {...over}
+      />,
+    ).container;
+  const text = (root: ParentNode, selector: string) =>
+    root.querySelector(selector)?.textContent;
+
+  it("leads with new snow and the summit's temperature, each over its own source", () => {
+    const root = page({ full: false, onDirections: () => {} });
+    expect(text(root, "[data-snow-new]")).toBe(
+      "New snow, 24 h46cmModel estimate · Open-Meteo · 07:00",
+    );
+    expect(text(root, "[data-snow-temp]")).toBe(
+      "Summit−7°Forecast · Weathernews · 07:00",
+    );
+    expect(text(root, "[data-resort-status]")).toBe("Partly open");
+    expect(root.querySelector("[data-elevation-profile]")).not.toBeNull();
+    // the half sheet stops at the slope
+    expect(root.querySelector("[data-lift-status]")).toBeNull();
+  });
+
+  it("pins each number to its height, the reported one by its place's name", () => {
+    const root = page();
+    expect(text(root, "[data-slope-pin=depth]")).toBe(
+      "70 cmKurobishi · Reported",
+    );
+    expect(text(root, "[data-slope-pin=summit]")).toBe("−7°Summit 1829 m");
+    expect(text(root, "[data-slope-pin=lift]")).toBe("1391 mGondola Adam");
+    expect(text(root, "[data-slope-pin=base]")).toBe("−2°Base 749 m");
+    // nobody publishes Kurobishi's height: dashed, and said in words
+    expect(
+      root
+        .querySelector("[data-slope-pin=depth] line")
+        ?.getAttribute("stroke-dasharray"),
+    ).toBe("3 3");
+    expect(root.textContent).toContain(
+      "The height of Kurobishi isn't published",
+    );
+  });
+
+  it("counts lifts, with yellow for some, and says when there is no report", () => {
+    const some = page();
+    expect(text(some, "[data-lift-status=some] h3")).toBe("Lifts3 / 19");
+    expect(some.querySelectorAll("[data-lift-status] .bg-partly")).toHaveLength(
+      3,
+    );
+    const none = page({ snow: modelSnow(), stats: null });
+    expect(text(none, "[data-lift-status=unknown]")).toContain("—");
+    expect(text(none, "[data-lift-status=unknown]")).toContain(
+      "No report today",
+    );
+  });
+
+  it("shows the ski day's two parts, — for the unknown one, its flags and the surface", () => {
+    const root = page();
+    expect(text(root, "[data-ski-day-segment=overnight]")).toBe(
+      "Overnight14 cm16:00–06:00",
+    );
+    expect(text(root, "[data-ski-day-segment=daytime]")).toContain("—");
+    expect(text(root, "[data-ski-day-flag=strong_wind]")).toBe("Strong wind");
+    expect(text(root, "[data-condition-chip]")).toBe("Powder");
+    expect(text(root, "[data-hour-strip] li")).toBe("07:000°—16 m/s");
+  });
+
+  it("makes no chip without a report, and draws two points without terrain", () => {
+    const root = page({
+      weather: { ...weather, surface: null },
+      profile: null,
+      snow: null,
+    });
+    expect(root.querySelector("[data-condition-chip]")).toBeNull();
+    expect(
+      root.querySelector("[data-elevation-profile=straight]"),
+    ).not.toBeNull();
+    expect(root.textContent).not.toMatch(/\b0 ?cm/);
+  });
+
+  it("calls a base temperature a model's when Open-Meteo gave it", () => {
+    const root = page({
+      snow: reportedSnow({ temperatureSource: "Open-Meteo forecast" }),
+    });
+    const base = [...root.querySelectorAll("[data-source-kind]")].find((e) =>
+      e.parentElement?.textContent?.startsWith("Base:"),
+    );
+    expect(base).toHaveTextContent("Model estimate · Open-Meteo");
+    expect(base).not.toHaveTextContent("Weathernews");
+  });
+
+  it("isn't open in green while the resort counts no lift running", () => {
+    const lifts = (open: number) =>
+      reportedSnow({
+        lifts: {
+          open,
+          total: 19,
+          asOf: at,
+          source: "Reported by the resort (hakubavalley.com)",
+        },
+      });
+    const status = (open: number) =>
+      text(page({ snow: lifts(open) }), "[data-resort-status]");
+    expect([status(0), status(3), status(19)]).toEqual([
+      "No lifts running",
+      "Partly open",
+      "Open",
+    ]);
+  });
+
+  it("gives SURF&SNOW's word no time: its page has none that we read", () => {
+    const root = page();
+    const label = [...root.querySelectorAll("[data-source-kind]")].find((e) =>
+      e.textContent?.includes("SURF&SNOW"),
+    );
+    expect(label).toHaveTextContent(/^Reported · SURF&SNOW$/);
+  });
+
+  it("opens to the full page and back", () => {
+    const onFullChange = vi.fn();
+    page({ full: false, onFullChange });
+    fireEvent.click(screen.getByRole("button", { name: "Full report" }));
+    expect(onFullChange).toHaveBeenCalledWith(true);
   });
 });

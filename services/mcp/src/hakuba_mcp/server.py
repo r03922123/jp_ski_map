@@ -18,20 +18,22 @@ from mcp.types import ToolAnnotations
 from hakuba_mcp import tracing
 
 API_URL = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010").rstrip("/")
-TIMEOUT_S = 30.0  # a cold Valhalla matrix or Open-Meteo fetch can take several seconds
+# The API's snow fallback answers after its own 15 s Open-Meteo timeout, so allow 20 s. A tool
+# makes at most 2 calls, which must end inside remote.py's 60 s limit: it cannot stop a thread.
+TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 
 SortKey = Literal[
     "walk_time",
+    "new_snow",
     "fresh_snow",
     "snow_depth",
+    "lifts_open",
     "runs",
     "area",
     "run_length",
     "vertical",
     "price",
 ]
-
-READ_ONLY = ToolAnnotations(read_only_hint=True)
 
 
 def _write_eval_trace(
@@ -64,7 +66,7 @@ def _write_eval_trace(
 
 
 class TracedServer(MCPServer):
-    """MCPServer that wraps every tool call in a Langfuse span when tracing is on."""
+    """MCPServer that wraps every tool call in an MLflow span when tracing is on."""
 
     async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
         tool = self._tool_manager.get_tool(name)
@@ -112,9 +114,9 @@ def _get(path: str, params: dict[str, Any] | None = None) -> Any:
     """GET the API; turn transport and HTTP errors into a ToolError the model can read."""
     query = {k: v for k, v in (params or {}).items() if v is not None}
     try:
-        r = httpx.get(f"{API_URL}{path}", params=query, timeout=TIMEOUT_S)
+        r = httpx.get(f"{API_URL}{path}", params=query, timeout=TIMEOUT)
     except httpx.HTTPError as e:
-        raise ToolError(f"Hakuba API not reachable at {API_URL} ({type(e).__name__})") from e
+        raise ToolError(f"Hakuba API not reachable ({type(e).__name__})") from e
     if r.is_error:
         try:
             detail = str(r.json()["detail"])  # FastAPI's error shape
@@ -142,13 +144,22 @@ def _to_minute(iso: str | None) -> str | None:
     return iso[:16] if iso else None
 
 
-@mcp.tool(annotations=READ_ONLY)
+def public_tool(title: str):
+    """Some directories read annotations.title while newer MCP clients read title."""
+    annotations = ToolAnnotations(
+        title=title, read_only_hint=True, destructive_hint=False, open_world_hint=True
+    )
+    return mcp.tool(title=title, annotations=annotations)
+
+
+@public_tool("Find a place in Hakuba")
 def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
     """Find a hotel, station or any place in Hakuba by name (English or Japanese) or a
-    Google Maps link. Use this first to turn the user's starting point into an origin.
+    Google Maps link. A category query such as 'coffee near Happo' or 'onsen' returns
+    only places of that category, nearest first.
 
-    Returns places with `coord` as a 'lat,lng' string to pass as `origin` to other tools,
-    and a stable `id`.
+    Returns places with `coord` as a 'lat,lng' string, a stable `id`, and `category`
+    (resorts, stops, food, stays, onsen, or null).
     """
     places = _get("/api/places/suggest", {"q": query, "limit": limit})
     return [
@@ -159,12 +170,13 @@ def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
             "kind": p.get("kind"),
             "coord": _coord(p["coord"]),
             "detail": p.get("detail"),
+            "category": p.get("category"),
         }
         for p in places
     ]
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Compare ski resorts")
 def rank_resorts(
     origin: str,
     sort: SortKey = "walk_time",
@@ -175,14 +187,16 @@ def rank_resorts(
 ) -> list[dict[str, Any]]:
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
-    origin: 'lat,lng' (from search_place). sort: walk_time (shortest walk first), fresh_snow
-    (cm, past 24 h + half of next 24 h), snow_depth (summit cm),
+    origin: 'lat,lng'. sort: walk_time (shortest walk first), new_snow
+    (cm, past 24 h, a model estimate), fresh_snow
+    (cm, past 24 h + half of next 24 h), snow_depth (cm, reported by the resort, else
+    the model's summit),
+    lifts_open (share of lifts open, 0 to 1, as the resort reports today),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
     Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit)
-    and snow in cm. snowAsOf is the local time (JST) the snow figures are from: say that
-    time when you quote them, because they can be a few hours old when the weather service
-    is unreachable.
+    and snow in cm: reportedDepthCm where the resort reports a depth, else the model
+    estimate summitDepthCm. snowAsOf is the local time (JST) of that depth.
     """
     ranked = _get(
         "/api/rank",
@@ -197,6 +211,7 @@ def rank_resorts(
     out: list[dict[str, Any]] = []
     for r in ranked[:top]:
         snow = _obj(r.get("snow"))
+        depth = _obj(snow.get("depthCm"))
         out.append(
             {
                 "rank": r["rank"],
@@ -204,15 +219,16 @@ def rank_resorts(
                 "name": r["name"],
                 "sortValue": r["sortValue"],
                 "walkMin": _min(r.get("walkS")),
-                "summitDepthCm": _obj(snow.get("depthCm")).get("summit"),
+                "reportedDepthCm": depth.get("reported"),
+                "summitDepthCm": depth.get("summit"),
                 "newSnow24hCm": _obj(snow.get("newSnowCm")).get("past24h"),
-                "snowAsOf": _to_minute(snow.get("asOf")),
+                "snowAsOf": _to_minute(depth.get("asOf") or snow.get("asOf")),
             }
         )
     return out
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Find upcoming shuttles")
 def next_buses(
     origin: str,
     at: str | None = None,
@@ -230,8 +246,9 @@ def next_buses(
     (local time), rideMin.
     When `timed` is false the timetable has no time at the boarding stop or at the resort:
     `departs` is the time at `departsFrom`, which can be an earlier stop (the bus reaches the
-    boarding stop later, at an unpublished time), and arrives/rideMin are null; don't
-    estimate them, the stop order may vary. Times are timetable estimates, not live positions.
+    boarding stop later, at an unpublished time). Arrival and ride duration are unknown
+    because the stop order may vary. `estimated` lists approximate road times for
+    lines that print only the first stop time. No live positions are available.
     """
     res = _get("/api/bus/options", {"from": origin, "at": at, "name": origin_name})
     return {
@@ -256,6 +273,7 @@ def next_buses(
                     # untimed only: firstStopName is spelled as in the timetable file, so on a
                     # timed option it can differ from boardStop for the same stop
                     | ({} if o["timed"] else {"departsFrom": o["firstStopName"]})
+                    | _estimated(o)
                     for o in r["options"][:per_resort]
                 ],
             }
@@ -264,11 +282,90 @@ def next_buses(
     }
 
 
-def _resolve(place: str) -> str:
+def _estimated(option: dict[str, Any]) -> dict[str, list[str]]:
+    """Which times of an option are road-time estimates (SPEC-bus-schedules v1.4)."""
+    names = [
+        name
+        for name, key in (("departs", "departureTimeSource"), ("arrives", "arrivalTimeSource"))
+        if option.get(key) == "estimated"
+    ]
+    return {"estimated": names} if names else {}
+
+
+@public_tool("Check departures at a stop")
+def stop_lines(stop_id: str, at: str | None = None) -> dict[str, Any]:
+    """Which shuttle lines stop at one bus stop, with the next times there.
+
+    stop_id: a stable stop id such as 'stop-hotel-hakuba'.
+    at: ISO time like 2027-01-12T08:00:00+09:00 (default now, JST).
+    Returns `basis` (published, or expected = projected from last season) and per line:
+    route, toward (the direction's last stop), rule (board_and_alight, board_only, or
+    alight_only = the bus only drops off here, so `nextTimes` are arrivals), nextTimes
+    (at most three, local HH:MM), lastTime, the service period, freeWithPass and adultJpy.
+    Lines you can board come first. Empty nextTimes = no time is printed at this stop.
+    """
+    res = _get(f"/api/bus/stops/{stop_id}/lines", {"at": at})
+    return {
+        "stop": res["name"],
+        "basis": res["basis"],
+        "lines": [
+            {
+                "routeId": line["routeId"],
+                "route": line["name"],
+                "toward": line["toward"],
+                "rule": line["rule"],
+                "nextTimes": line["nextTimes"],
+                "lastTime": line["lastTime"],
+                "service": f"{line['serviceFrom']}..{line['serviceTo']}",
+                "freeWithPass": line["freeWithPass"],
+                "adultJpy": line["adultJpy"],
+            }
+            for line in res["lines"]
+        ],
+    }
+
+
+@public_tool("List stops on a shuttle line")
+def line_stops(route_id: str, at: str | None = None) -> dict[str, Any]:
+    """The stops one shuttle line serves, in order, per direction.
+
+    route_id: e.g. 'e2'. at: ISO time (default now, JST),
+    which picks the timetable period in force that day.
+    Returns the route, `basis`, the service period, fare, and per direction the stops with
+    stopId, rule (board_and_alight, board_only, alight_only) and the first and last printed
+    time at each stop (null = no time printed there).
+    """
+    res = _get(f"/api/bus/lines/{route_id}", {"at": at})
+    return {
+        "routeId": res["routeId"],
+        "route": res["name"],
+        "basis": res["basis"],
+        "service": f"{res['serviceFrom']}..{res['serviceTo']}",
+        "freeWithPass": res["freeWithPass"],
+        "adultJpy": res["adultJpy"],
+        "directions": [
+            {
+                "id": d["id"],
+                "stops": [
+                    {
+                        "stopId": x["stopId"],
+                        "stop": x["name"],
+                        "rule": x["rule"],
+                        "first": x["first"],
+                        "last": x["last"],
+                    }
+                    for x in d["stops"]
+                ],
+            }
+            for d in res["directions"]
+        ],
+    }
+
+
+def _resolve(place: str, resorts: list[dict[str, Any]]) -> str:
     """'lat,lng' passes through; a resort id becomes its main access point."""
     if "," in place:
         return place
-    resorts = _get("/api/resorts")
     for resort in resorts:
         if resort["id"] == place:
             return _coord(resort["accessPoints"][0]["coord"])
@@ -276,14 +373,18 @@ def _resolve(place: str) -> str:
     raise ToolError(f"unknown place {place!r}: pass 'lat,lng' or a resort id: {ids}")
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Estimate a walking route")
 def route(origin: str, destination: str) -> dict[str, Any]:
-    """Walking ETA between two places (Valhalla routing). For the shuttle bus, use next_buses.
+    """Walking ETA between two places (Valhalla routing).
 
     origin / destination: 'lat,lng', or a resort id (e.g. 'happo-one') for its main base.
     Returns mode ("walk"), durationMin, distanceKm and a one-line summary of the way.
     """
-    r = _get("/api/route", {"mode": "walk", "from": _resolve(origin), "to": _resolve(destination)})
+    resorts: list[dict[str, Any]] = (
+        [] if "," in origin and "," in destination else _get("/api/resorts")
+    )
+    endpoints = {"from": _resolve(origin, resorts), "to": _resolve(destination, resorts)}
+    r = _get("/api/route", {"mode": "walk", **endpoints})
     return {
         "mode": r["mode"],  # "walk": says so to a client whose tool list still offers drive
         "durationMin": _min(r["durationS"]),
@@ -292,18 +393,24 @@ def route(origin: str, destination: str) -> dict[str, Any]:
     }
 
 
-@mcp.tool(annotations=READ_ONLY)
+@public_tool("Check resort snow forecasts")
 def snow_conditions() -> list[dict[str, Any]]:
-    """Snow for every resort. Use it to compare conditions before ranking.
+    """Current snow depth, new snow and temperature for every Hakuba resort.
 
-    Snow is the model forecast (Open-Meteo) as of snowAsOf (local time, JST), whatever date
-    the user plans for: say that time when you quote snow figures, because they can be a few
-    hours old when the weather service is unreachable. Units: cm. No tool has crowd data:
-    if asked how busy a resort will be, say so instead of guessing.
+    Depth is what the resort reports (reportedDepthCm, measured at reportedDepthAt; the
+    resort doesn't say if that is base or summit) or, only where nothing is reported, a
+    model estimate (summitDepthCm, baseDepthCm). depthSource says which ("reported" or
+    "model"), source names it and snowAsOf gives its time in Japan time, which can be hours
+    old. New snow is always a model estimate in cm. temperatureC is a forecast for this hour
+    at elevationM metres. null means unknown, not 0. No crowd data is included.
     """
+    reports = _get("/api/snow")
+    # the same values the web map and list show (the API's ResortSnow contract)
+    contract = {c["resortId"]: c for c in _get("/api/snow/resorts")}
     out: list[dict[str, Any]] = []
-    for s in _get("/api/snow"):
+    for s in reports:
         depth, new = _obj(s.get("depthCm")), _obj(s.get("newSnowCm"))
+        c = contract.get(s["resortId"], {})
         out.append(
             {
                 "resortId": s["resortId"],
@@ -312,7 +419,15 @@ def snow_conditions() -> list[dict[str, Any]]:
                 "newSnowPast24hCm": new.get("past24h"),
                 "newSnowNext24hCm": new.get("next24h"),
                 "newSnowNext72hCm": new.get("next72h"),
-                "snowAsOf": _to_minute(s.get("asOf")),
+                "reportedDepthCm": c.get("reportedDepthCm"),
+                "reportedDepthAt": c.get("reportedDepthAt"),
+                "depthSource": c.get("depthSource"),
+                "source": c.get("source"),
+                "snowAsOf": _to_minute(c.get("asOf") or s.get("asOf")),
+                "newSnowSource": c.get("newSnowSource"),
+                "temperatureC": c.get("temperatureC"),
+                "elevationM": c.get("elevationM"),
+                "temperatureSource": c.get("temperatureSource"),
             }
         )
     return out

@@ -6,6 +6,7 @@ import {
   decideCamera,
   NOTHING_SERVED,
 } from "@/lib/map-camera";
+import { HAKUBA_VIEW } from "@/lib/map-config";
 import {
   cardPadding,
   type LngLat,
@@ -13,9 +14,19 @@ import {
   mapPadding,
 } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
+import {
+  ENTRY_MS,
+  entryStart,
+  firstVisit,
+  panorama,
+  regionView,
+  TABLE_BEARING,
+  TABLE_PITCH,
+} from "@/lib/table";
 
+const PANORAMA_EDGE_PX = 24;
 // BottomSheet's `duration-200` height transition, and a frame to spare
-const SHEET_SETTLE_MS = 250;
+export const SHEET_SETTLE_MS = 250;
 
 /**
  * MapView's camera: after each commit, decideCamera picks the one move that is due, and
@@ -49,6 +60,8 @@ export function useMapCamera(
   }, [skiKey, skiWait]);
 
   const served = useRef(NOTHING_SERVED);
+  // the entry waits for the map to load, unless something else moved it first
+  const entry = useRef<(() => void) | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     const next = decideCamera(served.current, {
@@ -58,16 +71,118 @@ export function useMapCamera(
       skiSettled: settled === skiWait,
     });
     served.current = next.served;
-    if (map && next.command) run(map, next.command);
+    if (!map || !next.command) return;
+    if (next.command.kind === "panorama") {
+      showValley(
+        map,
+        wishes.mapReady ? "back" : "arriving",
+        entry,
+        (wishes.home ?? wishes.valley)?.across,
+        wishes.table,
+      );
+      return;
+    }
+    entry.current = null; // whatever comes next replaces an entry still waiting
+    run(map, next.command, wishes.table);
   });
+  useEffect(() => {
+    if (!wishes.mapReady) return;
+    if (!pressed.current) entry.current?.();
+    // under a finger it waits for the lift, as the way back to the valley
+    else if (entry.current) served.current = { ...served.current, home: "" };
+    entry.current = null;
+  }, [wishes.mapReady, pressed]);
 }
 
-const prefersReducedMotion = () =>
+/**
+ * The whole valley. Arriving, the map opens on it at once; on a browser's first visit it
+ * opens high above and comes down once the map has loaded.
+ */
+function showValley(
+  map: MapRef,
+  visit: "arriving" | "back",
+  entry: RefObject<(() => void) | null>,
+  across?: boolean,
+  table = true,
+) {
+  if (!table) {
+    // back from a region on a device that has the flat map
+    map.easeTo({
+      center: [HAKUBA_VIEW.longitude, HAKUBA_VIEW.latitude],
+      zoom: HAKUBA_VIEW.zoom,
+      pitch: 0,
+      bearing: 0,
+      duration: prefersReducedMotion() ? 0 : 900,
+    });
+    return;
+  }
+  const canvas = map.getCanvas();
+  const padding = cardPaddingOf(map);
+  // from md the home panel is a small card in the corner, over the dark room, not the table
+  if (
+    document.querySelector("[data-sheet][data-state=low], [data-panel=hidden]")
+  )
+    padding.left = Math.min(padding.left, PANORAMA_EDGE_PX);
+  // an upright phone gives the table its whole width, beside and below the map's buttons
+  if (
+    canvas.clientWidth < MD_BREAKPOINT_PX &&
+    canvas.clientHeight > canvas.clientWidth
+  ) {
+    padding.left = padding.right = 0;
+    const buttons = controlsBox()?.bottom ?? 0;
+    padding.top = Math.max(
+      padding.top,
+      Math.min(buttons - 100, canvas.clientHeight - padding.bottom - 240),
+    );
+  }
+  const to = panorama({
+    width: canvas.clientWidth,
+    height: canvas.clientHeight,
+    padding,
+    across,
+  });
+  if (visit === "back") {
+    map.easeTo({
+      ...to,
+      padding,
+      duration: prefersReducedMotion() ? 0 : 900,
+    });
+    return;
+  }
+  if (!firstVisit() || prefersReducedMotion()) {
+    map.jumpTo({ ...to, padding });
+    return;
+  }
+  map.jumpTo({ ...entryStart(to), padding });
+  entry.current = () =>
+    map.easeTo({ ...to, padding, duration: ENTRY_MS, easing: easeInOut });
+}
+
+const easeInOut = (t: number) =>
+  t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+
+export const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function run(map: MapRef, move: CameraCommand) {
+function run(
+  map: MapRef,
+  move: Exclude<CameraCommand, { kind: "panorama" }>,
+  table: boolean,
+) {
   const ms = (duration: number) => (prefersReducedMotion() ? 0 : duration);
+  // on the table a fit keeps the way you were looking; the flat map has north up
+  const stand = table
+    ? { pitch: TABLE_PITCH, bearing: map.getBearing() }
+    : { pitch: 0, bearing: 0 };
+  // these keep the map's tilt, unless it is the other map's: a link to a place on the table
+  // moves there before the table was ever stood up
+  const level =
+    map.getPitch() > 0 === table
+      ? {}
+      : table
+        ? { pitch: TABLE_PITCH, bearing: TABLE_BEARING }
+        : stand;
   switch (move.kind) {
     case "fitRoute":
       map.fitBounds(move.bounds, {
@@ -76,8 +191,7 @@ function run(map: MapRef, move: CameraCommand) {
         // padding can exceed the map, and the fit silently does nothing
         absolutePadding: true,
         maxZoom: 16,
-        pitch: 0,
-        bearing: 0,
+        ...stand,
         duration: ms(700),
       });
       return;
@@ -86,21 +200,59 @@ function run(map: MapRef, move: CameraCommand) {
         center: move.at,
         // the pin card covers less than the sheet's share, so the clear map's middle is clear
         padding: paddingOf(map),
+        ...level,
         duration: ms(600),
       });
       return;
     case "fly":
-      map.flyTo({ center: move.at, zoom: 14, padding: paddingOf(map) });
+      map.flyTo({
+        center: move.at,
+        zoom: 14,
+        padding: paddingOf(map),
+        ...(table ? stand : level),
+      });
+      return;
+    case "tilt":
+      map.easeTo({
+        ...stand,
+        bearing: table ? TABLE_BEARING : 0,
+        padding: paddingOf(map),
+        duration: ms(700),
+      });
       return;
     case "frameSki":
+      if (table && move.region) {
+        const canvas = map.getCanvas();
+        const padding = cardPaddingOf(map);
+        // under the way back to the valley
+        const back = document.querySelector("[data-region-back]");
+        padding.top = Math.max(
+          padding.top,
+          (back?.getBoundingClientRect().bottom ?? 0) + 12,
+        );
+        // and over the credits
+        padding.bottom = Math.max(padding.bottom, 56);
+        map.easeTo({
+          ...regionView({
+            width: canvas.clientWidth,
+            height: canvas.clientHeight,
+            padding,
+            region: move.region,
+          }),
+          padding,
+          duration: ms(1400),
+          easing: easeInOut,
+        });
+        return;
+      }
       map.fitBounds(move.bounds, {
         padding: cardPaddingOf(map),
         // as the route fit: replaces what an ease left on the map instead of adding to it
         absolutePadding: true,
         maxZoom: 16,
         // the view navigation leaves is tilted
-        pitch: 0,
-        duration: ms(600),
+        ...(table ? stand : { pitch: 0 }),
+        duration: ms(table ? 1400 : 600),
       });
       return;
     case "follow": {
@@ -136,23 +288,41 @@ const paddingOf = (map: MapRef, slimSheet = false) => {
 const cardPaddingOf = (map: MapRef) => {
   const canvas = map.getCanvas();
   const phone = canvas.clientWidth < MD_BREAKPOINT_PX;
-  // from md the sheet is the side panel, which the padding's left already clears
-  const covers = document.querySelectorAll(
-    phone
-      ? "[data-map-card], [data-sheet]:not([data-phone-hidden])"
-      : "[data-map-card]",
-  );
+  // from md the sheet is the side panel, which the padding's left already clears, and so
+  // is a card over it, however high that card reaches
+  const panelRight = phone
+    ? 0
+    : (document.querySelector("[data-sheet]")?.getBoundingClientRect().right ??
+      0);
+  const covers = Array.from(
+    document.querySelectorAll(
+      phone
+        ? "[data-map-card], [data-projection-legend], [data-sheet]:not([data-phone-hidden])"
+        : "[data-map-card]",
+    ),
+    (el) => el.getBoundingClientRect(),
+  ).filter((r) => phone || r.right > panelRight + 1);
   return cardPadding({
     width: canvas.clientWidth,
     height: canvas.clientHeight,
     // the canvas fills the window, so page and map coordinates agree
-    coverTop: Math.min(
-      canvas.clientHeight,
-      ...Array.from(covers, (el) => el.getBoundingClientRect().top),
-    ),
+    coverTop: Math.min(canvas.clientHeight, ...covers.map((r) => r.top)),
+    controls: controlsBox(),
     safe: safeInsets(),
   });
 };
+/** The map's right-hand buttons as one box: the column's own box also holds the gaps beside them. */
+function controlsBox() {
+  const rects = Array.from(
+    document.querySelectorAll("[data-map-controls] > *"),
+    (el) => el.getBoundingClientRect(),
+  ).filter((r) => r.width > 0 && r.height > 0);
+  if (rects.length === 0) return null;
+  return {
+    left: Math.min(...rects.map((r) => r.left)),
+    bottom: Math.max(...rects.map((r) => r.bottom)),
+  };
+}
 /** Whether a point already shows in the part of the map the panels leave clear. */
 function inClear(map: MapRef, at: LngLat) {
   const pad = paddingOf(map);

@@ -5,7 +5,7 @@ type DevMap = {
   getTerrain(): { source?: string; exaggeration?: number } | null | undefined;
 };
 
-test("3D toggle enables terrain and eases pitch to 55, then resets when turned off", async ({
+test("the 3D toggle stands the table up at 60 degrees and lays it flat again", async ({
   page,
 }) => {
   // Headless Chromium uses SwiftShader software WebGL, where 3D terrain drape
@@ -33,6 +33,7 @@ test("3D toggle enables terrain and eases pitch to 55, then resets when turned o
       };
     });
 
+  await page.getByRole("button", { name: "Map layers" }).click();
   const toggle = page.locator("button[data-3d-toggle]");
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveText("3D");
@@ -54,13 +55,13 @@ test("3D toggle enables terrain and eases pitch to 55, then resets when turned o
         timeout: 30_000,
         intervals: [500, 1_000],
       })
-      .toMatchObject({ source: "terrain", exaggeration: 1.4 });
+      .toMatchObject({ source: "terrain", exaggeration: 1.5 });
     await expect
       .poll(async () => (await readMapState()).pitch, {
         timeout: 30_000,
         intervals: [500, 1_000],
       })
-      .toBeCloseTo(55, 0);
+      .toBeCloseTo(60, 0);
   }
 
   // Turn 3D off

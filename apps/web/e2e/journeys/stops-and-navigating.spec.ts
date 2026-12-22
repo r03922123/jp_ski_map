@@ -14,7 +14,6 @@ import {
 // real bug is wrapped in test.fail() with `// known: <id>`, so it flips when fixed.
 // IDs: review clusters in docs/ux/2026-11-03-ux-review.md; N* = found by this matrix.
 
-const API = "http://127.0.0.1:8010";
 const HOTEL = { lat: 36.69711, lng: 137.85393 }; // Hotel Hakuba
 const STATION = { lat: 36.69877, lng: 137.86197 }; // JR Hakuba Station
 const LAWSON = { lat: 36.700886, lng: 137.8468474 }; // a corner near the hotel (a Lawson)
@@ -85,7 +84,7 @@ async function walkLine(
   page: Page,
   points: { lat: number; lng: number }[],
 ): Promise<[number, number][]> {
-  const res = await page.request.post(`${API}/api/route/path`, {
+  const res = await page.request.post(`/api/route/path`, {
     data: { mode: "walk", points, stopAtPoints: points.length > 2 },
   });
   expect(res.ok()).toBe(true);
@@ -457,7 +456,7 @@ test.describe("phone: navigating through a stop", () => {
     const line = await walkLine(page, [HOTEL, LAWSON, STATION]);
     // a real walk heading south instead: its far end is well off the planned route
     const res = await page.request.get(
-      `${API}/api/routes?mode=walk&from=${ll(HOTEL)}&to=36.6905,137.8545`,
+      `/api/routes?mode=walk&from=${ll(HOTEL)}&to=36.6905,137.8545`,
     );
     const detour: [number, number][] = (await res.json()).primary.geometry
       .coordinates;
@@ -537,7 +536,7 @@ test.describe("phone: navigating through a stop", () => {
     test.slow();
     const line = await walkLine(page, [HOTEL, LAWSON, STATION]);
     const res = await page.request.get(
-      `${API}/api/routes?mode=walk&from=${ll(HOTEL)}&to=36.6905,137.8545`,
+      `/api/routes?mode=walk&from=${ll(HOTEL)}&to=36.6905,137.8545`,
     );
     const detour: [number, number][] = (await res.json()).primary.geometry
       .coordinates;
@@ -575,7 +574,7 @@ test.describe("phone: navigating through a stop", () => {
     test.slow();
     const line = await walkLine(page, [HOTEL, LAWSON, STATION]);
     const res = await page.request.get(
-      `${API}/api/routes?mode=walk&from=${ll(HOTEL)}&to=36.6905,137.8545`,
+      `/api/routes?mode=walk&from=${ll(HOTEL)}&to=36.6905,137.8545`,
     );
     const detour: [number, number][] = (await res.json()).primary.geometry
       .coordinates;

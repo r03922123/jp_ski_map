@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   BusPanel,
   type BusPanelProps,
@@ -38,6 +38,50 @@ function renderPanel(overrides: Partial<BusPanelProps> = {}) {
 }
 
 describe("BusPanel", () => {
+  describe("the bold time on the left of a row", () => {
+    const row = (minutes: number, over: Partial<BusOption> = {}) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      onTestFinished(() => void vi.useRealTimers());
+      const data = structuredClone(fixture) as BusResult;
+      const option = Object.assign(data.resorts[0].options[0], over);
+      data.resorts[0].options = [option];
+      vi.setSystemTime(Date.parse(option.departsAt) - minutes * 60_000);
+      renderPanel({ result: { status: "success", data } });
+      const button = screen
+        .getAllByRole("button")
+        .find((b) => b.hasAttribute("aria-pressed"));
+      return {
+        button,
+        bold: button?.querySelector(".font-bold")?.textContent,
+      };
+    };
+
+    it("counts down to a timed bus", () => {
+      expect(row(6).bold).toBe("in 6 min");
+    });
+
+    it("fades a bus that has left", () => {
+      const { button, bold } = row(-3);
+      expect(bold).toBe("Left");
+      expect(button).toHaveClass("opacity-40");
+    });
+
+    it("never counts down to another stop's departure", () => {
+      const { button, bold } = row(6, { timed: false });
+      expect(bold).toBe("—");
+      expect(button).toHaveTextContent(/stop times not published/i);
+      expect(button).not.toHaveTextContent("in 6 min");
+    });
+
+    it("offline, gives the saved clock time and says it is saved", () => {
+      const online = vi
+        .spyOn(navigator, "onLine", "get")
+        .mockReturnValue(false);
+      onTestFinished(() => online.mockRestore());
+      expect(row(6).bold).toMatch(/^(≈)?\d\d:\d\dcached$/);
+    });
+  });
+
   it("lists each resort with its next departures", () => {
     renderPanel();
 
@@ -50,14 +94,14 @@ describe("BusPanel", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("shows walk and wait for an option", () => {
+  it("shows walk and boarding stop for an option", () => {
     renderPanel();
 
     const card = screen.getByRole("region", {
       name: "Hakuba47 Mountain Resort",
     });
     expect(
-      within(card).getAllByText(/walk <1 min · wait 11 min/).length,
+      within(card).getAllByText(/walk <1 min · Board /).length,
     ).toBeGreaterThan(0);
   });
 
@@ -120,6 +164,26 @@ describe("BusPanel", () => {
     ).toBeInTheDocument();
   });
 
+  // F/G publish only the first stop's time; road-time estimates fill the rest (v1.4)
+  it("marks road-time estimates as estimated, in the row and the journey", () => {
+    const data = structuredClone(fixture as BusResult);
+    const option = data.resorts.find((r) => r.resortId === "hakuba47")
+      ?.options[0];
+    if (!option) throw new Error("fixture has no Hakuba47 option");
+    option.departureTimeSource = "estimated";
+    option.arrivalTimeSource = "estimated";
+    renderPanel({ result: { status: "success", data }, selected: option });
+
+    const card = screen.getByRole("region", {
+      name: "Hakuba47 Mountain Resort",
+    });
+    expect(within(card).getByText("≈08:11 → ≈08:39")).toBeInTheDocument();
+    const journey = screen.getByRole("list", { name: "Journey" });
+    expect(journey).toHaveTextContent(/Board ≈08:11/);
+    expect(journey).toHaveTextContent(/Arrive ≈08:39/);
+    expect(journey).toHaveTextContent(/≈ estimated from road time/);
+  });
+
   it("shows no timetable link when the operator's page no longer has it", () => {
     const data = structuredClone(fixture as BusResult);
     for (const r of data.resorts) for (const o of r.options) o.sourceUrl = null;
@@ -145,11 +209,12 @@ describe("BusPanel", () => {
     try {
       renderPanel({ selected: option, onStart: vi.fn() });
       expect(spy).toHaveBeenCalledWith({ block: "nearest" });
-      const target = spy.mock.contexts.at(-1) as HTMLElement;
-      expect(target).toContainElement(
+      const [trip, last] = spy.mock.contexts.slice(-2) as HTMLElement[];
+      expect(trip).toContainElement(
         screen.getByRole("list", { name: "Journey" }),
       );
-      expect(target).toContainElement(
+      // Start last, so a trip taller than the sheet still ends with Start on screen
+      expect(last).toBe(
         screen.getByRole("button", { name: "Start bus journey" }),
       );
     } finally {
@@ -304,11 +369,16 @@ describe("BusPanel", () => {
   });
 
   it("says so when the resort in the To box has no bus left", () => {
-    renderPanel({ onlyResortId: "a-resort-with-no-bus" });
+    onHakubaDay("2026-03-20");
+    const props = renderPanel({ onlyResortId: "a-resort-with-no-bus" });
 
     expect(
       screen.getByText("No more shuttles to this resort after this time."),
     ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check tomorrow 08:00" }),
+    );
+    expect(props.onDepartAtChange).toHaveBeenCalledWith("2026-03-21T08:00");
   });
 });
 
@@ -389,6 +459,14 @@ describe("BusPanel free shuttles only", () => {
     ).toBeInTheDocument();
   });
 });
+
+function onHakubaDay(day: string) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  vi.setSystemTime(new Date(`${day}T12:00:00+09:00`));
+}
 
 describe("BusPanel season copy", () => {
   const base: BusResult = {
@@ -475,6 +553,7 @@ describe("BusPanel season copy", () => {
   });
 
   it("names the next service day without a year and offers a one-tap jump", () => {
+    onHakubaDay("2026-12-12");
     const onDepartAtChange = vi.fn();
     renderPanel({
       onDepartAtChange,
@@ -496,7 +575,25 @@ describe("BusPanel season copy", () => {
     expect(onDepartAtChange).toHaveBeenCalledWith("2026-12-13T08:00");
   });
 
+  it("starts at today and hides tomorrow on the last evening of service", () => {
+    onHakubaDay("2027-03-31");
+    renderPanel({
+      departAt: "2027-03-31T20:00",
+      seasonSpan: { start: "2026-12-12", end: "2027-03-31" },
+      result: { status: "success", data: { ...base, resorts: [] } },
+    });
+    expect(screen.getByLabelText("Leave after")).toHaveAttribute(
+      "min",
+      "2027-03-31T00:00",
+    );
+    expect(screen.getByText(/No more departures/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Check tomorrow 08:00" }),
+    ).toBeNull();
+  });
+
   it("offers Check tomorrow 08:00 when no more departures remain today", () => {
+    onHakubaDay("2026-12-12");
     const onDepartAtChange = vi.fn();
     renderPanel({
       departAt: "2026-12-12T20:00",
@@ -734,11 +831,16 @@ describe("BusPanel shuttles to a place (v1.11)", () => {
   });
 
   it("says when no direct shuttle is left", () => {
-    renderPlace({ ...placeData, options: [] });
+    onHakubaDay("2026-03-20");
+    const { props } = renderPlace({ ...placeData, options: [] });
 
     expect(
       screen.getByText("No direct shuttle to this place after this time."),
     ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check tomorrow 08:00" }),
+    );
+    expect(props.onDepartAtChange).toHaveBeenCalledWith("2026-03-21T08:00");
   });
 
   it("explains out-of-season dates here too, and keeps the link", () => {
@@ -776,6 +878,7 @@ describe("BusPanel date box (T78)", () => {
   });
 
   it("lets the user step month to January before bumping the year, then clamps on blur", () => {
+    onHakubaDay("2026-12-12");
     const props = renderPanel();
     const box = screen.getByLabelText("Leave after") as HTMLInputElement;
     const min = box.getAttribute("min") ?? "";
@@ -789,6 +892,7 @@ describe("BusPanel date box (T78)", () => {
   });
 
   it("constrains Leave after to the official season span when provided", () => {
+    onHakubaDay("2026-12-11");
     const props = renderPanel({
       seasonSpan: { start: "2026-12-12", end: "2027-03-31" },
     });
@@ -808,14 +912,14 @@ describe("BusPanel sort and total time (v1.35)", () => {
       .getAllByRole("button", { pressed: false })
       .map((b) => b.textContent?.match(/\d\d:\d\d/)?.[0]);
 
-  it("shows walk + bus time in brackets", () => {
+  it("includes the wait from the requested start", () => {
     renderPanel();
 
     const iwatake = screen.getByRole("region", {
       name: "Hakuba Iwatake Mountain Resort",
     });
-    // Hakuba Tokyu Hotel: 615 s walk + 420 s ride
-    expect(within(iwatake).getByText("(17 min)")).toBeInTheDocument();
+    // Hakuba Tokyu Hotel: 08:00 to 08:25
+    expect(within(iwatake).getByText("25 min total")).toBeInTheDocument();
   });
 
   it("adds the walk from the stop to the place", () => {
@@ -827,8 +931,8 @@ describe("BusPanel sort and total time (v1.35)", () => {
       },
     });
 
-    // 120 s walk + 1980 s ride + 300 s walk to the place
-    expect(screen.getAllByText("(40 min)").length).toBeGreaterThan(0);
+    // 08:00 to 15:15 including the final walk
+    expect(screen.getAllByText("7 h 15 min total").length).toBeGreaterThan(0);
   });
 
   it("sorts by earliest arrival, then by shortest walk when asked", () => {
@@ -893,5 +997,44 @@ describe("BusPanel sort and total time (v1.35)", () => {
     renderPanel({ showNight: true });
 
     expect(screen.queryByLabelText("Sort")).not.toBeInTheDocument();
+  });
+
+  it("pulls an edited date into the season when the season loads after the edit", () => {
+    vi.useFakeTimers({ now: new Date("2026-11-03T10:00:00+09:00") });
+    onTestFinished(() => void vi.useRealTimers());
+    const onDepartAtChange = vi.fn();
+    const props: BusPanelProps = {
+      resorts,
+      result: { status: "loading" },
+      night: { status: "idle" },
+      showNight: false,
+      onShowNightChange: vi.fn(),
+      freeOnly: false,
+      onFreeOnlyChange: vi.fn(),
+      departAt: "2026-11-03T10:00",
+      onDepartAtChange,
+      selected: null,
+      onSelect: vi.fn(),
+    };
+    const seasonSpan = { start: "2026-12-12", end: "2027-03-31" };
+
+    // not edited: "now" stays, and the panel says when the shuttles start
+    const view = render(<BusPanel {...props} />);
+    view.rerender(<BusPanel {...props} seasonSpan={seasonSpan} />);
+    expect(onDepartAtChange).not.toHaveBeenCalled();
+
+    view.rerender(<BusPanel {...props} />);
+    const box = screen.getByLabelText("Leave after");
+    fireEvent.change(box, { target: { value: "2020-01-15T08:00" } });
+    fireEvent.blur(box);
+    expect(onDepartAtChange).toHaveBeenLastCalledWith("2026-11-03T00:00");
+    view.rerender(
+      <BusPanel
+        {...props}
+        departAt="2026-11-03T00:00"
+        seasonSpan={seasonSpan}
+      />,
+    );
+    expect(onDepartAtChange).toHaveBeenLastCalledWith("2026-12-12T00:00");
   });
 });

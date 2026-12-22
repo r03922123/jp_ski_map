@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { onFixtureDay } from "./bus-fixture";
 import { devOnly } from "./dev-only";
 
 // SPEC-web-app v1.4: add a stop by typing or by tapping the map; remove it; share it.
@@ -199,7 +200,9 @@ test("an empty stop box can be dismissed before typing; then a click leaves the 
   await expect(page.getByRole("combobox", { name: "Stop 1" })).toHaveCount(0);
 
   // open map, away from the routes (a tap on a route line picks that route)
-  const canvas = await page.locator("main canvas").boundingBox();
+  const canvas = await page
+    .locator("main canvas.maplibregl-canvas")
+    .boundingBox();
   if (!canvas) throw new Error("no map canvas");
   await page.mouse.click(
     canvas.x + canvas.width * 0.75,
@@ -236,7 +239,9 @@ test("clearing the start keeps the stops listed; the next click's pin is the new
   ).toHaveValue(/Happo-One/);
   await expect(page).toHaveURL(/stops=36\.69877%2C137\.86197/);
 
-  const canvas = await page.locator("main canvas").boundingBox();
+  const canvas = await page
+    .locator("main canvas.maplibregl-canvas")
+    .boundingBox();
   if (!canvas) throw new Error("no map canvas");
   await page.mouse.click(
     canvas.x + canvas.width * 0.75,
@@ -298,7 +303,7 @@ test("the bus tab offers no stops and no ✕ on the bus's stop", async ({
   await page.route("**/api/bus/options**", (route) =>
     route.fulfill({ contentType: "application/json", body: options }),
   );
-  await page.clock.setFixedTime(new Date("2026-03-20T08:02:00+09:00"));
+  await onFixtureDay(page, new Date("2026-03-20T08:02:00+09:00"));
   await page.goto("/?from=36.69711,137.85393&mode=bus");
   await page
     .getByRole("region", { name: "Hakuba47 Mountain Resort" })

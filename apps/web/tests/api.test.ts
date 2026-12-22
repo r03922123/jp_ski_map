@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchBusOptions, fetchBusToPlace } from "@/lib/api";
+import {
+  ApiError,
+  fetchBusOptions,
+  fetchBusToPlace,
+  fetchPath,
+  fetchSuggestions,
+} from "@/lib/api";
 
 describe("fetchBusOptions", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -51,5 +57,60 @@ describe("fetchBusOptions", () => {
       new URL(c[0], "http://x").searchParams.get("freeOnly"),
     );
     expect(sent).toEqual([null, "true", "true"]);
+  });
+});
+
+describe("API responses", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const points = [
+    { lat: 36.7, lng: 137.84 },
+    { lat: 36.71, lng: 137.85 },
+  ];
+
+  it("returns suggestions and encodes the query", async () => {
+    const result = [{ name: "Hotel A" }];
+    const fetch = vi.fn().mockResolvedValue(Response.json(result));
+    vi.stubGlobal("fetch", fetch);
+    expect(await fetchSuggestions("Hotel A", null)).toEqual(result);
+    expect(fetch).toHaveBeenCalledWith("/api/places/suggest?q=Hotel%20A");
+  });
+
+  it.each([
+    false,
+    true,
+  ])("posts the ordered path with stopAtPoints=%s", async (stopAtPoints) => {
+    const result = { mode: "walk" };
+    const fetch = vi.fn().mockResolvedValue(Response.json(result));
+    vi.stubGlobal("fetch", fetch);
+    expect(
+      await fetchPath(
+        "walk",
+        points,
+        stopAtPoints ? { stopAtPoints } : undefined,
+      ),
+    ).toEqual(result);
+    expect(fetch).toHaveBeenCalledWith("/api/route/path", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "walk", points, stopAtPoints }),
+    });
+  });
+
+  describe.each([
+    { method: "GET", request: () => fetchSuggestions("hotel", null) },
+    { method: "POST", request: () => fetchPath("walk", points) },
+  ])("$method errors", ({ request }) => {
+    it.each([
+      ['{"error":"no_route","detail":"extra"}', "no_route"],
+      ["Bad gateway", "http_502"],
+    ])("preserves the status and code for %s", async (body, code) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(new Response(body, { status: 502 })),
+      );
+      const result = request();
+      await expect(result).rejects.toBeInstanceOf(ApiError);
+      await expect(result).rejects.toMatchObject({ code, status: 502 });
+    });
   });
 });

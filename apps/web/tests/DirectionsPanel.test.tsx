@@ -98,7 +98,9 @@ describe("DirectionsPanel", () => {
   it("headlines the ETA as an estimate, with distance, via and arrival", () => {
     renderPanel();
 
-    expect(screen.getByText("ETA ~ 9 min · 4.1 km")).toBeInTheDocument();
+    expect(document.querySelector("[data-sheet-answer]")).toHaveTextContent(
+      "ETA ~ 9 min · 4.1 km",
+    );
     expect(
       screen.getAllByText("via 白馬大橋 and 白馬岳線")[0],
     ).toBeInTheDocument();

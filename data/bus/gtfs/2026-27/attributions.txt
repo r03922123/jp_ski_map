@@ -1,0 +1,2 @@
+attribution_id,organization_name,is_producer,is_operator,is_authority,attribution_url
+source,Hakuba Valley Promotion Board,0,1,1,https://www.hakubavalley.com/en/access_en/shuttlebus_en/

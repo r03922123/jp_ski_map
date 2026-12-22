@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LIST_ICONS } from "@/components/ListPicker";
+import { useI18n } from "@/lib/i18n";
 import {
   deleteList,
   findPlace,
@@ -36,6 +37,7 @@ export function SavedPanel({
   focusId = null,
   notice = null,
 }: Props) {
+  const { t } = useI18n();
   const state = useSaved();
   const [openList, setOpenList] = useState<string | null>(null);
   const focused = focusId ? findPlace(state, focusId) : undefined;
@@ -52,19 +54,19 @@ export function SavedPanel({
         return;
       }
       await navigator.clipboard.writeText(url);
-      setShared("Link copied");
+      setShared(t.linkCopied);
     } catch {
       setShared(url); // share sheet dismissed or clipboard blocked: show the link
     }
   }
 
   return (
-    <section aria-label="Saved" className="flex flex-col gap-3">
+    <section aria-label={t.saved} className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         {list && (
           <button
             type="button"
-            aria-label="Back to lists"
+            aria-label={t.backToLists}
             className="rounded-full px-2 hover:bg-muted"
             onClick={() => setOpenList(null)}
           >
@@ -72,11 +74,13 @@ export function SavedPanel({
           </button>
         )}
         <h2 className="flex-1 font-semibold">
-          {list ? `${LIST_ICONS[list.icon]} ${list.name}` : "★ Saved"}
+          {list
+            ? `${LIST_ICONS[list.icon]} ${t.listNames[list.id] ?? list.name}`
+            : t.savedTitle}
         </h2>
         <button
           type="button"
-          aria-label="Close saved"
+          aria-label={t.closeSaved}
           className="rounded-full px-2 text-muted-foreground hover:bg-muted"
           onClick={onClose}
         >
@@ -105,16 +109,14 @@ export function SavedPanel({
                 key={p.id}
                 place={p}
                 {...actions}
-                removeLabel={`Remove from ${list.name}`}
+                removeLabel={t.removeFrom(t.listNames[list.id] ?? list.name)}
                 onRemove={() =>
                   savedStore.update((s) => toggleInList(s, p, list.id))
                 }
               />
             ))}
           {!state.places.some((p) => p.lists.includes(list.id)) && (
-            <p className="text-sm text-muted-foreground">
-              No places in this list yet.
-            </p>
+            <p className="text-sm text-muted-foreground">{t.listEmpty}</p>
           )}
           {state.places.some((p) => p.lists.includes(list.id)) && (
             <button
@@ -122,7 +124,7 @@ export function SavedPanel({
               className="self-start text-sm text-primary underline"
               onClick={() => share(list.id, list.name)}
             >
-              Share this list
+              {t.shareList}
             </button>
           )}
           {shared && (
@@ -141,7 +143,7 @@ export function SavedPanel({
             >
               <span aria-hidden="true">🏨</span>
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">My hotel</span>
+                <span className="block font-medium">{t.chipMyHotel}</span>
                 <span className="block truncate text-muted-foreground">
                   {hotel.name}
                 </span>
@@ -161,15 +163,20 @@ export function SavedPanel({
                     onClick={() => setOpenList(l.id)}
                   >
                     <span aria-hidden="true">{LIST_ICONS[l.icon]}</span>
-                    <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {t.listNames[l.id] ?? l.name}
+                    </span>
                     <span className="text-xs text-muted-foreground">
-                      {count} {count === 1 ? "place" : "places"}
+                      {t.placesCount(count)}
                     </span>
                   </button>
-                  <label className="flex items-center px-1" title="Show on map">
+                  <label
+                    className="flex items-center px-1"
+                    title={t.showOnMapTitle}
+                  >
                     <input
                       type="checkbox"
-                      aria-label={`Show ${l.name} on map`}
+                      aria-label={t.showNameOnMap(t.listNames[l.id] ?? l.name)}
                       checked={!l.hidden}
                       onChange={(e) =>
                         savedStore.update((s) =>
@@ -181,7 +188,7 @@ export function SavedPanel({
                   {!l.builtIn && (
                     <button
                       type="button"
-                      aria-label={`Delete list ${l.name}`}
+                      aria-label={t.deleteListNamed(l.name)}
                       className="rounded-full px-2 text-muted-foreground hover:bg-muted"
                       onClick={() =>
                         savedStore.update((s) => deleteList(s, l.id))
@@ -194,10 +201,7 @@ export function SavedPanel({
               );
             })}
           </ul>
-          <p className="text-xs text-muted-foreground">
-            Saved places are stored on this device only. Share a list to keep a
-            copy or move it to your phone.
-          </p>
+          <p className="text-xs text-muted-foreground">{t.savedOnDevice}</p>
         </>
       )}
     </section>
@@ -219,6 +223,7 @@ function PlaceItem({
   removeLabel?: string;
   onRemove?: () => void;
 }) {
+  const { t } = useI18n();
   const [note, setNoteText] = useState(place.note ?? "");
   return (
     <li
@@ -242,8 +247,8 @@ function PlaceItem({
         )}
       </div>
       <input
-        aria-label="Note"
-        placeholder="Add a note"
+        aria-label={t.noteLabel}
+        placeholder={t.addNote}
         maxLength={140}
         className="rounded-md border bg-background px-2 py-1 text-xs"
         value={note}
@@ -256,16 +261,16 @@ function PlaceItem({
           className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted"
           onClick={() => onStartFrom(place)}
         >
-          Start from here
+          {t.startFromHere}
         </button>
         <button
           type="button"
           disabled={!canGoHere}
-          title={canGoHere ? undefined : "Switch to Walk"}
+          title={canGoHere ? undefined : t.switchToWalk}
           className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50"
           onClick={() => onGoHere(place)}
         >
-          Go here
+          {t.goHere}
         </button>
       </div>
     </li>

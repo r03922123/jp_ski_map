@@ -1,5 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  BASE_SOURCE,
   HAKUBA_VIEW,
   MAP_ATTRIBUTION,
   MAP_STYLE_URL,
@@ -15,8 +17,36 @@ describe("map-config", () => {
     });
   });
 
-  it("uses the keyless OpenFreeMap liberty style", () => {
-    expect(MAP_STYLE_URL).toBe("https://tiles.openfreemap.org/styles/liberty");
+  it("uses our versioned style: the shaded ground under land cover, water and labels", () => {
+    expect(MAP_STYLE_URL).toBe("/map/style.json");
+    const { layers, sources } = JSON.parse(
+      readFileSync("public/map/style.json", "utf8"),
+    ) as {
+      layers: { id: string }[];
+      sources: Record<string, object>;
+    };
+    expect(layers.slice(0, 4).map((l) => l.id)).toEqual([
+      "background",
+      "table-redraw", // empty: ProjectionLayers.tsx
+      "shade-far",
+      "shade",
+    ]);
+    expect(sources.terrain).toMatchObject({
+      encoding: "terrarium",
+      maxzoom: 12,
+    });
+    expect(sources).toHaveProperty(BASE_SOURCE);
+  });
+
+  it("draws, and saves for offline, terrain files that are there", () => {
+    const named = (path: string) =>
+      new Set(
+        readFileSync(path, "utf8").match(/\/map\/[\w-]+\.pmtiles/g) ?? [],
+      );
+    const files = named("public/map/style.json");
+    expect(files.size).toBe(2);
+    expect(named("public/sw.js")).toEqual(files);
+    for (const f of files) expect(existsSync(`public${f}`)).toBe(true);
   });
 });
 
@@ -45,6 +75,14 @@ describe("map attribution", () => {
   it("still credits the snow and shuttle sources", () => {
     expect(hrefOf("Open-Meteo")).toBe("https://open-meteo.com/");
     expect(hrefOf("Hakuba Valley")).toContain("hakubavalley.com");
+  });
+
+  it("gives Copernicus' notice word for word (its licence, article 6b)", () => {
+    const box = document.createElement("div");
+    box.innerHTML = MAP_ATTRIBUTION;
+    expect(box.textContent).toContain(
+      "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+    );
   });
 
   it("opens every link in a new tab without an opener", () => {

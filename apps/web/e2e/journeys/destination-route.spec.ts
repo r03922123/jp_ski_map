@@ -440,10 +440,15 @@ test.describe("ranked list · laptop 1440x900", () => {
     // ADR-0001 decision 2, applied to the partial case in PR #15: price stays
     // hidden until every resort has a comparable 2026–27 price
     expect(sorts).not.toContain("price");
-    // walk time and the three resort sizes (2026-11-25)
-    expect(sorts).toEqual(["walk_time", "runs", "area", "run_length"]);
+    // new snow, depth, nearest and lifts open (Phase 2)
+    expect(sorts).toEqual([
+      "new_snow",
+      "snow_depth",
+      "walk_time",
+      "lifts_open",
+    ]);
     for (const sort of sorts) {
-      if (sort !== "walk_time") {
+      if (sort !== "new_snow") {
         const fresh = page.waitForResponse(
           (r) =>
             r.url().includes("/api/rank") && r.url().includes(`sort=${sort}`),
@@ -477,6 +482,11 @@ test.describe("ranked list · laptop 1440x900", () => {
   }) => {
     await open(page, PLAN);
     await page.locator("[data-resort-marker='tsugaike']").click();
+    // the marker opens the resort's card; its Go here makes it the destination (#197)
+    await page
+      .getByRole("group", { name: "Tsugaike Mountain Resort" })
+      .getByRole("button", { name: "Go here" })
+      .click();
     await expect(toBox(page)).toHaveValue(/Tsugaike/);
     await routeDrawn(page);
   });
@@ -785,7 +795,6 @@ for (const d of [PHONE, LAPTOP]) {
       page,
       context,
     }) => {
-      test.fail(); // known: R1 — paused query: "Finding route…" never ends and the old route is wiped
       await open(page, `${PLAN}&resort=happo-one`);
       await routeDrawn(page);
       await context.setOffline(true);
@@ -811,7 +820,9 @@ for (const d of [PHONE, LAPTOP]) {
         ranked(page).getByRole("button", { name: /Cortina/ }),
         d.touch,
       );
-      await expect(page.getByText("Finding route…").first()).toBeAttached();
+      await expect(
+        page.getByText(/offline|couldn.t|try again/i).first(),
+      ).toBeAttached({ timeout: 10_000 });
       await context.setOffline(false);
       await routeDrawn(page);
       await expect(toBox(page)).toHaveValue(/Hakuba Cortina/);

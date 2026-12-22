@@ -69,7 +69,7 @@ test("avatar and Cams clear the trip header as its rows change", async ({
 }) => {
   test.setTimeout(60_000);
   // Geometry and interaction of the controls are independent of live map tiles.
-  await page.route("https://tiles.openfreemap.org/styles/liberty", (route) =>
+  await page.route("**/map/style.json", (route) =>
     route.fulfill({
       json: {
         version: 8,
@@ -79,8 +79,9 @@ test("avatar and Cams clear the trip header as its rows change", async ({
       },
     }),
   );
-  await page.route("https://tiles.mapterhorn.com/**", (route) =>
-    route.fulfill({ status: 404 }),
+  await page.route(
+    "https://s3.amazonaws.com/elevation-tiles-prod/**",
+    (route) => route.fulfill({ status: 404 }),
   );
   await page.route("**/api/places/suggest?*", (route) =>
     route.fulfill({
@@ -97,7 +98,7 @@ test("avatar and Cams clear the trip header as its rows change", async ({
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const header = page.locator("[data-trip-header]");
   const search = page.getByRole("combobox", { name: "Search hotel or place" });
-  const avatar = page.getByRole("button", { name: "Rider avatar" });
+  const avatar = page.getByRole("img", { name: "Rider avatar" });
   const cams = page.getByRole("button", { name: "Cams" });
 
   async function checkControls() {
@@ -106,8 +107,8 @@ test("avatar and Cams clear the trip header as its rows change", async ({
         () =>
           page.evaluate(() => {
             const top = document.querySelector("[data-trip-header]");
-            const rider = document.querySelector('[aria-label="Rider avatar"]');
-            const camera = document.querySelector("[data-cams-toggle]");
+            const rider = document.querySelector("[data-rider-badge]");
+            const camera = document.querySelector('[aria-label="Map layers"]');
             if (!top || !rider || !camera) return null;
             const riderBox = rider.getBoundingClientRect();
             return [
@@ -126,6 +127,8 @@ test("avatar and Cams clear the trip header as its rows change", async ({
     .getByRole("option", { name: /Hotel Hakuba/ })
     .first()
     .click();
+  // a picked place is only selected until it is made the start (#197)
+  await page.getByRole("button", { name: "Use as start" }).click();
   const directions = page.getByRole("button", {
     name: "Directions",
     exact: true,
@@ -137,11 +140,17 @@ test("avatar and Cams clear the trip header as its rows change", async ({
   await expect(header.getByRole("combobox")).toHaveCount(2);
   await checkControls();
 
-  await avatar.click();
-  await expect(
-    page.getByRole("dialog", { name: "Customize rider avatar" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Close avatar dialog" }).click();
+  await expect(avatar).toHaveAttribute("src", "/monta-bear.webp");
+  await expect
+    .poll(() => avatar.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBe(256);
+  await expect(page.getByRole("button", { name: "Rider avatar" })).toHaveCount(
+    0,
+  );
+  await expect(page.locator('input[type="file"][accept*="image"]')).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Map layers" }).click();
   await cams.click();
   await expect(cams).toHaveAttribute("aria-pressed", "true");
 

@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common.geo import Coord, km
 from hakuba_api.places.index import Entry
 from hakuba_api.places.suggest import Suggestion, suggest
 
@@ -24,10 +24,8 @@ class CaseResult:
     top: Suggestion | None
 
 
-def _m(a: Coord, b: tuple[float, float]) -> float:
-    from hakuba_api.places.index import _km  # pyright: ignore[reportPrivateUsage]
-
-    return _km(a, Coord(lat=b[0], lng=b[1])) * 1000
+def distance_m(a: Coord, b: tuple[float, float]) -> float:
+    return km(a, Coord(lat=b[0], lng=b[1])) * 1000
 
 
 def judge(case: dict[str, object], top: Suggestion | None, tolerance_m: float) -> str:
@@ -39,7 +37,7 @@ def judge(case: dict[str, object], top: Suggestion | None, tolerance_m: float) -
     assert isinstance(expect, list)
     if top is None:
         return "miss"
-    near = any(_m(top.coord, (p[0], p[1])) <= tolerance_m for p in expect)  # type: ignore[index]
+    near = any(distance_m(top.coord, (p[0], p[1])) <= tolerance_m for p in expect)  # type: ignore[index]
     if near:
         return "hit"
     # a different place: confidently wrong when it is another lodging

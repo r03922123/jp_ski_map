@@ -6,25 +6,41 @@
 Give each resort a snow picture that can be compared across resorts: current depth, recent new snow, and the forecast for new snow. This feeds the "snow condition" ranking.
 
 ## Sources
-1. **Weathernews Ski** (primary for reported snow depth, open status, and summit/base hourly weather): `spotobs/<spotid>.json` and `fcst_v2/<spotid>.json` for all 10 Hakuba Valley resorts (`pointarea == "401"`), plus `ameyuki.json` for radar tiles. Cached 30–60 min; falls back to Open-Meteo on failure.
-2. **SURF&SNOW** (`surfsnow.jp/guide/htm/<id>s.htm`, for resort-reported snow quality `雪質` and status): fetched alongside Weathernews, cached 1 h.
-3. **Open-Meteo forecast** (fallback & model baseline): `https://api.open-meteo.com/v1/forecast` at each resort's summit and base, with `hourly=snow_depth`, `daily=snowfall_sum,temperature_2m_max,temperature_2m_min`, `past_days=3`, `forecast_days=3`, `timezone=Asia/Tokyo`, and `elevation=<m>` set explicitly so the result isn't taken from the grid cell's average height.
-4. **Resort-reported** (optional, best effort; **not built yet**, planned for after the season opens, see the Recommendation under "Spike result" below): the hakubavalley.com *Weather & Snow* page. If present, reported depth takes precedence over modeled depth and is marked `source: "reported"`.
+One source per quantity and resort, in this order. A value from the next source is used only when the one before has none, and the source is always named.
+
+| Quantity | First | Then | Last |
+|---|---|---|---|
+| Snow depth | **hakubavalley.com** resort page (`/en/weather_en/detail_<resort>_en/`), `source: "Reported by the resort (hakubavalley.com)"` | **Weathernews** `spotobs/<spotid>.json` `depth` (999 means no report), "Reported depth (Weathernews)" | **Open-Meteo** summit depth, "Open-Meteo model estimate"; none at all → `null`, "No depth data" |
+| Temperature (summit, this hour) | **Weathernews** `fcst_v2/<spotid>.json`, the row whose `tm` is the current hour | — | **Open-Meteo**, for that resort's summit and base together |
+| New snow, past and next | **Open-Meteo** (always labelled a model estimate) | — | `null` |
+| Lifts open n/m, snow surface chip | see [SPEC-snow-presentation](SPEC-snow-presentation.md) | – | `null` |
+| Open status, snow quality | Weathernews | SURF&SNOW (`surfsnow.jp`), cached 1 h | — |
+
+- One path: `reported_snow` and `model_reports` feed `get_snow` (`services/api/src/hakuba_api/snow/router.py`); `/api/snow`, `/api/snow/resorts`, `/api/weather`, `/api/rank` and the agent tools all read it.
+- Reported pages are fetched at most once per half hour per API instance. The answer's `s-maxage` ends with that half hour, so the CDN gives every visitor the same one.
+- Any failure on the resort page (no date, older than 72 h, over 900 cm, a changed table) returns no reading, and the next source is used.
+- Weathernews' CDN sends the forecast file without a max-age: on 2026-12-22 it still served the file of 2 December. The request carries the half hour (`?t=`), and a forecast without the current hour is dropped.
+- Open-Meteo is asked with `elevation=<m>` set, so the result isn't taken from the grid cell's average height.
 
 ## Interface
-- `GET /api/snow` → `SnowReport[]` (all resorts)
+- `GET /api/snow` → `SnowReport[]`: the model's `depthCm` base and summit, `depthCm.source` (`"model"` or `"reported"`), and with a report `reported` (cm), `reportedAt` (the page's measuring point), `provider`, `asOf`; `newSnowCm`, `tempC`.
+- `GET /api/snow/resorts` → `ResortSnow[]`, what the map, lists and cards show:
 ```jsonc
-{ "resortId": "happo-one", "asOf": "2026-01-10T07:00:00+09:00",
-  "depthCm": { "base": 120, "summit": 280, "source": "model|reported" },
-  "newSnowCm": { "past24h": 18, "past72h": 45, "next24h": 10, "next72h": 30 },
-  "tempC": { "summitMin": -12, "summitMax": -6 } }
+{ "resortId": "happo-one", "baseDepthCm": null, "summitDepthCm": null, "newSnowCm": 0,
+  "temperatureC": -2, "elevationM": 1837,
+  "source": "Reported by the resort (hakubavalley.com)", "asOf": "2026-12-22T08:05:00+09:00",
+  // additive: each quantity's own source
+  "reportedDepthCm": 70, "reportedDepthAt": "黒菱", "depthSource": "…", "newSnowSource": "…",
+  "temperatureSource": "Weathernews forecast", "temperatureAsOf": "2026-12-22T16:00:00+09:00" }
 ```
+- A report names one measuring point, never "base" or "summit", so it goes in `reportedDepthCm` and both depth fields stay `null`: we don't guess. The UI writes "Reported depth (Kurobishi)".
 
 ## Acceptance Criteria
-- [ ] All 10 resorts get a report. The upstream is called at most once per resort per hour (cache).
-- [ ] A missing value from upstream is `null`, never 0.
+- [x] All 10 resorts get a report. Open-Meteo is asked at most once an hour, the reported sources once per half hour, per API instance (cache).
+- [x] A missing value from upstream is `null`, never 0 (`services/api/tests/snow/test_reported.py`); the UI shows "—".
+- [x] A reported depth beats the model; the model fills only a missing one and says so; three loads in one half hour are identical (`test_reported.py`).
 - [ ] Unit tests against a recorded Open-Meteo fixture: 24/72 h sums are computed correctly from hourly/daily data.
-- [ ] `asOf` and `source` are always shown in the UI.
+- [x] `asOf` and `source` are always shown in the UI (`apps/web/tests/snow-contract.test.tsx`).
 - [x] When Open-Meteo fails, the last good reports are served until their `asOf` is 6 h old (stale-if-error), and the failure is remembered for 60 s (counted from the start of the request that failed), so later requests answer at once instead of each waiting on its 15 s timeout. Requests that miss the cache together share one fetch; the cost is that requests arriving while a fetch hangs wait for it, once, even when an older report is in memory. Running out of our own request budget is not a failure: it serves the last good report too, is not remembered, and with nothing to serve stays a 503 `upstream_busy`. A real failure with nothing to serve is still a 502 (`tests/snow/test_stale.py`). The fallback lives in the API process's memory, so a fresh serverless instance has none.
 - [x] An old report says so wherever it is shown. The resort card adds a line "Snow as of MM/DD HH:MM" once the report is over 90 minutes old, which also covers a list left open (`apps/web/tests/ResortList.test.tsx`); the Details line always has the time. The agent tools return `snowAsOf` and tell the model to say it when it is over an hour old (SPEC-agent-tools).
 
@@ -48,5 +64,11 @@ Page: https://www.hakubavalley.com/en/weather_en/ (lift status at `#lift`, per-r
 - **Unknowns until the season opens (~mid-December):** whether the single depth figure is base or summit (detail pages may say), its unit (assumed cm), and how the open-lift classes look in practice. Everything reads 0 / CLOSED today.
 - **Recommendation:** add a `ReportedSnowSource` adapter after the season opens (fetch at most every 30 min, fall back to the model on any parse failure), record a mid-season fixture first, then switch `depthCm.source` to `"reported"` where present. It is not built now, because off-season HTML can't validate the parser.
 
+## Built 2026-12-22: what the season's pages showed
+- Reported on 2026-12-22: nine of ten resorts, Kashimayari and Hakuba47 included. Only Iwatake is blank on both sites and keeps the model.
+- The detail page has one row per measuring point (Happo-One 黒菱, Tsugaike 栂の森, Jigatake 山麓, the foot of the mountain), in cm, with its own update time.
+- The page's "today's snowfall" isn't used: it isn't a past-24 h figure, and mixing the two would make resorts incomparable.
+- A depth reported at one point is not the same measurement as the model's summit depth, so a ranking that mixes nine reports with Iwatake's model value is only roughly comparable. The label says which is which.
+
 ## Open Questions
-- Base vs summit meaning of the reported depth (check in December).
+- Where a report's measuring point sits (height): the pages don't say.

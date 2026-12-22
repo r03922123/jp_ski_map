@@ -1,143 +1,115 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CheckInButton } from "@/components/CheckInButton";
-import { PixelSprite } from "@/components/PixelSprite";
-import { type RankedResort, resortsQuery } from "@/lib/api";
+import { fmtSnow } from "@/components/SkiDayStrip";
+import { SourceLabel } from "@/components/SourceLabel";
+import {
+  type RankedResort,
+  type ResortSkiDays,
+  resortsQuery,
+  type SortKey,
+  skiDaysQuery,
+  weatherQuery,
+} from "@/lib/api";
 import { formatDuration } from "@/lib/format";
-import { useRider } from "@/lib/game/rider";
-import { worldBadge } from "@/lib/game/sprites";
-import { worldNumbers } from "@/lib/game/worlds";
-import { useNow } from "@/lib/use-now";
+import { useI18n } from "@/lib/i18n";
+import { shortResortName } from "@/lib/resort-name";
+import { fmtCm, headlineDepth, useResortSnow } from "@/lib/snow-contract";
+import { oldestBySource } from "@/lib/snow-source";
 import { cn } from "@/lib/utils";
 
-type Factors = RankedResort["factors"];
+/** What a row needs from the ranking; its numbers come from the shared snow answers. */
+export type RankedRow = Pick<
+  RankedResort,
+  "resortId" | "name" | "rank" | "walkS" | "accessPointId"
+>;
 
-const FACTOR_ROWS: {
-  key: keyof Factors;
-  label: string;
-  format: (v: number) => string;
-}[] = [
-  // Only the resort sizes: walk time is in the card's header
-  { key: "runs", label: "Total runs", format: (v) => `${v}` },
-  { key: "area", label: "Skiable area", format: (v) => `${v} ha` },
-  {
-    key: "runLength",
-    label: "Run length",
-    // whole hundreds of metres first: (20450 / 1000).toFixed(1) is "20.4"
-    format: (v) => `${(Math.round(v / 100) / 10).toFixed(1)} km`,
-  },
-];
+const CELLS =
+  "grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_2.5rem_3rem] items-center gap-x-1.5";
+const BAR_PX = 28;
 
-const asOfFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Tokyo",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
+/** A ski day's snow, night and day; null when either isn't known, never the smaller sum. */
+const dayTotals = (days: ResortSkiDays | undefined) =>
+  [0, 1, 2].map((i) => {
+    const d = days?.days[i];
+    const [night, day] = [d?.overnight.snowCm, d?.daytime.snowCm];
+    return night == null || day == null ? null : night + day;
+  });
 
-function formatAsOf(iso: string): string {
-  const parts = Object.fromEntries(
-    asOfFormat.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
-  );
-  return `${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
-}
-
-// A report normally carries the current hour. Past this age the card says when it is from:
-// the API serves its last good report while Open-Meteo is down, and a list left open ages.
-const SNOW_OLD_MS = 90 * 60 * 1000;
-
-// Only http(s) URLs become links; any other text, e.g. "javascript:…", stays plain
-// A URL never ends in . : or ' here: that's the sentence around it
-const WEB_URL = /(https?:\/\/[^\s;,()]*[^\s;,().:'])/;
-
-function SourceLink({ href }: { href: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="break-all underline"
-    >
-      {href}
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  );
-}
-
-function linkify(text: string) {
-  return text.split(WEB_URL).map((part, i) =>
-    // biome-ignore lint/suspicious/noArrayIndexKey: the same URL can appear twice; parts never reorder
-    i % 2 ? <SourceLink key={part + i} href={part} /> : part,
-  );
-}
-
-function DataSources({ r }: { r: RankedResort }) {
-  return (
-    <details className="mt-1">
-      <summary className="cursor-pointer text-muted-foreground">
-        Sources
-      </summary>
-      <dl className="mt-1 space-y-1 text-muted-foreground">
-        <dt className="font-medium">Walk time</dt>
-        <dd>
-          OpenStreetMap roads, Valhalla router:{" "}
-          <SourceLink href="https://www.openstreetmap.org/copyright" />
-        </dd>
-        <dt className="font-medium">Fresh snow, snow depth</dt>
-        <dd>
-          {r.snow?.depthCm.source === "reported"
-            ? "Reported by the resort; forecast from Open-Meteo"
-            : "Open-Meteo model"}
-          {r.snow && `, as of ${formatAsOf(r.snow.asOf)}`}:{" "}
-          <SourceLink href="https://open-meteo.com/" />
-        </dd>
-        <dt className="font-medium">Resort stats</dt>
-        <dd>{linkify(r.statsSource)}</dd>
-        <dt className="font-medium">Resort website</dt>
-        <dd>{linkify(r.website)}</dd>
-      </dl>
-    </details>
-  );
-}
-
-function snowSummary(r: RankedResort): string | null {
-  const fresh = r.snow?.newSnowCm.past24h;
-  const depth = r.snow?.depthCm.summit;
-  const bits = [
-    fresh != null ? `${Math.round(fresh)} cm new` : null,
-    depth != null ? `${depth} cm summit` : null,
-  ].filter(Boolean);
-  return bits.length ? `❄ ${bits.join(" · ")}` : null;
-}
-
+/**
+ * The resorts side by side: the same four cells in every 64 px row (new snow, three ski
+ * days, lifts, bus), so a column reads straight down. What the list is sorted by, when it
+ * has no cell of its own, is under the name.
+ */
 export function ResortList({
   resorts,
   selectedId,
   onSelect,
+  onOpen,
+  rides,
+  sort = "new_snow",
   scrollKey,
   fetching = false,
 }: {
-  resorts: RankedResort[];
+  resorts: RankedRow[];
   selectedId: string | null;
   onSelect: (resortId: string, accessPointId: string) => void;
-  /** the user's sort and filters: a new order that follows a change here is brought to the selection */
+  /** opens the resort's page, where choosing a row does something else */
+  onOpen?: (resortId: string) => void;
+  /** seconds on the next shuttle to each resort */
+  rides?: Map<string, number>;
+  sort?: SortKey;
   scrollKey?: string;
-  /** the ranking is being fetched (for new options, the list still shows the old one) */
   fetching?: boolean;
 }) {
-  // SPEC-web-app v1.6 level select: each card is a world, numbered by geography
+  const { locale, t } = useI18n();
   const catalog = useQuery(resortsQuery);
-  const worlds = worldNumbers(catalog.data ?? []);
-  const rider = useRider();
-  const now = useNow(60_000);
-  // T3: a re-sort or a new filter must not hide the selection: once the ranking for the user's
-  // new options has loaded, the selected row comes into view. Only then: a new start reorders
-  // the list too, and a scroll there could push the sheet's Start out of view; and a re-sort
-  // that kept the order must not leave a scroll waiting (reviews of #116)
+  const weather = useQuery(weatherQuery);
+  const skiDays = useQuery(skiDaysQuery);
+  const { byResort: snowByResort } = useResortSnow();
+  const closed = new Set(
+    weather.data?.resorts
+      .filter((w) => w.isOpen === false)
+      .map((w) => w.resortId),
+  );
+  const totals = new Map(
+    resorts.map((r) => [
+      r.resortId,
+      dayTotals(skiDays.data?.find((d) => d.resortId === r.resortId)),
+    ]),
+  );
+  // one scale for the whole column, at least 5 cm: 0.3 cm must not look like a storm
+  const most = Math.max(5, ...[...totals.values()].flat().map((v) => v ?? 0));
+  const snows = resorts.flatMap((r) => snowByResort.get(r.resortId) ?? []);
+  const sources = [
+    {
+      label: t.newSnow24h,
+      from: snows
+        .filter((s) => s.newSnowCm !== null)
+        .map((s) => ({ source: s.newSnowSource, at: s.newSnowAsOf })),
+    },
+    {
+      // two places: the night is a model's, the day may be a forecast's
+      label: t.colDays,
+      from: (skiDays.data ?? []).flatMap((r) =>
+        r.days.flatMap((d) =>
+          [d.overnight, d.daytime].map((s) => ({
+            source: s.source,
+            at: s.asOf,
+          })),
+        ),
+      ),
+    },
+    {
+      label: t.lifts,
+      from: snows.map((s) => ({ source: s.lifts?.source, at: s.lifts?.asOf })),
+    },
+  ].flatMap(({ label, from }) =>
+    oldestBySource(from).map((f) => ({ label, ...f })),
+  );
+
   const listRef = useRef<HTMLOListElement>(null);
   const lastKey = useRef(scrollKey);
   const [pending, setPending] = useState(false);
@@ -152,92 +124,166 @@ export function ResortList({
       ?.querySelector<HTMLElement>('button[aria-pressed="true"]')
       ?.scrollIntoView({ block: "nearest" });
   }, [pending, fetching]);
+
   return (
-    <ol
-      ref={listRef}
-      aria-label="Ranked resorts"
-      className="flex flex-col divide-y"
-    >
-      {resorts.map((r) => {
-        const snow = snowSummary(r);
-        const snowIsOld =
-          r.snow != null &&
-          now.getTime() - Date.parse(r.snow.asOf) > SNOW_OLD_MS;
-        return (
-          <li key={r.resortId} className="py-2">
-            <button
-              type="button"
-              aria-pressed={r.resortId === selectedId}
-              onClick={() => onSelect(r.resortId, r.accessPointId)}
-              className={cn(
-                "flex w-full items-start gap-3 rounded-lg p-2 text-left hover:bg-muted",
-                r.resortId === selectedId &&
-                  "bg-accent ring-1 ring-primary hover:bg-accent",
-              )}
+    <div>
+      <div
+        aria-hidden="true"
+        className={cn(
+          CELLS,
+          "text-[11px] font-semibold text-mute",
+          onOpen && "pr-8",
+        )}
+      >
+        <span />
+        <span className="text-right whitespace-nowrap">{t.colNew}</span>
+        <span>{t.colDays}</span>
+        <span className="text-right">{t.lifts}</span>
+        <span className="text-right">{t.colBus}</span>
+      </div>
+      <ol
+        ref={listRef}
+        aria-label={t.rankedResorts}
+        className="m-0 flex list-none flex-col divide-y p-0"
+      >
+        {resorts.map((r) => {
+          const names = catalog.data?.find((c) => c.id === r.resortId)?.name;
+          const snow = snowByResort.get(r.resortId);
+          const depth = headlineDepth(snow);
+          const days = totals.get(r.resortId) ?? [];
+          const ride = rides?.get(r.resortId);
+          const nameId = `ranked-${r.resortId}`;
+          const under =
+            sort === "snow_depth"
+              ? depth
+                ? `${fmtCm(depth.cm)} ${depth.reported ? t.reportedShort : t.estShort}`
+                : "—"
+              : r.walkS !== null
+                ? t.walkAway(formatDuration(r.walkS, locale))
+                : t.noRoute;
+          return (
+            <li
+              key={r.resortId}
+              className="flex h-16 items-stretch"
+              data-ranked-resort={r.resortId}
             >
-              <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                {r.rank}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-medium">{r.name}</span>
-                {catalog.data?.find((c) => c.id === r.resortId)?.name.ja && (
-                  <span lang="ja" className="truncate text-xs">
-                    {catalog.data.find((c) => c.id === r.resortId)?.name.ja}
-                  </span>
+              <button
+                type="button"
+                aria-pressed={r.resortId === selectedId}
+                onClick={() => onSelect(r.resortId, r.accessPointId)}
+                className={cn(
+                  CELLS,
+                  "min-w-0 flex-1 rounded-lg text-left text-ink tabular-nums hover:bg-muted",
+                  r.resortId === selectedId &&
+                    "bg-accent ring-1 ring-primary hover:bg-accent",
                 )}
-                {worlds.has(r.resortId) && (
-                  <span
-                    data-world={worlds.get(r.resortId)}
-                    className="flex items-center gap-1 text-xs"
-                  >
-                    <PixelSprite
-                      id={`world-${worlds.get(r.resortId)}`}
-                      sprite={worldBadge(worlds.get(r.resortId) ?? 0)}
-                      scale={1}
-                      alt=""
-                    />
-                    World {worlds.get(r.resortId)} ·{" "}
-                    {rider.stamps[r.resortId] ? "★ stamped" : "☆ not yet"}
+              >
+                <span className="flex min-w-0 items-center gap-2 pl-1">
+                  <span className="w-4 shrink-0 text-right text-[13px] font-semibold text-mute">
+                    {r.rank}
                   </span>
-                )}
-                {snow && (
-                  <span className="text-sm font-medium text-foreground">
-                    {snow}
+                  <span className="flex min-w-0 flex-col">
+                    <span
+                      id={nameId}
+                      className="truncate text-[15px] font-semibold"
+                    >
+                      {closed.has(r.resortId) && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="mr-1.5 inline-block size-2 rounded-full bg-[#8390a3] align-[1px]"
+                          />
+                          <span className="sr-only">{t.closedNow} </span>
+                        </>
+                      )}
+                      {names
+                        ? shortResortName(names, locale)
+                        : shortResortName({ en: r.name, ja: r.name }, "en")}
+                    </span>
+                    <span className="truncate text-xs text-mute">{under}</span>
                   </span>
-                )}
-                {snow && snowIsOld && r.snow && (
-                  <span className="text-xs text-muted-foreground">
-                    Snow as of {formatAsOf(r.snow.asOf)}
+                </span>
+                <span className="text-right" data-cell="new-snow">
+                  <span className="sr-only">{t.newSnow24h} </span>
+                  {snow?.newSnowCm == null ? (
+                    <span className="text-xl font-bold">—</span>
+                  ) : (
+                    <>
+                      <span className="text-xl font-bold">
+                        {fmtSnow(snow.newSnowCm)}
+                      </span>
+                      <span className="sr-only"> cm</span>
+                    </>
+                  )}
+                </span>
+                <span
+                  data-cell="days"
+                  className="flex items-end gap-1"
+                  style={{ height: BAR_PX }}
+                >
+                  <span className="sr-only">
+                    {t.threeDays(
+                      days
+                        .map((v) => (v === null ? "—" : fmtSnow(v)))
+                        .join(", "),
+                    )}
                   </span>
-                )}
-              </span>
-              <span className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums">
-                {r.walkS != null ? `~ ${formatDuration(r.walkS)}` : "no route"}
-              </span>
-            </button>
-            <details className="px-2 pl-11 text-xs">
-              <summary className="cursor-pointer text-muted-foreground">
-                Details
-              </summary>
-              <div className="mt-1">
-                <CheckInButton resortId={r.resortId} />
-              </div>
-              <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
-                {FACTOR_ROWS.map(({ key, label, format }) => {
-                  const value = r.factors[key];
-                  return [
-                    <dt key={`${key}-dt`}>{label}</dt>,
-                    <dd key={`${key}-dd`} className="text-right tabular-nums">
-                      {value != null ? format(value) : "—"}
-                    </dd>,
-                  ];
-                })}
-              </dl>
-              <DataSources r={r} />
-            </details>
-          </li>
-        );
-      })}
-    </ol>
+                  {days.map((v, i) =>
+                    v === null ? (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: three fixed days
+                      <span key={i} aria-hidden="true" className="w-3 text-xs">
+                        —
+                      </span>
+                    ) : (
+                      <span
+                        // biome-ignore lint/suspicious/noArrayIndexKey: three fixed days
+                        key={i}
+                        aria-hidden="true"
+                        className="w-3 rounded-t-[2px] bg-model"
+                        style={{ height: Math.max(2, (v / most) * BAR_PX) }}
+                      />
+                    ),
+                  )}
+                </span>
+                <span className="text-right text-[13px]" data-cell="lifts">
+                  <span className="sr-only">{t.lifts} </span>
+                  {snow?.lifts ? `${snow.lifts.open}/${snow.lifts.total}` : "—"}
+                </span>
+                <span
+                  className="pr-1 text-right text-[13px] whitespace-nowrap"
+                  data-cell="bus"
+                >
+                  <span className="sr-only">{t.colBus} </span>
+                  {ride === undefined ? "—" : formatDuration(ride, locale)}
+                </span>
+              </button>
+              {onOpen && (
+                <button
+                  type="button"
+                  aria-label={t.fullReport}
+                  aria-describedby={nameId}
+                  onClick={() => onOpen(r.resortId)}
+                  // drawn 32 px wide, touched 48
+                  className="relative grid w-8 shrink-0 place-items-center rounded-lg text-mute before:absolute before:inset-y-0 before:right-0 before:-left-4 hover:bg-muted"
+                >
+                  <ChevronRight aria-hidden="true" className="size-5" />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-2 flex flex-col gap-0.5">
+        {sources.map(({ label, source, at }) => (
+          <div
+            key={`${label} ${source}`}
+            className="flex gap-1 text-[11px] text-mute"
+          >
+            <span>{label}:</span>
+            <SourceLabel source={source} at={at} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

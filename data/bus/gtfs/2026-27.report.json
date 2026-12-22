@@ -1,0 +1,20 @@
+{
+  "season": "2026-27",
+  "timetables": 40,
+  "tripsInSource": 374,
+  "tripsExported": 374,
+  "tripCoverage": 1.0,
+  "tripsTrimmed": 4,
+  "tripsDropped": [],
+  "stopTimes": {
+    "published": 2293,
+    "estimated": 667,
+    "untimed": 0
+  },
+  "stopsUnlocated": [
+    "stop-high-village-hakuba",
+    "stop-jr-minami-otari",
+    "stop-rakuten-stay-villa-hakuba",
+    "stop-tsugaike-ent-uchikawa"
+  ]
+}

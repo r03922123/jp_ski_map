@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, type Page, type Request, test } from "@playwright/test";
+import { BACK_MARCH_20, MARCH_20, onFixtureDay } from "../bus-fixture";
 
 /**
  * Journey: BACK TO THE LODGING (SPEC-web-app v1.10, v1.11). After skiing, one tap turns
@@ -13,17 +13,10 @@ const RESORT_END = "36.65,137.84"; // near Goryu: a start that isn't the lodging
 const TRIP = `/?from=${STATION}&mode=walk&resort=happo-one`;
 const SWAP = "Swap start and destination";
 const OLD_BUS_HINT = "Way back from a resort:"; // the removed hint's start (substring match)
-const MARCH_20 = readFileSync(
-  "e2e/fixtures/bus-options-2026-03-20.json",
-  "utf8",
-);
-const BACK_MARCH_20 = readFileSync(
-  "e2e/fixtures/bus-to-place-2026-03-20.json",
-  "utf8",
-);
 const isToPlace = (r: Request) => /\/api\/bus\/to-place\?/.test(r.url());
 const isBusOptions = (r: Request) => /\/api\/bus\/options\?/.test(r.url());
 const mockBuses = async (page: Page) => {
+  await onFixtureDay(page);
   await page.route("**/api/bus/to-place**", (route) =>
     route.fulfill({ contentType: "application/json", body: BACK_MARCH_20 }),
   );
@@ -500,10 +493,10 @@ for (const device of DEVICES) {
       page,
     }) => {
       await page.goto("/?mode=bus");
-      // on phones the sheet holding the tabs waits for a start (SPEC-web-app v1.15)
+      // with nothing chosen the home screen takes the tabs' place
       await expect(
-        page.getByRole("tab", { name: /bus/i, includeHidden: true }),
-      ).toHaveAttribute("aria-selected", "true");
+        page.getByRole("button", { name: "Next bus" }),
+      ).toBeVisible();
       await expect(toBox(page)).toHaveCount(0);
     });
   });
@@ -512,6 +505,7 @@ for (const device of DEVICES) {
 test("a swap drops the chosen bus, whose stop belonged to the old start", async ({
   page,
 }) => {
+  await onFixtureDay(page);
   await page.route("**/api/bus/options**", (route) =>
     route.fulfill({ contentType: "application/json", body: MARCH_20 }),
   );

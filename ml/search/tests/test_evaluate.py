@@ -13,10 +13,16 @@ def _place(pid: str, name: str, kind: str = "lodging"):
 def test_run_scores_present_and_absent_separately(tmp_path: Path) -> None:
     cases = {
         "cases": [
-            {"q": "Moment Chalet", "group": "lodging", "name_any": ["Moment Chalet"]},
-            {"q": "Echoland Main Street", "group": "stop", "id_prefix": ["stop-echoland-main-st"]},
-            {"q": "Rusutsu Resort Hotel", "group": "absent", "absent": True},
-            {"q": "Hakuba Velvet Moon Villa", "group": "absent", "absent": True},
+            {"q": "Moment Chalet", "group": "lodging", "name_any": ["Moment Chalet"], "lang": "en"},
+            {
+                "q": "Echoland Main Street",
+                "group": "stop",
+                "id_prefix": ["stop-echoland-main-st"],
+                "lang": "ja",
+                "doubt": ["dual_match"],
+            },
+            {"q": "Rusutsu Resort Hotel", "group": "absent", "absent": True, "lang": "en"},
+            {"q": "Hakuba Velvet Moon Villa", "group": "absent", "absent": True, "lang": "ja"},
         ]
     }
     cases_file = tmp_path / "cases.json"
@@ -43,6 +49,10 @@ def test_run_scores_present_and_absent_separately(tmp_path: Path) -> None:
     assert res["absent_ok"] == 1
     assert res["absent_misses"] == ["Hakuba Velvet Moon Villa"]
     assert res["present_queries"] == ["Moment Chalet", "Echoland Main Street"]
+    assert (res["hit5_lang_en"], res["hit5_lang_ja"]) == (1.0, 0.0)
+    assert (res["absent_ok_lang_en"], res["absent_ok_lang_ja"]) == (1.0, 0.0)
+    assert (res["hit5_doubt_dual_match"], res["n_doubt_dual_match"]) == (0.0, 1)
+    assert (res["hit5_clean"], res["n_clean"]) == (1.0, 1)
 
 
 def test_changed_queries() -> None:
@@ -50,3 +60,16 @@ def test_changed_queries() -> None:
     gained, lost = evaluate.changed_queries(queries, [True, False, True], [True, True, True])
     assert gained == ["Echoland Main Street"]
     assert lost == []
+
+
+def test_matches_a_coordinate_case_within_tolerance() -> None:
+    # booking_eval cases in eval_dev.json name a coordinate, not an id or a name
+    case = {"q": "Hakuba Tokyu Hotel", "expect": [[36.70625, 137.83965]]}
+    near = SimpleNamespace(
+        **vars(_place("a", "Tokyu")), coord=SimpleNamespace(lat=36.7063, lng=137.8397)
+    )
+    far = SimpleNamespace(
+        **vars(_place("b", "Tokyu")), coord=SimpleNamespace(lat=36.72, lng=137.85)
+    )
+    assert evaluate.matches(case, near)
+    assert not evaluate.matches(case, far)

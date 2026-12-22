@@ -1,4 +1,3 @@
-import os
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
@@ -8,8 +7,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from hakuba_api.avatar.router import AVATAR_MAX_UPLOAD_BYTES
-from hakuba_api.avatar.router import router as avatar_router
 from hakuba_api.bus.router import router as bus_router
 from hakuba_api.catalog.router import router as catalog_router
 from hakuba_api.common import ratelimit
@@ -17,6 +14,7 @@ from hakuba_api.common.geo import Coord
 from hakuba_api.common.timing import ServerTiming
 from hakuba_api.common.upstream import UpstreamBusyError, UpstreamError
 from hakuba_api.places.router import router as places_router
+from hakuba_api.places.semantic import base_url
 from hakuba_api.places.suggest import load_index
 from hakuba_api.ranking.router import router as ranking_router
 from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError, ValhallaClient
@@ -25,6 +23,7 @@ from hakuba_api.routing.router import router as routing_router
 from hakuba_api.skiruns.router import router as skiruns_router
 from hakuba_api.snow.router import router as snow_router
 from hakuba_api.snow.weather_router import router as weather_router
+from hakuba_api.terrain.router import router as terrain_router
 
 # The app's biggest request is a 25-point path (~2 KB); anything far over it is refused
 # before it is read, parsed or echoed back
@@ -50,11 +49,7 @@ class BodyLimit:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        max_bytes = (
-            AVATAR_MAX_UPLOAD_BYTES + 64 * 1024
-            if scope.get("path") == "/api/avatar" and scope.get("method") == "POST"
-            else self.max_bytes
-        )
+        max_bytes = self.max_bytes
         length = dict(scope["headers"]).get(b"content-length")
         if length is not None and (not length.isdigit() or int(length) > max_bytes):
             await JSONResponse({"error": "body_too_large"}, status_code=413)(scope, receive, send)
@@ -92,7 +87,7 @@ app.include_router(weather_router)
 app.include_router(ranking_router)
 app.include_router(bus_router)
 app.include_router(skiruns_router)
-app.include_router(avatar_router)
+app.include_router(terrain_router)
 
 
 @app.middleware("http")
@@ -166,14 +161,14 @@ def readyz(valhalla: Annotated[ValhallaClient, Depends(get_valhalla)]) -> JSONRe
     except RoutingUnavailableError:
         valhalla_status = "unavailable"
 
-    semantic_url = os.environ.get("HAKUBA_SEMANTIC_URL")
+    semantic_url = base_url()
     if not semantic_url:
         semantic_status = "off"
     else:
         try:
-            r = httpx.get(f"{semantic_url.rstrip('/')}/health", timeout=0.5)
+            r = httpx.get(f"{semantic_url}/health", timeout=0.5)
             semantic_status = "ok" if r.is_success else "degraded"
-        except httpx.HTTPError:
+        except (httpx.HTTPError, httpx.InvalidURL):
             semantic_status = "degraded"
 
     healthy = valhalla_status == "ok" and entries_count > 0

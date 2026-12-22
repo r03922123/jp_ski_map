@@ -10,10 +10,6 @@ export const RIDER_CORRUPT_KEY = "hakuba:rider-corrupt";
 /** The current shape's version; see MIGRATIONS below for older ones. */
 export const RIDER_VERSION = 2;
 export const DEFAULT_NAME = "Rider";
-export const MAX_AVATAR_DATA_URL_LENGTH = 250 * 1024;
-const AVATAR_DATA_URL_RE =
-  /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
-
 /** ISO dates (JST), e.g. "2026-01-02" */
 export type Stamp = { resortId: string; firstAt: string; visits: string[] };
 export type QuestState = {
@@ -28,16 +24,7 @@ export type RiderState = {
   stamps: Record<string, Stamp>;
   quests: QuestState[];
   stats: { km: { bus: number; walk: number }; trips: number };
-  avatarDataUrl?: string;
 };
-
-export function isValidAvatarDataUrl(v: unknown): v is string {
-  return (
-    typeof v === "string" &&
-    v.length <= MAX_AVATAR_DATA_URL_LENGTH &&
-    AVATAR_DATA_URL_RE.test(v)
-  );
-}
 
 export function emptyRider(): RiderState {
   return {
@@ -121,10 +108,7 @@ export function parseRider(
     !isCount(stats.trips)
   )
     return null;
-  if (
-    raw.avatarDataUrl !== undefined &&
-    !isValidAvatarDataUrl(raw.avatarDataUrl)
-  ) {
+  if ("avatarDataUrl" in raw) {
     const { avatarDataUrl: _, ...rest } = raw;
     return rest as RiderState;
   }
@@ -146,15 +130,4 @@ export function useRider(): RiderState {
     riderStore.getSnapshot,
     riderStore.getServerSnapshot,
   );
-}
-
-export function setRiderAvatar(dataUrl: string | undefined): void {
-  riderStore.update((current) => {
-    if (dataUrl === undefined) {
-      const { avatarDataUrl: _, ...rest } = current;
-      return rest;
-    }
-    if (!isValidAvatarDataUrl(dataUrl)) return current;
-    return { ...current, avatarDataUrl: dataUrl };
-  });
 }

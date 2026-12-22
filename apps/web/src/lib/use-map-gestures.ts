@@ -2,6 +2,11 @@ import type { MapGeoJSONFeature } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { MapLayerMouseEvent, MapTouchEvent } from "react-map-gl/maplibre";
 import { ALT_HIT_LAYER } from "@/components/map/AlternateRoutes";
+import {
+  BUS_STOP_HIT_LAYER,
+  type BusStopPick,
+  busStopOf,
+} from "@/components/map/BusLinesLayer";
 import { LODGING_LAYER } from "@/components/map/LodgingLayer";
 import {
   SKI_HIT_LAYER,
@@ -19,6 +24,12 @@ const LONG_PRESS_SLOP_PX = 10;
 /** A click this soon after a touch ended was made by that finger (the mouse never touches). */
 const TOUCH_CLICK_MS = 700;
 
+/** A hotel pin's place id, which lets a route link name it again after a reload. */
+const placeIdOf = (f: MapGeoJSONFeature): string | null =>
+  f.layer.id === LODGING_LAYER && typeof f.properties?.placeId === "string"
+    ? f.properties.placeId
+    : null;
+
 /**
  * What a click, double-click, tap or long-press on the map means (MapView's props of the
  * same names): fill an open stop box, select a route, drop a pin, open a run's card, or
@@ -32,14 +43,16 @@ export function useMapGestures({
   onDropPin,
   onMapTap,
   onSelectSkiLine,
+  onSelectBusStop,
 }: {
   piloting: boolean;
   placingStop: boolean;
   onSelectRoute?: (index: number) => void;
   onPickOrigin: (coord: Coord) => void;
-  onDropPin?: (coord: Coord, name: string | null) => void;
+  onDropPin?: (coord: Coord, name: string | null, id?: string | null) => void;
   onMapTap?: () => void;
   onSelectSkiLine?: (line: SkiLine) => void;
+  onSelectBusStop?: (stop: BusStopPick) => void;
 }) {
   // A double-click (double-tap) zooms; its first click must not also drop a pin.
   // A pick waits out the double-click window, and a second click inside it cancels it.
@@ -87,13 +100,14 @@ export function useMapGestures({
       geom?.type === "Point"
         ? ((hotel?.properties?.name as string) ?? null)
         : null;
+    const id = hotel ? placeIdOf(hotel) : null;
     hold.current = {
       x: e.point.x,
       y: e.point.y,
       timer: setTimeout(() => {
         hold.current = null;
         longPressed.current = true;
-        onDropPin(coord, name);
+        onDropPin(coord, name, id);
       }, LONG_PRESS_MS),
     };
   };
@@ -126,6 +140,20 @@ export function useMapGestures({
     // the second click of a double-click: it zooms, nothing is picked
     if (cancelPick() || e.originalEvent.detail > 1) return;
     const byFinger = Date.now() - lastTouch.current < TOUCH_CLICK_MS;
+    // a bus stop opens its card (SPEC-bus-schedules v1.5), like a run or lift below
+    const stop =
+      feature?.layer.id === BUS_STOP_HIT_LAYER && !placingStop
+        ? busStopOf(feature)
+        : null;
+    if (stop && onSelectBusStop) {
+      if (byFinger) onSelectBusStop(stop);
+      else
+        pendingPick.current = setTimeout(() => {
+          pendingPick.current = null;
+          onSelectBusStop(stop);
+        }, DOUBLE_CLICK_MS);
+      return;
+    }
     // a run or lift says what it is (SPEC-ski-runs v1.1); an open stop box still takes
     // the point. A finger looks at once; a mouse waits out a double-click, which zooms
     const line =
@@ -151,10 +179,11 @@ export function useMapGestures({
       pin?.type === "Point"
         ? ((feature?.properties?.name as string) ?? null)
         : null;
+    const id = feature ? placeIdOf(feature) : null;
     // a finger looks, it doesn't edit (BC-A1): a hotel pin opens its card, empty map
     // closes one. An open stop box is the exception: the user asked for a point.
     if (byFinger && onDropPin && !placingStop) {
-      if (pin?.type === "Point") onDropPin(at, name);
+      if (pin?.type === "Point") onDropPin(at, name, id);
       else onMapTap?.();
       return;
     }
@@ -162,7 +191,7 @@ export function useMapGestures({
     // an open stop box takes the point instead
     pendingPick.current = setTimeout(() => {
       pendingPick.current = null;
-      if (onDropPin && !placingStop) onDropPin(at, name);
+      if (onDropPin && !placingStop) onDropPin(at, name, id);
       else onPickOrigin(at);
     }, DOUBLE_CLICK_MS);
   };

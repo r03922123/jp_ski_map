@@ -3,7 +3,12 @@ import { devOnly } from "./dev-only";
 
 // SPEC-ski-runs "Map" and v1.3: runs and lifts from zoom 10, names from 14, under every route and pin
 const HAPPO_ONE = { lng: 137.8215, lat: 36.7028 }; // middle of its runs in data/ski_lines.json
-const RUN_LAYERS = ["ski-runs", "ski-lifts-casing", "ski-lifts"];
+const RUN_LAYERS = [
+  "ski-runs-casing",
+  "ski-runs",
+  "ski-lifts-casing",
+  "ski-lifts",
+];
 const NAME_LAYER = "ski-names";
 // a walk trip, so the route layers and the lodging pins are all drawn
 const TRIP = "/?from=36.69711,137.85393&mode=walk&dest=pt:36.69877,137.86197";
@@ -22,6 +27,7 @@ type DevMap = {
   jumpTo(o: { center: [number, number]; zoom: number }): void;
   isMoving(): boolean;
   unproject(p: [number, number]): { lng: number; lat: number };
+  panBy(offset: [number, number], o: { duration: number }): void;
   once(event: "idle", done: () => void): void;
 };
 
@@ -31,6 +37,11 @@ async function openMap(page: Page, url = "/") {
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 15_000,
   });
+  // runs and lifts are part of the default map (Phase 2)
+  await page.getByRole("button", { name: "Map layers" }).click();
+  const toggle = page.getByRole("button", { name: "Lift lines" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Map layers" }).click();
 }
 
 /** Features MapLibre drew from these layers at Happo-One, once the map is idle at this zoom. */
@@ -145,7 +156,7 @@ test("a click on a lift opens its card, the start unchanged", async ({
 });
 
 // SPEC-ski-runs v1.4: the resort card, and the run card's height profile on the map
-test("a click on a resort chip opens its card with OpenSkiMap's numbers", async ({
+test("a click on a resort chip opens its card, and the report has the resort's numbers", async ({
   page,
 }) => {
   await openMap(page);
@@ -153,9 +164,23 @@ test("a click on a resort chip opens its card with OpenSkiMap's numbers", async 
   const card = page.getByRole("group", {
     name: "Hakuba Happo-One Snow Resort",
   });
+  // v1.37: the card is the snow; the run and lift counts are on the resort's page
+  await expect(card).toContainText("New snow, 24 h");
+  await card.getByRole("button", { name: "Full report" }).click();
   await expect(card).toContainText("Downhill runs");
-  await expect(card).toContainText("1 Gondola, 21 Chair lifts");
-  // it still picks the resort, as before
+  // the lift counts are the resort's own (the catalogue), not the lines OpenSkiMap has
+  const resorts = (await (await page.request.get("/api/resorts")).json()) as {
+    id: string;
+    stats: { gondolas: number; chairLifts: number };
+  }[];
+  const stats = resorts.find((r) => r.id === "happo-one")?.stats;
+  expect(stats?.chairLifts).toBeGreaterThan(15);
+  await expect(card).toContainText(
+    `${stats?.gondolas} Gondola, ${stats?.chairLifts} Chair lifts`,
+  );
+  // since #197 the card only offers the resort: its Go here button makes it the destination
+  expect(new URL(page.url()).searchParams.get("resort")).toBeNull();
+  await card.getByRole("button", { name: "Go here" }).click();
   await expect
     .poll(() => new URL(page.url()).searchParams.get("resort"))
     .toBe("happo-one");
@@ -213,7 +238,8 @@ async function hiddenVertices(
     );
     const card = document.querySelector("[data-map-card]");
     if (!card || lines.length === 0) return ["no card or no lines"];
-    const cardTop = card.getBoundingClientRect().top;
+    // a run's card lies under the lines; a resort's stands beside them from md
+    const box = card.getBoundingClientRect();
     const hidden: string[] = [];
     for (const f of lines)
       for (const c of f.geometry.type === "LineString"
@@ -225,7 +251,7 @@ async function hiddenVertices(
         const onMap =
           el?.closest(".maplibregl-map") &&
           !el.closest(".maplibregl-control-container");
-        if (!onMap || y > cardTop)
+        if (!onMap || (y > box.top && x > box.left && x < box.right))
           hidden.push(
             `${f.properties.id} at ${Math.round(x)},${Math.round(y)}`,
           );
@@ -274,6 +300,8 @@ for (const size of [
             .__hakubaMap;
           const c = map.unproject(at);
           map.jumpTo({ center: [c.lng, c.lat], zoom: 14 });
+          // clear of the home sheet, which covers the middle of a phone's map
+          map.panBy([0, window.innerWidth < 768 ? 200 : 0], { duration: 0 });
         },
         [box.x + box.width / 2, box.y + box.height / 2] as [number, number],
       );
@@ -281,7 +309,7 @@ for (const size of [
       else await chip.click();
       await expect(
         page.getByRole("group", { name: "Hakuba Happo-One Snow Resort" }),
-      ).toContainText("Downhill runs");
+      ).toContainText("New snow, 24 h");
       await expect(async () => {
         expect(await hiddenVertices(page, { resortId: "happo-one" })).toEqual(
           [],

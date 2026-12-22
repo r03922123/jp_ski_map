@@ -11,14 +11,17 @@ from hakuba_api.common.upstream import USER_AGENT, UpstreamError
 from hakuba_api.places.models import LODGING_KINDS, Place, PlaceKind
 
 PHOTON_URL = "https://photon.komoot.io/api/"
+PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse"
 HAKUBA_BIAS = {"lat": 36.70, "lon": 137.86}
 OSM_TYPES = {"N": "node", "W": "way", "R": "relation"}
 
 _cache = TtlCache[tuple[str, int], list[Place]](ttl_s=24 * 3600)
+_nearby_cache = TtlCache[tuple[object, ...], list[tuple[Place, str]]](ttl_s=24 * 3600)
 
 
 def clear_cache() -> None:
     _cache.clear()
+    _nearby_cache.clear()
 
 
 # Strict, and places are built from these models, not the raw dicts: a value pydantic would
@@ -107,3 +110,68 @@ def search_photon(query: str, limit: int, timeout_s: float = 10.0) -> list[Place
     places.sort(key=lambda p: not in_hakuba(p.coord))
     _cache.set(key, places)
     return places
+
+
+def _get_features(url: str, params: dict[str, Any], timeout_s: float) -> list[_Feature]:
+    spend_upstream("photon")
+    try:
+        with timed("photon"):
+            response = httpx.get(
+                url, params=params, headers={"User-Agent": USER_AGENT}, timeout=timeout_s
+            )
+        response.raise_for_status()
+    except httpx.HTTPError as e:
+        status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else ""
+        raise UpstreamError("photon", f"{type(e).__name__} {status}".rstrip()) from e
+    try:
+        return _Response.model_validate(response.json()).features
+    except (ValueError, ValidationError) as e:
+        raise UpstreamError("photon", "malformed response") from e
+
+
+def nearby_photon(
+    near: Coord,
+    osm_tags: tuple[str, ...],
+    limit: int,
+    *,
+    radius_km: float = 3.0,
+    query: str | None = None,
+    timeout_s: float = 10.0,
+) -> list[tuple[Place, str]]:
+    """OSM places carrying one of `osm_tags` ("amenity:cafe"), with their OSM value.
+
+    Without `query` this is Photon's reverse lookup, nearest first: "coffee near Happo" means
+    every café there, which a name search can't give (most are not named "coffee"). With
+    `query` it is a name search limited to those tags and biased to `near`. Nothing is stored
+    (ADR-0010: no food snapshot); answers are cached a day like `search_photon`'s.
+    """
+    key = (round(near.lat, 3), round(near.lng, 3), osm_tags, limit, radius_km, query)
+    if (cached := _nearby_cache.get(key)) is not None:
+        return cached
+    tags = [("osm_tag", t) for t in osm_tags]
+    if query is None:
+        params: Any = [
+            ("lat", near.lat),
+            ("lon", near.lng),
+            ("limit", limit),
+            ("radius", radius_km),
+            *tags,
+        ]
+        features = _get_features(PHOTON_REVERSE_URL, params, timeout_s)
+    else:
+        params = [
+            ("q", query.strip()),
+            ("lat", near.lat),
+            ("lon", near.lng),
+            ("limit", limit),
+            *tags,
+        ]
+        features = _get_features(PHOTON_URL, params, timeout_s)
+    found = [
+        (_place(f), f.properties.osm_value or "")
+        for f in features
+        if f.properties.name  # an unnamed café can't be told apart from the next one
+    ]
+    found = [(p, v) for p, v in found if in_hakuba(p.coord)]
+    _nearby_cache.set(key, found)
+    return found

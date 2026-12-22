@@ -1,0 +1,56 @@
+"""What the resorts and Weathernews say, for every resort: reported depth, and the summit and
+base temperature forecast. `snow.router` puts these ahead of the Open-Meteo model.
+
+Depth precedence (SPEC-snow-conditions): the resort's own page on hakubavalley.com, then
+Weathernews' reported depth; only `snow.router` falls back to the model.
+"""
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import datetime
+
+import httpx
+
+from hakuba_api.snow.hakubavalley import LiftReading, fetch_page
+from hakuba_api.snow.sources import HAKUBA_SOURCES, ResortSourceIds
+from hakuba_api.snow.weathernews import WeathernewsFcst, fetch_spot_fcst, fetch_spot_obs
+
+RESORT_REPORT = "Reported by the resort (hakubavalley.com)"
+WEATHERNEWS_REPORT = "Reported depth (Weathernews)"
+
+
+@dataclass(frozen=True)
+class ReportedDepth:
+    depth_cm: int
+    at: str | None
+    as_of: datetime
+    provider: str
+
+
+@dataclass(frozen=True)
+class ReportedSnow:
+    depth: ReportedDepth | None = None
+    forecast: WeathernewsFcst | None = None
+    lifts: LiftReading | None = None
+    surface: str | None = None  # the resort's own words
+
+
+def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> ReportedSnow:
+    forecast = fetch_spot_fcst(src.weathernews_spot_id, client, now)
+    page = fetch_page(src.hakubavalley_slug, client, now)
+    if (d := page.depth) is not None:
+        depth = ReportedDepth(d.depth_cm, d.at, d.as_of, RESORT_REPORT)
+    else:
+        obs = fetch_spot_obs(src.weathernews_spot_id, client)
+        depth = None
+        if obs is not None and obs.snow_depth_cm is not None:
+            # Weathernews gives no time for the depth: `now` is the half hour we read it in
+            depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
+    return ReportedSnow(depth, forecast, page.lifts, page.surface)
+
+
+def fetch_reported(now: datetime) -> dict[str, ReportedSnow]:
+    """Every resort at once; a source that fails for one resort leaves the others alone."""
+    with httpx.Client() as client, ThreadPoolExecutor(max_workers=len(HAKUBA_SOURCES)) as pool:
+        futures = {s.resort_id: pool.submit(_fetch_one, s, client, now) for s in HAKUBA_SOURCES}
+        return {resort_id: f.result() for resort_id, f in futures.items()}

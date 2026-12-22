@@ -383,6 +383,20 @@ describe("stop numbers and reroutes", () => {
     expect(stopsAhead(r, r.cum[7], [b])).toEqual([]);
   });
 
+  it("reads and renumbers the Japanese wording too", () => {
+    const ja = {
+      ...route,
+      steps: [
+        step("東へ進みます。", "depart", 0, 6),
+        step("経由地1に到着（右側）", "arrive", 6, 6),
+      ],
+    } as unknown as Route;
+    const rerouted = numberStops(ja, [2]);
+    expect(rerouted.steps[1].instruction).toBe("経由地2に到着（右側）");
+    const r = prepare(rerouted);
+    expect(stopsAhead(r, r.cum[7], [b])).toEqual([]);
+  });
+
   it("numberStops keeps the side wording and leaves other steps alone", () => {
     const renumbered = numberStops(route, [3, 5]);
     expect(renumbered.steps.map((s) => s.instruction)).toEqual([

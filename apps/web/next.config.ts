@@ -40,6 +40,16 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // the terrain files carry a version in their name
+        source: "/map/:file(.+\\.pmtiles)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
     ];
   },
   // The browser only ever talks to /api; upstream services stay behind the FastAPI service.

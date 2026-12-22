@@ -1,6 +1,10 @@
-"""Weathernews Ski JSON adapters (spotobs, fcst_v2, and ameyuki radar)."""
+"""Weathernews Ski JSON adapters (spotobs, fcst_v2, and ameyuki radar).
 
-from dataclasses import dataclass
+Its reported depth and temperature forecast reach users only through `snow.router.get_snow`,
+so the map and the list can't disagree.
+"""
+
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, cast
 
@@ -24,12 +28,16 @@ class WeathernewsObs:
 
 @dataclass(frozen=True)
 class WeathernewsFcst:
-    summit_temp_c: float | None
-    base_temp_c: float | None
+    summit_elevation_m: int | None
+    summit_temps: dict[datetime, float]  # hourly °C by JST hour
+    base_temps: dict[datetime, float]
     wind_speed_ms: float | None
     wind_dir_deg: float | None
-    snowfall_next24h_cm: float | None
     weather_code: int | None
+    # summit, by JST hour, from the current one on
+    summit_snow: dict[datetime, float] = field(default_factory=dict[datetime, float])  # cm
+    summit_wind: dict[datetime, float] = field(default_factory=dict[datetime, float])  # m/s
+    summit_weather: dict[datetime, int] = field(default_factory=dict[datetime, int])
 
 
 @dataclass(frozen=True)
@@ -83,11 +91,6 @@ def parse_spot_obs(data: Any) -> WeathernewsObs | None:
     obj = _as_dict(data)
     if obj is None:
         return None
-    depth = _to_int(obj.get("depth"))
-    if depth is None:
-        depth = _to_int(obj.get("snow_depth"))
-    if depth is not None and depth >= 999:
-        depth = None
     rank_text = obj.get("rank_text")
     status_text = (
         str(rank_text).strip() if isinstance(rank_text, str) and rank_text.strip() else None
@@ -105,40 +108,60 @@ def parse_spot_obs(data: Any) -> WeathernewsObs | None:
         )
     hitokoto = obj.get("hitokoto")
     headline = str(hitokoto).strip() if isinstance(hitokoto, str) and hitokoto.strip() else None
+    depth = _to_int(obj.get("depth"))
     return WeathernewsObs(
-        snow_depth_cm=depth,
+        # 999 is its "no report"
+        snow_depth_cm=depth if depth is not None and 0 <= depth < 999 else None,
         status_text=status_text,
         is_open=is_open,
         headline=headline,
     )
 
 
-def parse_spot_fcst(data: Any) -> WeathernewsFcst | None:
+def _hourly(rows: list[dict[str, Any]], key: str, low: float, high: float) -> dict[datetime, float]:
+    """By timestamp, not position: the first row is not always the current hour. A value
+    outside `low`..`high` is a sentinel (their -99, 999), not a reading."""
+    values: dict[datetime, float] = {}
+    for row in rows:
+        tm, value = _to_int(row.get("tm")), _to_float(row.get(key))
+        if tm is not None and value is not None and low <= value <= high:
+            values[datetime.fromtimestamp(tm, tz=JST)] = value
+    return values
+
+
+def _hourly_temps(rows: list[dict[str, Any]]) -> dict[datetime, float]:
+    return _hourly(rows, "AIRTMP", -60, 50)
+
+
+def _hour_row(rows: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
+    hour = int(now.replace(minute=0, second=0, microsecond=0).timestamp())
+    for row in rows:
+        if _to_int(row.get("tm")) == hour:
+            return row
+    return {}
+
+
+def parse_spot_fcst(data: Any, now: datetime) -> WeathernewsFcst | None:
+    """The forecast, or None when it doesn't cover `now`: an old file is not a forecast."""
     obj = _as_dict(data)
     if obj is None:
         return None
     top_fcst = _as_dict(obj.get("top_fcst")) or {}
-    bot_fcst = _as_dict(obj.get("bottom_fcst")) or {}
     top_srf = _as_dict_list(top_fcst.get("srf"))
-    bot_srf = _as_dict_list(bot_fcst.get("srf"))
-
-    top_now: dict[str, Any] = top_srf[0] if top_srf else {}
-    bot_now: dict[str, Any] = bot_srf[0] if bot_srf else {}
-
-    snow_vals: list[float] = []
-    for entry in top_srf[:24]:
-        val = _to_float(entry.get("SNOW"))
-        if val is not None:
-            snow_vals.append(val)
-    snow_24h = round(sum(snow_vals), 1) if snow_vals else None
-
+    base_srf = _as_dict_list((_as_dict(obj.get("bottom_fcst")) or {}).get("srf"))
+    top_now = _hour_row(top_srf, now)
+    if not top_now:
+        return None
     return WeathernewsFcst(
-        summit_temp_c=_to_float(top_now.get("AIRTMP")),
-        base_temp_c=_to_float(bot_now.get("AIRTMP")),
+        summit_elevation_m=_to_int(obj.get("top_elev")),
+        summit_temps=_hourly_temps(top_srf),
+        base_temps=_hourly_temps(base_srf),
         wind_speed_ms=_to_float(top_now.get("WNDSPD")),
         wind_dir_deg=_wnddir_to_deg(top_now.get("WNDDIR")),
-        snowfall_next24h_cm=snow_24h,
         weather_code=_to_int(top_now.get("WX")),
+        summit_snow=_hourly(top_srf, "SNOW", 0, 50),
+        summit_wind=_hourly(top_srf, "WNDSPD", 0, 80),
+        summit_weather={t: int(v) for t, v in _hourly(top_srf, "WX", 1, 999).items()},
     )
 
 
@@ -175,15 +198,19 @@ def fetch_spot_obs(spot_id: str, client: httpx.Client) -> WeathernewsObs | None:
         return None
 
 
-def fetch_spot_fcst(spot_id: str, client: httpx.Client) -> WeathernewsFcst | None:
+def fetch_spot_fcst(spot_id: str, client: httpx.Client, now: datetime) -> WeathernewsFcst | None:
+    # Their CDN sends this file without a max-age and can keep it for weeks: on 2026-12-22 it
+    # still served the forecast of 2 December. A new address each half hour gets a new file.
+    half_hour = now.replace(minute=now.minute // 30 * 30)
     try:
         r = client.get(
             FCST_V2_URL.format(spot_id=spot_id),
+            params={"t": f"{half_hour:%Y%m%d%H%M}"},
             headers={"User-Agent": USER_AGENT},
             timeout=10,
         )
         r.raise_for_status()
-        return parse_spot_fcst(r.json())
+        return parse_spot_fcst(r.json(), now)
     except (httpx.HTTPError, ValueError):
         return None
 

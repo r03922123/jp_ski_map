@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const DRAG_THRESHOLD_PX = 30;
@@ -28,34 +29,36 @@ export function BottomSheet({
   collapseKey,
   revealKey,
   raiseKey,
+  lowered = false,
   hiddenOnPhone = false,
   slim = false,
+  home = false,
+  pill = false,
+  initialState = "collapsed",
   children,
 }: {
   label: string;
-  /**
-   * The trip's From/To (SPEC-web-app v1.9, BC-L1): a card fixed to the top of the map on
-   * phones, like Google's route preview, and the top of the side card from `md` up.
-   * Outside the scroll area, so its dropdowns are not clipped.
-   */
   header?: ReactNode;
   onHeaderResize?: (height: number) => void;
-  /** A new value collapses the sheet: a new destination shows its route (cluster F). */
   collapseKey?: string;
-  /** The route on screen; "" when there is none. Only a route appearing collapses the sheet. */
   revealKey?: string;
-  /** New content (Saved, a category list, a mode): a low sheet comes up to collapsed. */
   raiseKey?: string;
-  /** Phones: only the header shows (the sheet would hold nothing yet). It comes back collapsed. */
+  /** The home sheet steps down to its lowest while the table is the thing to look at; from
+   * `md` up it is a small card then. */
+  lowered?: boolean;
   hiddenOnPhone?: boolean;
-  /**
-   * A route with its ETA + Start row (DirectionsPanel). On a landscape phone the
-   * collapsed sheet is only that row, so the route has room (route-geo SLIM_BAR_PX).
-   */
   slim?: boolean;
+  /** the "right now" screen: 18, 52 and 92% of the screen, a stage of content each */
+  home?: boolean;
+  /** phones: the header is a search pill floating on the map, not a card */
+  pill?: boolean;
+  initialState?: SheetState;
   children: ReactNode;
 }) {
-  const [state, setState] = useState<SheetState>("collapsed");
+  const { t } = useI18n();
+  const [state, setState] = useState<SheetState>(
+    lowered ? "low" : initialState,
+  );
   const expanded = state === "expanded";
   // v1.23 (BC-L2): from md up the side card can be slid out, as Google Maps' side panel
   const [panelHidden, setPanelHidden] = useState(false);
@@ -97,6 +100,12 @@ export function BottomSheet({
     // Saved or an imported list opens inside the card: a collapsed one comes back
     setPanelHidden(false);
   }, [raiseKey]);
+  const wasLowered = useRef(lowered);
+  useEffect(() => {
+    if (lowered === wasLowered.current) return;
+    wasLowered.current = lowered;
+    setState((s) => (lowered ? "low" : s === "low" ? "collapsed" : s));
+  }, [lowered]);
   const dragStartY = useRef<number | null>(null);
   // a mouse drag still sends a click afterwards; it must not undo the swipe. (A moving
   // touch on Android sends none, so the swipe acts on pointerup, not on click.)
@@ -240,6 +249,8 @@ export function BottomSheet({
       data-state={state}
       data-phone-hidden={hiddenOnPhone || undefined}
       data-slim={slim || undefined}
+      data-home={home || undefined}
+      data-pill={pill || undefined}
       data-panel={panelHidden ? "hidden" : undefined}
       // v1.22: on phones the sheet sits on the bottom edge, as in Google Maps; its padding
       // keeps the content above the home bar, and each height adds that padding back
@@ -250,14 +261,22 @@ export function BottomSheet({
         // reachable. 48 px more leaves a strip of map: an open stop box says "tap the map"
         state === "low"
           ? // v1.17: the 22 px handle and the first row (with a route, its 61 px ETA row), +1
-            "h-[calc(84px+var(--safe-bottom))]"
-          : expanded
-            ? "h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-166px-var(--safe-top)))] max-md:[@media(max-height:479px)]:h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-136px))]"
-            : slim
-              ? // the 22 px handle and the 61 px sticky ETA row (its 44 px Start, py-2 and border), +1
-                "h-[calc(40dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(84px+var(--safe-bottom))]"
-              : "h-[calc(40dvh+var(--safe-bottom))]",
-        "md:absolute md:inset-x-auto md:bottom-auto md:pb-0 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(1rem+var(--safe-left))] md:h-auto md:max-h-[calc(100dvh-2.5rem-var(--safe-top)-var(--safe-bottom))] md:w-96",
+            home
+            ? "h-[calc(max(18dvh,112px)+var(--safe-bottom))]"
+            : "h-[calc(84px+var(--safe-bottom))]"
+          : home
+            ? expanded
+              ? "h-[calc(92dvh-var(--safe-top))]"
+              : // a phone on its side keeps room for the map's credits above
+                "h-[calc(52dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(40dvh+var(--safe-bottom))]"
+            : expanded
+              ? "h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-166px-var(--safe-top)))] max-md:[@media(max-height:479px)]:h-[min(calc(80dvh+var(--safe-bottom)),calc(100dvh-136px))]"
+              : slim
+                ? // the 22 px handle and the 61 px sticky ETA row (its 44 px Start, py-2 and border), +1
+                  "h-[calc(40dvh+var(--safe-bottom))] max-md:[@media(max-height:479px)]:h-[calc(84px+var(--safe-bottom))]"
+                : "h-[calc(40dvh+var(--safe-bottom))]",
+        "md:absolute md:inset-x-auto md:bottom-auto md:pb-0 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(1rem+var(--safe-left))] md:h-auto md:max-h-[calc(100dvh-5rem-var(--safe-top)-var(--safe-bottom))] xl:max-h-[calc(100dvh-3.75rem-var(--safe-top)-var(--safe-bottom))] md:w-[380px]",
+        lowered && state === "low" && "md:max-h-[236px] xl:max-h-[236px]",
         // invisible, not unmounted: the header inside stays visible, and taps reach the map
         hiddenOnPhone && "max-md:invisible",
         // out past the window's left edge; invisible so Tab skips it. The toggle stays visible
@@ -268,7 +287,7 @@ export function BottomSheet({
     >
       <button
         type="button"
-        aria-label={expanded ? "Collapse directions" : "Expand directions"}
+        aria-label={expanded ? t.collapseDirections : t.expandDirections}
         aria-expanded={expanded}
         // the bar is thin to save the sheet's height; its hit area reaches up over the
         // map edge, so the target is 44 px tall (T75)
@@ -303,7 +322,11 @@ export function BottomSheet({
           data-trip-header
           // where focus goes when the hidden sheet body held it (the effect above)
           tabIndex={-1}
-          className="max-md:visible fixed top-[calc(0.5rem+var(--safe-top))] right-[max(0.5rem,var(--safe-right))] left-[max(0.5rem,var(--safe-left))] z-20 outline-none md:relative md:inset-auto md:top-auto md:px-4 md:pt-4 md:pb-3"
+          className={cn(
+            // full, the home sheet covers the search pill
+            home && expanded ? "max-md:invisible" : "max-md:visible",
+            "fixed top-[calc(0.5rem+var(--safe-top))] right-[max(0.5rem,var(--safe-right))] left-[max(0.5rem,var(--safe-left))] z-20 outline-none md:relative md:inset-auto md:top-auto md:px-4 md:pt-4 md:pb-3",
+          )}
         >
           <div className="surface rounded-[16px] p-1 md:contents">{header}</div>
         </div>
@@ -331,11 +354,21 @@ export function BottomSheet({
       >
         {children}
       </div>
+      {lowered && (
+        <button
+          type="button"
+          aria-expanded={state !== "low"}
+          className="hidden min-h-9 shrink-0 items-center justify-center border-t text-[13px] font-semibold md:flex"
+          onClick={() => setState((s) => (s === "low" ? "collapsed" : "low"))}
+        >
+          {state === "low" ? t.showAllToday : t.showLess}
+        </button>
+      )}
       {/* last in the card: the search box stays the first Tab stop (T78); absolute, so its
           place on screen doesn't change */}
       <button
         type="button"
-        aria-label={panelHidden ? "Expand side panel" : "Collapse side panel"}
+        aria-label={panelHidden ? t.expandSidePanel : t.collapseSidePanel}
         aria-expanded={!panelHidden}
         aria-controls={sectionId}
         // just outside the card's right edge (past its 4 px frame), so a touch screen's 44 px

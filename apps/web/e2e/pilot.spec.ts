@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { onFixtureDay } from "./bus-fixture";
 import { devOnly } from "./dev-only";
 
 // SPEC-pilot: Start → follow GPS along the route → arrive. GPS is Playwright's mock.
@@ -9,7 +10,7 @@ const URL = `/?from=${FROM.latitude},${FROM.longitude}&mode=walk&dest=pt:${TO}`;
 
 async function walkRoute(page: Page): Promise<[number, number][]> {
   const res = await page.request.get(
-    `http://127.0.0.1:8010/api/routes?mode=walk&from=${FROM.latitude},${FROM.longitude}&to=${TO}`,
+    `/api/routes?mode=walk&from=${FROM.latitude},${FROM.longitude}&to=${TO}`,
   );
   return (await res.json()).primary.geometry.coordinates;
 }
@@ -74,7 +75,9 @@ test.describe("with location allowed", () => {
     await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
       timeout: 15_000,
     });
-    const box = await page.locator("main canvas").boundingBox();
+    const box = await page
+      .locator("main canvas.maplibregl-canvas")
+      .boundingBox();
     if (!box) throw new Error("no map canvas");
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
@@ -129,7 +132,9 @@ test.describe("with location allowed", () => {
     await expect(page.locator("main")).toHaveAttribute("data-piloting", "true");
 
     // dragging the map stops following; Re-centre brings it back
-    const box = await page.locator("main canvas").boundingBox();
+    const box = await page
+      .locator("main canvas.maplibregl-canvas")
+      .boundingBox();
     if (!box) throw new Error("no map canvas");
     // the drag starts on the position puck (the follow camera keeps it central):
     // touches must pass through it to the map
@@ -227,7 +232,7 @@ test.describe("rerouting", () => {
     const line = await walkRoute(page);
     // a real walking route that heads south instead: its far end is well off the station route
     const res = await page.request.get(
-      `http://127.0.0.1:8010/api/routes?mode=walk&from=${FROM.latitude},${FROM.longitude}&to=36.6905,137.8545`,
+      `/api/routes?mode=walk&from=${FROM.latitude},${FROM.longitude}&to=36.6905,137.8545`,
     );
     const detour: [number, number][] = (await res.json()).primary.geometry
       .coordinates;
@@ -328,7 +333,7 @@ test.describe("bus journey", () => {
     await page.route("**/api/bus/options**", (route) =>
       route.fulfill({ contentType: "application/json", body: options }),
     );
-    await page.clock.setFixedTime(new Date("2026-03-20T08:02:00+09:00"));
+    await onFixtureDay(page, new Date("2026-03-20T08:02:00+09:00"));
     await page.goto(`/?from=${FROM.latitude},${FROM.longitude}&mode=bus`);
 
     const hakuba47 = page.getByRole("region", {
@@ -383,7 +388,9 @@ test.describe("bus journey", () => {
     // Drawn, not just in the data: the follow camera is at street zoom and the first
     // stop is ~900 m away, out of view. Look the way a user would: drag (which stops
     // following), zoom out, count the drawn dots, then Re-centre.
-    const canvas = await page.locator("main canvas").boundingBox();
+    const canvas = await page
+      .locator("main canvas.maplibregl-canvas")
+      .boundingBox();
     if (!canvas) throw new Error("no map canvas");
     await page.mouse.move(
       canvas.x + canvas.width / 2,
@@ -617,7 +624,7 @@ test.describe("a long bus ride on a phone", () => {
         body: JSON.stringify(data),
       }),
     );
-    await page.clock.setFixedTime(new Date("2026-03-20T08:02:00+09:00"));
+    await onFixtureDay(page, new Date("2026-03-20T08:02:00+09:00"));
     await page.goto(`/?from=${FROM.latitude},${FROM.longitude}&mode=bus`);
     const card = page.getByRole("region", {
       name: "Hakuba Cortina Snow Resort",

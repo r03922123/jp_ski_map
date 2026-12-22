@@ -10,13 +10,28 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResortList } from "@/components/ResortList";
 import { SortControls } from "@/components/SortControls";
-import type { RankedResort } from "@/lib/api";
+import {
+  type RankedResort,
+  type ResortSkiDays,
+  type ResortSnow,
+  type SkiDay,
+  skiDaysQuery,
+} from "@/lib/api";
+import { resortSnowQuery } from "@/lib/snow-contract";
 import { DEFAULT_RANK } from "@/lib/url-state";
+import { modelSnow, reportedSnow } from "./fixtures/snow";
 
-// resort cards carry a Check in button, which reads the resort catalog
 // a wrapper (not a wrapped element), so rerender keeps the provider
-const render = (ui: ReactElement) => {
-  const client = new QueryClient();
+const render = (
+  ui: ReactElement,
+  snow: ResortSnow[] = [modelSnow()],
+  days: ResortSkiDays[] = [],
+) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+  });
+  client.setQueryData(resortSnowQuery.queryKey, snow);
+  client.setQueryData(skiDaysQuery.queryKey, days);
   return rtlRender(ui, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -35,6 +50,8 @@ function ranked(overrides: Partial<RankedResort> = {}): RankedResort {
     accessPointId: "happo-one-adam-gondola",
     factors: {
       walkTime: 368,
+      newSnow: null,
+      liftsOpen: null,
       freshSnow: 46.8,
       snowDepth: 299,
       runs: 16,
@@ -43,13 +60,7 @@ function ranked(overrides: Partial<RankedResort> = {}): RankedResort {
       vertical: 1071,
       price: null,
     },
-    snow: {
-      resortId: "happo-one",
-      asOf: "2026-01-12T07:00:00+09:00",
-      depthCm: { base: 41, summit: 299, source: "model" },
-      newSnowCm: { past24h: 45.6, past72h: 72.2, next24h: 2.5, next72h: 9.1 },
-      tempC: { summitMin: -13.5, summitMax: -6.2 },
-    },
+    snow: null, // the card reads /api/snow/resorts, not the ranking's copy
     statsSource:
       "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.happo-one.jp/price/ (checked 2026-11-06)",
     website: "https://www.happo-one.jp/",
@@ -57,41 +68,148 @@ function ranked(overrides: Partial<RankedResort> = {}): RankedResort {
   };
 }
 
+const skiDay = (night: number | null, day: number | null): SkiDay => {
+  const part = (snowCm: number | null) => ({
+    start: "2026-01-11T16:00:00+09:00",
+    end: "2026-01-12T06:00:00+09:00",
+    snowCm,
+    summitMinC: null,
+    summitMaxC: null,
+    source: snowCm === null ? null : "Open-Meteo model estimate",
+    asOf: snowCm === null ? null : "2026-01-12T07:00:00+09:00",
+  });
+  return {
+    date: "2026-01-12",
+    overnight: part(night),
+    daytime: part(day),
+    windMaxMs: null,
+    flags: [],
+  };
+};
+
 describe("ResortList", () => {
-  it("shows rank, name, walk ETA and snow, and no crowd estimate", () => {
+  const cells = (root: ParentNode) =>
+    Object.fromEntries(
+      [...root.querySelectorAll("[data-cell]")].map((c) => [
+        c.getAttribute("data-cell"),
+        c.textContent,
+      ]),
+    );
+
+  it("gives every resort the same four cells: new snow, three days, lifts and bus", () => {
+    const lifts = {
+      open: 3,
+      total: 19,
+      asOf: "2026-01-12T07:00:00+09:00",
+      source: "Reported by the resort (hakubavalley.com)",
+    };
     render(
-      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
+      <ResortList
+        resorts={[ranked()]}
+        selectedId={null}
+        onSelect={vi.fn()}
+        rides={new Map([["happo-one", 720]])}
+      />,
+      [reportedSnow({ lifts })],
+      [
+        {
+          resortId: "happo-one",
+          hours: [],
+          hoursSource: null,
+          hoursAsOf: null,
+          days: [skiDay(14, 6), skiDay(0, null), skiDay(null, null)],
+        },
+      ],
     );
 
     const item = screen.getByRole("button", { name: /Happo-One/ });
-    expect(within(item).getByText("1")).toBeInTheDocument();
-    expect(within(item).getByText(/Happo-One/)).toBeInTheDocument();
-    expect(within(item).getByText("~ 6 min")).toBeInTheDocument();
-    expect(
-      within(item).getByText(/46 cm new · 299 cm summit/),
-    ).toBeInTheDocument();
-    expect(within(item).queryByText(/crowd/i)).not.toBeInTheDocument();
+    expect(item).toHaveTextContent(/^1Happo-One~ 6 min walk/);
+    expect(cells(item)).toEqual({
+      "new-snow": "New snow, 24 h 46 cm",
+      // a night with no day known is unknown, not the night alone
+      days: "next three ski days 20, —, — cm——",
+      lifts: "Lifts 3/19",
+      bus: "Bus 12 min",
+    });
   });
 
-  it("shows the past 24 h of new snow and the summit depth on the card", () => {
-    const snow = {
-      ...ranked().snow,
-      depthCm: { base: 20, summit: 76, source: "model" },
-      newSnowCm: { past24h: 0, past72h: 55.9, next24h: 14.4, next72h: 20 },
-    } as RankedResort["snow"];
+  it("shows — in every cell nothing is known for, never 0", () => {
+    render(
+      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
+      [],
+    );
+
+    const known = cells(screen.getByRole("button", { name: /Happo-One/ }));
+    for (const cell of Object.values(known)) {
+      expect(cell).toContain("—");
+      expect(cell).not.toMatch(/ 0/);
+    }
+  });
+
+  it("sorted by depth, says each depth and whether it was reported", () => {
+    const depth = (snow: ResortSnow) => {
+      const { unmount } = render(
+        <ResortList
+          resorts={[ranked()]}
+          selectedId={null}
+          onSelect={vi.fn()}
+          sort="snow_depth"
+        />,
+        [snow],
+      );
+      const text = screen.getByRole("button", { name: /Happo/ }).textContent;
+      unmount();
+      return text;
+    };
+    expect(depth(reportedSnow())).toContain("70 cm reported");
+    expect(depth(modelSnow())).toContain("299 cm est.");
+  });
+
+  it("names where the numbers come from, and when", () => {
+    render(
+      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
+    );
+    expect(document.querySelector("[data-source-kind]")).toHaveTextContent(
+      /^Model estimate · Open-Meteo · .*07:00$/,
+    );
+  });
+
+  it("dates each column by its oldest value, not the first resort's", () => {
+    const lifts = (hour: string) => ({
+      open: 3,
+      total: 19,
+      asOf: `2026-01-12T${hour}:00+09:00`,
+      source: "Reported by the resort (hakubavalley.com)",
+    });
     render(
       <ResortList
-        resorts={[ranked({ snow })]}
+        resorts={[ranked(), ranked({ resortId: "goryu", rank: 2 })]}
         selectedId={null}
         onSelect={vi.fn()}
       />,
+      [
+        reportedSnow({ lifts: lifts("09:30") }),
+        reportedSnow({ resortId: "goryu", lifts: lifts("06:00") }),
+      ],
     );
+    const line = screen.getByText("Lifts:").parentElement;
+    expect(line).toHaveTextContent(/06:00$/);
+  });
 
-    expect(
-      within(screen.getByRole("button", { name: /Happo-One/ })).getByText(
-        "❄ 0 cm new · 76 cm summit",
-      ),
-    ).toBeInTheDocument();
+  it("opens a resort's page from the row's own button", () => {
+    const onOpen = vi.fn();
+    render(
+      <ResortList
+        resorts={[ranked()]}
+        selectedId={null}
+        onSelect={vi.fn()}
+        onOpen={onOpen}
+      />,
+    );
+    const open = screen.getByRole("button", { name: "Full report" });
+    expect(open).toHaveAccessibleDescription("Happo-One");
+    fireEvent.click(open);
+    expect(onOpen).toHaveBeenCalledWith("happo-one");
   });
 
   it("selects a resort", () => {
@@ -158,159 +276,6 @@ describe("ResortList", () => {
     });
   });
 
-  it("rounds the run length to one decimal, half up", () => {
-    const factors = { ...ranked().factors, runLength: 20450 };
-    render(
-      <ResortList
-        resorts={[ranked({ factors })]}
-        selectedId={null}
-        onSelect={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText("20.5 km")).toBeInTheDocument();
-  });
-
-  it("expands to the three resort sizes, with the snow time in its source", () => {
-    render(
-      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
-    );
-
-    fireEvent.click(screen.getByText(/details/i));
-
-    const details = screen.getByText(/details/i).closest("details");
-    if (!details) throw new Error("no Details");
-    const factors = details.querySelector("dl");
-    if (!factors) throw new Error("no factor list");
-    expect(
-      within(factors)
-        .getAllByRole("term")
-        .map((dt) => dt.textContent),
-    ).toEqual(["Total runs", "Skiable area", "Run length"]);
-    expect(
-      within(factors)
-        .getAllByRole("definition")
-        .map((dd) => dd.textContent),
-    ).toEqual(["16", "220 ha", "23.3 km"]);
-    // the card already shows walk time in its header
-    for (const gone of [/Fresh snow \(24 h/, "Vertical drop", "Ticket price"]) {
-      expect(within(details).queryByText(gone)).not.toBeInTheDocument();
-    }
-    expect(
-      within(details).getByText(/Open-Meteo model, as of 01\/12 07:00/),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps sources closed until asked", () => {
-    render(
-      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
-    );
-
-    const sources = screen.getByText("Sources").closest("details");
-    expect(sources).not.toHaveAttribute("open");
-  });
-
-  it("links every stats URL and the data sources", () => {
-    render(
-      <ResortList resorts={[ranked()]} selectedId={null} onSelect={vi.fn()} />,
-    );
-    fireEvent.click(screen.getByText("Sources"));
-    const block = within(
-      screen.getByText("Sources").closest("details") as HTMLElement,
-    );
-    const hrefs = block.getAllByRole("link").map((a) => a.getAttribute("href"));
-
-    expect(hrefs).toEqual([
-      "https://www.openstreetmap.org/copyright",
-      "https://open-meteo.com/",
-      "https://www.hakubavalley.com/en/ski_resort_info_en/",
-      "https://www.happo-one.jp/price/",
-      "https://www.happo-one.jp/",
-    ]);
-    for (const a of block.getAllByRole("link")) {
-      expect(a).toHaveAttribute("target", "_blank");
-      expect(a).toHaveAttribute("rel", "noopener noreferrer");
-    }
-  });
-
-  it("never turns a non-web URL in the stats source into a link", () => {
-    render(
-      <ResortList
-        resorts={[
-          ranked({ statsSource: "javascript:alert(1) and nothing else" }),
-        ]}
-        selectedId={null}
-        onSelect={vi.fn()}
-      />,
-    );
-    const block = within(
-      screen.getByText("Sources").closest("details") as HTMLElement,
-    );
-
-    expect(block.getByText(/javascript:alert\(1\)/)).toBeInTheDocument();
-    expect(
-      block
-        .getAllByRole("link", { hidden: true })
-        .every((a) => a.getAttribute("href")?.startsWith("https://")),
-    ).toBe(true);
-  });
-
-  it("only links an http(s) website and drops trailing punctuation", () => {
-    render(
-      <ResortList
-        resorts={[
-          ranked({
-            website: "data:text/html,<b>x</b>",
-            statsSource: "Price: https://x.jp/price. Checked.",
-          }),
-        ]}
-        selectedId={null}
-        onSelect={vi.fn()}
-      />,
-    );
-    const block = within(
-      screen.getByText("Sources").closest("details") as HTMLElement,
-    );
-    const hrefs = block
-      .getAllByRole("link", { hidden: true })
-      .map((a) => a.getAttribute("href"));
-
-    expect(hrefs).not.toContain("data:text/html,<b>x</b>");
-    expect(hrefs).toContain("https://x.jp/price");
-    expect(block.getAllByText("(opens in a new tab)").length).toBe(
-      hrefs.length,
-    );
-  });
-
-  it("says on the card when the snow is from, once the report is over 90 minutes old", () => {
-    // The fixture's report is from 07:00. The API serves its last good report while
-    // Open-Meteo is down, and a list left open ages too.
-    vi.useFakeTimers();
-    try {
-      vi.setSystemTime(new Date("2026-01-12T08:29:00+09:00"));
-      render(
-        <ResortList
-          resorts={[ranked()]}
-          selectedId={null}
-          onSelect={vi.fn()}
-        />,
-      );
-      const card = screen.getByRole("button", { name: /Happo-One/ });
-      expect(within(card).queryByText(/as of/)).not.toBeInTheDocument();
-
-      act(() => {
-        vi.advanceTimersByTime(2 * 60_000); // 08:31, with the list still open
-      });
-
-      // its own line, so it never wraps in the middle on a narrow card
-      expect(
-        within(card).getByText("Snow as of 01/12 07:00"),
-      ).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("marks unreachable resorts instead of showing an ETA", () => {
     render(
       <ResortList
@@ -332,14 +297,14 @@ describe("SortControls", () => {
     expect(screen.queryByLabelText("Date")).toBeNull();
   });
 
-  it("sorts by walk time or one of three resort sizes", () => {
+  it("sorts by new snow, depth, nearest or lifts open", () => {
     render(<SortControls value={DEFAULT_RANK} onChange={vi.fn()} />);
 
     expect(
       within(screen.getByLabelText("Sort by"))
         .getAllByRole("option")
         .map((o) => o.textContent),
-    ).toEqual(["Walk time", "Total runs", "Skiable area", "Run length"]);
+    ).toEqual(["New snow, 24 h", "Snow depth", "Nearest", "Lifts open"]);
   });
 
   it("changes the sort key", () => {
@@ -357,11 +322,11 @@ describe("SortControls", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Sort by"), {
-      target: { value: "run_length" },
+      target: { value: "lifts_open" },
     });
 
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ sort: "run_length" }),
+      expect.objectContaining({ sort: "lifts_open" }),
     );
   });
 

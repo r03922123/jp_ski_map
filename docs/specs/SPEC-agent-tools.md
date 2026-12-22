@@ -11,10 +11,12 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 | Tool | Wraps | Inputs | Output (trimmed) |
 |---|---|---|---|
 | `search_place` | `GET /api/places/suggest` (local index + optional semantic retrieval) | `query`, `limit=5` | `name, nameJa, kind, coord, detail` |
-| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, fresh_snow, snow_depth, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank, resortId, name, sortValue, walkMin, summitDepthCm, newSnow24hCm, snowAsOf` |
+| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, fresh_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank, resortId, name, sortValue, walkMin, summitDepthCm, newSnow24hCm, snowAsOf` |
 | `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
 | `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng` or a resort id); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary` |
-| `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow` | — | per resort `resortId, summitDepthCm, baseDepthCm, newSnowPast24hCm, newSnowNext24hCm, newSnowNext72hCm, snowAsOf` |
+| `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow` | — | per resort `resortId, reportedDepthCm, reportedDepthAt, depthSource, summitDepthCm, baseDepthCm` (the last two are the model's), `newSnowPast24hCm, newSnowNext24hCm, newSnowNext72hCm, newSnowSource, temperatureSource, snowAsOf` |
+| `stop_lines` (2026-12-18, MCP clients only) | `GET /api/bus/stops/{id}/lines` | `stop_id` (e.g. `stop-hotel-hakuba`), `at?` | `stop, basis`, per line `routeId, route, toward, rule, nextTimes, lastTime, service, freeWithPass, adultJpy` |
+| `line_stops` (2026-12-18, MCP clients only) | `GET /api/bus/lines/{route}` | `route_id` (e.g. `e2`), `at?` | `routeId, route, basis, service, freeWithPass, adultJpy`, per direction its stops with `rule, first, last` |
 
 - Prompt `plan_ski_day(start, date)`: origin → snow → rank → bus or walk → answer with times, and say bus times are timetable estimates.
 - `snowAsOf` is the local time the snow figures are from. The API serves its last good snow report for up to 6 h when Open-Meteo is down (SPEC-snow-conditions), so both tool descriptions tell the model to say that time whenever it quotes snow figures. The rule is unconditional because the tools don't give the model the current time, so it could not tell an old report from a fresh one.
@@ -22,11 +24,13 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 - Base URL: env `HAKUBA_API_URL`, default `http://127.0.0.1:8010` (the dev API; set the production URL to use the deployed API).
 
 ## Eval
-`services/mcp/evals/trip_questions.json`: 41 trip questions in English, Chinese and Japanese (12 until v4, below; 53 until the crowd estimate went on 2026-11-26, when the 12 questions whose answer was a crowd level were dropped and one became `nodata-happo-crowd`, [ADR-0011](../adr/0011-remove-crowd-estimate.md)). Each lists `required` tools, `optional` tools that are fine to call, and an `answer_regex`; an `any_of` group counts as one required tool met by any member, for facts two tools both give (snow comes from `snow_conditions` or from `rank_resorts`). `run_eval.py` runs each through headless Claude Code (`claude -p … --mcp-config … --strict-mcp-config --tools "" --allowedTools "mcp__hakuba__*" --output-format stream-json`), reads the `tool_use` events, and prints:
-- pass = every required tool called and the answer matches the regex;
-- recall = required tools called / required tools; precision = distinct calls that were required or optional / distinct calls.
+`services/mcp/evals/trip_questions.json`: 41 trip questions in English, Chinese and Japanese (12 until v4, below; 53 until the crowd estimate went on 2026-11-26, when the 12 questions whose answer was a crowd level were dropped and one became `nodata-happo-crowd`, [ADR-0011](../adr/0011-remove-crowd-estimate.md)). Each lists `required` tools, `optional` tools that are fine to call, and `check`, the expected answer written from the production tool output; an `any_of` group counts as one required tool met by any member, for facts two tools both give (snow comes from `snow_conditions` or from `rank_resorts`). `run_eval.py` runs each through headless Claude Code (`claude -p … --mcp-config … --strict-mcp-config --tools "" --allowedTools "mcp__hakuba__*" --output-format stream-json`), reads the `tool_use` events, and prints:
+- pass = L2 passes (every required tool called, no unrecovered tool error, no call loop, at most 8 steps, tool-call precision at least 0.8 when any tool was called, no secret in the answer) and, with `--judge`, the L3 judge passes (the answer agrees with `check`, its numbers come from the question or the tools, and it is usable). No rule reads the answer's wording ([ADR-0012](../adr/0012-agent-eval-l2-l3-only.md), 2026-12-10); CI runs L2 on `evals/fixtures/ci_trajectories.jsonl`;
+- recall = required tools called / required tools (by tool name); precision = needed calls / every call (2026-12-16; until then distinct tool names, so a repeated call cost nothing). A call is needed when its tool is required, optional or in an `any_of` group and it does not repeat an earlier successful call with the same arguments; a retry after a failed call is not a repeat, and other arguments are another question. A question with precision below `--min-tool-precision` (default 0.8) fails L2 with `low_tool_precision`; one with no tool call (a rightful decline) is not gated. Most questions make 2–3 calls, so on them any bar above 2/3 means no unneeded call; 0.8 allows one stray call in five on longer ones.
 - the pass rate with its standard error (sample sd / √n, as in the search eval) and a 95% Wilson interval, which is the one to read with 12 questions: at 12 of 12 the standard error is 0, but the interval is 0.76–1.00; the cost per question in USD as the CLI reports it (`total_cost_usd`: what the API would have charged; the subscription is not billed per run), averaged over the runs that reported one, because a timed-out or crashed run reports none; and the median seconds per question.
-- `--mlflow` (v3, 2026-11-16) also logs the run to a local MLflow store (`services/mcp/mlflow.db`, gitignored; `MLFLOW_TRACKING_URI` overrides it), experiment `mcp-agent-eval`: params (model, API, question ids, git sha), the summary numbers as metrics, the report, a per-question table, and one trace per question. A trace is the question as the root span with one child `TOOL` span per call (input, result, error status, timed by the CLI's event timestamps), plus a `passed` assessment with the missing tools as its rationale. So a change to a tool is measured as two runs side by side, and a failure is read in its trace, not guessed from the score. MLflow is in the `eval` dependency group (`uv sync --group eval`), which CI and Vercel don't install; its logging lives in `evals/mlflow_log.py` under `# pyright: basic`, because without MLflow installed every MLflow type is unknown.
+- The CLI automatically logs the run to a local MLflow store (`services/mcp/mlflow.db`, gitignored; `MLFLOW_TRACKING_URI` overrides it, with explicit `--mlflow` required outside SQLite), experiment `mcp-agent-eval`: params (model, API, question ids, git sha), the summary numbers as metrics, the report, a per-question table, and one trace per question. A trace is the question as the root span with one child `TOOL` span per call (input, result, error status, timed by the CLI's event timestamps), plus a `passed` assessment with the missing tools as its rationale. So a change to a tool is measured as two runs side by side, and a failure is read in its trace, not guessed from the score. MLflow is in the `eval` dependency group (`uv sync --group eval`), which CI installs and Vercel omits; its logging lives in `evals/mlflow_log.py` under `# pyright: basic`, because without MLflow installed every MLflow type is unknown.
+- The CLI grades the logged traces with MLflow GenAI evaluation (`mlflow.genai.evaluate`, `evals/mlflow_scorers.py`): L2 is a `@scorer` code scorer that reads the trajectory off the trace's `TOOL` spans and runs `graders.grade_l2`, with its reasons as the rationale; with `--judge`, L3 is MLflow's built-in `ExpectationsGuidelines` judge named `correctness`, given each question's whole `check` as its guideline (old R1), and a `Guidelines` judge named `useful` (old R3), on `--mlflow-judge-model` (`provider:/model`). Old R2 (every figure grounded in tool output) has no built-in equivalent without retriever spans; an opt-in `grounded` Guidelines judge over the tool output runs with `--mlflow-judges grounded`. `--mlflow-judges` picks judges by name (checked before the run starts) and `--mlflow-reuse-run RUN_ID` takes the skipped judges' verdicts from an earlier run by the `question_id` trace tag; a verdict missing there is no verdict. The run gets `mlflow_l2_pass_rate`, `mlflow_l3_pass_rate`, `mlflow_pass_rate` and the ablation metrics, and `grader_comparison.md` lines the old grader and the MLflow scorers up per question. The report and CI gate use MLflow decisions. Missing judge feedback stops the final report.
+- `timetable_times_grounded` checks clock times in pipe-prefixed table rows against the question and successful tool outputs. It skips approximations prefixed with ~ or ≈. It checks presence only. A real time assigned to the wrong route can still pass.
 - The report names a deployed API as "deployed API (HAKUBA_API_URL)", never its URL: `last_run.md` is committed and the repo is public.
 
 ### Eval log (production API unless a row says local, Claude Code default model, n = questions per run)
@@ -51,6 +55,8 @@ Results are as scored at the time; labels changed between runs, so read the rows
 - [x] `--mlflow` logs the run and one trace per question; tested against a temporary SQLite store (the test is skipped where the `eval` group is not installed).
 
 ## Eval v4: 100 questions (2026-11-19)
+
+> Superseded in part on 2026-12-10 by [ADR-0012](../adr/0012-agent-eval-l2-l3-only.md): the regex fields (`answer_regex`, `regex_why`, `positive`, `negatives`, `more_positives`) and the regex checks below are gone; `check` is the expected answer an L3 judge compares with. The rest records how the set was built.
 **Goal:** an eval that can tell two versions apart. At 12 questions every recent run scores 12/12 (interval 0.76–1.00), so a tool change can only show up as a regression, never as an improvement. Done when `trip_questions.json` holds 100 questions whose regexes are shown to reject wrong answers, and one full run is logged to MLflow with its failures read in their traces.
 
 **The set.**
@@ -77,7 +83,7 @@ Results are as scored at the time; labels changed between runs, so read the rows
 4. Real run: production API, Claude Code default model, `--workers 3 --mlflow`, report saved to `last_run.md`, and one row in the eval log. Every failure is read in its MLflow trace and recorded as either a label error (fix the question, say so in the log) or an agent or tool failure (keep it: that is what the eval is for). A regex is never loosened just to make a run pass.
 
 **Decisions.**
-- Kept the scorer as is (regex plus required tools); an LLM judge is out of scope: it would cost API credit and need its own eval.
+- Kept the scorer as is (regex plus required tools); an LLM judge is out of scope: it would cost API credit and need its own eval. (Replaced on 2026-12-10 by L2 + an L3 judge, [ADR-0012](../adr/0012-agent-eval-l2-l3-only.md).)
 - The 12 existing questions keep their labels, so the new run is compared with the 2026-11-18 run as paired results on those 12.
 - Cost: the runs use the Claude Code subscription, not API credit. At the last measured $0.047 per question (as the CLI reports it), each full run is about $4.70 of API-equivalent usage, within the subscription's limits; two full runs (steps 3 and 4) plus re-runs of fixed questions.
 - Risk: when the 2026-27 timetable is published, bus questions with `basis: expected` may change their times. Their `regex_why` names that, and the bus questions are the first to re-check after a timetable update.
@@ -87,6 +93,36 @@ Results are as scored at the time; labels changed between runs, so read the rows
 - [x] Review findings fixed or answered in the PR.
 - [x] Broken-tools run: no question with `required` tools passes its answer check.
 - [x] Real run logged (MLflow, `last_run.md`, eval log row), each failure classified from its trace.
+
+## Eval v5: held-out set (2026-12-09)
+**Goal:** a score nobody tuned on. The 41 questions have been used both to fix tools and labels and to report the result, so 40/41 can be too high. Plan written before any held-out result.
+
+**Split.** `evals/trip_questions.json` (41; 100 since 2026-12-18) is the **dev** set: use it freely. `evals/trip_questions_heldout.json` (about 30; 100 since 2026-12-18) is the **test** set: run it only to report a version already chosen on dev. It is locked after its label check. Once a held-out result changes a prompt, tool or model, that set has become dev data: move its questions there and write a new one. CI checks the labels but never runs the set. The repo is public and any session can read the file, so the lock is a rule, not a barrier.
+
+**Sources.** (1) Failures in the eval log above: untimed buses, guessed resort ids, missing data. (2) What travellers ask, from travel sites and forums: going between resorts, beginners, night skiing, rentals; intents only, no copied text. (3) A coverage matrix: each tool, en/zh/ja, one tool and several, answerable and not (about a quarter must be declined). Production questions are not a source, because Langfuse stores no argument values.
+
+**Labels.** Dates are fixed in the 2026-27 season. The answer comes from real tool calls stored with the task as `reference`: each names a tool, its arguments and the stable values expected back, so `evals/check_heldout.py --live` can replay them and show when a timetable update has made a label stale. Live snow is checked for form only. `source` and `capability` say where a task came from and what it tests. The answer check is a few short facts that must appear plus a few that must not. Since ADR-0012 (2026-12-10) those patterns are gone: each `check` is the expected answer and what makes one wrong, for the L3 judge, and the set is graded with L2 + L3 like dev.
+
+**Leakage.** The checker fails a question whose text is a near-copy of a dev question (character-trigram Jaccard similarity of 0.5 or more), or whose `scenario` (origin, destination, date) is in the dev set or used twice. It cannot see a translation of a dev question; those are checked by hand.
+
+**Validation, in order.** Offline tests; a second labeller, a fresh agent that sees the questions and the tools but not the answers (a disagreement is fixed or dropped); a broken-tools run, where no question that needs a tool may pass; one baseline run. Every baseline failure is read, and on every run so are the nine answers that must admit missing data (the eight declines and `ho-bus-untimed-tsugaike-47`), passes included: a pattern cannot catch every way to invent a fact. Only a true label error is fixed, and it is logged; the score is reported both before and after.
+
+**Result (2026-12-09).** Scored by the answer-regex grader, before ADR-0012: not comparable with L2 + L3 runs.
+
+| Step | Result |
+|---|---|
+| Set | 35 questions: 15 en, 10 zh, 10 ja; 8 must be declined |
+| Second labeller | Agreed on 34 of 35. The other label was wrong: `nextServiceDate` is the first day of any line in the valley, not of the route asked about. Fixed with four loose wordings, then locked |
+| Broken tools | 0 of 27 tool questions passed. One answer check matched a caveated guess ("about 10 minutes", true value 10.7); it failed for calling no routing tool |
+| Baseline (production API, Claude Code default model, one trial) | 35/35 as first scored; **34/35 (0.97 ± 0.03 SE, 95% interval 0.85–0.99)** after reading every answer, tool errors 0, $0.044/question |
+
+The one failure was a false pass: `ho-no-drive-time` said it had no drive times, then gave "roughly 15–20 minutes" from general knowledge, which its label already forbade but its pattern missed. The pattern was tightened. A code review then found wrong answers that other patterns would have passed; they were tightened too, with those answers as negatives, and the same saved run scored again.
+
+**What it means.** 34/35 gives no sign that 40/41 was inflated, but the intervals are wide and the questions differ, so it is not a paired comparison. Both sets are near the ceiling: they can show a regression and not an improvement. Claude wrote the questions and the default model is Claude, so phrasing it finds easy may be over-represented; real users' questions are the missing source.
+
+**Rotation (2026-12-18).** The 35 held-out questions had been used to tighten patterns and labels, so by the rule above they are dev data now. `trip_questions.json` is **100 dev** questions: the 41 above, the 35 retired held-out questions, and 24 new ones. `trip_questions_heldout.json` is **100 new test** questions, never run: bus 35 (first bus, own stop, untimed, arrive by, no service that day), `rank_resorts` 18 (ranking, arithmetic on its figures, filters, comparison), `route` 6, `snow_conditions` 6, whole-day plans 9, and 26 that must be declined (26%). Labels come from the timetable data in process; every label that depends on a walk time was replayed against the production tools on 2026-12-18 (walk ±1 minute). `check_heldout.py` passes with no problems, and no new dev question is a near-copy of an old one. The baseline above was on the retired set and is not a score for the new one.
+
+**Fixed sizes and language mix (2026-12-18, later the same day).** Both sets now have a fixed size, dev 100 and test 200, in the same language mix as the place-search test v5: English 40%, Japanese 25%, Traditional Chinese 17.5%, Simplified Chinese 17.5%. `lang` is `en`, `ja`, `zh-TW` or `zh-CN` (it was `zh`, all Traditional). The 100-question test of the morning may already have been scored, so it counts as used: it is kept as `trip_questions_heldout_v1.json` for comparison with runs made on it, and none of its questions is in the new test. Dev is the 100 above rebalanced: one English and five Japanese questions dropped, six Chinese questions from the retired test added, 17 Chinese questions rewritten in Simplified Chinese; every dev question now has a `capability`. Dev: en 40, ja 25, zh-TW 18, zh-CN 17. Test: **200 new questions, never run**, en 80, ja 50, zh-TW 35, zh-CN 35: bus 70 (first bus 44, arrive by 12, untimed 6, no service 8), `rank_resorts` 36 (ranking 12, filters 16, arithmetic 5, comparison 3), `route` 12, `snow_conditions` 12, whole-day plans 18, and 52 that must be declined (26%). Labels come from the timetable data in process, checked to hold across walk speeds; walk times and walk rankings were replayed against the production tools on 2026-12-18, and a sample of bus labels too. No new test question is a near-copy of a dev question or of a v1 test question, or repeats one's scenario or bus origin and date. `run_eval.py` reports passes by language and by capability under the table: report each language as well as the total.
 
 ## Remote access on Vercel (v2, 2026-11-13)
 **Goal:** the owner and friends use the same six tools from Claude chat in the desktop and phone apps, with the Mac off. Done when the owner adds the URL as a custom connector on claude.ai and a trip question is answered with the tools from the phone app.
@@ -105,7 +141,7 @@ Results are as scored at the time; labels changed between runs, so read the rows
 - [ ] The site's production smoke suite still passes after the deploy.
 - [ ] Owner check: the connector works in the phone app.
 
-## Production tool traces in Langfuse (v3, 2026-11-16)
+## Production tool traces in Langfuse (v3, 2026-11-16; replaced by v4)
 **Goal:** see how the deployed tools are used: calls per tool, latency (p50/p95), error rate, and which optional arguments the agents pass. That is the step after the eval: the eval says whether an agent *can* pick the right tools on a fixed question set, production traces say what friends' agents actually do. Done when a tool call from claude.ai shows in the Langfuse project as a `tool` observation with its duration.
 
 **Decisions.**
@@ -122,7 +158,55 @@ Results are as scored at the time; labels changed between runs, so read the rows
 - [x] Tests (spans in memory, no network): a tool call is one `tool` observation named after the tool with its argument names and none of their values; a failed call is level `ERROR` with the summary, not the message; a `tools/call` over HTTP with a missing argument, an undeclared key and a client `traceparent`/`baggage` exports exactly one span, with no argument value in its attributes, status or events and a trace id of its own; the real client is not on the global provider; with no keys there is no client and tools still work; each answered remote request flushes once, a refused one never. The two privacy tests fail on the first version of this change.
 - [ ] On a deploy with the keys: a `tools/call` shows in Langfuse within a minute, and the site's production smoke suite still passes.
 
+## Tool traces in MLflow (v4, 2026-12-19)
+**Why:** one tool for evals and traces. The eval already logs to MLflow; v3's Langfuse was a second
+service, account and SDK for the same question.
+
+- `hakuba_mcp/tracing.py` uses the MLflow tracing SDK (`mlflow-tracing`, the tracing-only package
+  of MLflow 3.18; the eval group keeps full MLflow). Each tool call is one trace with one `TOOL`
+  span: the tool name (or `unknown_tool`), duration, the declared argument names (`args`), and on
+  failure `error` (type, invalid argument names, API status) with status ERROR. The v3 privacy rule
+  is unchanged: no argument values, results or error messages; the request's `_meta` trace id and
+  baggage never reach the span (MLflow keeps its own context).
+- On only when `MLFLOW_TRACKING_URI` is set; `MLFLOW_EXPERIMENT_ID` names the experiment (default
+  0), because the tracing-only SDK can't look one up. Tests and CI remove the URI (autouse fixture).
+- Production sets no URI, so it records nothing: there is no MLflow server to send to, and hosting
+  one is in "Could do next". The `LANGFUSE_*` Vercel variables are removed.
+- Checks: `tests/test_tracing.py` catches each trace where MLflow would upload it and asserts the
+  span's fields and that no coordinate, hotel name or client trace id is in the trace's JSON.
+
 ## Boundaries
 - Always: read-only GETs; trim responses; docstrings say when to use the tool and its units.
 - Never: call the Anthropic API from the MCP tools themselves (Ask Maps' loop is the one capped exception, ADR-0007; the eval uses the Claude Code subscription and strips `ANTHROPIC_*` env vars); add a root `.mcp.json` (it would prompt every session in this repo); add an agent framework on top of the SDK.
 - Cost: $0.
+
+## Public connector · supersedes the v2 access decision
+
+Anyone with a Streamable HTTP client can use the seven read-only tools at
+`/mcp` or `/mcp/` without credentials. Existing token links keep their checks.
+The map provides a copyable public endpoint. No new paid service, public Ask
+route, directory submission or changes to private clients.
+
+Check anonymous initialization, tool discovery and an actual hotel lookup.
+Reject foreign browser origins, requests above 64 KiB and excessive traffic
+before tool dispatch. Limit by client and instance, bound memory and retain
+the request timeout. These are local limits, not a global spending cap.
+Test legacy paths, the copy action and production smoke journeys.
+
+## Directory publication
+
+Keep the seven public tool names and inputs stable. Advertise a distinct title,
+read-only and non-destructive behavior, and access to public data for each tool.
+Publish documentation, support and connector privacy details. Package only
+the public HTTPS endpoint and approved listing assets. Verify the package
+and live tools before submitting through each publisher account. Track
+submission, review and public availability separately.
+
+### Claude directory tour · 2026-12-19
+
+Explore Hakuba and the connector setup page offer a direct link to the public
+[Hakuba Ski Map listing](https://claude.ai/directory/hakuba-ski-map). No trip data
+is attached to the link. A phone user can see a sample prompt and open an optional
+silent tour with a text equivalent. Keep the map usable without loading the video,
+preserve manual setup for other apps and avoid distracting from shared meetings.
+Check at 360 px with the connector browser suite, including playback and closing.

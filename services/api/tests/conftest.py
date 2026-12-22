@@ -1,9 +1,12 @@
 import socket
 from collections.abc import Iterator
+from datetime import datetime
 
 import pytest
 
 from hakuba_api.common import ratelimit
+from hakuba_api.snow import router as snow_router
+from hakuba_api.snow.reported import ReportedSnow
 from hakuba_api.snow.router import clear_cache
 
 
@@ -22,6 +25,18 @@ def fresh_snow_cache() -> Iterator[None]:
     clear_cache()
     yield
     clear_cache()
+
+
+@pytest.fixture(autouse=True)
+def nothing_reported(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No resort reports anything unless the test says so, which leaves the model's values."""
+    if request.node.get_closest_marker("live"):
+        return
+
+    def empty(_now: datetime) -> dict[str, ReportedSnow]:
+        return {}
+
+    monkeypatch.setattr(snow_router, "fetch_reported", empty)
 
 
 @pytest.fixture(autouse=True)

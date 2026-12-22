@@ -6,10 +6,12 @@ const HOTEL = { latitude: 36.69711, longitude: 137.85393 }; // ~1.6 km away
 const TRIP = "/?from=36.69711,137.85393&mode=walk";
 
 async function checkInAtHappo(page: Page) {
-  const card = page
-    .getByRole("listitem")
-    .filter({ hasText: "Hakuba Happo-One" });
-  await card.getByText("Details").click();
+  const row = page.getByRole("listitem").filter({ hasText: "Happo-One" });
+  await row.getByRole("button", { name: "Full report" }).click();
+  const card = page.getByRole("group", {
+    name: "Hakuba Happo-One Snow Resort",
+  });
+  await card.getByRole("button", { name: "Full report" }).click();
   await card.getByRole("button", { name: "Check in" }).click();
   return card;
 }
@@ -93,7 +95,7 @@ test.describe("a trip that ends at the base", () => {
     );
     // arrive where the route really ends (the walk ranking's nearest entrance, Nakiyama)
     const res = await page.request.get(
-      "http://127.0.0.1:8010/api/routes?mode=walk&from=36.70052,137.84132&to=36.69824,137.83881",
+      "/api/routes?mode=walk&from=36.70052,137.84132&to=36.69824,137.83881",
     );
     const line: [number, number][] = (await res.json()).primary.geometry
       .coordinates;

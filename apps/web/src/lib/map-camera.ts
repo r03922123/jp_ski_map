@@ -1,5 +1,6 @@
 import type { Coord } from "@/lib/api";
 import type { Camera } from "@/lib/nav/camera";
+import type { Region } from "@/lib/region";
 import { type LngLat, routeBounds } from "@/lib/route-geo";
 
 /**
@@ -26,12 +27,18 @@ export type CameraWishes = {
   flyTo: Coord | null;
   /** The dropped pin. */
   pin: { key: string; at: LngLat } | null;
-  /** The open run, lift or resort card's whole lines (SPEC-ski-runs v1.5). */
-  ski: { key: string; bounds: [LngLat, LngLat] } | null;
+  /** The open run, lift or resort card's whole lines (SPEC-ski-runs v1.5), or the region the table is on. */
+  ski: { key: string; bounds: [LngLat, LngLat]; region?: Region } | null;
   /** The sheet has had time to settle since the ski card, finger, map or navigation changed. */
   skiSettled: boolean;
   /** Navigation's follow camera, while it follows. */
   follow: { key: string; camera: Camera } | null;
+  /** The map is the tilted table, not the flat field map (SPEC-hakuba-table). */
+  table: boolean;
+  /** Nothing is picked on the table: the whole valley. Due before the map has loaded. */
+  home: { key: string; across?: boolean } | null;
+  /** The region was left for the whole valley: once per key, on the flat map too. */
+  valley?: { key: string; across?: boolean } | null;
 };
 
 /** The key each wish was last served for ("" for none). */
@@ -44,6 +51,9 @@ export type CameraMemory = {
   follow: string;
   /** the ski card that was open at the last decision */
   skiOpen: string;
+  table: boolean;
+  home: string;
+  valley: string;
 };
 
 export const NOTHING_SERVED: CameraMemory = {
@@ -54,19 +64,27 @@ export const NOTHING_SERVED: CameraMemory = {
   ski: "",
   follow: "",
   skiOpen: "",
+  table: false,
+  home: "",
+  valley: "",
 };
 
 export type CameraCommand =
   | { kind: "fitRoute"; bounds: [LngLat, LngLat]; slimSheet: boolean }
   | { kind: "centre"; at: LngLat }
   | { kind: "fly"; at: LngLat }
-  | { kind: "frameSki"; bounds: [LngLat, LngLat] }
-  | { kind: "follow"; camera: Camera };
+  /** with a region, all of it as the table shows it close up */
+  | { kind: "frameSki"; bounds: [LngLat, LngLat]; region?: Region }
+  | { kind: "follow"; camera: Camera }
+  | { kind: "panorama" }
+  /** stand the map up, or lay it flat, where it is */
+  | { kind: "tilt" };
 
 /**
  * The one camera move to make now, and what the camera then remembers. Wishes due at the
  * same time go by rank: follow camera, ski frame, dropped pin, search flight, lone end,
- * route fit. A lower one counts as served, since MapLibre's next move would replace it.
+ * route fit, the table's panorama, a change of tilt. A lower one counts as served, since
+ * MapLibre's next move would replace it.
  */
 export function decideCamera(
   served: CameraMemory,
@@ -92,16 +110,30 @@ export function decideCamera(
   const flyTo = w.flyTo !== served.flyTo ? w.flyTo : null;
   const lone =
     free && !w.piloting && w.lone?.key !== served.lone ? w.lone : null;
+  const turned = w.mapReady && w.table !== served.table;
   const route =
-    w.mapReady && !routeYields && w.route.key !== served.route ? w.route : null;
+    w.mapReady &&
+    !routeYields &&
+    ((turned && !w.fingerDown) || w.route.key !== served.route)
+      ? w.route
+      : null;
+  const home = !w.fingerDown && w.home?.key !== served.home ? w.home : null;
+  const valley =
+    free && w.valley && w.valley.key !== served.valley ? w.valley : null;
 
   const command: CameraCommand | null =
     (follow && { kind: "follow", camera: follow.camera }) ||
-    (ski && { kind: "frameSki", bounds: ski.bounds }) ||
+    (ski && {
+      kind: "frameSki",
+      bounds: ski.bounds,
+      ...(ski.region && { region: ski.region }),
+    }) ||
     (pin && { kind: "centre", at: pin.at }) ||
     (flyTo && { kind: "fly", at: [flyTo.lng, flyTo.lat] }) ||
     (lone && !w.inView(lone.at) && { kind: "centre", at: lone.at }) ||
     (route && !pinReplacedCard && fitRoute(route)) ||
+    ((home || valley) && { kind: "panorama" }) ||
+    (turned && free && !w.piloting && { kind: "tilt" }) ||
     null;
   return {
     command,
@@ -116,6 +148,10 @@ export function decideCamera(
       // the route is fitted again when it gets the view back
       route: routeYields ? "" : (route?.key ?? served.route),
       skiOpen: w.ski?.key ?? "",
+      // under a finger or before the map is there, a turn stays due; the panorama is one
+      table: free || home ? w.table : served.table,
+      home: w.home ? (home?.key ?? served.home) : "",
+      valley: valley?.key ?? served.valley,
     },
   };
 }

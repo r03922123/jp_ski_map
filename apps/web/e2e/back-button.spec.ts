@@ -12,7 +12,12 @@ async function open(page: Page, url = TRIP) {
   });
 }
 
-const back = (page: Page) => page.evaluate(() => history.back());
+// Back on a timer, so evaluate returns first: a Back that leaves the page (to robots.txt)
+// destroyed the context mid-evaluate ("Execution context was destroyed")
+const back = (page: Page) =>
+  page.evaluate(() => {
+    setTimeout(() => history.back(), 0);
+  });
 const entries = (page: Page) => page.evaluate(() => history.length);
 async function stepPushed(page: Page, before: number) {
   await expect.poll(() => entries(page)).toBe(before + 1);
@@ -35,6 +40,25 @@ async function openSaveToList(page: Page) {
     page.getByRole("dialog", { name: "Save to list" }),
   ).toBeVisible();
 }
+
+test("Back closes route setup, keeps the start and stop and refocuses Plan route", async ({
+  page,
+}) => {
+  await open(
+    page,
+    "/?from=36.69400,137.86900&mode=walk&stops=36.69000,137.84000",
+  );
+  const before = await entries(page);
+  const plan = page.getByRole("button", { name: "Plan route" });
+  await plan.click();
+  await stepPushed(page, before);
+  await expect(page.getByRole("combobox", { name: "To" })).toBeVisible();
+
+  await back(page);
+  await expect(plan).toBeFocused();
+  await expect(page).toHaveURL(/from=36\.694/);
+  await expect(page).toHaveURL(/stops=36\.69000(%2C|,)137\.84000/);
+});
 
 test("Back closes the Save to list dialog and keeps the trip", async ({
   page,

@@ -3,21 +3,13 @@
 exports[`MapView draws (characterization) > empty: every route source stays mounted, empty 1`] = `
 <div>
   <div
-    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://mapterhorn.com/attribution\\" target=\\"_blank\\" rel=\\"noopener\\">Mapterhorn</a>"}"
+    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://www.hakubavalley.com/en/weather_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a>, <a href=\\"https://weathernews.jp/ski/\\" target=\\"_blank\\" rel=\\"noopener\\">Weathernews</a>, <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md#terrain\\" target=\\"_blank\\" rel=\\"noopener\\">produced using Copernicus WorldDEM-30</a> © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"}"
     data-interactive="["lodging-pins","route-alts-hit","ski-lines-hit"]"
     data-map="true"
   >
     <div
       data-nav-control="true"
     />
-    <div
-      data-source="terrain"
-    >
-      <i
-        data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
-      />
-    </div>
     <div
       data-data="{"type":"FeatureCollection","features":[]}"
       data-source="lodging"
@@ -40,8 +32,12 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
         data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
+        data-layer="ski-runs-casing"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,8]}}"
+      />
+      <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","#1c8540","easy","#1c8540","intermediate","#cd2626","advanced","#141418","expert","#141418","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts-casing"
@@ -49,7 +45,7 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#4a5068","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
@@ -142,22 +138,14 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -169,22 +157,14 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>
@@ -195,7 +175,7 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
 exports[`MapView draws (characterization) > navigating from the bus stop: the bus line is the solid cased track 1`] = `
 <div>
   <div
-    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://mapterhorn.com/attribution\\" target=\\"_blank\\" rel=\\"noopener\\">Mapterhorn</a>"}"
+    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://www.hakubavalley.com/en/weather_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a>, <a href=\\"https://weathernews.jp/ski/\\" target=\\"_blank\\" rel=\\"noopener\\">Weathernews</a>, <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md#terrain\\" target=\\"_blank\\" rel=\\"noopener\\">produced using Copernicus WorldDEM-30</a> © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"}"
     data-interactive="["lodging-pins","route-alts-hit","ski-lines-hit"]"
     data-map="true"
   >
@@ -229,14 +209,6 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       </svg>
     </div>
     <div
-      data-source="terrain"
-    >
-      <i
-        data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
-      />
-    </div>
-    <div
       data-data="{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Hotel Hakuba"},"geometry":{"type":"Point","coordinates":[137.854,36.697]}},{"type":"Feature","properties":{"name":"Starfall Lodge"},"geometry":{"type":"Point","coordinates":[137.856,36.7]}}]}"
       data-source="lodging"
     >
@@ -258,8 +230,12 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
         data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
+        data-layer="ski-runs-casing"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,8]}}"
+      />
+      <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","#1c8540","easy","#1c8540","intermediate","#cd2626","advanced","#141418","expert","#141418","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts-casing"
@@ -267,7 +243,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#4a5068","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
@@ -360,22 +336,14 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -387,22 +355,14 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>
@@ -416,7 +376,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
         class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="walk"
         height="48"
-        src="/default-avatar.webp"
+        src="/monta-bear.webp"
         width="48"
       />
     </div>
@@ -503,7 +463,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
 exports[`MapView draws (characterization) > navigating: the covered part, the rider puck, the start dot, no time chips 1`] = `
 <div>
   <div
-    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://mapterhorn.com/attribution\\" target=\\"_blank\\" rel=\\"noopener\\">Mapterhorn</a>"}"
+    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://www.hakubavalley.com/en/weather_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a>, <a href=\\"https://weathernews.jp/ski/\\" target=\\"_blank\\" rel=\\"noopener\\">Weathernews</a>, <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md#terrain\\" target=\\"_blank\\" rel=\\"noopener\\">produced using Copernicus WorldDEM-30</a> © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"}"
     data-interactive="["lodging-pins","route-alts-hit","ski-lines-hit"]"
     data-map="true"
   >
@@ -537,14 +497,6 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       </svg>
     </div>
     <div
-      data-source="terrain"
-    >
-      <i
-        data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
-      />
-    </div>
-    <div
       data-data="{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Hotel Hakuba"},"geometry":{"type":"Point","coordinates":[137.854,36.697]}},{"type":"Feature","properties":{"name":"Starfall Lodge"},"geometry":{"type":"Point","coordinates":[137.856,36.7]}}]}"
       data-source="lodging"
     >
@@ -566,8 +518,12 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
         data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
+        data-layer="ski-runs-casing"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,8]}}"
+      />
+      <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","#1c8540","easy","#1c8540","intermediate","#cd2626","advanced","#141418","expert","#141418","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts-casing"
@@ -575,7 +531,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#4a5068","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
@@ -668,22 +624,14 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -695,22 +643,14 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>
@@ -724,7 +664,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
         class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="walk"
         height="48"
-        src="/default-avatar.webp"
+        src="/monta-bear.webp"
         width="48"
       />
     </div>
@@ -811,7 +751,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
 exports[`MapView draws (characterization) > planning on foot: routes, alternates, ride, lodging, markers and labels 1`] = `
 <div>
   <div
-    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://mapterhorn.com/attribution\\" target=\\"_blank\\" rel=\\"noopener\\">Mapterhorn</a>"}"
+    data-attribution="{"customAttribution":"Runs: <a href=\\"https://openskimap.org\\" target=\\"_blank\\" rel=\\"noopener\\">OpenSkiMap</a> | Snow: <a href=\\"https://www.hakubavalley.com/en/weather_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a>, <a href=\\"https://weathernews.jp/ski/\\" target=\\"_blank\\" rel=\\"noopener\\">Weathernews</a>, <a href=\\"https://open-meteo.com/\\" target=\\"_blank\\" rel=\\"noopener\\">Open-Meteo</a> | Shuttle: <a href=\\"https://www.hakubavalley.com/en/access_en/shuttlebus_en/\\" target=\\"_blank\\" rel=\\"noopener\\">Hakuba Valley</a> | Places: <a href=\\"https://overturemaps.org/\\" target=\\"_blank\\" rel=\\"noopener\\">Overture Maps Foundation</a> (<a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md\\" target=\\"_blank\\" rel=\\"noopener\\">licences</a>) | Terrain: <a href=\\"https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md#terrain\\" target=\\"_blank\\" rel=\\"noopener\\">produced using Copernicus WorldDEM-30</a> © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"}"
     data-interactive="["lodging-pins","route-alts-hit","ski-lines-hit"]"
     data-map="true"
   >
@@ -845,14 +785,6 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       </svg>
     </div>
     <div
-      data-source="terrain"
-    >
-      <i
-        data-layer="hillshade"
-        data-style="{"type":"hillshade","beforeId":"waterway_tunnel","paint":{"hillshade-exaggeration":0.3}}"
-      />
-    </div>
-    <div
       data-data="{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Hotel Hakuba"},"geometry":{"type":"Point","coordinates":[137.854,36.697]}},{"type":"Feature","properties":{"name":"Starfall Lodge"},"geometry":{"type":"Point","coordinates":[137.856,36.7]}}]}"
       data-source="lodging"
     >
@@ -874,8 +806,12 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
         data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","id"],""],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"hsl(48,100%,55%)","line-opacity":0.8,"line-width":["interpolate",["linear"],["zoom"],10,8,16,14]}}"
       />
       <i
+        data-layer="ski-runs-casing"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,2.5,16,8]}}"
+      />
+      <i
         data-layer="ski-runs"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","hsl(125,100%,33%)","easy","hsl(125,100%,33%)","intermediate","hsl(359,94%,53%)","advanced","#000000","expert","#000000","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,4]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"run"],"layout":{"visibility":"visible","line-cap":"round","line-join":"round"},"paint":{"line-color":["match",["get","difficulty"],"novice","#1c8540","easy","#1c8540","intermediate","#cd2626","advanced","#141418","expert","#141418","freeride","hsl(34,100%,50%)","extreme","hsl(34,100%,50%)","hsl(0,0%,35%)"],"line-width":["interpolate",["linear"],["zoom"],10,1.5,16,5]}}"
       />
       <i
         data-layer="ski-lifts-casing"
@@ -883,7 +819,7 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       />
       <i
         data-layer="ski-lifts"
-        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"hsl(0,82%,42%)","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
+        data-style="{"type":"line","beforeId":"lodging-pins","minzoom":10,"filter":["==",["get","kind"],"lift"],"layout":{"visibility":"visible"},"paint":{"line-color":"#4a5068","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.5]}}"
       />
       <i
         data-layer="ski-names"
@@ -976,22 +912,14 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       <button
         aria-label="Hakuba Happo-One Snow Resort"
         aria-pressed="false"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-card/95 text-card-foreground backdrop-blur-xs"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-card text-ink"
         data-resort-marker="happo-one"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Happo-One
-          </span>
+          Happo-One
         </span>
       </button>
     </div>
@@ -1003,22 +931,14 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
       <button
         aria-label="Hakuba Goryu Ski Resort"
         aria-pressed="true"
-        class="flex flex-col items-start gap-0.5 rounded-xl border border-white px-1.5 py-1 text-left text-xs shadow-[0_1px_3px_rgb(60_64_67/0.45)] bg-primary text-primary-foreground"
+        class="resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] bg-primary text-primary-foreground"
         data-resort-marker="goryu"
         type="button"
       >
         <span
-          class="flex items-center gap-1 font-medium leading-tight"
+          class="font-semibold leading-tight"
         >
-          <img
-            alt=""
-            class="[image-rendering:pixelated] "
-            height="16"
-            width="16"
-          />
-          <span>
-            Hakuba Goryu
-          </span>
+          Goryu
         </span>
       </button>
     </div>
@@ -1142,7 +1062,7 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
         class="object-contain [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgb(34_34_58/0.4)]"
         data-pose="idle"
         height="48"
-        src="/default-avatar.webp"
+        src="/monta-bear.webp"
         width="48"
       />
     </div>

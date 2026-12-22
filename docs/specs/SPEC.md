@@ -28,7 +28,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `resort-catalog` | Resorts, base areas, bus stops (coords, names EN/JA), static stats | — |
 | `place-search` | Search hotels/places → origin coordinate | — |
 | `routing` | Valhalla wrapper: walk and bus-road route, ETA, one-to-many matrix | — |
-| `snow-conditions` | Snow depth + new-snow forecast per resort (Open-Meteo; resort reports if parseable) | `resort-catalog` |
+| `snow-conditions` | Snow depth (resort reports first, then the Open-Meteo model) + new-snow forecast per resort | `resort-catalog` |
 | ~~`crowd-level`~~ | Removed 2026-11-26 ([ADR-0011](../adr/0011-remove-crowd-estimate.md)): a hand-weighted crowd score with no grounded source or ground truth | — |
 | `bus-schedules` | Timetable ingestion (detect → transcribe → validate → git) + "next bus to resorts" query | `resort-catalog`, `routing` |
 | `resort-ranking` | Single-criterion ranking of resorts from an origin | `resort-catalog`, `routing`, `snow-conditions` |
@@ -42,6 +42,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `pipeline` | Rebuild every data artifact from the shuttle-bus URL with no human step: stage DAG, snapshot store, lock file, automatic verification *(proposed 2026-11-18, ADR-0007)* | every data-producing module |
 | `ask-maps` | Ask the map a question: a bounded tool loop over the agent-tools, cited answers, cited places pinned *(proposed 2026-11-18, ADR-0007)* | `agent-tools` |
 | `ski-runs` | Runs and lifts of the 10 resorts on the map, coloured by difficulty (OpenSkiMap snapshot) *(proposed 2026-11-23)* | `resort-catalog` |
+| `hakuba-table` | The valley as a bounded terrain model: baked elevation, camera moves, projection layers, Table and Field modes *(in progress, 2026-12-22)* | `web-app`, `ski-runs`, `bus-schedules` (contracts only) |
 
 **Build order:** `resort-catalog` → `place-search`, `routing` → `web-app` (🚶 + 🚗 route) → `snow-conditions` → `resort-ranking` → `bus-schedules` + 🚌 tab
 **v1.6 build order:** `game-theme` → `progression` → `web-app` wiring
@@ -53,7 +54,7 @@ Dependency arrows point one way. `web-app` talks only to the HTTP API and never 
 | Layer | Choice |
 |---|---|
 | Frontend | Next.js (App Router, latest stable, version pinned at scaffold) + TypeScript (strict), MapLibre GL JS via `react-map-gl/maplibre`, Tailwind CSS + shadcn/ui, TanStack Query |
-| Base map | OpenFreeMap vector tiles (`https://tiles.openfreemap.org/styles/liberty`); Protomaps PMTiles is the fallback |
+| Base map | OpenFreeMap vector tiles in our own style (`apps/web/public/map/style.json`, made from Liberty by `apps/web/scripts/build-map-style.mjs`); Protomaps PMTiles is the fallback |
 | Game theme (v1.6) | The device's sans-serif since 2026-11-20 (was DotGothic16); sprites, map restyle and chiptune effects written in code (no game engine, no asset files) |
 | Backend | Python 3.12+, FastAPI, Pydantic v2, httpx; managed with `uv` |
 | Routing | Valhalla (Docker `ghcr.io/valhalla/valhalla-scripted:3.9.1`) built from the Geofabrik `asia/japan/chubu-latest.osm.pbf` extract, cropped to the Hakuba valley (`infra/valhalla/build-hakuba.sh`, v1.5) |

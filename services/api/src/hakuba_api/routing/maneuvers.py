@@ -2,6 +2,8 @@
 
 from typing import Literal
 
+Lang = Literal["en", "ja"]  # what the turn instructions are written in
+
 Maneuver = Literal[
     "depart", "arrive", "straight", "slight-left", "left", "sharp-left", "slight-right", "right",
     "sharp-right", "uturn", "roundabout", "merge", "ramp-left", "ramp-right", "keep-left",
@@ -35,7 +37,7 @@ def _road_label(street_names: list[str]) -> str | None:
     return f"Route {street_names[0]}" if street_names else None
 
 
-def route_summary(legs: list[tuple[list[str], float]]) -> str | None:
+def route_summary(legs: list[tuple[list[str], float]], lang: Lang = "en") -> str | None:
     """'via A and B': the one or two roads the route spends the longest distance on."""
     totals: dict[str, float] = {}
     for street_names, length in legs:
@@ -43,4 +45,6 @@ def route_summary(legs: list[tuple[list[str], float]]) -> str | None:
         if label:
             totals[label] = totals.get(label, 0.0) + length
     top = sorted(totals, key=lambda k: -totals[k])[:2]
-    return f"via {' and '.join(top)}" if top else None
+    if not top:
+        return None
+    return f"{'・'.join(top)} 経由" if lang == "ja" else f"via {' and '.join(top)}"

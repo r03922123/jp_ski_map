@@ -11,6 +11,7 @@ import {
 import { SaveButton } from "@/components/SaveButton";
 import { SearchBox } from "@/components/SearchBox";
 import type { Coord, Suggestion } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { kindFromSuggestion, type PlaceInput } from "@/lib/saved-places";
 
 /** A stop row: filled with a place, or an empty box waiting for typing or a map tap. */
@@ -43,6 +44,7 @@ export function TripPanel({
   onFillStop,
   addDestination,
 }: TripPanelProps) {
+  const { t } = useI18n();
   const listRef = useRef<HTMLUListElement>(null);
   // Filling or removing a stop unmounts the focused control: hand focus to Add
   // destination (or the list) instead of letting it drop to the page.
@@ -72,7 +74,7 @@ export function TripPanel({
         <ul
           ref={listRef}
           tabIndex={-1}
-          aria-label="Trip"
+          aria-label={t.tripLabel}
           className="flex w-full flex-col rounded-lg border text-sm outline-none"
         >
           {stops.map((stop, i) =>
@@ -80,9 +82,9 @@ export function TripPanel({
               <Row
                 key={stop.key}
                 n={i + 1}
-                label={`Stop ${i + 1}`}
+                label={t.stopN(i + 1)}
                 place={stop.place}
-                removeLabel={`Remove stop ${i + 1}`}
+                removeLabel={t.removeStopN(i + 1)}
                 onRemove={() => removeStop(stop.key)}
                 move={
                   canReorder
@@ -104,10 +106,10 @@ export function TripPanel({
                 <StopBadge n={i + 1} />
                 <div className="min-w-0 flex-1">
                   <SearchBox
-                    ariaLabel={`Stop ${i + 1}`}
+                    ariaLabel={t.stopN(i + 1)}
                     // the hint lives here: a line under the box would sit under its dropdown
-                    placeholder="Search, or tap the map"
-                    clearLabel={`Remove stop ${i + 1}`}
+                    placeholder={t.searchOrTapMap}
+                    clearLabel={t.removeStopN(i + 1)}
                     alwaysClearable
                     near={near}
                     autoFocus
@@ -159,6 +161,7 @@ function Row({
   /** T4: both directions, null at an end (disabled, not removed: it may hold focus) */
   move?: { up: (() => void) | null; down: (() => void) | null };
 }) {
+  const { t } = useI18n();
   const moveClass =
     "flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted";
   return (
@@ -178,7 +181,7 @@ function Row({
           <button
             key={dir}
             type="button"
-            aria-label={`Move ${label.toLowerCase()} ${dir}`}
+            aria-label={t.moveStopN(n, dir)}
             aria-disabled={onMove === null || undefined}
             className={`${moveClass} aria-disabled:opacity-40 aria-disabled:hover:bg-transparent`}
             onClick={() => onMove?.()}
@@ -215,15 +218,16 @@ export function DestinationBox({
   onChoose: (place: Suggestion) => void;
   onClear: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <SearchBox
-      ariaLabel="To"
+      ariaLabel={t.searchTo}
       // v1.18: fits the narrower box at 360 px ("Search a destination" needed 160 of 142)
-      placeholder="Where to?"
+      placeholder={t.whereTo}
       // typing is a draft: leaving without a pick puts the name back (BC-T1)
       label={to?.name ?? null}
       restoreOnBlur
-      clearLabel="Remove destination"
+      clearLabel={t.removeDestination}
       near={near}
       onSelect={onChoose}
       onClear={onClear}

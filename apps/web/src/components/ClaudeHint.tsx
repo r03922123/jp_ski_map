@@ -1,0 +1,57 @@
+"use client";
+
+import { ArrowUpRight, CirclePlay, MessageCircle, X } from "lucide-react";
+import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
+
+export function ClaudeHint() {
+  const { t } = useI18n();
+  const [watching, setWatching] = useState(false);
+  return (
+    <section className="rounded-2xl border border-sky-200 bg-sky-50 px-3 pt-3 pb-1 text-sm text-[#10324a]">
+      <h3 className="flex items-center gap-2 font-bold">
+        <MessageCircle size={18} aria-hidden />
+        {t.askClaudeTitle}
+      </h3>
+      <p className="mt-1">{t.askClaudeExample}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-1 font-semibold">
+        <a
+          href="https://claude.ai/directory/hakuba-ski-map"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline"
+        >
+          {t.openInClaude} <ArrowUpRight size={16} aria-hidden />
+        </a>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1 hover:underline"
+          aria-expanded={watching}
+          onClick={() => setWatching(!watching)}
+        >
+          {watching ? (
+            <X size={16} aria-hidden />
+          ) : (
+            <CirclePlay size={16} aria-hidden />
+          )}
+          {watching ? t.closeTour : t.watchTour}
+        </button>
+      </div>
+      {watching && (
+        <div className="space-y-2 pb-2">
+          <video
+            className="w-full rounded-xl"
+            src="/claude-tour.mp4"
+            aria-label={t.claudeVideo}
+            controls
+            playsInline
+            muted
+            autoPlay
+          />
+          <p>{t.claudeSteps}</p>
+          <p>{t.claudeTourNote}</p>
+        </div>
+      )}
+    </section>
+  );
+}

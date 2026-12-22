@@ -21,12 +21,18 @@ const h = vi.hoisted(() => {
     // where the map's canvas is and where it projects a point (the camera tests change them)
     canvas: { clientHeight: 800, clientWidth: 400 },
     projected: { x: 200, y: 400 },
+    // what react-map-gl's getMap() hands out, for what its ref doesn't pass on
+    raw: { getLayer: (id: string) => ({ id }), setPaintProperty: vi.fn() },
     map: {
+      getMap: () => s.raw,
       easeTo: vi.fn(),
       fitBounds: vi.fn(),
       flyTo: vi.fn(),
       getZoom: () => 14,
+      getPitch: () => 0,
+      getBearing: () => 0,
       project: () => s.projected,
+      getStyle: () => ({ layers: [] }),
       getCanvas: () => s.canvas,
       getBounds: () => ({
         getSouth: () => 36.6,
@@ -39,7 +45,10 @@ const h = vi.hoisted(() => {
   return s;
 });
 
-vi.mock("maplibre-gl", () => ({ setWorkerUrl: () => {} }));
+vi.mock("maplibre-gl", () => ({
+  setWorkerUrl: () => {},
+  addProtocol: () => {},
+}));
 vi.mock("react-map-gl/maplibre", async () => {
   const React = await import("react");
   const MapGL = React.forwardRef(function MapGL(
@@ -222,7 +231,7 @@ describe("MapView taps while navigating", () => {
     act(() => vi.advanceTimersByTime(299));
     expect(drop).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
-    expect(drop).toHaveBeenCalledWith({ lat: 36.7, lng: 137.85 }, null);
+    expect(drop).toHaveBeenCalledWith({ lat: 36.7, lng: 137.85 }, null, null);
     expect(pick).not.toHaveBeenCalled();
   });
 
@@ -314,7 +323,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     act(() => vi.advanceTimersByTime(499));
     expect(drop).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
-    expect(drop).toHaveBeenCalledWith(at, null);
+    expect(drop).toHaveBeenCalledWith(at, null, null);
     act(() => {
       touch("onTouchEnd");
       click();
@@ -362,7 +371,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
         {
           layer: { id: "lodging-pins" },
           geometry: { type: "Point", coordinates: [137.86, 36.71] },
-          properties: { name: "Hotel Hakuba" },
+          properties: { name: "Hotel Hakuba", placeId: "osm:node/7" },
         },
       ]),
     );
@@ -370,6 +379,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     expect(drop).toHaveBeenCalledWith(
       { lat: 36.71, lng: 137.86 },
       "Hotel Hakuba",
+      "osm:node/7",
     );
     expect(pick).not.toHaveBeenCalled();
   });
@@ -383,7 +393,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
         {
           layer: { id: "lodging-pins" },
           geometry: { type: "Point", coordinates: [137.86, 36.71] },
-          properties: { name: "Hotel Hakuba" },
+          properties: { name: "Hotel Hakuba", placeId: "osm:node/7" },
         },
       ]),
     );
@@ -391,6 +401,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     expect(drop).toHaveBeenCalledWith(
       { lat: 36.71, lng: 137.86 },
       "Hotel Hakuba",
+      "osm:node/7",
     );
     expect(pick).not.toHaveBeenCalled();
   });
@@ -409,7 +420,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
           {
             layer: { id: "lodging-pins" },
             geometry: { type: "Point", coordinates: [137.86, 36.71] },
-            properties: { name: "Hotel Hakuba" },
+            properties: { name: "Hotel Hakuba", placeId: "osm:node/7" },
           },
         ],
       }),
@@ -418,6 +429,7 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     expect(drop).toHaveBeenCalledWith(
       { lat: 36.71, lng: 137.86 },
       "Hotel Hakuba",
+      "osm:node/7",
     );
   });
 
@@ -981,21 +993,64 @@ describe("MapView camera moves (characterization)", () => {
     ]);
   });
 
-  it("toggling 3D on and off updates terrain (null when off) and eases pitch", () => {
-    const { rerender } = render(view(null, () => {}, {}, { show3D: false }));
+  it("the relief is strong at rest, follows the look, and steps back under bus lines", () => {
+    const relief = () => h.raw.setPaintProperty.mock.lastCall;
+    const { rerender } = render(view(null));
+    load();
+    expect(relief()).toEqual(["shade", "raster-opacity", 0.8]);
+    rerender(view(null, () => {}, {}, { terrainStyle: "Relief" }));
+    expect(relief()?.[2]).toBe(1);
+    rerender(
+      view(null, () => {}, {}, { terrainStyle: "Relief", showBusLines: true }),
+    );
+    expect(relief()?.[2]).toBe(0.45);
+  });
+
+  it("the table stands the map up and has terrain; the field map lies flat", () => {
+    const { rerender } = render(view(null, () => {}, {}, { table: false }));
     load();
     expect(h.props.terrain).toBeNull();
     expect(eases()).toHaveLength(0);
 
-    rerender(view(null, () => {}, {}, { show3D: true }));
-    expect(h.props.terrain).toEqual({ source: "terrain", exaggeration: 1.4 });
-    expect(eases()).toEqual([[{ pitch: 55, duration: 500 }]]);
+    rerender(view(null, () => {}, {}, { table: true }));
+    expect(h.props.terrain).toEqual({ source: "terrain", exaggeration: 1.5 });
+    expect(eases().at(-1)?.[0]).toMatchObject({ pitch: 60, bearing: -74 });
 
-    rerender(view(null, () => {}, {}, { show3D: false }));
+    rerender(view(null, () => {}, {}, { table: false }));
     expect(h.props.terrain).toBeNull();
-    expect(eases()).toEqual([
-      [{ pitch: 55, duration: 500 }],
-      [{ pitch: 0, duration: 500 }],
-    ]);
+    expect(eases().at(-1)?.[0]).toMatchObject({ pitch: 0, bearing: 0 });
   });
+});
+
+// the placeholder under the map goes when the base map's own tiles are in, no earlier
+it("reports the base tiles once a tile of the base source completes it", () => {
+  const onTiles = vi.fn();
+  render(view(null, undefined, {}, { onTiles }));
+  const data = (e: object) => act(() => h.props.onSourceData(e));
+  data({ sourceId: "openmaptiles", isSourceLoaded: true }); // its index, no tile yet
+  data({ sourceId: "terrain", isSourceLoaded: true, tile: {} });
+  data({ sourceId: "openmaptiles", isSourceLoaded: false, tile: {} });
+  expect(onTiles).not.toHaveBeenCalled();
+  data({ sourceId: "openmaptiles", isSourceLoaded: true, tile: {} });
+  expect(onTiles).toHaveBeenCalledTimes(1);
+});
+
+it("doesn't wait for a base tile that never comes once others are in", () => {
+  vi.useFakeTimers();
+  try {
+    const onTiles = vi.fn();
+    render(view(null, undefined, {}, { onTiles }));
+    act(() =>
+      h.props.onSourceData({
+        sourceId: "openmaptiles",
+        isSourceLoaded: false,
+        tile: {},
+      }),
+    );
+    expect(onTiles).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1500));
+    expect(onTiles).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });

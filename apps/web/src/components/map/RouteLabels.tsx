@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Marker } from "react-map-gl/maplibre";
 import type { Route } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { type LngLat, labelAnchor } from "@/lib/route-geo";
 
 /** A time chip on every route; a tap on an alternate's chip selects it. */
@@ -16,6 +17,7 @@ export function RouteLabels({
   piloting: boolean;
   onSelectRoute?: (index: number) => void;
 }) {
+  const { locale } = useI18n();
   const active = routes[activeRoute] ?? null;
   const labels = useMemo(
     () =>
@@ -30,10 +32,10 @@ export function RouteLabels({
         return {
           index,
           at: coords.length ? labelAnchor(coords, others) : null,
-          text: formatDuration(route.durationS),
+          text: formatDuration(route.durationS, locale),
         };
       }),
-    [routes, activeRoute],
+    [routes, activeRoute, locale],
   );
   return (
     <>
