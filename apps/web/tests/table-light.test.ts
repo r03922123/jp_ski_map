@@ -9,6 +9,7 @@ import {
   metres,
   multiply,
   pick,
+  readsTrue,
 } from "@/lib/table-light/heights";
 import { pacer } from "@/lib/table-light/pace";
 
@@ -63,6 +64,24 @@ describe("heights", () => {
   it("reads metres from a Terrarium pixel", () => {
     expect(metres(128, 0, 0)).toBe(0);
     expect(metres(131, 78, 128)).toBe(846.5);
+  });
+
+  it("notices a browser that adds noise, which spares even patches", () => {
+    let held = new Uint8ClampedArray();
+    const canvas = (noise: boolean) => ({
+      createImageData: (w: number, h: number) =>
+        ({ data: new Uint8ClampedArray(w * h * 4) }) as ImageData,
+      putImageData: (image: ImageData) => {
+        held = image.data.slice();
+      },
+      getImageData: () => {
+        const even = held.every((c, i) => c === held[i % 4]);
+        if (noise && !even) held[400] ^= 1;
+        return { data: held } as unknown as ImageData;
+      },
+    });
+    expect(readsTrue(canvas(false) as never)).toBe(true);
+    expect(readsTrue(canvas(true) as never)).toBe(false);
   });
 
   it("places the block's corners at 0 and 1", () => {

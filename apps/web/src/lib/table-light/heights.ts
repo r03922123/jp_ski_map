@@ -42,6 +42,24 @@ export function heightAt({ width, height, m }: Heights, u: number, v: number) {
   return row(y0) * (1 - fy) + row(y1) * fy;
 }
 
+/**
+ * Whether the page reads back what it drew: some browsers add noise, to stop tracking, and one
+ * step of red is 256 m. They leave an even patch alone, so each pixel here differs from the next.
+ */
+export function readsTrue(
+  ctx: Pick<
+    CanvasRenderingContext2D,
+    "createImageData" | "putImageData" | "getImageData"
+  >,
+): boolean {
+  const drawn = ctx.createImageData(64, 64);
+  for (let i = 0; i < drawn.data.length; i++)
+    drawn.data[i] = i % 4 === 3 ? 255 : (i * 73 + (i >> 8) * 151) % 256;
+  ctx.putImageData(drawn, 0, 0);
+  const read = ctx.getImageData(0, 0, 64, 64).data;
+  return read.every((c, i) => c === drawn.data[i]);
+}
+
 export async function loadHeights(signal: AbortSignal): Promise<Heights> {
   const n = 2 ** ZOOM;
   const [x0, y0] = [Math.floor(WEST * n), Math.floor(NORTH * n)];
@@ -51,11 +69,7 @@ export async function loadHeights(signal: AbortSignal): Promise<Heights> {
   canvas.height = (y1 - y0 + 1) * TILE;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("no 2d canvas");
-  // some browsers add noise to what a page reads back, to stop tracking; one step of red is 256 m
-  ctx.fillStyle = "rgb(131 78 64)";
-  ctx.fillRect(0, 0, 32, 32);
-  const known = ctx.getImageData(0, 0, 32, 32).data;
-  if (known.some((c, i) => c !== [131, 78, 64, 255][i % 4]))
+  if (!readsTrue(ctx))
     throw new Error("the browser changes what a canvas holds");
   const jobs: Promise<void>[] = [];
   for (let x = x0; x <= x1; x++)

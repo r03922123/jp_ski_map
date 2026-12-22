@@ -145,8 +145,10 @@ void main() {
   if (over > 0.0 && u_reveal < 3300.0) {
     float mesh = max(contour(ground.x, 700.0, 0.1), contour(ground.y, 700.0, 0.1));
     float fade = exp(-over / 1300.0);
-    light = AMBER * (mesh * 0.42 + contour(h, 100.0, 0.15) * 0.3) * fade;
-    shade = 0.93;
+    // the map stands there already: it dissolves into its lines rather than going out
+    float begun = smoothstep(0.0, 260.0, u_reveal);
+    light = AMBER * (mesh * 0.42 + contour(h, 100.0, 0.15) * 0.3) * fade * begun;
+    shade = 0.93 * begun;
   }
   light += IVORY * exp(-pow(over / 34.0, 2.0)) * step(u_reveal, 3300.0) * 0.9;
   o = vec4(light, shade);

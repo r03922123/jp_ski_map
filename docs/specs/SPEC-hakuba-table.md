@@ -120,6 +120,7 @@ light behind the ridge, and dust in the beam.
 - **It answers.** A warm lamp follows the mouse or a pressed finger and brings out finer contours; a tap, or picking a
   resort, sends a ring of light over the ground; a resort's beam brightens under its label.
 - **Close up** on a resort the shade, haze and beams step back, because the names of runs lie under them.
+- **Entry**: it waits for the map's first rest, so it never slows the entry flight, and then builds the model.
 - **Battery and slow devices**: 30 frames a second on a still map, with the map's own frames on a moving one, at rest after
   30 s without a touch. Late frames first cost it most of its pixels, haze, shafts and reflection, then all of it
   (`apps/web/src/lib/table-light/pace.ts`); the frame guard of T2 judges anew after each step. Reduced motion gets

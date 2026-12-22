@@ -31,6 +31,7 @@ import { prefersReducedMotion } from "@/lib/use-map-camera";
 const PROBE = "table-light-probe";
 const FRAME_MS = 33;
 const REVEAL_MS = 2_000;
+const REST_WAIT_MS = 5_000;
 const ALL_BUILT_M = 4_000;
 /** Left alone this long, the light comes to rest, so a map lying on a table costs nothing. */
 const REST_AFTER_MS = 30_000;
@@ -65,10 +66,25 @@ export function TableLight({
     /** a ring of light over the ground, from a place in the block */
     ring(u: number, v: number): void;
   }>(null);
+  const acted = useRef(false);
+  useEffect(() => {
+    const act = () => {
+      acted.current = true;
+    };
+    const once = { once: true, capture: true };
+    window.addEventListener("pointerdown", act, once);
+    window.addEventListener("keydown", act, once);
+    return () => {
+      window.removeEventListener("pointerdown", act, once);
+      window.removeEventListener("keydown", act, once);
+    };
+  }, []);
   const picked = resorts.find((r) => r.id === selectedId)?.accessPoints[0]
     .coord;
   useEffect(() => {
-    if (picked) live.current?.ring(...inBlock(picked.lng, picked.lat));
+    // a resort the link brought was not touched by anyone
+    if (picked && acted.current)
+      live.current?.ring(...inBlock(picked.lng, picked.lat));
   }, [picked]);
   const [near, setNear] = useState<string | null>(null);
   // counts the canvases: a new one after the system took the last one's graphics away
@@ -110,8 +126,9 @@ export function TableLight({
     if (!map || !canvas) return;
     const stop = new AbortController();
     let undo = () => {};
-    loadHeights(stop.signal)
-      .then((heights) => {
+    // after the first tiles and the entry flight: their late frames are not the light's
+    Promise.all([loadHeights(stop.signal), atRest(map, stop.signal)])
+      .then(([heights]) => {
         if (stop.signal.aborted) return;
         undo = run(map, canvas, heights, side, setNear, (scene, wake, ring) => {
           live.current = { scene, heights, wake, ring };
@@ -141,6 +158,20 @@ export function TableLight({
     />
   );
 }
+
+/** When the map has come to rest, or after a while on a slow line. */
+const atRest = (map: MapLibreMap, signal: AbortSignal) =>
+  new Promise<void>((done) => {
+    const over = () => {
+      clearTimeout(late);
+      map.off("idle", over);
+      done();
+    };
+    const late = setTimeout(over, REST_WAIT_MS);
+    signal.addEventListener("abort", over, { once: true });
+    map.on("idle", over);
+    map.triggerRepaint();
+  });
 
 function run(
   map: MapLibreMap,
@@ -270,11 +301,14 @@ function run(
     canvas.dataset.lit = t === 1 || still ? "all" : "building";
   };
   let tick = 0;
+  let drawn = false; // by the map, since the last tick
   const loop = (now: number) => {
     if (tick) pace(now - tick);
     tick = now;
-    // a moving map has mostly painted it by now, but not under a finger that rests
-    if (now - last >= FRAME_MS - 4 && (!still || map.isMoving())) paint(now);
+    // a moving map paints it itself, but not under a finger that rests
+    if (now - last >= FRAME_MS - 4 && !drawn && (!still || map.isMoving()))
+      paint(now);
+    drawn = false;
     const on = still ? map.isMoving() : now - touched < REST_AFTER_MS + 2_500;
     raf = on && !out ? requestAnimationFrame(loop) : 0;
   };
@@ -288,7 +322,9 @@ function run(
   };
   // a moving map is drawn with it, in the same frame, so that the light stays on the ground
   const moved = () => {
-    if (still || map.isMoving()) paint(performance.now());
+    if (!still && !map.isMoving()) return;
+    paint(performance.now());
+    drawn = true;
   };
   // MapLibre rebuilds its style after losing its graphics or its workers, without custom layers
   const lost = () => {
