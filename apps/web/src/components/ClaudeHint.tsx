@@ -42,20 +42,14 @@ export function ClaudeHint() {
           <video
             className="w-full rounded-xl"
             src="/claude-tour.mp4"
-            aria-label="How to add Hakuba Ski Map in Claude"
+            aria-label={t.claudeVideo}
             controls
             playsInline
             muted
             autoPlay
           />
-          <p>
-            Find Hakuba Ski Map by jie-hong-lin in Claude’s directory. Sign in,
-            add it and choose Try in chat. No server URL needed.
-          </p>
-          <p>
-            For January 20, 2027, the scheduled trip above runs from 8:14 to
-            8:19 am JST. Check the timetable for your date.
-          </p>
+          <p>{t.claudeSteps}</p>
+          <p>{t.claudeTourNote}</p>
         </div>
       )}
     </section>

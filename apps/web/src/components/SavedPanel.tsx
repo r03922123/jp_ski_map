@@ -74,7 +74,9 @@ export function SavedPanel({
           </button>
         )}
         <h2 className="flex-1 font-semibold">
-          {list ? `${LIST_ICONS[list.icon]} ${list.name}` : t.savedTitle}
+          {list
+            ? `${LIST_ICONS[list.icon]} ${t.listNames[list.id] ?? list.name}`
+            : t.savedTitle}
         </h2>
         <button
           type="button"
@@ -107,7 +109,7 @@ export function SavedPanel({
                 key={p.id}
                 place={p}
                 {...actions}
-                removeLabel={t.removeFrom(list.name)}
+                removeLabel={t.removeFrom(t.listNames[list.id] ?? list.name)}
                 onRemove={() =>
                   savedStore.update((s) => toggleInList(s, p, list.id))
                 }
@@ -161,7 +163,9 @@ export function SavedPanel({
                     onClick={() => setOpenList(l.id)}
                   >
                     <span aria-hidden="true">{LIST_ICONS[l.icon]}</span>
-                    <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {t.listNames[l.id] ?? l.name}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       {t.placesCount(count)}
                     </span>
@@ -172,7 +176,7 @@ export function SavedPanel({
                   >
                     <input
                       type="checkbox"
-                      aria-label={t.showNameOnMap(l.name)}
+                      aria-label={t.showNameOnMap(t.listNames[l.id] ?? l.name)}
                       checked={!l.hidden}
                       onChange={(e) =>
                         savedStore.update((s) =>

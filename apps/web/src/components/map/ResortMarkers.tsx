@@ -45,7 +45,8 @@ export function ResortMarkers({
       const cardOpen = r.id === openResortId;
       const w = weatherByResort?.get(r.id);
       const s = snowByResort?.get(r.id);
-      const quality = snowQualityLabel(w?.snowQuality);
+      const surface = snowQualityLabel(w?.snowQuality);
+      const quality = surface && (t.snowSurface[surface] ?? surface);
       const depth = headlineDepth(s);
       const bars = snowMeterBars(depth?.cm ?? null);
       const wxKind = weatherKindOf(w?.weatherCode);

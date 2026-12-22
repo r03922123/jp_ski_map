@@ -51,6 +51,7 @@ import type {
   WeatherSnapshot,
 } from "@/lib/api";
 import { ICONS, type Pose } from "@/lib/game/sprites";
+import { useI18n } from "@/lib/i18n";
 import {
   HAKUBA_VIEW,
   MAP_ATTRIBUTION,
@@ -232,6 +233,7 @@ export default function MapView({
   snowByResort,
   pilot = null,
 }: MapViewProps) {
+  const { t } = useI18n();
   const navigating = showBusLines || routes.length > 0 || !!ride;
   const mapRef = useRef<MapRef>(null);
   // routes can arrive before the map instance exists (shared URL); fit once it has
@@ -648,11 +650,11 @@ export default function MapView({
           {pilot ? (
             <span
               role="img"
-              aria-label="Starting point"
+              aria-label={t.startingPoint}
               className="block size-[18px] rounded-full border-[3px] border-white bg-blue-600 shadow-[0_0_0_6px_rgb(37_99_235/0.2),0_1px_4px_rgb(0_0_0/0.4)]"
             />
           ) : (
-            <Hero pose="idle" alt="Starting point" />
+            <Hero pose="idle" alt={t.startingPoint} />
           )}
         </Marker>
       )}

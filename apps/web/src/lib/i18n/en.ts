@@ -483,6 +483,41 @@ export const en = {
     `Walk now · Check buses to ${place} after ${time} JST`,
   guideNote:
     "Approximate pins · © OpenStreetMap contributors. Check availability and hours with the business. Walking estimates exclude fitting and shopping.",
+  listNames: {
+    starred: "Starred",
+    favorites: "Favorites",
+    "want-to-go": "Want to go",
+  } as Record<string, string>,
+  snowSurface: {} as Record<string, string>,
+  importDamaged: "This link is damaged or incomplete.",
+  importNotSaved: "This isn't a saved-places link.",
+  importTooMany: (max: number) =>
+    `A shared list can hold at most ${max} places.`,
+  importMalformed: "This link has a malformed place.",
+  importNoRoom: (list: string, max: number) =>
+    `Couldn't add “${list}”: Saved holds at most ${max} lists`,
+  importAlready: (list: string) => `“${list}” already has these places`,
+  importAdded: (n: number, list: string) =>
+    `Added ${n} ${n === 1 ? "place" : "places"} to “${list}”`,
+  busNoteFar:
+    "Bus guidance works near the start. You're far from it right now.",
+  skiWords: {} as Record<string, string>,
+  heightProfile: "Height profile",
+  profileNoPoint: "No point picked: use the arrow keys",
+  profileAlong: (at: string, km: string) => `${at}, ${km} km along`,
+  profileHint: "Move along the profile to find the spot on the map",
+  stampEarned: "Stamp earned!",
+  claudeVideo: "How to add Hakuba Ski Map in Claude",
+  claudeSteps:
+    "Find Hakuba Ski Map by jie-hong-lin in Claude’s directory. Sign in, add it and choose Try in chat. No server URL needed.",
+  claudeTourNote:
+    "For January 20, 2027, the scheduled trip above runs from 8:14 to 8:19 am JST. Check the timetable for your date.",
+  liveCamsOf: (resort: string) => `${resort} · Live Cams`,
+  cameraFeeds: "Camera feeds",
+  openCamera: (name: string) => `Open ${name} ↗`,
+  viaSource: (host: string) => `via ${host}`,
+  startingPoint: "Starting point",
+  pickEndpoint: "Pick an endpoint on the map",
 };
 
 export type Messages = typeof en;

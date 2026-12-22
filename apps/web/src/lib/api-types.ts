@@ -752,6 +752,12 @@ export interface components {
              * @default false
              */
             stopAtPoints: boolean;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "en" | "ja";
         };
         /** Place */
         Place: {
@@ -1363,6 +1369,7 @@ export interface operations {
                 mode: "bus" | "walk";
                 from: string;
                 to: string;
+                lang?: "en" | "ja";
             };
             header?: never;
             path?: never;
@@ -1397,6 +1404,7 @@ export interface operations {
                 from: string;
                 to: string;
                 alternates?: number;
+                lang?: "en" | "ja";
             };
             header?: never;
             path?: never;

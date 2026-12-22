@@ -159,7 +159,7 @@ export function VillageGuide({
           type="button"
           aria-label={t.exploreHakuba}
           onClick={() => setSection("Rentals")}
-          className={`fixed z-[4] flex min-h-11 items-center gap-2 bg-[#10324a] text-white shadow-lg rounded-full ${compact ? "top-[calc(var(--safe-top)+1rem+var(--trip-header-height))] left-3 px-3 max-md:[@media(max-height:479px)]:hidden" : "bottom-[calc(6.4rem+var(--safe-bottom))] left-3 px-4"} md:top-auto md:bottom-10 md:left-auto md:right-16 md:px-4`}
+          className={`fixed z-[4] flex min-h-11 items-center gap-2 bg-[#10324a] text-white shadow-lg rounded-full ${compact ? "top-[calc(var(--safe-top)+1rem+var(--trip-header-height))] left-3 px-3 max-md:[@media(max-height:479px)]:hidden" : "bottom-[calc(40dvh+1rem+var(--safe-bottom))] left-3 px-4"} md:top-auto md:bottom-10 md:left-auto md:right-16 md:px-4`}
         >
           <Compass size={19} aria-hidden />
           <span className="font-semibold text-sm">

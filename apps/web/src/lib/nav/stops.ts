@@ -11,7 +11,8 @@ export type NumberedStop = { n: number; coord: Coord };
  */
 export const STOP_REACHED_M = 30;
 
-const STOP_ARRIVAL = /^Arrive at stop (\d+)\b/;
+// as the API words it (routing/client.py), in English or Japanese
+const STOP_ARRIVAL = /^(Arrive at stop |経由地)(\d+)/;
 
 /**
  * The trip's stops still ahead of `alongM` on this route, in order. A reroute goes
@@ -25,7 +26,7 @@ export function stopsAhead(
 ): NumberedStop[] {
   return stops.filter((stop) => {
     const step = r.route.steps.find(
-      (s) => STOP_ARRIVAL.exec(s.instruction)?.[1] === String(stop.n),
+      (s) => STOP_ARRIVAL.exec(s.instruction)?.[2] === String(stop.n),
     );
     if (!step) return true; // can't place it: keep it
     return r.cum[step.shapeRange[0]] - alongM > STOP_REACHED_M;
@@ -42,14 +43,14 @@ export function numberStops(route: Route, numbers: number[]): Route {
     ...route,
     steps: route.steps.map((s) => {
       const m = STOP_ARRIVAL.exec(s.instruction);
-      const n = m ? numbers[Number(m[1]) - 1] : undefined;
+      const n = m ? numbers[Number(m[2]) - 1] : undefined;
       return n === undefined
         ? s
         : {
             ...s,
             instruction: s.instruction.replace(
               STOP_ARRIVAL,
-              `Arrive at stop ${n}`,
+              (_, word) => `${word}${n}`,
             ),
           };
     }),

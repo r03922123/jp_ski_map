@@ -17,8 +17,8 @@ export function ImportDialog({
   /** Called with what was added (T5: shown in Saved), or null when nothing was */
   onDone: (added: string | null) => void;
 }) {
-  const result = useMemo(() => decodeImport(code), [code]);
   const { t } = useI18n();
+  const result = useMemo(() => decodeImport(code, t), [code, t]);
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
@@ -74,6 +74,7 @@ export function ImportDialog({
                       before,
                       savedStore.getSnapshot(),
                       result.list,
+                      t,
                     ),
                   );
                 }}

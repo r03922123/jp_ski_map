@@ -890,7 +890,7 @@ export function MapShell() {
                     {routeSetup &&
                       (!origin || !hasDestination || mapEndpoint) && (
                         <fieldset
-                          aria-label="Pick an endpoint on the map"
+                          aria-label={t.pickEndpoint}
                           className="m-0 flex flex-wrap gap-2 border-0 p-0"
                         >
                           {mapEndpoint ? (

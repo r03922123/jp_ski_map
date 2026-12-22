@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import type { components, operations } from "@/lib/api-types";
+import type { Locale } from "@/lib/i18n";
 import { recordCacheTimestamp } from "@/lib/offline";
 
 export type Resort = components["schemas"]["Resort"];
@@ -212,22 +213,35 @@ export const fetchRoute = (mode: Mode, from: Coord, to: Coord) =>
   );
 
 /** Primary route plus up to two alternates. */
-export const fetchRoutes = (mode: Mode, from: Coord, to: Coord) =>
+export const fetchRoutes = (
+  mode: Mode,
+  from: Coord,
+  to: Coord,
+  lang: Locale = "en",
+) =>
   getJson<RouteSet>(
-    `/api/routes?mode=${mode}&from=${latLng(from)}&to=${latLng(to)}`,
+    `/api/routes?mode=${mode}&from=${latLng(from)}&to=${latLng(to)}${lang === "en" ? "" : `&lang=${lang}`}`,
   );
 
 /** One route through ordered points (e.g. a bus ride's stops). */
 export async function fetchPath(
   mode: Mode,
   points: Coord[],
-  { stopAtPoints = false }: { stopAtPoints?: boolean } = {},
+  {
+    stopAtPoints = false,
+    lang = "en",
+  }: { stopAtPoints?: boolean; lang?: Locale } = {},
 ): Promise<Route> {
   const response = await fetch("/api/route/path", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // stopAtPoints: the middle points are a trip's stops, not a bus line's pass-throughs
-    body: JSON.stringify({ mode, points, stopAtPoints }),
+    body: JSON.stringify({
+      mode,
+      points,
+      stopAtPoints,
+      ...(lang !== "en" && { lang }),
+    }),
   });
   return decodeJson<Route>(response);
 }

@@ -95,7 +95,9 @@ export function ListPicker({
                   }
                 />
                 <span aria-hidden="true">{LIST_ICONS[list.icon]}</span>
-                <span className="text-sm">{list.name}</span>
+                <span className="text-sm">
+                  {t.listNames[list.id] ?? list.name}
+                </span>
               </label>
             </li>
           ))}

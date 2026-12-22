@@ -301,6 +301,7 @@ describe("MapShell destination", () => {
       "walk",
       { lat: 36.69736, lng: 137.85393 },
       happo.accessPoints[0].coord,
+      "en",
     );
   });
 
@@ -396,6 +397,7 @@ describe("MapShell mode", () => {
       "walk",
       expect.anything(),
       expect.anything(),
+      "en",
     );
   });
 
@@ -709,6 +711,7 @@ describe("MapShell stops", () => {
         [fromCoord, b, a, gondola],
         {
           stopAtPoints: true,
+          lang: "en",
         },
       ),
     );
@@ -733,7 +736,7 @@ describe("MapShell stops", () => {
       expect(api.fetchPath).toHaveBeenCalledWith(
         "walk",
         [fromCoord, stop, gondola],
-        { stopAtPoints: true },
+        { stopAtPoints: true, lang: "en" },
       ),
     );
 
@@ -1448,6 +1451,7 @@ describe("MapShell destination as shown", () => {
           "walk",
           fromCoord,
           second.coord,
+          "en",
         ),
       );
     } finally {
