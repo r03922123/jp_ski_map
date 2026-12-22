@@ -83,7 +83,7 @@ describe("rank options in the URL", () => {
       mode: "walk" as const,
       resortId: null,
       rank: {
-        sort: "run_length" as const,
+        sort: "snow_depth" as const,
         maxWalkMin: 20,
         nightSkiing: true,
         hvPass: false,
@@ -97,9 +97,9 @@ describe("rank options in the URL", () => {
     expect(parseViewState(serializeViewState(state))).toEqual(state);
   });
 
-  it("defaults to walk time and no filters", () => {
+  it("defaults to new snow and no filters", () => {
     expect(parseViewState("?sort=best&maxWalk=-3").rank).toEqual({
-      sort: "walk_time",
+      sort: "new_snow",
       maxWalkMin: null,
       nightSkiing: false,
       hvPass: false,
@@ -112,22 +112,22 @@ describe("rank options in the URL", () => {
     expect(serializeViewState(view)).not.toContain("date");
   });
 
-  // the web offers walk time and three sizes (2026-11-25); a link with another sort, or with
-  // the old terrain_size, opens on the default
+  // the web offers new snow, depth, nearest and lifts open (Phase 2); a link with another
+  // sort, such as the sizes offered before, opens on the default
   it.each([
     "terrain_size",
     "fresh_snow",
-    "snow_depth",
+    "run_length",
     "crowd",
     "vertical",
-  ])("opens an old ?sort=%s link on walk time", (sort) => {
-    expect(parseViewState(`?sort=${sort}`).rank.sort).toBe("walk_time");
+  ])("opens an old ?sort=%s link on new snow", (sort) => {
+    expect(parseViewState(`?sort=${sort}`).rank.sort).toBe("new_snow");
   });
 
-  it("opens an old ?sort=price link on walk time, since price is hidden", () => {
+  it("opens an old ?sort=price link on new snow, since price is hidden", () => {
     // price is left out of SORT_KEYS until every resort has a comparable
     // 2026–27 price; putting it back makes this parse return "price"
-    expect(parseViewState("?sort=price").rank.sort).toBe("walk_time");
+    expect(parseViewState("?sort=price").rank.sort).toBe("new_snow");
   });
 });
 

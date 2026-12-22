@@ -14,6 +14,13 @@ from hakuba_api.snow.conditions import ResortSnow, resort_snow, with_reported
 from hakuba_api.snow.models import NewSnow, SnowDepth, SnowReport, SummitTemps
 from hakuba_api.snow.openmeteo import Point, fetch_hourly
 from hakuba_api.snow.reported import ReportedSnow, fetch_reported
+from hakuba_api.snow.ski_day import (
+    Hours,
+    ResortSkiDays,
+    build_ski_days,
+    from_open_meteo,
+    from_weathernews,
+)
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +41,8 @@ RETRY_AFTER_FAILURE = timedelta(seconds=60)
 # process clock: the limit is on the report's own time.
 _last_good: dict[int, list[SnowReport]] = {}
 _failed: dict[int, tuple[datetime, str]] = {}  # when, and which source
+# The hours behind the reports above, for the ski day; replaced together with them
+_model_hours: dict[int, dict[str, Hours]] = {}
 # One fetch at a time: requests that miss the cache together wait for the first one's
 # answer instead of each calling Open-Meteo, or each waiting out its timeout.
 _fetching = threading.Lock()
@@ -47,6 +56,7 @@ _fetching_reported = threading.Lock()
 def clear_cache() -> None:
     _cache.clear()
     _last_good.clear()
+    _model_hours.clear()
     _failed.clear()
     _reported_cache.clear()
 
@@ -60,6 +70,10 @@ def get_now() -> datetime:
 
 
 def snow_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
+    return _fetch_model(fetch, now)[0]
+
+
+def _fetch_model(fetch: HourlyFetcher, now: datetime) -> tuple[list[SnowReport], dict[str, Hours]]:
     resorts = load_resorts()
     points: list[Point] = []
     for r in resorts:
@@ -68,10 +82,15 @@ def snow_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
         points.append((coord.lat, coord.lng, r.stats.base_elevation_m or 0))
         points.append((coord.lat, coord.lng, r.stats.top_elevation_m or 0))
     series = fetch(points)
-    return [
+    reports = [
         build_report(r.id, base=series[2 * i], summit=series[2 * i + 1], now=now)
         for i, r in enumerate(resorts)
     ]
+    hours = {
+        r.id: from_open_meteo(base=series[2 * i], summit=series[2 * i + 1], as_of=reports[i].as_of)
+        for i, r in enumerate(resorts)
+    }
+    return reports, hours
 
 
 def slot_of(now: datetime) -> datetime:
@@ -142,6 +161,38 @@ def snow_for_resort_endpoint(
     return match
 
 
+def ski_days(fetch: HourlyFetcher, now: datetime) -> list[ResortSkiDays]:
+    """Every resort's ski days, Weathernews' forecast ahead of the Open-Meteo model."""
+    reported = reported_snow(now)
+    try:
+        model_reports(fetch, now)
+        model = _model_hours.get(id(fetch), {})
+    except UpstreamError:
+        if not any(r.forecast for r in reported.values()):
+            raise
+        model = {}
+    hour = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
+    days: list[ResortSkiDays] = []
+    for r in load_resorts():
+        rep = reported.get(r.id)
+        providers = [from_weathernews(rep.forecast, hour)] if rep and rep.forecast else []
+        if r.id in model:
+            providers.append(model[r.id])
+        days.append(build_ski_days(r.id, providers, now))
+    return days
+
+
+@router.get("/snow/ski-days", response_model=list[ResortSkiDays], response_model_by_alias=True)
+def ski_days_endpoint(
+    response: Response,
+    fetch: Annotated[HourlyFetcher, Depends(get_hourly_fetcher)],
+    now: Annotated[datetime, Depends(get_now)],
+) -> list[ResortSkiDays]:
+    days = ski_days(fetch, now)
+    set_cache_headers(response, get_snow(fetch, now), now)
+    return days
+
+
 def reported_snow(now: datetime) -> dict[str, ReportedSnow]:
     slot = slot_of(now)
     with _fetching_reported:
@@ -192,7 +243,7 @@ def model_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
             source, busy = failed[1], False
         else:
             try:
-                reports = snow_reports(fetch, now)
+                reports, hours = _fetch_model(fetch, now)
             except UpstreamError as e:
                 # Over our own request budget Open-Meteo wasn't called, so nothing failed:
                 # nothing is remembered, and with no report to serve the answer stays "busy"
@@ -207,6 +258,7 @@ def model_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
             else:
                 _cache.set(key, reports)
                 _last_good[id(fetch)] = reports
+                _model_hours[id(fetch)] = hours
                 return reports
     stale = _last_good.get(id(fetch))
     if stale is None or now - stale[0].as_of > STALE:

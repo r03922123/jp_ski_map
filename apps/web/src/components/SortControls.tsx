@@ -15,10 +15,10 @@ export function SortControls({
 }) {
   const { t } = useI18n();
   const sortLabels: Record<(typeof SORT_KEYS)[number], string> = {
-    walk_time: t.sortWalkTime,
-    runs: t.sortRuns,
-    area: t.sortArea,
-    run_length: t.sortRunLength,
+    new_snow: t.newSnow24h,
+    snow_depth: t.sortDepth,
+    walk_time: t.sortNearest,
+    lifts_open: t.sortLiftsOpen,
   };
   const set = (patch: Partial<RankOptions>) => onChange({ ...value, ...patch });
   return (
@@ -60,7 +60,7 @@ export function SortControls({
           ))}
         </select>
       </div>
-      <fieldset className="flex flex-col justify-end gap-1">
+      <fieldset className="col-span-2 m-0 flex flex-wrap gap-x-4 border-0 p-0">
         <legend className="sr-only">{t.filtersLabel}</legend>
         <label className="flex items-center gap-2">
           <input

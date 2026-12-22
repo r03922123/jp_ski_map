@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from hakuba_api.common.models import ApiModel
+from hakuba_api.snow.surface import Surface
 
 
 class ResortWeather(ApiModel):
@@ -19,6 +20,9 @@ class ResortWeather(ApiModel):
     wind_dir_deg: float | None
     snowfall_next24h_cm: float | None
     weather_code: int | None
+    # SURF&SNOW's report, else the resort's own; None = no report, so no chip
+    surface: Surface | None = None
+    surface_source: str | None = None
 
 
 class RadarLayer(ApiModel):

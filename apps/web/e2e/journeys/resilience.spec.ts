@@ -311,7 +311,7 @@ test.describe("offline mid-journey, then back online", () => {
   const cases = [
     {
       // v1.24 (#106) asks for the Walk route up front for its tab time, so switching to Walk
-      // offline usually shows it from the cache with nothing to recover; Bus is never prefetched
+      // offline usually shows it from the cache with nothing to recover; Bus is asked for by its tab
       name: "phone: switch to Bus",
       device: PHONE,
       tab: /bus/i,
@@ -351,6 +351,10 @@ test.describe("offline mid-journey, then back online", () => {
         page,
         context,
       }) => {
+        // an in-season morning: in the evening the recovered answer is "No more departures"
+        // the ranking asks for the buses too: with none saved, the tab has something to recover
+        await page.route(PATTERN.bus, (r) => r.abort());
+        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
         await page.goto(JOURNEY);
         await expect(eta(page)).toBeVisible({ timeout: 25_000 });
         await context.setOffline(true);
@@ -359,9 +363,27 @@ test.describe("offline mid-journey, then back online", () => {
         await expect(
           page.getByText(/offline|couldn.t load/i).first(),
         ).toBeVisible({ timeout: 10_000 });
+        await page.unroute(PATTERN.bus);
         await context.setOffline(false);
         await expect(c.done(page)).toBeVisible({ timeout: 20_000 });
         await expect(crashed(page)).toHaveCount(0);
+      });
+
+      test("offline, the saved buses show and say they are cached", async ({
+        page,
+        context,
+      }) => {
+        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
+        const saved = page.waitForResponse(PATTERN.bus);
+        await page.goto(JOURNEY);
+        await (await saved).finished();
+        await expect(eta(page)).toBeVisible({ timeout: 25_000 });
+        await context.setOffline(true);
+        await page.getByRole("tab", { name: c.tab }).click();
+        await expect(c.done(page)).toBeVisible();
+        await expect(
+          directions(page).getByText("cached").first(),
+        ).toBeVisible();
       });
     });
   }

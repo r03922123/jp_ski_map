@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { DepartureRow } from "@/components/DepartureRow";
 import {
   HAKUBA_STATION,
   isNearHakuba,
@@ -68,4 +69,26 @@ it("leads each departure with minutes, once the buses have loaded", async () => 
 it("takes a position in the valley as the start, not one in Tokyo", () => {
   expect(isNearHakuba({ lat: 36.866, lng: 137.866 })).toBe(true); // Cortina side
   expect(isNearHakuba({ lat: 35.68, lng: 139.77 })).toBe(false);
+});
+
+it("fades a bus that has just left, and offline shows clock times marked cached", () => {
+  const row = (minutes: number) =>
+    render(
+      <DepartureRow
+        minutes={minutes}
+        clock="07:12"
+        line="V2"
+        lineColor="#0f766e"
+        to="Happo-One"
+        onClick={() => {}}
+      />,
+    ).container.querySelector("button");
+  expect(row(12)).toHaveTextContent("in 12 minV2Happo-One07:12");
+  const gone = row(-1);
+  expect(gone).toHaveClass("opacity-40");
+  expect(gone).toHaveTextContent(/^Left/);
+
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  expect(row(12)).toHaveTextContent("07:12V2Happo-Onecached");
+  online.mockRestore();
 });

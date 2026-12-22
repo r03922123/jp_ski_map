@@ -1,19 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { BusStopCard } from "@/components/BusStopCard";
+import { CheckInButton } from "@/components/CheckInButton";
 import { LiveCamCard } from "@/components/LiveCamCard";
 import { type BusStopPick, lineColors } from "@/components/map/BusLinesLayer";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import { ResortCard } from "@/components/ResortCard";
+import { ResortSources } from "@/components/ResortSources";
+import { SaveButton } from "@/components/SaveButton";
 import { SkiLineCard } from "@/components/SkiLineCard";
+import { StampStatus } from "@/components/StampStatus";
 import {
   busMapQuery,
   type Coord,
+  elevationProfilesQuery,
   type Resort,
   type ResortWeather,
+  skiDaysQuery,
   skiLinesQuery,
   type WeatherSnapshot,
 } from "@/lib/api";
+import { useBackToClose } from "@/lib/back-close";
 import type { CameraWishes } from "@/lib/map-camera";
 import { routeBounds } from "@/lib/route-geo";
 import { resortSummary } from "@/lib/ski-stats";
@@ -126,6 +133,13 @@ export function useMapCard({
     weather?.resorts.map((w) => [w.resortId, w]) ?? [],
   );
   const [picked, setPicked] = useState<Picked | null>(null);
+  // the resort page: half the screen, or all of it (Back returns to the half)
+  const [full, setFull] = useState(false);
+  const onResort = picked?.kind === "resort";
+  if (full && !onResort) setFull(false);
+  useBackToClose(full, () => setFull(false));
+  const profiles = useQuery({ ...elevationProfilesQuery, enabled: onResort });
+  const skiDays = useQuery({ ...skiDaysQuery, enabled: onResort });
   // the whole lines, for the ski cards' profile, resort sums and frame (v1.4, v1.5); asked
   // for when the first one opens, then kept (a disabled query still hands back what it has)
   const skiLines = useQuery({
@@ -207,6 +221,29 @@ export function useMapCard({
               failed={skiLines.isError}
               weather={weatherByResort.get(resort.id) ?? null}
               snow={snowByResort?.get(resort.id) ?? null}
+              profile={profiles.data?.find((p) => p.resortId === resort.id)}
+              skiDays={skiDays.data?.find((d) => d.resortId === resort.id)}
+              loading={profiles.isLoading || skiDays.isLoading}
+              full={full}
+              onFullChange={setFull}
+              save={
+                <SaveButton
+                  place={{
+                    id: resort.id,
+                    kind: "resort",
+                    name: resort.name.en,
+                    coord: resort.accessPoints[0].coord,
+                  }}
+                  className="size-12 rounded-[14px] bg-[#e3edf9] text-xl"
+                />
+              }
+              checkIn={
+                <>
+                  <StampStatus resortId={resort.id} />
+                  <CheckInButton resortId={resort.id} />
+                  <ResortSources statsSource={resort.statsSource} />
+                </>
+              }
               liveCamerasCount={resort.liveCameras?.length ?? 0}
               onOpenCam={() => setPicked({ kind: "cam", resortId: resort.id })}
               onDirections={

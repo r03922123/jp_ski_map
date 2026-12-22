@@ -38,6 +38,50 @@ function renderPanel(overrides: Partial<BusPanelProps> = {}) {
 }
 
 describe("BusPanel", () => {
+  describe("the bold time on the left of a row", () => {
+    const row = (minutes: number, over: Partial<BusOption> = {}) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      onTestFinished(() => void vi.useRealTimers());
+      const data = structuredClone(fixture) as BusResult;
+      const option = Object.assign(data.resorts[0].options[0], over);
+      data.resorts[0].options = [option];
+      vi.setSystemTime(Date.parse(option.departsAt) - minutes * 60_000);
+      renderPanel({ result: { status: "success", data } });
+      const button = screen
+        .getAllByRole("button")
+        .find((b) => b.hasAttribute("aria-pressed"));
+      return {
+        button,
+        bold: button?.querySelector(".font-bold")?.textContent,
+      };
+    };
+
+    it("counts down to a timed bus", () => {
+      expect(row(6).bold).toBe("in 6 min");
+    });
+
+    it("fades a bus that has left", () => {
+      const { button, bold } = row(-3);
+      expect(bold).toBe("Left");
+      expect(button).toHaveClass("opacity-40");
+    });
+
+    it("never counts down to another stop's departure", () => {
+      const { button, bold } = row(6, { timed: false });
+      expect(bold).toBe("—");
+      expect(button).toHaveTextContent(/stop times not published/i);
+      expect(button).not.toHaveTextContent("in 6 min");
+    });
+
+    it("offline, gives the saved clock time and says it is saved", () => {
+      const online = vi
+        .spyOn(navigator, "onLine", "get")
+        .mockReturnValue(false);
+      onTestFinished(() => online.mockRestore());
+      expect(row(6).bold).toMatch(/^(≈)?\d\d:\d\dcached$/);
+    });
+  });
+
   it("lists each resort with its next departures", () => {
     renderPanel();
 
@@ -50,14 +94,14 @@ describe("BusPanel", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("shows walk and wait for an option", () => {
+  it("shows walk and boarding stop for an option", () => {
     renderPanel();
 
     const card = screen.getByRole("region", {
       name: "Hakuba47 Mountain Resort",
     });
     expect(
-      within(card).getAllByText(/walk <1 min · wait 11 min/).length,
+      within(card).getAllByText(/walk <1 min · Board /).length,
     ).toBeGreaterThan(0);
   });
 
@@ -953,5 +997,44 @@ describe("BusPanel sort and total time (v1.35)", () => {
     renderPanel({ showNight: true });
 
     expect(screen.queryByLabelText("Sort")).not.toBeInTheDocument();
+  });
+
+  it("pulls an edited date into the season when the season loads after the edit", () => {
+    vi.useFakeTimers({ now: new Date("2026-11-03T10:00:00+09:00") });
+    onTestFinished(() => void vi.useRealTimers());
+    const onDepartAtChange = vi.fn();
+    const props: BusPanelProps = {
+      resorts,
+      result: { status: "loading" },
+      night: { status: "idle" },
+      showNight: false,
+      onShowNightChange: vi.fn(),
+      freeOnly: false,
+      onFreeOnlyChange: vi.fn(),
+      departAt: "2026-11-03T10:00",
+      onDepartAtChange,
+      selected: null,
+      onSelect: vi.fn(),
+    };
+    const seasonSpan = { start: "2026-12-12", end: "2027-03-31" };
+
+    // not edited: "now" stays, and the panel says when the shuttles start
+    const view = render(<BusPanel {...props} />);
+    view.rerender(<BusPanel {...props} seasonSpan={seasonSpan} />);
+    expect(onDepartAtChange).not.toHaveBeenCalled();
+
+    view.rerender(<BusPanel {...props} />);
+    const box = screen.getByLabelText("Leave after");
+    fireEvent.change(box, { target: { value: "2020-01-15T08:00" } });
+    fireEvent.blur(box);
+    expect(onDepartAtChange).toHaveBeenLastCalledWith("2026-11-03T00:00");
+    view.rerender(
+      <BusPanel
+        {...props}
+        departAt="2026-11-03T00:00"
+        seasonSpan={seasonSpan}
+      />,
+    );
+    expect(onDepartAtChange).toHaveBeenLastCalledWith("2026-12-12T00:00");
   });
 });

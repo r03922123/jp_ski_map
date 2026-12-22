@@ -1,8 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const CACHED_AT_KEY = "hakuba:cached-as-of";
+
+/** Once the page is quiet, save the valley's terrain (2.9 MB) for offline, unless on data saver. */
+function saveTerrainWhenIdle() {
+  const link = (navigator as { connection?: { saveData?: boolean } })
+    .connection;
+  if (link?.saveData) return;
+  void navigator.serviceWorker.ready.then((reg) =>
+    setTimeout(
+      () => reg.active?.postMessage({ type: "HAKUBA_SAVE_TERRAIN" }),
+      5000,
+    ),
+  );
+}
 
 function formatHHMM(iso: string): string {
   const d = new Date(iso);
@@ -32,6 +45,23 @@ export function readCacheTimestamp(): string | null {
     return null;
   }
 }
+
+function onConnection(changed: () => void) {
+  window.addEventListener("online", changed);
+  window.addEventListener("offline", changed);
+  return () => {
+    window.removeEventListener("online", changed);
+    window.removeEventListener("offline", changed);
+  };
+}
+
+/** Whether the phone has no connection now. */
+export const useOffline = () =>
+  useSyncExternalStore(
+    onConnection,
+    () => !navigator.onLine,
+    () => false,
+  );
 
 /**
  * Registers /sw.js and tracks online/offline status + "cached as of HH:MM".
@@ -67,9 +97,12 @@ export function useOfflineStatus() {
     };
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // SW registration may be blocked in restricted contexts
-      });
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then(saveTerrainWhenIdle)
+        .catch(() => {
+          // SW registration may be blocked in restricted contexts
+        });
       navigator.serviceWorker.addEventListener("message", onSwMessage);
     }
 

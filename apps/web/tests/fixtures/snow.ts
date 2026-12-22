@@ -13,6 +13,7 @@ export const modelSnow = (over: Partial<ResortSnow> = {}): ResortSnow => ({
   depthSource: "model",
   reportedDepthCm: null,
   reportedDepthAt: null,
+  newSnowAsOf: "2026-01-12T07:00:00+09:00",
   newSnowSource: "Open-Meteo model estimate",
   temperatureSource: "Weathernews forecast",
   temperatureAsOf: "2026-01-12T07:00:00+09:00",

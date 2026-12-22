@@ -1,6 +1,6 @@
 /* Hakuba Ski Map Service Worker — caches app shell, Hakuba tile pack, and GTFS/shuttle data */
 
-const SHELL_CACHE = "hakuba-shell-v2";
+const SHELL_CACHE = "hakuba-shell-v3";
 const DATA_CACHE = "hakuba-data-v2";
 const TILE_CACHE = "hakuba-tiles-v2";
 
@@ -9,6 +9,7 @@ const SHELL_PRECACHE = [
   "/connect",
   "/manifest.webmanifest",
   "/maplibre/maplibre-gl-worker.mjs",
+  "/map/style.json",
 ];
 
 const DATA_PRECACHE = [
@@ -17,9 +18,50 @@ const DATA_PRECACHE = [
   "/api/bus/season",
   "/api/weather",
   "/api/snow/resorts",
+  "/api/snow/ski-days",
+  "/api/elevation-profiles",
 ];
 
-const TILE_HOSTS = ["tiles.openfreemap.org", "tiles.mapterhorn.com"];
+const TILE_HOSTS = ["tiles.openfreemap.org", "s3.amazonaws.com"];
+
+// The valley's terrain, so the mountains still show offline: every tile of the style's
+// terrain source over the Hakuba bbox (40 tiles, 2.9 MB; docs/design/phase-2/map).
+const TERRAIN_BBOX = { west: 137.75, south: 36.55, east: 137.95, north: 36.9 };
+const TERRAIN_ZOOMS = [8, 9, 10, 11, 12];
+
+function terrainUrls() {
+  const x = (lng, n) => Math.floor(((lng + 180) / 360) * n);
+  const y = (lat, n) => {
+    const r = (lat * Math.PI) / 180;
+    return Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * n);
+  };
+  const { west, south, east, north } = TERRAIN_BBOX;
+  return TERRAIN_ZOOMS.flatMap((z) => {
+    const n = 2 ** z;
+    const urls = [];
+    for (let i = x(west, n); i <= x(east, n); i++)
+      for (let j = y(north, n); j <= y(south, n); j++)
+        urls.push(
+          `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${i}/${j}.png`,
+        );
+    return urls;
+  });
+}
+
+async function saveTerrain() {
+  const cache = await caches.open(TILE_CACHE);
+  await Promise.allSettled(
+    terrainUrls().map(async (url) => {
+      if (!(await cache.match(url))) await cache.add(url);
+    }),
+  );
+}
+
+// the page asks once it is idle, so the first map never waits for this
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "HAKUBA_SAVE_TERRAIN")
+    event.waitUntil(saveTerrain());
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -60,6 +102,7 @@ function isApiDataRequest(url) {
       url.pathname.startsWith("/api/ski-lines") ||
       url.pathname.startsWith("/api/weather") ||
       url.pathname.startsWith("/api/snow") ||
+      url.pathname === "/api/elevation-profiles" ||
       url.pathname.startsWith("/api/rank") ||
       // a link's place ids: without the start's name the kept buses don't match offline
       url.pathname === "/api/places/resolve")
@@ -80,7 +123,8 @@ function isUnversioned(url) {
   return (
     TILE_HOSTS.includes(url.hostname) ||
     (url.origin === self.location.origin &&
-      url.pathname.startsWith("/maplibre/"))
+      (url.pathname.startsWith("/maplibre/") ||
+        url.pathname.startsWith("/map/")))
   );
 }
 
@@ -175,7 +219,7 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            // the worker is precached in the shell: replace that copy, or it answers first
+            // the worker and style are precached in the shell: replace that copy, or it answers first
             const name =
               url.origin === self.location.origin ? SHELL_CACHE : TILE_CACHE;
             caches.open(name).then((c) => c.put(request, copy));

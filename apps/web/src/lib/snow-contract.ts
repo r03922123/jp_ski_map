@@ -8,7 +8,7 @@ import type { Messages } from "@/lib/i18n/en";
 /** The API's record (services/api snow/conditions.py), generated into api-types.ts. */
 export type { ResortSnow } from "@/lib/api";
 
-const CACHE_KEY = "hakuba:snow-contract:v2"; // v1 held made-up fallback values
+const CACHE_KEY = "hakuba:snow-contract:v3"; // v1 held made-up fallback values, v2 no lifts
 const CACHE_TTL_MS = 10 * 60 * 1000; // reloads within 10 min show the same numbers
 
 type CachedSnow = { savedAt: number; items: ResortSnow[] };
@@ -128,6 +128,20 @@ const POINT_EN: Record<string, string> = {
 
 export function pointLabel(point: string, locale: "en" | "ja"): string {
   return locale === "en" ? (POINT_EN[point] ?? point) : point;
+}
+
+/**
+ * The measuring point's height in metres, when its name gives one: "Top(1450)", or 山麓, the
+ * foot. Null for a name alone (黒菱): its height isn't published, and we don't make one up.
+ */
+export function reportedHeight(
+  point: string | null | undefined,
+  baseM: number,
+): number | null {
+  if (!point) return null;
+  if (point.includes("山麓")) return baseM;
+  const m = point.match(/[(（](\d{3,4})\s*m?[)）]/);
+  return m ? Number(m[1]) : null;
 }
 
 /** Format a nullable metric: null renders as "—". */

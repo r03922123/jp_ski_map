@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  BASE_SOURCE,
   HAKUBA_VIEW,
   MAP_ATTRIBUTION,
   MAP_STYLE_URL,
@@ -15,8 +17,24 @@ describe("map-config", () => {
     });
   });
 
-  it("uses the keyless OpenFreeMap liberty style", () => {
-    expect(MAP_STYLE_URL).toBe("https://tiles.openfreemap.org/styles/liberty");
+  it("uses our versioned style, its terrain above land cover and under water, roads and labels", () => {
+    expect(MAP_STYLE_URL).toBe("/map/style.json");
+    const { layers, sources } = JSON.parse(
+      readFileSync("public/map/style.json", "utf8"),
+    ) as {
+      layers: { id: string; type: string }[];
+      sources: Record<string, { maxzoom?: number; encoding?: string }>;
+    };
+    const ids = layers.map((l) => l.id);
+    const relief = ids.indexOf("hillshade");
+    expect(relief).toBeGreaterThan(ids.indexOf("landcover_wood"));
+    expect(relief).toBeLessThan(ids.indexOf("water"));
+    expect(relief).toBeLessThan(layers.findIndex((l) => l.type === "symbol"));
+    expect(sources.terrain).toMatchObject({
+      encoding: "terrarium",
+      maxzoom: 12,
+    });
+    expect(sources).toHaveProperty(BASE_SOURCE);
   });
 });
 

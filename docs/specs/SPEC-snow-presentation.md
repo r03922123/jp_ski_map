@@ -1,0 +1,84 @@
+# Spec: snow-presentation
+
+> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, ski-runs, resort-catalog. Consumed by: web-app.
+
+What each card shows, where its source goes, and what it says with no data. Colours and sizes: `DESIGN.md`.
+The API does every sum and every rule; the web only draws what it is given.
+
+## Cards
+
+| Card | Hero | Second | Source and time | No data |
+|---|---|---|---|---|
+| Resort page, sky | New snow, past 24 h (48px) | Summit temperature, marked "Forecast" | Right under each number | "—" |
+| Elevation profile | The slope line, base to summit | Depth, temperature and lifts pinned at their own height | Under the drawing | No terrain: a straight line between the stated heights |
+| Lifts | "n / m open" | Bar, one segment per lift: grey none, yellow some, green all | Under the bar, with the resort's update time | "— / m" from the catalogue, no bar colour |
+| Snow surface | One chip: powder, groomed, icy, wet, spring | – | Beside the chip | No chip at all |
+| Ski day | Overnight and daytime snow, two segments with widths in proportion | Flags: strong wind, night freeze, day thaw | On each segment | "—" |
+| Hour by hour | Temperature | Snow, wind | Above the strip | The strip is left out |
+| Map pin | Name and one number, the reported depth (never a model's) | A grey dot when closed | On the resort page | "—" |
+| Ranking row (64px) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Under the list | "—" |
+| Departure row (56px) | Minutes until it leaves | Line, where to, clock time | – | A bus that has left fades to 40% |
+| Chosen trip | Whole time (32px) | One bar, a coloured piece a leg | – | A leg with no time gets an even share |
+
+The resort opens as a half sheet (new snow, summit, slope); "Full report" gives the whole page. The home sheet has
+three stages: 18% the next departure, 52% the board, 92% the ranking. From 768 px wide all of it stands in one
+380 px column beside the map. Offline, a 28 px strip on top gives the time of the data, and countdowns become the
+saved clock times, marked "cached".
+
+- A depth reported at one point is drawn with that point's name (黒菱). Its height isn't published, so its pin sits
+  at mid-slope, is labelled with the name, and never says "base" or "summit".
+- Older than 90 minutes: the number turns grey and its source gets a clock.
+- In season with no lift running by the resort's own count, the status is "No lifts running", not "Open".
+- A column of ten resorts is dated by its oldest value.
+- An untimed bus has no countdown: its known time is at another stop.
+- The words are fixed: "Reported" (回報), "Model estimate" (模型估計), "Forecast" for Weathernews' forecast.
+
+## Contracts
+
+### `GET /api/elevation-profiles` → `ElevationProfile[]`
+```jsonc
+{ "resortId": "happo-one", "shape": "terrain", "source": "Terrain Tiles (SRTM)",
+  "points": [{ "distanceM": 0, "elevationM": 779 }, …],   // 61, base first
+  "lifts": [{ "id": "…", "name": "…", "liftType": "gondola", "baseElevationM": 767, "topElevationM": 1391 }],
+  "ridges": [[…61 heights…], […]] }
+```
+- The ground under a straight line from the resort's first access point to the top of its highest ski lift, read from
+  the same Terrarium tiles the map draws (zoom 12, about 31 m a pixel). It isn't a run.
+- `ridges` is the real ground 0.6 and 1.2 km beside that line, at the same 61 distances, for the hills behind it.
+- Tsugaike's sightseeing ropeway doesn't count as a ski lift: it ends far above the top lift.
+- Tiles unreachable: `shape: "straight"`, two points from the resort's stated heights and no ridges, cached one minute. A tile that failed isn't asked for again
+  within that minute, so a hanging host costs one 8 s wait, not one per resort.
+- All resorts in one answer, so the service worker keeps every profile for offline.
+
+### `GET /api/snow/ski-days` → `ResortSkiDays[]`
+```jsonc
+{ "resortId": "happo-one", "hoursSource": "Weathernews forecast", "hoursAsOf": "…",
+  "days": [{ "date": "2026-12-24", "windMaxMs": 6, "flags": ["night_freeze", "day_thaw"],
+             "overnight": { "start": "…T16:00", "end": "…T06:00", "snowCm": 4.9, "source": "Weathernews forecast", "asOf": "…", … },
+             "daytime": { "start": "…T06:00", "end": "…T16:00", "snowCm": 0, … } }],   // 3 days
+  "hours": [{ "at": "…", "tempC": -7, "snowCm": 0, "windMs": 3, "weatherCode": 100 }] }  // 24, summit
+```
+- The ski day of the 24th is the night before it (16:00 to 06:00) plus its daytime (06:00 to 16:00). From 16:00 the
+  next day's ski day is the current one.
+- One provider per segment: Weathernews if its forecast covers every hour, else Open-Meteo. Weathernews starts at the
+  current hour, so a segment already under way is Open-Meteo's. The two are never added together.
+- `asOf` is per segment: in an outage the last model run is served for up to six hours, under its own time.
+- One missing hour makes the sum `null`, never a smaller number.
+
+| Flag | Rule |
+|---|---|
+| `strong_wind` 強風 | Summit wind of 15 m/s or more in a daytime hour still ahead (JMA's word 強い風 starts there) |
+| `night_freeze` 夜凍 | Above 0 °C at the foot the day before, then 0 °C or below overnight: a hard surface in the morning |
+| `day_thaw` 日融 | Above 0 °C at the foot during the day |
+
+### Added to existing answers
+- `ResortSnow.newSnowAsOf`: the time of the new-snow number, which can be from another source than the depth.
+- `ResortSnow.lifts` (`/api/snow/resorts`): `{open, total, asOf, source}` or `null`. Counted from the lift table on the
+  resort's hakubavalley.com page, the page the depth comes from. Only an update from today counts. A lift listed twice
+  (day and night) is one lift, open if either row is. An unknown status, or a table cut short, gives `null`.
+- `ResortWeather.surface`, `surfaceSource` (`/api/weather`): SURF&SNOW's report first, then the resort's own word for
+  it. Words outside the table in `services/api/src/hakuba_api/snow/surface.py` give `null`. The model is never asked.
+
+## Checks
+- `services/api/tests/snow/test_ski_day.py`, `services/api/tests/snow/test_lifts_and_surface.py`,
+  `services/api/tests/terrain/test_profile.py`, on pages and tiles recorded 2026-12-22.

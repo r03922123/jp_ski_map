@@ -13,6 +13,7 @@ One source per quantity and resort, in this order. A value from the next source 
 | Snow depth | **hakubavalley.com** resort page (`/en/weather_en/detail_<resort>_en/`), `source: "Reported by the resort (hakubavalley.com)"` | **Weathernews** `spotobs/<spotid>.json` `depth` (999 means no report), "Reported depth (Weathernews)" | **Open-Meteo** summit depth, "Open-Meteo model estimate"; none at all → `null`, "No depth data" |
 | Temperature (summit, this hour) | **Weathernews** `fcst_v2/<spotid>.json`, the row whose `tm` is the current hour | — | **Open-Meteo**, for that resort's summit and base together |
 | New snow, past and next | **Open-Meteo** (always labelled a model estimate) | — | `null` |
+| Lifts open n/m, snow surface chip | see [SPEC-snow-presentation](SPEC-snow-presentation.md) | – | `null` |
 | Open status, snow quality | Weathernews | SURF&SNOW (`surfsnow.jp`), cached 1 h | — |
 
 - One path: `reported_snow` and `model_reports` feed `get_snow` (`services/api/src/hakuba_api/snow/router.py`); `/api/snow`, `/api/snow/resorts`, `/api/weather`, `/api/rank` and the agent tools all read it.

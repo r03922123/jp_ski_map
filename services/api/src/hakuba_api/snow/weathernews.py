@@ -4,7 +4,7 @@ Its reported depth and temperature forecast reach users only through `snow.route
 so the map and the list can't disagree.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, cast
 
@@ -34,6 +34,10 @@ class WeathernewsFcst:
     wind_speed_ms: float | None
     wind_dir_deg: float | None
     weather_code: int | None
+    # summit, by JST hour, from the current one on
+    summit_snow: dict[datetime, float] = field(default_factory=dict[datetime, float])  # cm
+    summit_wind: dict[datetime, float] = field(default_factory=dict[datetime, float])  # m/s
+    summit_weather: dict[datetime, int] = field(default_factory=dict[datetime, int])
 
 
 @dataclass(frozen=True)
@@ -114,14 +118,19 @@ def parse_spot_obs(data: Any) -> WeathernewsObs | None:
     )
 
 
-def _hourly_temps(rows: list[dict[str, Any]]) -> dict[datetime, float]:
-    """By timestamp, not position: the first row is not always the current hour."""
-    temps: dict[datetime, float] = {}
+def _hourly(rows: list[dict[str, Any]], key: str, low: float, high: float) -> dict[datetime, float]:
+    """By timestamp, not position: the first row is not always the current hour. A value
+    outside `low`..`high` is a sentinel (their -99, 999), not a reading."""
+    values: dict[datetime, float] = {}
     for row in rows:
-        tm, temp = _to_int(row.get("tm")), _to_float(row.get("AIRTMP"))
-        if tm is not None and temp is not None and -60 <= temp <= 50:
-            temps[datetime.fromtimestamp(tm, tz=JST)] = temp
-    return temps
+        tm, value = _to_int(row.get("tm")), _to_float(row.get(key))
+        if tm is not None and value is not None and low <= value <= high:
+            values[datetime.fromtimestamp(tm, tz=JST)] = value
+    return values
+
+
+def _hourly_temps(rows: list[dict[str, Any]]) -> dict[datetime, float]:
+    return _hourly(rows, "AIRTMP", -60, 50)
 
 
 def _hour_row(rows: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
@@ -150,6 +159,9 @@ def parse_spot_fcst(data: Any, now: datetime) -> WeathernewsFcst | None:
         wind_speed_ms=_to_float(top_now.get("WNDSPD")),
         wind_dir_deg=_wnddir_to_deg(top_now.get("WNDDIR")),
         weather_code=_to_int(top_now.get("WX")),
+        summit_snow=_hourly(top_srf, "SNOW", 0, 50),
+        summit_wind=_hourly(top_srf, "WNDSPD", 0, 80),
+        summit_weather={t: int(v) for t, v in _hourly(top_srf, "WX", 1, 999).items()},
     )
 
 

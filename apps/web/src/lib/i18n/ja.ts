@@ -143,6 +143,57 @@ export const ja: Messages = {
   allLinesAtStop: "このバス停の路線一覧",
 
   // Resort details & Snow contract (T1)
+  kindReported: "スキー場報告",
+  kindModel: "モデル推定",
+  kindForecast: "予報",
+  olderThan90Min: "90分以上前の情報",
+  newSnow24h: "24時間の新雪",
+  summitWord: "山頂",
+  baseWord: "山麓",
+  depthAtSummit: "山頂の積雪",
+  partlyOpen: "一部営業",
+  noLiftsRunning: "リフト運行なし",
+  noReportToday: "本日の報告なし",
+  liftsOpenOf: (open: number, total: number) =>
+    `リフト ${total}本中${open}本が運行`,
+  elevationProfile: "山頂から山麓までの断面",
+  pointHeightUnknown: (point: string) =>
+    `${point}の標高は公表されていないため、斜面の中ほどに示しています。`,
+  pointNotSaid:
+    "測定地点が公表されていないため、積雪は斜面の中ほどに示しています。",
+  straightProfile: "スキー場が公表する標高を直線で結んでいます。",
+  fullReport: "詳しく見る",
+  lessWord: "閉じる",
+  saveWord: "保存",
+  skiDayOf: (day: string) => `${day}のスキー`,
+  overnight: "夜間",
+  daytime: "日中",
+  hourByHour: "1時間ごと",
+  atTheSummit: "山頂の予報",
+  flags: {
+    strong_wind: "強風",
+    night_freeze: "夜間凍結",
+    day_thaw: "日中融雪",
+  },
+  surfaces: {
+    powder: "粉雪",
+    groomed: "圧雪",
+    icy: "アイスバーン",
+    wet: "湿雪",
+    spring: "春雪",
+  },
+  aboutMountain: "ゲレンデ情報",
+  departedWord: "出発済",
+  cachedWord: "保存済み",
+  sortDepth: "積雪の深さ",
+  sortNearest: "近い順",
+  sortLiftsOpen: "リフト運行率",
+  colNew: "新雪 cm",
+  colDays: "3日間",
+  colBus: "バス",
+  threeDays: (cm: string) => `今後3日間の降雪 ${cm} cm`,
+  busRide: (time: string) => `バス${time}`,
+  walkAway: (time: string) => `~ 徒歩${time}`,
   details: "詳細",
   lifts: "リフト数",
   gondolas: (n: number) => `ゴンドラ ${n}`,
@@ -235,8 +286,8 @@ export const ja: Messages = {
   connectAiAssistant: "AIアシスタントと連携",
 
   // Offline (T5)
-  offlineCachedAsOf: (hhmm: string) => `オフライン — ${hhmm}時点のキャッシュ`,
-  offlineNoTimestamp: "オフライン — キャッシュデータを表示中",
+  offlineCachedAsOf: (hhmm: string) => `オフライン · ${hhmm}時点のデータ`,
+  offlineNoTimestamp: "オフライン · 保存データを表示中",
 
   // /connect page (T2)
   connectTitle: "AIアシスタントと連携",

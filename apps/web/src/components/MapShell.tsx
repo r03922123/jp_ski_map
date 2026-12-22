@@ -193,7 +193,7 @@ export function MapShell() {
   const [style, setStyle] = useState("Alpine");
   useBackToClose(layersOpen, () => setLayersOpen(false));
   const [showCams, setShowCams] = useState(false);
-  const [showSkiLines, setShowSkiLines] = useState(false);
+  const [showSkiLines, setShowSkiLines] = useState(true);
   const [showBusLines, setShowBusLines] = useState(false);
   const [routeFilter, setRouteFilter] = useState("");
   const network = useQuery({ ...busMapQuery, enabled: showBusLines });
@@ -470,6 +470,7 @@ export function MapShell() {
     !savedOpen && origin !== null && mode !== "bus" && routeData !== null;
 
   const noStart = origin === null && !routeSetup && filledStops.length === 0;
+  const atHome = !savedOpen && noStart && !showToBox;
 
   return (
     <main
@@ -728,6 +729,8 @@ export function MapShell() {
           // a destination with no start: the sheet would hold only the hint on how to set one
           hiddenOnPhone={noStart && !savedOpen && showToBox}
           slim={slimSheet}
+          home={atHome}
+          pill={atHome && !explorePlace}
         >
           {savedOpen ? (
             <SavedPanel
@@ -752,67 +755,71 @@ export function MapShell() {
               onClose={() => setSavedOpen(false)}
               notice={savedNotice}
             />
-          ) : noStart && !showToBox ? (
-            <RightNowHome
-              origin={homeGeo ?? HAKUBA_STATION.coord}
-              usingFallback={homeGeo === null}
-              resorts={resorts.data ?? []}
-              myHotel={
-                savedState.places.find((p) => p.label === "hotel") ?? null
-              }
-              onSelectResort={(id) => card.openResort(id)}
-              onOpenSkiToday={() => {
-                edit({
-                  type: "startSet",
-                  start: {
-                    by: "pin",
-                    pin: homeStart,
-                  },
-                });
-                edit({ type: "modeChanged", mode: "walk" });
-              }}
-              onOpenBus={() => {
-                edit({
-                  type: "startSet",
-                  start: {
-                    by: "pin",
-                    pin: homeStart,
-                  },
-                });
-                edit({ type: "modeChanged", mode: "bus" });
-              }}
-              onOpenFoodNearby={() => {
-                const chip = document.querySelector<HTMLButtonElement>(
-                  '[data-category-chip="food"]',
-                );
-                chip?.click();
-              }}
-              onOpenMyHotel={() => {
-                const hotel = savedState.places.find(
-                  (p) => p.label === "hotel",
-                );
-                if (hotel) {
+          ) : atHome ? (
+            // a shared link opens on its trip: until it is read, a home shown for a moment
+            // would take a tap that the link's trip then throws away
+            linkRead && (
+              <RightNowHome
+                origin={homeGeo ?? HAKUBA_STATION.coord}
+                usingFallback={homeGeo === null}
+                resorts={resorts.data ?? []}
+                myHotel={
+                  savedState.places.find((p) => p.label === "hotel") ?? null
+                }
+                onSelectResort={(id) => card.openResort(id)}
+                onOpenSkiToday={() => {
                   edit({
                     type: "startSet",
-                    start: { by: "saved", place: hotel },
+                    start: {
+                      by: "pin",
+                      pin: homeStart,
+                    },
                   });
-                  setFlyTo(hotel.coord);
-                } else {
-                  setSavedOpen(true);
-                }
-              }}
-              onPickDeparture={(opt) => {
-                edit({
-                  type: "startSet",
-                  start: {
-                    by: "pin",
-                    pin: homeStart,
-                  },
-                });
-                edit({ type: "modeChanged", mode: "bus" });
-                edit({ type: "busTapped", bus: opt });
-              }}
-            />
+                  edit({ type: "modeChanged", mode: "walk" });
+                }}
+                onOpenBus={() => {
+                  edit({
+                    type: "startSet",
+                    start: {
+                      by: "pin",
+                      pin: homeStart,
+                    },
+                  });
+                  edit({ type: "modeChanged", mode: "bus" });
+                }}
+                onOpenFoodNearby={() => {
+                  const chip = document.querySelector<HTMLButtonElement>(
+                    '[data-category-chip="food"]',
+                  );
+                  chip?.click();
+                }}
+                onOpenMyHotel={() => {
+                  const hotel = savedState.places.find(
+                    (p) => p.label === "hotel",
+                  );
+                  if (hotel) {
+                    edit({
+                      type: "startSet",
+                      start: { by: "saved", place: hotel },
+                    });
+                    setFlyTo(hotel.coord);
+                  } else {
+                    setSavedOpen(true);
+                  }
+                }}
+                onPickDeparture={(opt) => {
+                  edit({
+                    type: "startSet",
+                    start: {
+                      by: "pin",
+                      pin: homeStart,
+                    },
+                  });
+                  edit({ type: "modeChanged", mode: "bus" });
+                  edit({ type: "busTapped", bus: opt });
+                }}
+              />
+            )
           ) : (
             <ModePanel
               mode={mode}
@@ -975,6 +982,9 @@ export function MapShell() {
                     fetching={ranking.isFetching}
                     selectedResortId={selectedResortId}
                     onSelectResort={chooseResort}
+                    onOpenResort={(id) => card.openResort(id)}
+                    origin={origin}
+                    originName={originName}
                   />
                 )
               }
@@ -1089,7 +1099,7 @@ export function MapShell() {
               ) : (
                 <Layers size={21} aria-hidden />
               )}
-              {(showBusLines || showCams || showSkiLines || show3D) && (
+              {(showBusLines || showCams || !showSkiLines || show3D) && (
                 <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
               )}
             </button>

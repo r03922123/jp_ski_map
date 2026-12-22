@@ -24,8 +24,10 @@ TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 
 SortKey = Literal[
     "walk_time",
+    "new_snow",
     "fresh_snow",
     "snow_depth",
+    "lifts_open",
     "runs",
     "area",
     "run_length",
@@ -185,9 +187,11 @@ def rank_resorts(
 ) -> list[dict[str, Any]]:
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
-    origin: 'lat,lng'. sort: walk_time (shortest walk first), fresh_snow
+    origin: 'lat,lng'. sort: walk_time (shortest walk first), new_snow
+    (cm, past 24 h, a model estimate), fresh_snow
     (cm, past 24 h + half of next 24 h), snow_depth (cm, reported by the resort, else
     the model's summit),
+    lifts_open (share of lifts open, 0 to 1, as the resort reports today),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
     Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit)

@@ -11,7 +11,7 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 | Tool | Wraps | Inputs | Output (trimmed) |
 |---|---|---|---|
 | `search_place` | `GET /api/places/suggest` (local index + optional semantic retrieval) | `query`, `limit=5` | `name, nameJa, kind, coord, detail` |
-| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, fresh_snow, snow_depth, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank, resortId, name, sortValue, walkMin, summitDepthCm, newSnow24hCm, snowAsOf` |
+| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, fresh_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank, resortId, name, sortValue, walkMin, summitDepthCm, newSnow24hCm, snowAsOf` |
 | `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
 | `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng` or a resort id); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary` |
 | `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow` | — | per resort `resortId, reportedDepthCm, reportedDepthAt, depthSource, summitDepthCm, baseDepthCm` (the last two are the model's), `newSnowPast24hCm, newSnowNext24hCm, newSnowNext72hCm, newSnowSource, temperatureSource, snowAsOf` |

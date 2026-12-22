@@ -81,10 +81,13 @@ export function DirectionsPanel({
           tabIndex={-1}
           aria-live="polite"
           aria-atomic="true"
-          className="min-w-0 text-lg font-semibold max-md:[@media(max-height:479px)]:truncate max-md:group-data-[state=low]/sheet:truncate"
+          className="m-0 min-w-0 text-[13px] text-mute tabular-nums max-md:[@media(max-height:479px)]:truncate max-md:group-data-[state=low]/sheet:truncate"
         >
-          {t.etaPrefix} {formatDuration(route.durationS, locale)} ·{" "}
-          {formatDistance(route.distanceM)}
+          {t.etaPrefix} {/* the one big number on this screen */}
+          <span className="text-[32px] leading-10 font-extrabold text-ink">
+            {formatDuration(route.durationS, locale)}
+          </span>{" "}
+          · {formatDistance(route.distanceM)}
         </p>
         {onStart && (
           <button

@@ -13,8 +13,10 @@ from hakuba_api.common.cache import TtlCache
 from hakuba_api.snow.compute import JST
 from hakuba_api.snow.conditions import headline_depth_cm
 from hakuba_api.snow.models import SnowReport
+from hakuba_api.snow.reported import RESORT_REPORT
 from hakuba_api.snow.router import get_snow_by_resort
 from hakuba_api.snow.sources import HAKUBA_SOURCES, ResortSourceIds
+from hakuba_api.snow.surface import surface_of
 from hakuba_api.snow.surfsnow import fetch_snow_quality
 from hakuba_api.snow.weather_models import RadarLayer, ResortWeather, WeatherSnapshot
 from hakuba_api.snow.weathernews import (
@@ -24,6 +26,8 @@ from hakuba_api.snow.weathernews import (
 )
 
 router = APIRouter(prefix="/api")
+
+SURFSNOW_REPORT = "Reported (SURF&SNOW)"
 
 SnapshotFetcher = Callable[[datetime], WeatherSnapshot]
 SnowByResort = Callable[[], dict[str, SnowReport]]
@@ -95,6 +99,9 @@ def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> Weather
     resorts: list[ResortWeather] = []
     for w in snapshot.resorts:
         rep = snow.get(w.resort_id)
+        surface, surface_source = surface_of(w.snow_quality), SURFSNOW_REPORT
+        if surface is None:
+            surface, surface_source = (rep.surface if rep else None), RESORT_REPORT
         resorts.append(
             w.model_copy(
                 update={
@@ -102,6 +109,8 @@ def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> Weather
                     "summit_temp_c": rep.temp_c.summit_now if rep else None,
                     "base_temp_c": rep.temp_c.base_now if rep else None,
                     "snowfall_next24h_cm": rep.new_snow_cm.next24h if rep else None,
+                    "surface": surface,
+                    "surface_source": surface_source if surface else None,
                 }
             )
         )

@@ -21,7 +21,10 @@ const h = vi.hoisted(() => {
     // where the map's canvas is and where it projects a point (the camera tests change them)
     canvas: { clientHeight: 800, clientWidth: 400 },
     projected: { x: 200, y: 400 },
+    // what react-map-gl's getMap() hands out, for what its ref doesn't pass on
+    raw: { getLayer: (id: string) => ({ id }), setPaintProperty: vi.fn() },
     map: {
+      getMap: () => s.raw,
       easeTo: vi.fn(),
       fitBounds: vi.fn(),
       flyTo: vi.fn(),
@@ -983,6 +986,19 @@ describe("MapView camera moves (characterization)", () => {
         },
       ],
     ]);
+  });
+
+  it("the relief is strong at rest, follows the look, and steps back under bus lines", () => {
+    const relief = () => h.raw.setPaintProperty.mock.lastCall;
+    const { rerender } = render(view(null));
+    load();
+    expect(relief()).toEqual(["hillshade", "hillshade-exaggeration", 0.45]);
+    rerender(view(null, () => {}, {}, { terrainStyle: "Relief" }));
+    expect(relief()?.[2]).toBe(0.7);
+    rerender(
+      view(null, () => {}, {}, { terrainStyle: "Relief", showBusLines: true }),
+    );
+    expect(relief()?.[2]).toBe(0.2);
   });
 
   it("toggling 3D on and off updates terrain (null when off) and eases pitch", () => {
