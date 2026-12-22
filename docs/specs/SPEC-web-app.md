@@ -741,7 +741,7 @@ specs still pass.
 What each card shows is in [SPEC-snow-presentation](SPEC-snow-presentation.md); colours and sizes in `DESIGN.md`.
 This replaces earlier rules here where they differ:
 
-1. With no trip, the phone's sheet has three heights: 18% (the next departure), 52% (the board) and 92% (the
+1. With no trip, the phone's sheet has three heights: 18% (the next departure), 52% (the board; 40% on a phone on its side, so the map credits stay clear) and 92% (the
    ranking). With a trip the heights of v1.17 and v1.26 stay.
 2. A resort's pin is its name and its reported depth. No weather, world badge or model depth; closed is grey with a
    dot. The world and the stamp are on the resort's page.
