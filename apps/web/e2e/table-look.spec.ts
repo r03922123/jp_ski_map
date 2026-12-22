@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { devOnly } from "./dev-only";
 import { open, settled } from "./fixed-day";
-import { GPU, tableSeen } from "./table-state";
+import { GPU, tableLit, tableSeen } from "./table-state";
 
 /**
  * How the table looks (SPEC-hakuba-table T5): three fixed views without panels, and the
@@ -17,6 +17,9 @@ test.use({
     use(tableSeen(new URL(baseURL ?? "").origin, "full")),
 });
 
+/** The usual 0.2 a pixel lets a dark room change unseen. */
+const CLOSE = { maxDiffPixelRatio: 0.01, threshold: 0.08 };
+
 type DevMap = { jumpTo(to: object): void };
 
 test.describe("three views", () => {
@@ -29,6 +32,7 @@ test.describe("three views", () => {
     test(name, async ({ page }) => {
       devOnly("moves the map through window.__hakubaMap");
       await open(page);
+      await tableLit(page);
       await page.addStyleTag({
         content:
           "body *:not(.maplibregl-map):not(.maplibregl-map *):not(:has(.maplibregl-map)){visibility:hidden!important}.maplibregl-marker,.maplibregl-control-container{display:none!important}",
@@ -42,7 +46,7 @@ test.describe("three views", () => {
       );
       await settled(page);
       await expect(page).toHaveScreenshot(`table-${name}.png`, {
-        maxDiffPixelRatio: 0.01,
+        ...CLOSE,
       });
     });
 });
@@ -51,6 +55,7 @@ test.describe("390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
   const ready = async (page: Page) => {
     await open(page);
+    await tableLit(page);
     await expect(page.locator("[data-departure-mins]").first()).toBeVisible();
     // the phone folds the map's credits after five seconds
     await expect(page.locator(".maplibregl-compact-show")).toHaveCount(0, {
@@ -60,7 +65,7 @@ test.describe("390 px", () => {
   };
   const shot = (page: Page, name: string) =>
     expect(page).toHaveScreenshot(`table-390-${name}.png`, {
-      maxDiffPixelRatio: 0.01,
+      ...CLOSE,
     });
 
   test("a resort's region", async ({ page }) => {

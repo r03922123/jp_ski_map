@@ -1,12 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetTableLookForTests } from "@/lib/table";
+import { LIGHT_CHANGED, resetTableLookForTests } from "@/lib/table";
 import { guardFrames } from "@/lib/use-table-stage";
 
 /** Just the events the guard hears, on a clock the test moves. */
 function fakeMap() {
   const on: Record<string, ((e: object) => void)[]> = {};
   return {
-    isMoving: () => true,
+    moving: true,
+    asked: 0,
+    triggerRepaint() {
+      this.asked++;
+    },
+    isMoving() {
+      return this.moving;
+    },
     on: (type: string, f: (e: object) => void) => {
       on[type] = [...(on[type] ?? []), f];
     },
@@ -71,5 +78,42 @@ describe("guardFrames", () => {
     frames(30, 200);
     map.fire("moveend", { originalEvent: {} });
     expect(verdict()).toBeNull();
+  });
+
+  /** The map lands; from here it draws only the frames somebody asks for. */
+  const land = () => {
+    map.fire("moveend");
+    map.moving = false;
+  };
+  const askedFrames = (ms: number) => {
+    let count = 0;
+    while (map.asked && count < 200) {
+      map.asked = 0;
+      frames(1, ms);
+      count++;
+    }
+    return count;
+  };
+
+  it("still flattens a slow table when the light gave way late in the flight", () => {
+    map.fire("movestart");
+    frames(5, 180);
+    map.fire(LIGHT_CHANGED);
+    frames(2, 180);
+    land();
+    expect(verdict()).toBeNull();
+    askedFrames(180);
+    expect(verdict()).toContain("slow");
+  });
+
+  it("keeps a table that is fast without the light, and then lets the map rest", () => {
+    map.fire("movestart");
+    frames(5, 180);
+    map.fire(LIGHT_CHANGED);
+    land();
+    const count = askedFrames(16);
+    expect(verdict()).toBeNull();
+    expect(count).toBeGreaterThan(3);
+    expect(count).toBeLessThan(100);
   });
 });
