@@ -117,7 +117,7 @@ export function shownTrip(
   const fromPlace: PlaceInput | null = origin
     ? (trip.originSource ??
       placeAt(savedState, origin) ?? {
-        id: pinId(origin),
+        id: trip.originLinkId ?? pinId(origin),
         name: "Dropped pin",
         coord: origin,
         kind: "pin",

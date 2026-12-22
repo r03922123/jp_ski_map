@@ -75,7 +75,7 @@ def parse_intent(query: str) -> Intent | None:
     if asked is not None:
         at = next((i for i, w in enumerate(words) if i > asked and w in _PLACE_WORDS), None)
         if at is not None and at + 1 < len(words):
-            name = " ".join(w for w in words[at + 1 :] if w not in _PLACE_WORDS)
+            name = " ".join(w for w in words[at + 1 :] if w not in _PLACE_WORDS | _FILLER)
             head = parse_intent(" ".join(words[:at]).replace("_", " "))
             if head is None or head.anchor is not None:
                 return None

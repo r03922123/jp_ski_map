@@ -175,7 +175,10 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(TILE_CACHE).then((c) => c.put(request, copy));
+            // the worker is precached in the shell: replace that copy, or it answers first
+            const name =
+              url.origin === self.location.origin ? SHELL_CACHE : TILE_CACHE;
+            caches.open(name).then((c) => c.put(request, copy));
           }
           return res;
         })
