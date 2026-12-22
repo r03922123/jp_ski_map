@@ -1,0 +1,292 @@
+import { useSyncExternalStore } from "react";
+import type { LngLat } from "@/lib/route-geo";
+
+/**
+ * The Hakuba table (SPEC-hakuba-table): the valley as a block of terrain with cut edges.
+ * This file is its arithmetic: where the camera stands, whether the device keeps up, how the
+ * resort labels stack.
+ */
+
+/** How much taller than life the mountains stand. */
+export const TABLE_EXAGGERATION = 1.5;
+export const TABLE_PITCH = 60;
+/** From the south-east: the row of resorts across the view, the Alps behind them. */
+export const TABLE_BEARING = -45;
+/** From the high oblique view down to the valley, on the first visit. */
+export const ENTRY_MS = 2500;
+
+const TILE_PX = 512; // MapLibre's world is this wide at zoom 0
+const EARTH_M = 40_075_016.686;
+const TAN_HALF_FOV = Math.tan((36.869_897_645_844_02 / 2) * (Math.PI / 180)); // MapLibre's default
+
+export type Padding = {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
+export type TableCamera = {
+  center: LngLat;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+};
+
+/** What the opening view must hold: the resorts' feet in the valley and the ridge behind. */
+const VALLEY: [lng: number, lat: number, elevationM: number][] = [
+  [137.785, 36.55, 900],
+  [137.89, 36.555, 800],
+  [137.915, 36.68, 750],
+  [137.9, 36.79, 600],
+  [137.75, 36.62, 2700],
+  [137.76, 36.76, 2900],
+];
+const ORIGIN = { lng: 137.85, lat: 36.69 };
+/** About the height of the ground at the middle of that view, which MapLibre's camera is over. */
+const CENTRE_ELEVATION_M = 900;
+
+/**
+ * The camera that shows the whole valley in the part of the map the panels leave clear, from
+ * the east with the Alps behind. The usual fitBounds knows neither the tilt nor the heights.
+ */
+export function panorama({
+  width,
+  height,
+  padding,
+}: {
+  width: number;
+  height: number;
+  padding: Padding;
+}): TableCamera {
+  const clearW = Math.max(80, width - padding.left - padding.right);
+  const clearH = Math.max(80, height - padding.top - padding.bottom);
+  const turn = (TABLE_BEARING * Math.PI) / 180;
+  const tilt = (TABLE_PITCH * Math.PI) / 180;
+  const cosLat = Math.cos((ORIGIN.lat * Math.PI) / 180);
+  const metre = EARTH_M / 360; // a degree of latitude
+  const points = VALLEY.map(([lng, lat, h]) => ({
+    e: (lng - ORIGIN.lng) * metre * cosLat,
+    n: (lat - ORIGIN.lat) * metre,
+    u: (h - CENTRE_ELEVATION_M) * TABLE_EXAGGERATION,
+  }));
+  const distance = (0.5 * height) / TAN_HALF_FOV; // camera to centre, px
+  let zoom = 10;
+  let at = { e: 0, n: 0 };
+  for (let i = 0; i < 24; i++) {
+    const px = (TILE_PX * 2 ** zoom) / (EARTH_M * cosLat);
+    const seen = points.map((p) => {
+      const [e, n] = [(p.e - at.e) * px, (p.n - at.n) * px];
+      const right = e * Math.cos(turn) - n * Math.sin(turn);
+      const ahead = e * Math.sin(turn) + n * Math.cos(turn);
+      const up = p.u * px;
+      const depth = Math.max(
+        distance * 0.2,
+        distance + ahead * Math.sin(tilt) - up * Math.cos(tilt),
+      );
+      return {
+        x: (right * distance) / depth,
+        y: (-(ahead * Math.cos(tilt) + up * Math.sin(tilt)) * distance) / depth,
+      };
+    });
+    const [xs, ys] = [seen.map((p) => p.x), seen.map((p) => p.y)];
+    const [left, right] = [Math.min(...xs), Math.max(...xs)];
+    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+    // the clear part's middle is the screen origin here: MapLibre's padding puts it there
+    const dx = (left + right) / 2 / px;
+    const dy = -(top + bottom) / 2 / px / Math.cos(tilt);
+    at = {
+      e: at.e + dx * Math.cos(turn) + dy * Math.sin(turn),
+      n: at.n - dx * Math.sin(turn) + dy * Math.cos(turn),
+    };
+    zoom += Math.log2(
+      Math.min(clearW / (right - left), clearH / (bottom - top)),
+    );
+  }
+  return {
+    center: [ORIGIN.lng + at.e / metre / cosLat, ORIGIN.lat + at.n / metre],
+    zoom,
+    pitch: TABLE_PITCH,
+    bearing: TABLE_BEARING,
+  };
+}
+
+/** Where the entry starts: higher up, less tilted, turned a little away. */
+export const entryStart = (to: TableCamera): TableCamera => ({
+  ...to,
+  zoom: to.zoom - 1.1,
+  pitch: 28,
+  bearing: to.bearing + 38,
+});
+
+// --- does the device keep up ---
+
+const SLOW_FRAME_MS = 50; // under 20 frames a second a moving map stutters
+const FRAMES_TO_JUDGE = 20;
+const WARM_UP_FRAMES = 4; // the first ones load tiles and compile shaders
+
+/** Whether a move's frames were too slow; null while there are too few to say. */
+export function tooSlow(frameMs: number[]): boolean | null {
+  const steady = frameMs.slice(WARM_UP_FRAMES);
+  if (steady.length < FRAMES_TO_JUDGE) return null;
+  const sorted = [...steady].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] > SLOW_FRAME_MS;
+}
+
+// --- the look this device gets, remembered ---
+
+const LOOK_KEY = "hakuba:table-look";
+const SEEN_KEY = "hakuba:table-seen";
+/** A slow moment (low battery, another app) shouldn't flatten the table for good. */
+const SLOW_FOR_MS = 7 * 24 * 3_600_000;
+
+/** `full` and `flat` are the user's own choice; `slow` is the frame guard's. */
+export type TableLook = "auto" | "full" | "flat" | "slow";
+
+const listeners = new Set<() => void>();
+let look: TableLook | null = null;
+
+function readLook(): TableLook {
+  try {
+    const [saved, at] = (localStorage.getItem(LOOK_KEY) ?? "").split("@");
+    if (saved === "full" || saved === "flat") return saved;
+    if (saved === "slow" && Date.now() - Number(at) < SLOW_FOR_MS) return saved;
+  } catch {
+    // storage blocked: decided anew on every visit
+  }
+  return "auto";
+}
+
+export function setTableLook(next: TableLook): void {
+  look = next;
+  try {
+    localStorage.setItem(
+      LOOK_KEY,
+      next === "slow" ? `slow@${Date.now()}` : next,
+    );
+  } catch {
+    // kept for this visit only
+  }
+  for (const l of listeners) l();
+}
+
+/** Tests only: read storage again, as a page load would. */
+export function resetTableLookForTests(): void {
+  look = null;
+}
+
+export function useTableLook(): TableLook {
+  return useSyncExternalStore(
+    (changed) => {
+      listeners.add(changed);
+      return () => listeners.delete(changed);
+    },
+    () => {
+      look ??= readLook();
+      return look;
+    },
+    () => "auto",
+  );
+}
+
+/** Whether this browser has seen the entry; asking marks it seen. */
+export function firstVisit(): boolean {
+  try {
+    if (localStorage.getItem(SEEN_KEY)) return false;
+    localStorage.setItem(SEEN_KEY, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// --- resort labels on leader lines ---
+
+export type Box = { left: number; top: number; right: number; bottom: number };
+
+const LABEL_GAP_PX = 3;
+const MAX_LIFT_PX = 210;
+/** How near a label's end its leader line may leave it. */
+const LINE_INSET_PX = 10;
+/** Where along a label its leader line may leave it, best first. */
+const SLIDES = [0, -0.3, 0.3, -0.6, 0.6, -1, 1];
+
+const overlaps = (a: Box, b: Box) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+type Label = { id: string; x: number; y: number; w: number; h: number };
+type Place = { lift: number; slide: number };
+
+/**
+ * How far to raise each label above its point, and slide it along its leader line, so that
+ * none covers another or a map button. The nearest stand lowest: the far ones have the sky
+ * behind them. A crowd that this leaves no room for is tried from either side instead. A
+ * label still without room, or whose point is out of sight, stays on its point.
+ */
+export function placeLabels(
+  labels: Label[],
+  taken: Box[],
+  clear: Box,
+): Map<string, Place> {
+  const orders: ((a: Label, b: Label) => number)[] = [
+    (a, b) => b.y - a.y,
+    (a, b) => b.x - a.x,
+    (a, b) => a.x - b.x,
+  ];
+  let best: ReturnType<typeof placeInOrder> | null = null;
+  for (const order of orders) {
+    const tried = placeInOrder([...labels].sort(order), taken, clear);
+    if (!best || tried.crowded < best.crowded) best = tried;
+    if (best.crowded === 0) break;
+  }
+  return best?.places ?? new Map();
+}
+
+function placeInOrder(labels: Label[], taken: Box[], clear: Box) {
+  const placed = [...taken];
+  const places = new Map<string, Place>();
+  let crowded = 0;
+  for (const { id, x, y, w, h } of labels) {
+    const boxAt = ({ lift, slide }: Place): Box => ({
+      left: x + slide - w / 2 - LABEL_GAP_PX,
+      right: x + slide + w / 2 + LABEL_GAP_PX,
+      top: y - lift - h - LABEL_GAP_PX,
+      bottom: y - lift + LABEL_GAP_PX,
+    });
+    const reach = Math.max(0, w / 2 - LINE_INSET_PX);
+    const inSight =
+      x > clear.left &&
+      x < clear.right &&
+      y > clear.top &&
+      y < clear.bottom + h;
+    let best: Place | null = null;
+    for (const share of inSight ? SLIDES : []) {
+      const place = { lift: 0, slide: share * reach };
+      for (
+        let box = boxAt(place);
+        place.lift <= MAX_LIFT_PX;
+        box = boxAt(place)
+      ) {
+        const hit = placed.find((p) => overlaps(p, box));
+        if (!hit) break;
+        place.lift += Math.max(1, box.bottom - hit.top);
+      }
+      const box = boxAt(place);
+      const fits =
+        place.lift <= MAX_LIFT_PX &&
+        box.top >= clear.top &&
+        box.left >= clear.left &&
+        box.right <= clear.right;
+      if (fits && (!best || cost(place) < cost(best))) best = place;
+    }
+    if (inSight && !best) crowded++;
+    // no room: on its point, but whole
+    const over = Math.max(0, clear.left - (x - w / 2));
+    const place = best ?? { lift: 0, slide: inSight ? over : 0 };
+    places.set(id, place);
+    placed.push(boxAt(place));
+  }
+  return { places, crowded };
+}
+
+/** A label straight above its point reads best, so a slide counts for something. */
+const cost = ({ lift, slide }: Place) => lift + Math.abs(slide) / 3;

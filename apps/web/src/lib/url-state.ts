@@ -32,7 +32,12 @@ export type ViewState = {
   originId: string | null;
   /** The place id of the free destination `point`. */
   pointId: string | null;
+  /** Table or field map (SPEC-hakuba-table T4), only when picked by hand. */
+  view: MapMode | null;
 };
+
+/** The 3D table for planning, or the flat map to go by. */
+export type MapMode = "table" | "field";
 
 /**
  * The sorts the web offers: walk time and three resort sizes since 2026-11-25; the API still
@@ -93,6 +98,7 @@ function parseRank(params: URLSearchParams): RankOptions {
 export function parseViewState(search: string): ViewState {
   const params = new URLSearchParams(search);
   const mode = params.get("mode") as PanelMode | null;
+  const view = params.get("view");
   // `dest=resort:<id>` / `dest=pt:<lat,lng>`; the older `resort=<id>` is still read
   const dest = params.get("dest");
   const [kind, ...rest] = dest ? dest.split(":") : [];
@@ -114,6 +120,7 @@ export function parseViewState(search: string): ViewState {
       .slice(0, MAX_STOPS),
     originId: parseId(params.get("fromId")),
     pointId: kind === "pt" ? parseId(params.get("destId")) : null,
+    view: view === "table" || view === "field" ? view : null,
   };
 }
 
@@ -126,6 +133,7 @@ export function serializeViewState({
   stops,
   originId,
   pointId,
+  view,
 }: ViewState): string {
   const params = new URLSearchParams();
   if (origin) {
@@ -149,5 +157,6 @@ export function serializeViewState({
   if (rank.maxWalkMin) params.set("maxWalk", String(rank.maxWalkMin));
   if (rank.nightSkiing) params.set("night", "1");
   if (rank.hvPass) params.set("hvPass", "1");
+  if (view) params.set("view", view);
   return `?${params}`;
 }

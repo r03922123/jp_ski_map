@@ -13,6 +13,14 @@ import {
   mapPadding,
 } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
+import {
+  ENTRY_MS,
+  entryStart,
+  firstVisit,
+  panorama,
+  TABLE_BEARING,
+  TABLE_PITCH,
+} from "@/lib/table";
 
 // BottomSheet's `duration-200` height transition, and a frame to spare
 const SHEET_SETTLE_MS = 250;
@@ -49,6 +57,8 @@ export function useMapCamera(
   }, [skiKey, skiWait]);
 
   const served = useRef(NOTHING_SERVED);
+  // the entry waits for the map to load, unless something else moved it first
+  const entry = useRef<(() => void) | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     const next = decideCamera(served.current, {
@@ -58,16 +68,73 @@ export function useMapCamera(
       skiSettled: settled === skiWait,
     });
     served.current = next.served;
-    if (map && next.command) run(map, next.command);
+    if (!map || !next.command) return;
+    if (next.command.kind === "panorama") {
+      showValley(map, wishes.mapReady ? "back" : "arriving", entry);
+      return;
+    }
+    entry.current = null; // whatever comes next replaces an entry still waiting
+    run(map, next.command, wishes.table);
   });
+  useEffect(() => {
+    if (!wishes.mapReady) return;
+    if (!pressed.current) entry.current?.();
+    entry.current = null;
+  }, [wishes.mapReady, pressed]);
 }
+
+/**
+ * The whole valley. Arriving, the map opens on it at once; on a browser's first visit it
+ * opens high above and comes down once the map has loaded.
+ */
+function showValley(
+  map: MapRef,
+  visit: "arriving" | "back",
+  entry: RefObject<(() => void) | null>,
+) {
+  const canvas = map.getCanvas();
+  const padding = cardPaddingOf(map);
+  const to = panorama({
+    width: canvas.clientWidth,
+    height: canvas.clientHeight,
+    padding,
+  });
+  if (visit === "back") {
+    map.easeTo({
+      ...to,
+      padding,
+      duration: prefersReducedMotion() ? 0 : 900,
+    });
+    return;
+  }
+  if (!firstVisit() || prefersReducedMotion()) {
+    map.jumpTo({ ...to, padding });
+    return;
+  }
+  map.jumpTo({ ...entryStart(to), padding });
+  entry.current = () =>
+    map.easeTo({ ...to, padding, duration: ENTRY_MS, easing: easeInOut });
+}
+
+const easeInOut = (t: number) =>
+  t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function run(map: MapRef, move: CameraCommand) {
+function run(
+  map: MapRef,
+  move: Exclude<CameraCommand, { kind: "panorama" }>,
+  table: boolean,
+) {
   const ms = (duration: number) => (prefersReducedMotion() ? 0 : duration);
+  // on the table a fit keeps the way you were looking; the flat map has north up
+  const stand = table
+    ? { pitch: TABLE_PITCH, bearing: map.getBearing() }
+    : { pitch: 0, bearing: 0 };
+  // these keep the map's tilt, but not the table's on the flat map
+  const level = !table && map.getPitch() > 0 ? stand : {};
   switch (move.kind) {
     case "fitRoute":
       map.fitBounds(move.bounds, {
@@ -76,8 +143,7 @@ function run(map: MapRef, move: CameraCommand) {
         // padding can exceed the map, and the fit silently does nothing
         absolutePadding: true,
         maxZoom: 16,
-        pitch: 0,
-        bearing: 0,
+        ...stand,
         duration: ms(700),
       });
       return;
@@ -86,11 +152,25 @@ function run(map: MapRef, move: CameraCommand) {
         center: move.at,
         // the pin card covers less than the sheet's share, so the clear map's middle is clear
         padding: paddingOf(map),
+        ...level,
         duration: ms(600),
       });
       return;
     case "fly":
-      map.flyTo({ center: move.at, zoom: 14, padding: paddingOf(map) });
+      map.flyTo({
+        center: move.at,
+        zoom: 14,
+        padding: paddingOf(map),
+        ...(table ? stand : level),
+      });
+      return;
+    case "tilt":
+      map.easeTo({
+        ...stand,
+        bearing: table ? TABLE_BEARING : 0,
+        padding: paddingOf(map),
+        duration: ms(700),
+      });
       return;
     case "frameSki":
       map.fitBounds(move.bounds, {
@@ -99,8 +179,8 @@ function run(map: MapRef, move: CameraCommand) {
         absolutePadding: true,
         maxZoom: 16,
         // the view navigation leaves is tilted
-        pitch: 0,
-        duration: ms(600),
+        ...(table ? stand : { pitch: 0 }),
+        duration: ms(table ? 1400 : 600),
       });
       return;
     case "follow": {

@@ -28,7 +28,7 @@
       "tileSize": 256,
       "minzoom": 8,
       "maxzoom": 12,
-      "bounds": [137.373046875, 36.38591276, 138.33984375, 36.94989179]
+      "bounds": [137.3731, 36.386, 138.3397, 36.9498]
     },
     "shade": {
       "type": "raster",
@@ -37,6 +37,49 @@
       "minzoom": 13,
       "maxzoom": 14,
       "bounds": [137.70263671875, 36.54494944, 137.98828125, 36.8444608]
+    },
+    "table": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "part": "top"
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [[120, 25], [155, 25], [155, 48], [120, 48], [120, 25]],
+                [
+                  [137.70263671875, 36.54494944],
+                  [137.70263671875, 36.8444608],
+                  [137.98828125, 36.8444608],
+                  [137.98828125, 36.54494944],
+                  [137.70263671875, 36.54494944]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "part": "edge"
+            },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [137.70263671875, 36.54494944],
+                [137.98828125, 36.54494944],
+                [137.98828125, 36.8444608],
+                [137.70263671875, 36.8444608],
+                [137.70263671875, 36.54494944]
+              ]
+            }
+          }
+        ]
+      }
     }
   },
   "sprite": "https://tiles.openfreemap.org/sprites/ofm_f384/ofm",
@@ -2254,6 +2297,75 @@
         "line-color": "hsl(248,1%,41%)",
         "line-dasharray": [1, 2],
         "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 5, 1.2, 12, 3]
+      }
+    },
+    {
+      "id": "table-top",
+      "type": "fill",
+      "source": "table",
+      "filter": ["==", ["get", "part"], "top"],
+      "layout": {
+        "visibility": "none"
+      },
+      "paint": {
+        "fill-color": "#272e39",
+        "fill-antialias": false
+      }
+    },
+    {
+      "id": "table-shadow",
+      "type": "line",
+      "source": "table",
+      "filter": ["==", ["get", "part"], "edge"],
+      "layout": {
+        "visibility": "none",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#06080c",
+        "line-opacity": 0.75,
+        "line-width": [
+          "interpolate",
+          ["exponential", 2],
+          ["zoom"],
+          8,
+          11,
+          16,
+          2816
+        ],
+        "line-offset": [
+          "interpolate",
+          ["exponential", 2],
+          ["zoom"],
+          8,
+          5,
+          16,
+          1280
+        ],
+        "line-blur": [
+          "interpolate",
+          ["exponential", 2],
+          ["zoom"],
+          8,
+          9.5,
+          16,
+          2432
+        ]
+      }
+    },
+    {
+      "id": "table-cut",
+      "type": "line",
+      "source": "table",
+      "filter": ["==", ["get", "part"], "edge"],
+      "layout": {
+        "visibility": "none",
+        "line-join": "miter"
+      },
+      "paint": {
+        "line-color": "#82776b",
+        "line-width": 10,
+        "line-offset": 5
       }
     },
     {

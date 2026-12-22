@@ -1,0 +1,147 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  type Box,
+  entryStart,
+  firstVisit,
+  panorama,
+  placeLabels,
+  resetTableLookForTests,
+  setTableLook,
+  tooSlow,
+} from "@/lib/table";
+
+const phone = {
+  width: 390,
+  height: 844,
+  padding: { top: 118, right: 60, bottom: 455, left: 16 },
+};
+
+describe("panorama", () => {
+  it("looks from the east, tilted, with the valley's middle in view", () => {
+    const cam = panorama(phone);
+    expect(cam.pitch).toBe(60);
+    expect(cam.bearing).toBeLessThan(-40);
+    expect(cam.bearing).toBeGreaterThan(-90);
+    expect(cam.center[0]).toBeGreaterThan(137.72);
+    expect(cam.center[0]).toBeLessThan(137.95);
+    expect(cam.center[1]).toBeGreaterThan(36.6);
+    expect(cam.center[1]).toBeLessThan(36.75);
+  });
+
+  it("comes closer when there is more room", () => {
+    const roomy = { ...phone, padding: { ...phone.padding, bottom: 170 } };
+    const desk = {
+      width: 1280,
+      height: 800,
+      padding: { top: 60, right: 60, bottom: 60, left: 440 },
+    };
+    expect(panorama(roomy).zoom).toBeGreaterThanOrEqual(panorama(phone).zoom);
+    expect(panorama(desk).zoom).toBeGreaterThan(panorama(phone).zoom + 0.5);
+  });
+
+  it("stays finite when the panels leave nothing", () => {
+    const cam = panorama({
+      width: 300,
+      height: 300,
+      padding: { top: 200, right: 100, bottom: 200, left: 200 },
+    });
+    expect([...cam.center, cam.zoom].every(Number.isFinite)).toBe(true);
+  });
+
+  it("enters from higher up and flatter", () => {
+    const to = panorama(phone);
+    const from = entryStart(to);
+    expect(from.zoom).toBeLessThan(to.zoom);
+    expect(from.pitch).toBeLessThan(to.pitch);
+  });
+});
+
+describe("the frame guard", () => {
+  const frames = (ms: number, n: number) => Array.from({ length: n }, () => ms);
+  it("waits for enough frames, then judges the typical one", () => {
+    expect(tooSlow(frames(200, 10))).toBeNull();
+    expect(tooSlow(frames(120, 30))).toBe(true);
+    expect(tooSlow(frames(16, 30))).toBe(false);
+  });
+  it("forgives the first frames and a few hiccups", () => {
+    expect(tooSlow([900, 700, 500, 400, ...frames(16, 20)])).toBe(false);
+    expect(tooSlow([...frames(16, 25), ...frames(300, 5)])).toBe(false);
+  });
+});
+
+describe("what the device remembers", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetTableLookForTests();
+    vi.useRealTimers();
+  });
+  it("plays the entry once per browser", () => {
+    expect(firstVisit()).toBe(true);
+    expect(firstVisit()).toBe(false);
+  });
+  it("dates the guard's verdict and keeps the user's choice as it is", () => {
+    setTableLook("slow");
+    expect(localStorage.getItem("hakuba:table-look")).toMatch(/^slow@\d+$/);
+    setTableLook("flat");
+    expect(localStorage.getItem("hakuba:table-look")).toBe("flat");
+  });
+});
+
+describe("placeLabels", () => {
+  const overlap = (a: Box, b: Box) =>
+    a.left < b.right &&
+    a.right > b.left &&
+    a.top < b.bottom &&
+    a.bottom > b.top;
+  const label = (id: string, x: number, y: number) => ({
+    id,
+    x,
+    y,
+    w: 100,
+    h: 28,
+  });
+  const clear = { left: 0, top: 0, right: 400, bottom: 400 };
+  const place = (labels: ReturnType<typeof label>[], taken: Box[] = []) => {
+    const places = placeLabels(labels, taken, clear);
+    return labels.map((l) => {
+      const p = places.get(l.id);
+      if (!p) throw new Error(l.id);
+      const [x, y] = [l.x + p.slide, l.y - p.lift];
+      return { ...p, left: x - 50, right: x + 50, top: y - 28, bottom: y };
+    });
+  };
+
+  it("leaves labels with room on their points", () => {
+    for (const p of place([label("a", 60, 100), label("b", 300, 100)]))
+      expect(p).toMatchObject({ lift: 0, slide: 0 });
+  });
+
+  it("parts a crowd, clear of the buttons, each still over its own point", () => {
+    const labels = [150, 160, 170, 180, 190, 200].map((x, i) =>
+      label(`r${i}`, x, 300 - i * 5),
+    );
+    const button = { left: 210, top: 240, right: 254, bottom: 284 };
+    const boxes = place(labels, [button]);
+    for (const [i, a] of boxes.entries()) {
+      expect(overlap(a, button)).toBe(false);
+      expect(labels[i].x).toBeGreaterThan(a.left);
+      expect(labels[i].x).toBeLessThan(a.right);
+      expect(a.top).toBeGreaterThanOrEqual(0);
+      for (const b of boxes.slice(i + 1)) expect(overlap(a, b)).toBe(false);
+    }
+  });
+
+  it("slides a label at the edge back into view", () => {
+    const [p] = place([label("a", 20, 100)]);
+    expect(p.lift).toBe(0);
+    expect(p.left).toBeGreaterThanOrEqual(0);
+  });
+
+  it("gives up rather than raise a label out of sight", () => {
+    const wall = { left: 0, top: -1000, right: 400, bottom: 190 };
+    expect(place([label("a", 150, 200)], [wall])[0]).toMatchObject({
+      lift: 0,
+      slide: 0,
+    });
+  });
+});

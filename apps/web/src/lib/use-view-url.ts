@@ -4,6 +4,7 @@ import { mirrorUrl } from "@/lib/back-close";
 import { hotelOf, savedStore } from "@/lib/saved-places";
 import { readImportHash } from "@/lib/saved-share";
 import {
+  type MapMode,
   parseViewState,
   type RankOptions,
   serializeViewState,
@@ -34,12 +35,17 @@ export function useViewUrl({
   rankOptions,
   setRankOptions,
   setImportCode,
+  view: mapMode,
+  setView,
 }: {
   trip: Trip;
   rankOptions: RankOptions;
   setRankOptions: (rank: RankOptions) => void;
   /** a shared list in the fragment (`#import=…`) waiting to be confirmed */
   setImportCode: (code: string | null) => void;
+  /** table or field, when picked by hand */
+  view: MapMode | null;
+  setView: (view: MapMode | null) => void;
 }) {
   const { origin, mode, point, filledStops, stopsKey } = trip;
   const selectedResortId = selectedResortOf(trip);
@@ -63,6 +69,7 @@ export function useViewUrl({
     }
     setImportCode(readImportHash(window.location.hash));
     setRankOptions(view.rank);
+    setView(view.view);
     setReady(true);
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: stopsKey stands for the stops' content
@@ -77,6 +84,7 @@ export function useViewUrl({
       stops: filledStops.map((s) => s.coord),
       originId: originIdOf(trip),
       pointId: point?.id ?? null,
+      view: mapMode,
     });
     mirrorUrl(search);
   }, [
@@ -88,6 +96,7 @@ export function useViewUrl({
     point,
     stopsKey,
     trip.originSource,
+    mapMode,
   ]);
   return ready;
 }

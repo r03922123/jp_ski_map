@@ -11,7 +11,8 @@ const DEM = "pmtiles:///map/hakuba-dem-v1.pmtiles/{z}/{x}/{y}";
 const SHADE = "pmtiles:///map/hakuba-shade-v1.pmtiles/{z}/{x}/{y}";
 // that file's BLOCK and SURROUND: west, south, east, north
 const BLOCK = [137.70263671875, 36.54494944, 137.98828125, 36.8444608];
-const SURROUND = [137.373046875, 36.38591276, 138.33984375, 36.94989179];
+// (a hair inside, so that no tile beyond the last one is asked for)
+const SURROUND = [137.3731, 36.386, 138.3397, 36.9498];
 
 const PALETTE = {
   ground: "#f3f7fb",
@@ -27,6 +28,8 @@ const PALETTE = {
   building: "#dfe6ed",
   label: "#26364d",
   halo: "#ffffff",
+  table: "#272e39",
+  cut: "#82776b",
 };
 
 const style = await (await fetch(LIBERTY)).json();
@@ -110,6 +113,100 @@ style.layers.splice(
     source,
     paint: { "raster-opacity": 0.8, "raster-fade-duration": 0 },
   })),
+);
+
+// The table (SPEC-hakuba-table T2), hidden until the page shows it: everything beyond the
+// block covered, the block's shadow, and the band the cut wall takes its colour from.
+// Over the land, water and roads, under every label.
+const [west, south, east, north] = BLOCK;
+const ring = [
+  [west, south],
+  [east, south],
+  [east, north],
+  [west, north],
+  [west, south],
+];
+style.sources.table = {
+  type: "geojson",
+  data: {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: { part: "top" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [120, 25],
+              [155, 25],
+              [155, 48],
+              [120, 48],
+              [120, 25],
+            ],
+            ring.toReversed(),
+          ],
+        },
+      },
+      {
+        type: "Feature",
+        properties: { part: "edge" },
+        geometry: { type: "LineString", coordinates: ring },
+      },
+    ],
+  },
+};
+const part = (name) => ["==", ["get", "part"], name];
+// a width on the ground: doubles with each zoom
+const ground = (at10) => [
+  "interpolate",
+  ["exponential", 2],
+  ["zoom"],
+  8,
+  at10 / 4,
+  16,
+  at10 * 64,
+];
+const hidden = { visibility: "none" };
+const above = style.layers.findIndex((l) => l.id === "waterway_line_label");
+if (above < 0) throw new Error("Liberty has no waterway_line_label layer");
+style.layers.splice(
+  above,
+  0,
+  {
+    id: "table-top",
+    type: "fill",
+    source: "table",
+    filter: part("top"),
+    layout: hidden,
+    paint: { "fill-color": PALETTE.table, "fill-antialias": false },
+  },
+  {
+    id: "table-shadow",
+    type: "line",
+    source: "table",
+    filter: part("edge"),
+    layout: { ...hidden, "line-join": "round" },
+    paint: {
+      "line-color": "#06080c",
+      "line-opacity": 0.75,
+      "line-width": ground(44),
+      "line-offset": ground(20),
+      "line-blur": ground(38),
+    },
+  },
+  {
+    id: "table-cut",
+    type: "line",
+    source: "table",
+    filter: part("edge"),
+    layout: { ...hidden, "line-join": "miter" },
+    paint: {
+      "line-color": PALETTE.cut,
+      "line-width": 10,
+      "line-offset": 5,
+    },
+  },
 );
 
 writeFileSync(

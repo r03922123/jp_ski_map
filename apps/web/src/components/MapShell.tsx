@@ -6,6 +6,7 @@ import {
   CableCar,
   Layers,
   LocateFixed,
+  Map as MapIcon,
   Mountain,
   Route,
   Video,
@@ -66,8 +67,9 @@ import {
   visibleMarkers,
 } from "@/lib/saved-places";
 import { useResortSnow } from "@/lib/snow-contract";
+import { setTableLook, useTableLook } from "@/lib/table";
 import { shownTrip } from "@/lib/trip-places";
-import { DEFAULT_RANK, type RankOptions } from "@/lib/url-state";
+import { DEFAULT_RANK, type MapMode, type RankOptions } from "@/lib/url-state";
 import { useBusTrip } from "@/lib/use-bus-trip";
 import { useLodging, useRanking } from "@/lib/use-lists";
 import { useMapCard } from "@/lib/use-map-card";
@@ -170,7 +172,12 @@ export function MapShell() {
   const [flyTo, setFlyTo] = useState<Coord | null>(null);
   const [view, setView] = useState<{ bbox: Bbox; zoom: number } | null>(null);
   const [rankOptions, setRankOptions] = useState<RankOptions>(DEFAULT_RANK);
+  // table or field: picked by hand, or null to follow the trip (SPEC-hakuba-table T4)
+  const [pickedView, setPickedView] = useState<MapMode | null>(null);
+  const tableLook = useTableLook();
   const linkRead = useViewUrl({
+    view: pickedView,
+    setView: setPickedView,
     trip,
     rankOptions,
     setRankOptions,
@@ -204,7 +211,6 @@ export function MapShell() {
       ) ?? [],
     ),
   ].sort();
-  const [show3D, setShow3D] = useState(false);
   const [tripHeaderHeight, setTripHeaderHeight] = useState(56);
   const {
     selectedResortId,
@@ -471,6 +477,20 @@ export function MapShell() {
 
   const noStart = origin === null && !routeSetup && filledStops.length === 0;
   const atHome = !savedOpen && noStart && !showToBox;
+  // plan on the table; a chosen place or a trip is for the field. A pick by hand holds
+  // until the next such change
+  const planning = noStart && !showToBox;
+  const [wasPlanning, setWasPlanning] = useState<boolean | null>(null);
+  if (linkRead && wasPlanning !== planning) {
+    setWasPlanning(planning);
+    if (wasPlanning !== null) setPickedView(null);
+  }
+  const mapView: MapMode = piloting
+    ? "field"
+    : (pickedView ?? (planning ? "table" : "field"));
+  // an old phone, or one whose owner said so, gets the flat map in both
+  const in3D =
+    mapView === "table" && (tableLook === "auto" || tableLook === "full");
 
   return (
     <main
@@ -482,6 +502,9 @@ export function MapShell() {
       data-map-loaded={loaded}
       data-map-tiles={tiles}
       data-theme={style}
+      data-map-view={in3D ? "table" : "field"}
+      data-map-mode={mapView}
+      data-table-look={tableLook}
       data-route-points={routeData?.geometry.coordinates.length ?? 0}
       data-route-layers={routeLayers}
       data-lodging-pins={lodgingPins.length}
@@ -1047,7 +1070,10 @@ export function MapShell() {
         onSelectCam={card.openCam}
         showCams={showCams}
         showSkiLines={showSkiLines}
-        show3D={show3D}
+        // a link may open on a trip: no table until it is read
+        table={in3D && linkRead}
+        tableLook={tableLook}
+        atHome={atHome && !card.view && !explorePlace}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
         saved={savedMarkers}
         onSelectSaved={(id) => edit({ type: "savedTapped", id })}
@@ -1099,7 +1125,7 @@ export function MapShell() {
               ) : (
                 <Layers size={21} aria-hidden />
               )}
-              {(showBusLines || showCams || !showSkiLines || show3D) && (
+              {(showBusLines || showCams || !showSkiLines) && (
                 <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
               )}
             </button>
@@ -1135,8 +1161,11 @@ export function MapShell() {
                     id: "3d",
                     label: t.view3D,
                     Icon: Mountain,
-                    active: show3D,
-                    run: () => setShow3D(!show3D),
+                    active: in3D,
+                    run: () => {
+                      setTableLook(in3D ? "flat" : "full");
+                      if (!in3D) setPickedView(planning ? null : "table");
+                    },
                   },
                 ].map(({ id, label, active, run, Icon }) => (
                   <button
@@ -1189,6 +1218,29 @@ export function MapShell() {
               </fieldset>
             )}
           </div>
+          <button
+            type="button"
+            data-view-switch={in3D ? "table" : "field"}
+            aria-label={in3D ? t.toField : t.toTable}
+            onClick={() => {
+              const next = in3D ? "field" : "table";
+              // asking for the table on a device that was given the flat map
+              if (!in3D && (tableLook === "slow" || tableLook === "flat"))
+                setTableLook("full");
+              setPickedView(
+                next === (planning ? "table" : "field") ? null : next,
+              );
+              setLayersOpen(false);
+            }}
+            className="surface flex size-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold leading-none text-slate-800"
+          >
+            {in3D ? (
+              <MapIcon size={18} aria-hidden />
+            ) : (
+              <Mountain size={18} aria-hidden />
+            )}
+            {in3D ? t.viewField : t.viewTable}
+          </button>
           <button
             type="button"
             aria-label={t.useMyLocation}

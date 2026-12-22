@@ -32,6 +32,10 @@ export type CameraWishes = {
   skiSettled: boolean;
   /** Navigation's follow camera, while it follows. */
   follow: { key: string; camera: Camera } | null;
+  /** The map is the tilted table, not the flat field map (SPEC-hakuba-table). */
+  table: boolean;
+  /** Nothing is picked on the table: the whole valley. Due before the map has loaded. */
+  home: { key: string } | null;
 };
 
 /** The key each wish was last served for ("" for none). */
@@ -44,6 +48,8 @@ export type CameraMemory = {
   follow: string;
   /** the ski card that was open at the last decision */
   skiOpen: string;
+  table: boolean;
+  home: string;
 };
 
 export const NOTHING_SERVED: CameraMemory = {
@@ -54,6 +60,8 @@ export const NOTHING_SERVED: CameraMemory = {
   ski: "",
   follow: "",
   skiOpen: "",
+  table: false,
+  home: "",
 };
 
 export type CameraCommand =
@@ -61,12 +69,16 @@ export type CameraCommand =
   | { kind: "centre"; at: LngLat }
   | { kind: "fly"; at: LngLat }
   | { kind: "frameSki"; bounds: [LngLat, LngLat] }
-  | { kind: "follow"; camera: Camera };
+  | { kind: "follow"; camera: Camera }
+  | { kind: "panorama" }
+  /** stand the map up, or lay it flat, where it is */
+  | { kind: "tilt" };
 
 /**
  * The one camera move to make now, and what the camera then remembers. Wishes due at the
  * same time go by rank: follow camera, ski frame, dropped pin, search flight, lone end,
- * route fit. A lower one counts as served, since MapLibre's next move would replace it.
+ * route fit, the table's panorama, a change of tilt. A lower one counts as served, since
+ * MapLibre's next move would replace it.
  */
 export function decideCamera(
   served: CameraMemory,
@@ -92,8 +104,12 @@ export function decideCamera(
   const flyTo = w.flyTo !== served.flyTo ? w.flyTo : null;
   const lone =
     free && !w.piloting && w.lone?.key !== served.lone ? w.lone : null;
+  const turned = w.mapReady && w.table !== served.table;
   const route =
-    w.mapReady && !routeYields && w.route.key !== served.route ? w.route : null;
+    w.mapReady && !routeYields && (turned || w.route.key !== served.route)
+      ? w.route
+      : null;
+  const home = !w.fingerDown && w.home?.key !== served.home ? w.home : null;
 
   const command: CameraCommand | null =
     (follow && { kind: "follow", camera: follow.camera }) ||
@@ -102,6 +118,8 @@ export function decideCamera(
     (flyTo && { kind: "fly", at: [flyTo.lng, flyTo.lat] }) ||
     (lone && !w.inView(lone.at) && { kind: "centre", at: lone.at }) ||
     (route && !pinReplacedCard && fitRoute(route)) ||
+    (home && { kind: "panorama" }) ||
+    (turned && free && !w.piloting && { kind: "tilt" }) ||
     null;
   return {
     command,
@@ -116,6 +134,9 @@ export function decideCamera(
       // the route is fitted again when it gets the view back
       route: routeYields ? "" : (route?.key ?? served.route),
       skiOpen: w.ski?.key ?? "",
+      // under a finger or before the map is there, a turn stays due; the panorama is one
+      table: free || home ? w.table : served.table,
+      home: w.home ? (home?.key ?? served.home) : "",
     },
   };
 }

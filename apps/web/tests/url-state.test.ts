@@ -19,6 +19,7 @@ describe("parseViewState", () => {
       stops: [],
       originId: null,
       pointId: null,
+      view: null,
     });
   });
 
@@ -32,6 +33,7 @@ describe("parseViewState", () => {
       stops: [],
       originId: null,
       pointId: null,
+      view: null,
     });
   });
 
@@ -56,6 +58,7 @@ describe("serializeViewState", () => {
         stops: [],
         originId: null,
         pointId: null,
+        view: null,
       }),
     ).toBe("?from=36.69123%2C137.87123&mode=walk");
   });
@@ -70,6 +73,7 @@ describe("serializeViewState", () => {
       stops: [],
       originId: null,
       pointId: null,
+      view: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -92,6 +96,7 @@ describe("rank options in the URL", () => {
       stops: [],
       originId: null,
       pointId: null,
+      view: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -179,6 +184,7 @@ describe("place ids in route links", () => {
     stops: [],
     originId: "stop-hakuba-station",
     pointId: "osm:node/4424584195",
+    view: null,
   };
 
   it("carries the start's and the destination's ids next to their coordinates", () => {
@@ -205,5 +211,20 @@ describe("place ids in route links", () => {
     expect(
       serializeViewState({ ...base, origin: null, point: null }),
     ).not.toMatch(/Id=/);
+  });
+});
+
+describe("the map's mode (SPEC-hakuba-table T4)", () => {
+  it("is in the link only when picked by hand, and survives the round trip", () => {
+    const plain = parseViewState("?mode=walk");
+    expect(plain.view).toBeNull();
+    expect(serializeViewState(plain)).toBe("?mode=walk");
+    for (const view of ["table", "field"] as const)
+      expect(parseViewState(serializeViewState({ ...plain, view })).view).toBe(
+        view,
+      );
+  });
+  it("ignores a mode it doesn't know", () => {
+    expect(parseViewState("?view=globe").view).toBeNull();
   });
 });

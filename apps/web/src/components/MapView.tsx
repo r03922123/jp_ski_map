@@ -64,10 +64,12 @@ import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
 import type { ResortSnow } from "@/lib/snow-contract";
+import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import { useCompactCredits } from "@/lib/use-compact-credits";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
+import { useTableStage } from "@/lib/use-table-stage";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
 addPmtiles();
@@ -168,8 +170,12 @@ export type MapViewProps = {
   showBusLines?: boolean;
   /** A tap or click on a stop of the bus layer. */
   onSelectBusStop?: (stop: BusStopPick) => void;
-  /** enable 3D terrain and pitched camera */
-  show3D?: boolean;
+  /** The valley as a tilted block of terrain on a dark table (SPEC-hakuba-table). */
+  table?: boolean;
+  /** Who decided that this device gets the 3D table, or not. */
+  tableLook?: TableLook;
+  /** Nothing is picked: on the table, the camera shows the whole valley. */
+  atHome?: boolean;
 };
 
 /**
@@ -239,7 +245,9 @@ export default function MapView({
   routeFilter,
   showBusLines = false,
   onSelectBusStop,
-  show3D = false,
+  table = false,
+  tableLook = "auto",
+  atHome = false,
   card = null,
   slimSheet = false,
   weather = null,
@@ -252,6 +260,7 @@ export default function MapView({
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
   const [pinsReady, setPinsReady] = useState(false);
+  const [styleReady, setStyleReady] = useState(false);
   const tilesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gestures = useMapGestures({
     piloting: pilot !== null,
@@ -368,23 +377,17 @@ export default function MapView({
   }, [pressing, mapReady]);
 
   // the relief steps back while a route or the bus lines are read
-  const relief = navigating ? 0.45 : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
+  const relief = table
+    ? 1
+    : navigating
+      ? 0.45
+      : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
   useEffect(() => {
     const map = mapReady ? mapRef.current?.getMap() : null;
     for (const layer of ["shade-far", "shade"])
       if (map?.getLayer(layer))
         map.setPaintProperty(layer, "raster-opacity", relief);
   }, [mapReady, relief]);
-
-  // Ease pitch when 3D terrain is toggled on or off (skip initial mount).
-  const prev3D = useRef(show3D);
-  useEffect(() => {
-    if (prev3D.current === show3D) return;
-    const map = mapRef.current;
-    if (!mapReady || !map || pressing) return;
-    prev3D.current = show3D;
-    map.easeTo?.({ pitch: show3D ? 55 : 0, duration: 500 });
-  }, [show3D, mapReady, pressing]);
 
   // One end and no route yet: nothing to fit, so if a panel has it, bring it into the
   // clear part, once per place and window size (afterwards the user may pan it away).
@@ -419,7 +422,11 @@ export default function MapView({
     pin: pin && { key: `${pin.lat},${pin.lng}`, at: [pin.lng, pin.lat] },
     ski: card && card.kind !== "pin" ? card.frame : null,
     follow: cam && { key: camKey, camera: cam },
+    table,
+    home:
+      table && atHome && styleReady ? { key: canvasSize.split("x")[0] } : null,
   });
+  useTableStage(mapRef, { styleReady, on: table, look: tableLook });
 
   const active = routes[activeRoute] ?? null;
 
@@ -449,8 +456,8 @@ export default function MapView({
       // react-map-gl ignores `undefined` and requires `null` to call map.setTerrain(null),
       // though its MapProps type omits `| null`.
       terrain={
-        show3D
-          ? { source: "terrain", exaggeration: 1.4 }
+        table
+          ? { source: "terrain", exaggeration: TABLE_EXAGGERATION }
           : (null as unknown as undefined)
       }
       style={{ position: "absolute", inset: 0, zIndex: 0 }}
@@ -497,6 +504,10 @@ export default function MapView({
       onStyleData={(e) => {
         keepRouteLayerOrder(e.target);
         if (e.target.getLayer(LODGING_LAYER)) setPinsReady(true);
+        if (!styleReady && e.target.getLayer("table-top")) {
+          setCanvasSize(sizeOf(e.target)); // the table's first view is due before "load"
+          setStyleReady(true);
+        }
       }}
       onDragStart={() => pilot?.onUserMove()}
       // wired when the map is created, so a press during loading counts too
