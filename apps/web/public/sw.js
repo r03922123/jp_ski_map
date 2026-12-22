@@ -32,18 +32,37 @@ async function saveTerrain() {
   const cache = await caches.open(TILE_CACHE);
   await Promise.allSettled(
     TERRAIN.map(async (url) => {
-      if (!(await cache.match(url))) await cache.add(url);
+      if (await savedWhole(cache, url)) return;
+      // past the browser's own cache: it holds parts of this file, and Chrome can hand those
+      // back as a 200 that ends early
+      const res = await fetch(url, { cache: "reload" });
+      if (res.ok && (await isWhole(await res.clone().blob())))
+        await cache.put(url, res);
     }),
   );
 }
 
+/** Whether a PMTiles file reaches as far as its header says (bytes 56 and 64: tiles at, length). */
+async function isWhole(file) {
+  if (file.size < 72) return false;
+  const head = new DataView(await file.slice(56, 72).arrayBuffer());
+  const end = head.getBigUint64(0, true) + head.getBigUint64(8, true);
+  return file.size >= Number(end);
+}
+
+/** The saved file, unless an earlier version of this worker kept only the start of it. */
+async function savedWhole(cache, url) {
+  const file = await (await cache.match(url))?.blob();
+  if (!file || (await isWhole(file))) return file;
+  await cache.delete(url);
+}
+
 /** The part of a saved file the map asked for: a cache keeps only whole answers. */
 async function savedPart(request) {
-  const saved = await (await caches.open(TILE_CACHE)).match(request.url);
-  if (!saved) return null;
+  const file = await savedWhole(await caches.open(TILE_CACHE), request.url);
+  if (!file) return null;
   const range = /^bytes=(\d+)-(\d+)$/.exec(request.headers.get("range") ?? "");
-  if (!range) return saved;
-  const file = await saved.blob();
+  if (!range) return new Response(file);
   const [start, last] = [Number(range[1]), Number(range[2])];
   if (start >= file.size)
     return new Response(null, {
