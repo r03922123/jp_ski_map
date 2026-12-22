@@ -120,6 +120,9 @@ def _tokens(text: str) -> list[str]:
     return _TOKEN.findall(text)
 
 
+tokens = _tokens  # public name for callers outside this module
+
+
 def _edits(a: str, b: str, cap: int = MAX_EDITS) -> int:
     """Levenshtein distance, capped (returns cap + 1 once exceeded)."""
     if abs(len(a) - len(b)) > cap:

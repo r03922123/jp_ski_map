@@ -9,6 +9,7 @@ from hakuba_api.places.gmaps_link import (
     parse_google_maps_url,
     resolve_short_link,
 )
+from hakuba_api.places.intent import Category
 from hakuba_api.places.lodging import MAX_BBOX_DEG, lodging_in_bbox
 from hakuba_api.places.models import Place
 from hakuba_api.places.photon import search_photon
@@ -32,18 +33,22 @@ def search(q: SearchText, limit: Annotated[int, Query(ge=1, le=20)] = 10) -> lis
 
 @router.get("/suggest", response_model=list[Suggestion], response_model_by_alias=True)
 def suggest_places(
-    q: SearchText,
+    q: SearchText = "",
     near: Annotated[str, Query()] = "36.70,137.86",
     limit: Annotated[int, Query(ge=1, le=20)] = 8,
+    category: Category | None = None,
 ) -> list[Suggestion]:
-    """Search-as-you-type: a pasted Google Maps link, else the local index, else Photon."""
-    if not q.strip():
+    """Search-as-you-type: a pasted Google Maps link, else the local index, else Photon.
+
+    `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
+    place; with an empty `q` it lists the nearest ones to `near`."""
+    if not q.strip() and category is None:
         return []
     if is_google_maps_url(q):
         url = resolve_short_link(q) if is_short_link(q) else q
         place = parse_google_maps_url(url) if url else None
         return [from_place(place)] if place else []
-    return suggest(q, parse_lat_lng(near, "near"), limit)
+    return suggest(q, parse_lat_lng(near, "near"), limit, category=category)
 
 
 @router.get("/lodging", response_model=list[Place], response_model_by_alias=True)

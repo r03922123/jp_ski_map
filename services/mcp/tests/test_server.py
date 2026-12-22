@@ -71,6 +71,7 @@ def test_search_place_sends_query_and_returns_coord_string() -> None:
             "kind": "station",
             "coord": "36.69568,137.86327",
             "detail": "白馬村",
+            "category": None,
         }
     ]
 
