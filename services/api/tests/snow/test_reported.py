@@ -1,0 +1,267 @@
+"""Reported-first snow (SPEC-snow-conditions): a resort's own figure wins, the model only fills
+gaps and says so, and nothing known stays null. Pages recorded 2026-12-22, in season."""
+
+import json
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import respx
+from fastapi.testclient import TestClient
+
+from hakuba_api.catalog.store import load_resorts
+from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.main import app
+from hakuba_api.ranking.rank import RankInput, factors_for
+from hakuba_api.routing.models import MatrixCell
+from hakuba_api.snow import router as snow_router
+from hakuba_api.snow.compute import JST, HourlySeries
+from hakuba_api.snow.hakubavalley import DETAIL_URL, parse_detail
+from hakuba_api.snow.openmeteo import parse_hourly
+from hakuba_api.snow.reported import (
+    RESORT_REPORT,
+    WEATHERNEWS_REPORT,
+    ReportedDepth,
+    ReportedSnow,
+    fetch_reported,
+)
+from hakuba_api.snow.router import get_hourly_fetcher, get_now
+from hakuba_api.snow.sources import HAKUBA_SOURCES
+from hakuba_api.snow.weathernews import FCST_V2_URL, SPOTOBS_URL, fetch_spot_fcst, parse_spot_fcst
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
+RECORDED = datetime(2026, 12, 22, 15, 30, tzinfo=JST)
+MODEL_NOW = datetime(2026, 1, 12, 7, 10, tzinfo=JST)  # inside the Open-Meteo fixture
+
+
+def page(slug: str) -> str:
+    return (FIXTURES / "hakubavalley" / f"2026-12-22_{slug}.html").read_text()
+
+
+# --- the page -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("slug", "depth", "at"),
+    [
+        ("happo", 70, "黒菱"),
+        ("goryu", 65, "アルプス平"),
+        ("hakuba47", 80, "Top(1450)"),
+        ("tsugaike", 115, "栂の森"),
+        ("jiigatake", 40, "山麓"),
+        ("norikura", 15, None),  # the label is the resort's own name, not a place on it
+        ("cortina", 0, None),  # a published 0 is a report, unlike a blank
+        ("sanosaka", 0, None),
+        ("kashimayari", 25, None),
+    ],
+)
+def test_each_recorded_page_gives_its_depth_and_measuring_point(
+    slug: str, depth: int, at: str | None
+) -> None:
+    reading = parse_detail(page(slug), RECORDED)
+    assert reading is not None
+    assert (reading.depth_cm, reading.at) == (depth, at)
+    assert reading.as_of.date() == RECORDED.date()
+
+
+def test_a_blank_page_is_no_report() -> None:
+    assert parse_detail(page("iwatake"), RECORDED) is None
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "",
+        "<html>maintenance</html>",
+        page("happo").replace("Snow Depth(cm)", "Snow"),
+        page("happo").replace("2026/12/22 08:05", ""),
+        page("happo").replace("<td>70</td>", "<td>999</td>"),
+        page("happo").replace("<td>70</td>", "<td>70-90</td>"),
+        page("happo").replace("<td>Sunny</td>", ""),  # a column went missing
+    ],
+)
+def test_a_changed_page_is_no_report_rather_than_a_guess(html: str) -> None:
+    assert parse_detail(html, RECORDED) is None
+
+
+def test_a_report_nobody_updates_any_more_is_dropped() -> None:
+    assert parse_detail(page("happo"), RECORDED + timedelta(days=4)) is None
+
+
+def test_the_forecast_is_read_by_hour_not_by_position() -> None:
+    raw: Any = json.loads((FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text())
+    fcst = parse_spot_fcst(raw, RECORDED)
+    assert fcst is not None
+    assert fcst.summit_elevation_m == 1837
+    assert fcst.summit_temps[datetime(2026, 12, 22, 15, tzinfo=JST)] == -2
+    assert fcst.summit_temps[datetime(2026, 12, 22, 18, tzinfo=JST)] == -5
+    assert fcst.base_temps[datetime(2026, 12, 22, 18, tzinfo=JST)] == 1
+
+
+def test_a_forecast_their_cdn_kept_for_weeks_is_dropped_not_shown_as_now() -> None:
+    raw: Any = json.loads((FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text())
+    assert parse_spot_fcst(raw, RECORDED + timedelta(days=20)) is None
+
+
+def test_the_forecast_is_asked_for_by_half_hour_so_their_cdn_cannot_answer_with_an_old_one() -> (
+    None
+):
+    body = (FIXTURES / "weathernews" / "fcst_v2_happo.json").read_text()
+    url = FCST_V2_URL.format(spot_id="34810")
+    with respx.mock() as mock:  # any other address fails the test
+        mock.get(url, params={"t": "202612221530"}).respond(text=body)
+        with httpx.Client() as client:
+            for minute in (31, 59):
+                assert fetch_spot_fcst("34810", client, RECORDED.replace(minute=minute))
+
+
+# --- the order of the sources ---------------------------------------------------
+
+
+def test_resort_page_first_then_weathernews_then_nothing() -> None:
+    """Happo's own page has a depth; Goryu's is broken and Weathernews has one; the rest have
+    neither, and one resort's failure never reaches another."""
+    with respx.mock() as mock:
+        for s in HAKUBA_SOURCES:
+            html = page("happo") if s.resort_id == "happo-one" else "<html>changed</html>"
+            mock.get(DETAIL_URL.format(slug=s.hakubavalley_slug)).respond(text=html)
+            if s.resort_id != "happo-one":  # its page answered: Weathernews isn't asked
+                depth = 62 if s.resort_id == "goryu" else 999
+                mock.get(SPOTOBS_URL.format(spot_id=s.weathernews_spot_id)).respond(
+                    json={"depth": depth}
+                )
+            mock.get(FCST_V2_URL.format(spot_id=s.weathernews_spot_id)).mock(
+                side_effect=httpx.ConnectTimeout("slow")
+            )
+        got = fetch_reported(RECORDED)
+
+    happo, goryu = got["happo-one"].depth, got["goryu"].depth
+    assert happo is not None and goryu is not None
+    assert (happo.depth_cm, happo.at, happo.provider) == (70, "黒菱", RESORT_REPORT)
+    assert (goryu.depth_cm, goryu.at, goryu.provider) == (62, None, WEATHERNEWS_REPORT)
+    assert got["tsugaike"] == ReportedSnow(None, None)
+    assert len(got) == 10
+
+
+# --- what the API answers -------------------------------------------------------
+
+
+class Reported:
+    def __init__(self) -> None:
+        self.calls: list[datetime] = []
+        forecast = parse_spot_fcst(
+            {
+                "top_elev": 1837,
+                "top_fcst": {
+                    "srf": [
+                        {"tm": int((MODEL_NOW + timedelta(hours=h)).timestamp()) // 3600 * 3600}
+                        | {"AIRTMP": -10 - h}
+                        for h in range(-1, 5)
+                    ]
+                },
+                "bottom_fcst": {"srf": []},
+            },
+            MODEL_NOW,
+        )
+        depth = ReportedDepth(70, "黒菱", MODEL_NOW - timedelta(hours=1), RESORT_REPORT)
+        self.answer = {"happo-one": ReportedSnow(depth, forecast), "goryu": ReportedSnow()}
+
+    def __call__(self, now: datetime) -> dict[str, ReportedSnow]:
+        self.calls.append(now)
+        return self.answer
+
+
+@pytest.fixture
+def reported(monkeypatch: pytest.MonkeyPatch) -> Iterator[Reported]:
+    fake = Reported()
+    monkeypatch.setattr(snow_router, "fetch_reported", fake)
+    series = parse_hourly(json.loads((FIXTURES / "openmeteo" / "winter_week.json").read_text()))
+
+    def fetch(_points: list[tuple[float, float, int]]) -> list[HourlySeries]:
+        return series
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: fetch
+    app.dependency_overrides[get_now] = lambda: MODEL_NOW
+    yield fake
+    app.dependency_overrides.clear()
+
+
+def at(moment: datetime) -> None:
+    app.dependency_overrides[get_now] = lambda: moment
+
+
+def by_id(path: str = "/api/snow/resorts") -> dict[str, dict[str, Any]]:
+    return {r["resortId"]: r for r in TestClient(app).get(path).json()}
+
+
+def test_a_reported_depth_wins_and_is_not_called_base_or_summit(reported: Reported) -> None:
+    happo = by_id()["happo-one"]
+    assert happo["reportedDepthCm"] == 70
+    assert happo["reportedDepthAt"] == "黒菱"
+    assert (happo["baseDepthCm"], happo["summitDepthCm"]) == (None, None)
+    assert happo["depthSource"] == "reported"
+    assert happo["source"] == RESORT_REPORT
+    assert happo["asOf"] == "2026-01-12T06:10:00+09:00"  # the resort's update, not ours
+
+
+def test_without_a_report_the_model_answers_and_says_so(reported: Reported) -> None:
+    goryu = by_id()["goryu"]
+    assert goryu["reportedDepthCm"] is None
+    assert isinstance(goryu["summitDepthCm"], int)
+    assert goryu["depthSource"] == "model"
+    assert goryu["source"] == "Open-Meteo model estimate"
+
+
+def test_the_temperature_is_the_weathernews_forecast_for_this_hour(reported: Reported) -> None:
+    happo = by_id()["happo-one"]
+    assert (happo["temperatureC"], happo["elevationM"]) == (-10, 1837)
+    assert happo["temperatureSource"] == "Weathernews forecast"
+    assert happo["temperatureAsOf"] == "2026-01-12T07:00:00+09:00"
+    assert by_id()["goryu"]["temperatureSource"] == "Open-Meteo forecast"
+
+
+def test_nothing_known_anywhere_is_null_never_zero(reported: Reported) -> None:
+    def down(_points: list[tuple[float, float, int]]) -> list[HourlySeries]:
+        raise UpstreamError("open-meteo", "timeout")
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: down
+    response = TestClient(app).get("/api/snow/resorts")
+    rows = {r["resortId"]: r for r in response.json()}
+
+    assert rows["happo-one"]["reportedDepthCm"] == 70  # a model outage doesn't hide a report
+    goryu = rows["goryu"]
+    for key in ("reportedDepthCm", "summitDepthCm", "baseDepthCm", "newSnowCm", "temperatureC"):
+        assert goryu[key] is None, key
+    assert goryu["depthSource"] is None
+    assert goryu["source"] == "No depth data"
+    assert response.headers["cache-control"].endswith("s-maxage=60")  # retried soon
+
+
+def test_loads_inside_one_half_hour_are_identical_and_read_the_resorts_once(
+    reported: Reported,
+) -> None:
+    loads: list[dict[str, dict[str, Any]]] = []
+    for minute in (0, 4, 10, 29):
+        at(MODEL_NOW.replace(minute=minute))
+        loads.append(by_id())
+    assert all(load == loads[0] for load in loads)
+    assert reported.calls == [MODEL_NOW.replace(minute=0)]
+
+    at(MODEL_NOW.replace(minute=31))
+    by_id()
+    assert reported.calls == [MODEL_NOW.replace(minute=0), MODEL_NOW.replace(minute=30)]
+
+
+def test_ranking_compares_resorts_by_the_depth_the_card_shows(reported: Reported) -> None:
+    fetch = app.dependency_overrides[get_hourly_fetcher]()
+    reports = {r.resort_id: r for r in snow_router.get_snow(fetch, MODEL_NOW)}
+    rows = by_id()
+    for resort in load_resorts():
+        cell = MatrixCell(id=resort.id, duration_s=None, distance_m=None)
+        item = RankInput(resort=resort, walk=cell, snow=reports[resort.id])
+        row = rows[resort.id]
+        shown = row["reportedDepthCm"]
+        assert factors_for(item).snow_depth == (row["summitDepthCm"] if shown is None else shown)

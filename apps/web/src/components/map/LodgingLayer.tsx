@@ -12,7 +12,7 @@ export function LodgingLayer({ lodging }: { lodging: Place[] }) {
       type: "FeatureCollection" as const,
       features: lodging.map((p) => ({
         type: "Feature" as const,
-        properties: { name: p.name },
+        properties: { name: p.name, placeId: p.id },
         geometry: {
           type: "Point" as const,
           coordinates: [p.coord.lng, p.coord.lat],

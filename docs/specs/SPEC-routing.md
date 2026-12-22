@@ -41,6 +41,7 @@ Goal: the route experience reads like Google Maps directions. This section is th
 
 **Interface changes (additive, backwards compatible):**
 - New `GET /api/routes?mode&from&to&alternates=0..2` → `RouteSet { primary: Route, alternates: Route[] }`. The existing `/api/route` stays as it is.
+- `lang=en|ja` (default `en`) on `/api/route`, `/api/routes` and the body of `/api/route/path` picks the language of the turn instructions, the stop arrivals ("Arrive at stop N" / 「経由地Nに到着」, which the web app parses) and the "via" summary.
   Valhalla `alternates: n` (checked locally: JR Hakuba→Iwatake gives a primary of 17.5 min/7.6 km and an alternate of 18.8 min/9.6 km). Alternates that are more than 1.5× the primary's duration are dropped (Google doesn't offer absurd detours either).
 - `Step` gains:
   - `maneuver`: a stable enum mapped from the Valhalla maneuver `type`: `depart, arrive, straight, slight-left, left, sharp-left, slight-right, right, sharp-right, uturn, roundabout, merge, ramp-left, ramp-right, keep-left, keep-right, ferry`.

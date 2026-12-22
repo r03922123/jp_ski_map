@@ -493,10 +493,10 @@ for (const device of DEVICES) {
       page,
     }) => {
       await page.goto("/?mode=bus");
-      // on phones the sheet holding the tabs waits for a start (SPEC-web-app v1.15)
+      // with nothing chosen the home screen takes the tabs' place
       await expect(
-        page.getByRole("tab", { name: /bus/i, includeHidden: true }),
-      ).toHaveAttribute("aria-selected", "true");
+        page.getByRole("button", { name: "Next bus" }),
+      ).toBeVisible();
       await expect(toBox(page)).toHaveCount(0);
     });
   });

@@ -3,6 +3,7 @@
 import { MapCard } from "@/components/MapCard";
 import type { BusStopPick } from "@/components/map/BusLinesLayer";
 import { StopLinesNow } from "@/components/StopLines";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * A tapped bus stop on the map's bus layer (SPEC-bus-schedules v1.5): the lines that pass,
@@ -21,12 +22,15 @@ export function BusStopCard({
   colors: Record<string, string>;
   onClose: () => void;
 }) {
+  const { locale, t } = useI18n();
+  const [title, other] =
+    locale === "ja" && stop.nameJa
+      ? [stop.nameJa, stop.name]
+      : [stop.name, stop.nameJa];
   return (
     <MapCard
-      title={stop.name}
-      subtitle={
-        stop.nameJa && stop.nameJa !== stop.name ? stop.nameJa : "Bus stop"
-      }
+      title={title}
+      subtitle={other && other !== title ? other : t.busStop}
       onClose={onClose}
     >
       {onRoute && (
@@ -36,14 +40,14 @@ export function BusStopCard({
             className="min-h-11 rounded-xl bg-primary text-white px-3"
             onClick={() => onRoute(true)}
           >
-            Buses from here
+            {t.busesFromHere}
           </button>
           <button
             type="button"
             className="min-h-11 rounded-xl bg-sky-50 text-primary px-3"
             onClick={() => onRoute(false)}
           >
-            Go here
+            {t.goHere}
           </button>
         </div>
       )}

@@ -17,6 +17,7 @@ import {
 import type { CameraWishes } from "@/lib/map-camera";
 import { routeBounds } from "@/lib/route-geo";
 import { resortSummary } from "@/lib/ski-stats";
+import type { ResortSnow } from "@/lib/snow-contract";
 import type { TripPoint } from "@/lib/use-trip";
 
 /**
@@ -107,6 +108,7 @@ export function shownCard(
 export function useMapCard({
   resorts,
   weather,
+  snowByResort,
   piloting,
   pinCard,
   onResortDirections,
@@ -114,6 +116,7 @@ export function useMapCard({
 }: {
   resorts: Resort[] | undefined;
   weather?: WeatherSnapshot | null;
+  snowByResort?: Map<string, ResortSnow>;
   piloting: boolean;
   pinCard: (pin: TripPoint, close: () => void) => ReactNode;
   onBusStop?: (stop: BusStopPick, from: boolean) => void;
@@ -195,6 +198,7 @@ export function useMapCard({
             <ResortCard
               name={resort.name}
               website={resort.website}
+              stats={resort.stats}
               summary={
                 skiLines.data
                   ? resortSummary(lines.map((f) => f.properties))
@@ -202,6 +206,7 @@ export function useMapCard({
               }
               failed={skiLines.isError}
               weather={weatherByResort.get(resort.id) ?? null}
+              snow={snowByResort?.get(resort.id) ?? null}
               liveCamerasCount={resort.liveCameras?.length ?? 0}
               onOpenCam={() => setPicked({ kind: "cam", resortId: resort.id })}
               onDirections={
@@ -239,8 +244,8 @@ export function useMapCard({
     onMap: shown?.onMap ?? null,
     /** the open card, or null */
     view: shown && view(shown),
-    dropPin: (coord: Coord, name: string | null) =>
-      setPicked({ kind: "pin", pin: { coord, name } }),
+    dropPin: (coord: Coord, name: string | null, id: string | null = null) =>
+      setPicked({ kind: "pin", pin: { coord, name, id } }),
     selectLine: (line: SkiLine) =>
       setPicked({ kind: "line", line, ring: null }),
     /** a tapped resort chip's card, which the trip's rules open */

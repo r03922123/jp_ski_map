@@ -6,7 +6,7 @@ import re
 from functools import cache
 
 from hakuba_api.common.cache import TtlCache
-from hakuba_api.common.geo import Coord, in_hakuba
+from hakuba_api.common.geo import Coord, in_hakuba, km
 from hakuba_api.common.models import ApiModel
 from hakuba_api.common.upstream import UpstreamError
 from hakuba_api.places import cascade, semantic
@@ -21,13 +21,23 @@ from hakuba_api.places.index import (
     Hit,
     Kind,
     build_index,
+    distinctive,
     fits_lodging_words,
     normalize,
     rank,
     shares_distinctive_word,
+    tokens,
+)
+from hakuba_api.places.intent import (
+    COFFEE_TAGS,
+    FOOD_TAGS,
+    ONSEN_TAGS,
+    Category,
+    Intent,
+    parse_intent,
 )
 from hakuba_api.places.models import Place
-from hakuba_api.places.photon import search_photon
+from hakuba_api.places.photon import nearby_photon, search_photon
 from hakuba_api.places.query_clean import clean_query
 from hakuba_api.places.rerank import (
     distinctive_iou,
@@ -63,6 +73,8 @@ class Suggestion(ApiModel):
     detail: str | None
     match: tuple[int, int] | None  # span of `name` to highlight
     source: str  # "index" | "photon" | "gmaps-link"
+    # the UI chip the place belongs to; None for an address, a link or an unknown OSM place
+    category: Category | None = None
 
 
 @cache
@@ -127,12 +139,183 @@ def _fetch_semantic(query: str, limit: int) -> list[tuple[str, float]]:
     return [(entry_id, 0.60) for entry_id in semantic.semantic_ids(query, limit)]
 
 
+KIND_CATEGORY: dict[str, Category] = {"resort": "resorts", "stop": "stops", "lodging": "stays"}
+CATEGORY_KIND: dict[Category, Kind] = {v: k for k, v in KIND_CATEGORY.items()}  # type: ignore[misc]
+NEARBY_RADIUS_KM = 3.0
+OSM_LABELS = {
+    "cafe": "Café",
+    "coffee": "Coffee shop",
+    "restaurant": "Restaurant",
+    "fast_food": "Fast food",
+    "bar": "Bar",
+    "pub": "Pub",
+    "food_court": "Food court",
+    "bakery": "Bakery",
+    "public_bath": "Onsen",
+    "spa": "Spa",
+    "hot_spring": "Hot spring",
+}
+
+
 def suggest(
     query: str,
     near: Coord,
     limit: int,
     entries: list[Entry] | None = None,
     use_photon: bool = True,
+    category: Category | None = None,
+) -> list[Suggestion]:
+    """Search-as-you-type. `category` (a UI chip) keeps only that kind of place; without it a
+    query like "coffee near Happo" gets its category from the words (`intent.parse_intent`).
+    Every page is deduplicated by place identity and tagged with its category."""
+    intent = parse_intent(clean_query(query)) if category is None else None
+    if category is not None or intent is not None:
+        page = _category_suggest(query, near, limit, category, intent, entries, use_photon)
+    else:
+        page = _name_suggest(query, near, limit, entries, use_photon)
+    return [_tagged(s) for s in dedupe(page)][:limit]
+
+
+def _tagged(s: Suggestion) -> Suggestion:
+    if s.category is not None or s.kind not in KIND_CATEGORY:
+        return s
+    return s.model_copy(update={"category": KIND_CATEGORY[s.kind]})
+
+
+def dedupe(page: list[Suggestion]) -> list[Suggestion]:
+    """One row per place: the same id once, and one lodging or OSM place per name (Overture
+    lists "Hotel Goryukan" twice, 2 km apart; the first, better-ranked one stays). Stops keep
+    same-named twins: they are the two sides of a road, with different buses."""
+    seen_ids: set[str] = set()
+    seen_names: set[tuple[str, str]] = set()
+    out: list[Suggestion] = []
+    for s in page:
+        name_key = (s.kind, normalize(s.name))
+        if s.id in seen_ids or (s.kind in ("lodging", "place") and name_key in seen_names):
+            continue
+        seen_ids.add(s.id)
+        seen_names.add(name_key)
+        out.append(s)
+    return out
+
+
+def _anchor(text: str | None, near: Coord, index: list[Entry]) -> Coord:
+    """Where "near <place>" points: the best index match ("happo" → Happo-One), else `near`."""
+    if not text:
+        return near
+    hits = rank(index, text, near, 1)
+    return hits[0].entry.coord if hits else near
+
+
+def _category_suggest(
+    query: str,
+    near: Coord,
+    limit: int,
+    category: Category | None,
+    intent: Intent | None,
+    entries: list[Entry] | None,
+    use_photon: bool,
+) -> list[Suggestion]:
+    index = entries if entries is not None else load_index()
+    cat: Category = category or (intent.category if intent else "food")
+    text = clean_query(query).strip()
+    if cat in CATEGORY_KIND:  # our own index: resorts, stops, stays
+        kind = CATEGORY_KIND[cat]
+        pool = [e for e in index if e.kind == kind]
+        anchor = _anchor(intent.anchor, near, index) if intent else near
+        if intent or not text:  # "stays near goryu" or an empty box under a chip: nearest
+            pool.sort(key=lambda e: km(anchor, e.coord))
+            return [_from_entry(e) for e in pool[: limit * 2]]
+        return [_from_hit(h) for h in rank(pool, text, near, limit * 2)]
+    if not use_photon:
+        return []
+    coffee = intent.coffee if intent else False
+    tags = ONSEN_TAGS if cat == "onsen" else FOOD_TAGS
+    found: list[tuple[Place, str]] = []
+    anchor = _anchor(intent.anchor if intent else None, near, index)
+    try:
+        if intent is None and text:  # a name typed under the chip: "Lion" with Food & drink
+            found += nearby_photon(
+                near, tags, limit, query=text, timeout_s=SUGGEST_PHOTON_TIMEOUT_S
+            )
+        if coffee:
+            found += nearby_photon(
+                anchor, COFFEE_TAGS, limit, radius_km=NEARBY_RADIUS_KM,
+                timeout_s=SUGGEST_PHOTON_TIMEOUT_S,
+            )  # fmt: skip
+        if len(found) < limit:
+            found += nearby_photon(
+                anchor, tags, limit, radius_km=NEARBY_RADIUS_KM,
+                timeout_s=SUGGEST_PHOTON_TIMEOUT_S,
+            )  # fmt: skip
+    except UpstreamError as e:  # Photon is the only source here: what it gave so far, not a 500
+        log.warning("photon category search failed: %s", e)
+    return [_from_osm(p, value, anchor, cat) for p, value in found]
+
+
+def _from_osm(p: Place, osm_value: str, anchor: Coord, cat: Category | None) -> Suggestion:
+    metres = round(km(anchor, p.coord) * 1000, -1)
+    label = OSM_LABELS.get(osm_value, osm_value.replace("_", " ").capitalize() or "Place")
+    return Suggestion(
+        id=p.id,
+        kind="place",
+        name=p.name,
+        name_ja=None,
+        coord=p.coord,
+        detail=f"{label} · {metres:.0f} m",
+        match=None,
+        source="photon",
+        category=cat,
+    )
+
+
+_OSM_CATEGORY: dict[str, Category] = {
+    **{t.split(":")[1]: "food" for t in FOOD_TAGS},
+    **{t.split(":")[1]: "onsen" for t in ONSEN_TAGS},
+}
+RESOLVE_RADIUS_KM = 0.1
+
+
+def resolve_place(place_id: str, at: Coord | None) -> Suggestion | None:
+    """A place by the id search gave it, so a route link can name its ends after a reload.
+
+    Our own places (resorts, stops, lodging) resolve from the index. An OpenStreetMap place
+    from Photon ("osm:node/123", e.g. a café) has no lookup by id, so it resolves only with
+    the link's coordinate `at`: the matching id among Photon's places right there."""
+    if (e := next((e for e in load_index() if e.id == place_id), None)) is not None:
+        return _tagged(_from_entry(e))
+    if not place_id.startswith("osm:") or at is None:
+        return None
+    try:
+        found = nearby_photon(at, (), 10, radius_km=RESOLVE_RADIUS_KM)
+    except UpstreamError as e:
+        log.warning("photon resolve failed: %s", e)
+        return None
+    for p, value in found:
+        if p.id == place_id:
+            cat = _OSM_CATEGORY.get(value) or ("stays" if p.kind != "other" else None)
+            s = _from_osm(p, value, at, cat) if cat in ("food", "onsen") else from_place(p)
+            detail = OSM_LABELS.get(value) if cat in ("food", "onsen") else s.detail
+            return s.model_copy(update={"category": cat, "detail": detail})
+    return None
+
+
+def _resorts_first(query: str, near: Coord, index: list[Entry]) -> list[Suggestion]:
+    """For a query of only area words ("Goryu", "Hakuba Goryu") the resort itself, as the
+    lexical ranker already does with RESORT_PROMINENCE. Meilisearch's page has no such prior,
+    and on production "Goryu" gave three bus stops and a hotel twice, but no resort."""
+    if distinctive(tokens(normalize(query))):
+        return []
+    resorts = [e for e in index if e.kind == "resort" and ":" not in e.id]
+    return [_from_hit(h) for h in rank(resorts, query, near, 2)]
+
+
+def _name_suggest(
+    query: str,
+    near: Coord,
+    limit: int,
+    entries: list[Entry] | None,
+    use_photon: bool,
 ) -> list[Suggestion]:
     query = clean_query(query)  # pasted hotel-site URLs and page titles → the name
     if is_out_of_scope(query):
@@ -156,7 +339,9 @@ def suggest(
     cascade_on = entries is None and parse_hakuba_address(query) is None
     if cascade_on and (ids := cascade.cascade_page(query, min(limit, cascade.PAGE))) is not None:
         known = {e.id: e for e in index}
-        local = [_from_entry(known[i]) for i in ids if i in known]
+        local = dedupe(
+            _resorts_first(query, near, index) + [_from_entry(known[i]) for i in ids if i in known]
+        )
         # restaurants and konbini are found through Photon only (ADR-0010), as on the lexical path
         page = (local + (_photon_extra(query, limit, local) if use_photon else []))[:limit]
         if cache_key is not None and (not use_photon or len(local) >= MIN_LOCAL_HITS):

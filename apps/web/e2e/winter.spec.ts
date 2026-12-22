@@ -82,7 +82,11 @@ test("short phone layers, shopping and onward bus", async ({ page }, info) => {
     ["Passport", "resorts visited"],
     ["Shops", "Delicia Hakuba"],
   ]) {
-    await page.getByRole("button", { name: category, exact: true }).click();
+    // inside the guide: the search card behind it has category chips too
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: category, exact: true })
+      .click();
     await expect(page.getByText(name).first()).toBeVisible();
   }
   await page.getByLabel("Time at the stop").selectOption("20");

@@ -123,8 +123,32 @@ export interface paths {
         /**
          * Suggest Places
          * @description Search-as-you-type: a pasted Google Maps link, else the local index, else Photon.
+         *
+         *     `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
+         *     place; with an empty `q` it lists the nearest ones to `near`.
          */
         get: operations["suggest_places_api_places_suggest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve
+         * @description The place a search result's `id` names, for restoring a route link's place names.
+         *     `at` ('lat,lng', the link's coordinate) lets an OpenStreetMap place resolve too.
+         */
+        get: operations["resolve_api_places_resolve_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -160,8 +184,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Snow */
-        get: operations["get_snow_api_snow_get"];
+        /** Snow Endpoint */
+        get: operations["snow_endpoint_api_snow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/snow/resorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Snow By Resort Endpoint */
+        get: operations["snow_by_resort_endpoint_api_snow_resorts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/snow/resorts/{resort_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Snow For Resort Endpoint */
+        get: operations["snow_for_resort_endpoint_api_snow_resorts__resort_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -694,6 +752,12 @@ export interface components {
              * @default false
              */
             stopAtPoints: boolean;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "en" | "ja";
         };
         /** Place */
         Place: {
@@ -828,6 +892,48 @@ export interface components {
             resortId: string;
             /** Options */
             options: components["schemas"]["BusOption"][];
+        };
+        /**
+         * ResortSnow
+         * @description The frozen contract is the first eight fields (never rename or remove them); the rest
+         *     is additive and says where each quantity comes from. When the depth is reported,
+         *     `reported_depth_cm` has it and base and summit are None: no page says which it is.
+         */
+        ResortSnow: {
+            /** Resortid */
+            resortId: string;
+            /** Basedepthcm */
+            baseDepthCm: number | null;
+            /** Summitdepthcm */
+            summitDepthCm: number | null;
+            /** Newsnowcm */
+            newSnowCm: number | null;
+            /** Temperaturec */
+            temperatureC: number | null;
+            /** Elevationm */
+            elevationM: number | null;
+            /** Source */
+            source: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Depthsource */
+            depthSource: ("reported" | "model") | null;
+            /** Reporteddepthcm */
+            reportedDepthCm: number | null;
+            /** Reporteddepthat */
+            reportedDepthAt: string | null;
+            /** Newsnowsource */
+            newSnowSource: string;
+            /** Temperaturesource */
+            temperatureSource: string;
+            /**
+             * Temperatureasof
+             * Format: date-time
+             */
+            temperatureAsOf: string;
         };
         /**
          * ResortStats
@@ -996,7 +1102,11 @@ export interface components {
             /** Features */
             features: components["schemas"]["SkiLine"][];
         };
-        /** SnowDepth */
+        /**
+         * SnowDepth
+         * @description One source at a time. "reported": `reported` holds the resort's figure and base and
+         *     summit are None, because no page says which of the two it is. "model": the reverse.
+         */
         SnowDepth: {
             /** Base */
             base: number | null;
@@ -1007,6 +1117,17 @@ export interface components {
              * @enum {string}
              */
             source: "model" | "reported";
+            /** Reported */
+            reported?: number | null;
+            /** Reportedat */
+            reportedAt?: string | null;
+            /**
+             * Provider
+             * @default Open-Meteo model estimate
+             */
+            provider: string;
+            /** Asof */
+            asOf?: string | null;
         };
         /** SnowReport */
         SnowReport: {
@@ -1130,13 +1251,31 @@ export interface components {
             ] | null;
             /** Source */
             source: string;
+            /** Category */
+            category?: ("resorts" | "stops" | "food" | "stays" | "onsen") | null;
         };
-        /** SummitTemps */
+        /**
+         * SummitTemps
+         * @description °C. min/max are over the next 24 h at the summit; `*_now` are the current hour's.
+         */
         SummitTemps: {
             /** Summitmin */
             summitMin: number | null;
             /** Summitmax */
             summitMax: number | null;
+            /** Summitnow */
+            summitNow?: number | null;
+            /** Basenow */
+            baseNow?: number | null;
+            /**
+             * Source
+             * @default Open-Meteo forecast
+             */
+            source: string;
+            /** Asof */
+            asOf?: string | null;
+            /** Summitelevationm */
+            summitElevationM?: number | null;
         };
         /** TerrainPct */
         TerrainPct: {
@@ -1230,6 +1369,7 @@ export interface operations {
                 mode: "bus" | "walk";
                 from: string;
                 to: string;
+                lang?: "en" | "ja";
             };
             header?: never;
             path?: never;
@@ -1264,6 +1404,7 @@ export interface operations {
                 from: string;
                 to: string;
                 alternates?: number;
+                lang?: "en" | "ja";
             };
             header?: never;
             path?: never;
@@ -1391,10 +1532,11 @@ export interface operations {
     };
     suggest_places_api_places_suggest_get: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                q?: string;
                 near?: string;
                 limit?: number;
+                category?: ("resorts" | "stops" | "food" | "stays" | "onsen") | null;
             };
             header?: never;
             path?: never;
@@ -1409,6 +1551,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Suggestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_api_places_resolve_get: {
+        parameters: {
+            query: {
+                id: string;
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
                 };
             };
             /** @description Validation Error */
@@ -1453,7 +1627,7 @@ export interface operations {
             };
         };
     };
-    get_snow_api_snow_get: {
+    snow_endpoint_api_snow_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1469,6 +1643,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnowReport"][];
+                };
+            };
+        };
+    };
+    snow_by_resort_endpoint_api_snow_resorts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResortSnow"][];
+                };
+            };
+        };
+    };
+    snow_for_resort_endpoint_api_snow_resorts__resort_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResortSnow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

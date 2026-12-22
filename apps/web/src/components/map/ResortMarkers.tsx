@@ -4,13 +4,18 @@ import { PixelSprite } from "@/components/PixelSprite";
 import type { Resort, ResortWeather } from "@/lib/api";
 import { WEATHER_SPRITES, worldBadge } from "@/lib/game/sprites";
 import { worldNumbers } from "@/lib/game/worlds";
+import { useI18n } from "@/lib/i18n";
+import { fmtCm, headlineDepth, type ResortSnow } from "@/lib/snow-contract";
 import {
   snowMeterBars,
   snowQualityLabel,
   weatherKindOf,
 } from "@/lib/weather-ui";
 
-/** A chip per resort with its world badge, pixel weather sprite, snow gauge, and English snow quality. */
+/**
+ * Resort map marker: reads snow depth from the frozen ResortSnow contract
+ * (same source of truth as ranked list and detail card).
+ */
 export function ResortMarkers({
   resorts,
   shownResortIds,
@@ -18,17 +23,19 @@ export function ResortMarkers({
   openResortId = null,
   piloting,
   weatherByResort,
+  snowByResort,
   onSelectResort,
 }: {
   resorts: Resort[];
-  /** which resorts keep a label; every one when absent (numbers still count them all) */
   shownResortIds?: string[];
   selectedResortId: string | null;
   openResortId?: string | null;
   piloting: boolean;
   weatherByResort?: Map<string, ResortWeather>;
+  snowByResort?: Map<string, ResortSnow>;
   onSelectResort: (id: string) => void;
 }) {
+  const { locale, t } = useI18n();
   const worlds = useMemo(() => worldNumbers(resorts), [resorts]);
   return resorts
     .filter((r) => !shownResortIds || shownResortIds.includes(r.id))
@@ -37,9 +44,19 @@ export function ResortMarkers({
       const selected = r.id === selectedResortId;
       const cardOpen = r.id === openResortId;
       const w = weatherByResort?.get(r.id);
-      const quality = snowQualityLabel(w?.snowQuality);
-      const bars = snowMeterBars(w?.snowDepthCm);
+      const s = snowByResort?.get(r.id);
+      const surface = snowQualityLabel(w?.snowQuality);
+      const quality = surface && (t.snowSurface[surface] ?? surface);
+      const depth = headlineDepth(s);
+      const bars = snowMeterBars(depth?.cm ?? null);
       const wxKind = weatherKindOf(w?.weatherCode);
+
+      const shortEn = r.name.en
+        .replace(/^(ABLE Hakuba |White Resort HAKUBA |Hakuba )/, "")
+        .replace(/ Onsen$/, "")
+        .replace(/ (Snow Resort|Snow Field|Mountain Resort|Ski Resort.*)$/, "")
+        .replace(/ Onsen$/, "");
+      const label = locale === "ja" ? r.name.ja : shortEn;
 
       return (
         <Marker
@@ -47,17 +64,15 @@ export function ResortMarkers({
           latitude={point.coord.lat}
           longitude={point.coord.lng}
           anchor={selected || cardOpen ? "bottom-right" : "bottom"}
-          // labels stay readable above the idle hero (z auto), and the chosen world's
-          // chip stays above the destination flag on the same spot
           style={{ zIndex: selected || cardOpen ? 2 : 1 }}
           onClick={(e) => {
             e.originalEvent.stopPropagation();
-            if (!piloting) onSelectResort(r.id); // navigating: the trip stays
+            if (!piloting) onSelectResort(r.id);
           }}
         >
           <button
             type="button"
-            aria-label={r.name.en}
+            aria-label={locale === "ja" ? r.name.ja : r.name.en}
             aria-pressed={selected || cardOpen}
             data-resort-marker={r.id}
             className={`resort-label flex items-center gap-1.5 rounded-full border border-white px-2 py-1.5 text-left text-xs ${
@@ -73,24 +88,17 @@ export function ResortMarkers({
                 scale={1}
                 alt=""
               />
-              <span>
-                {r.name.en
-                  .replace(/^(ABLE Hakuba |White Resort HAKUBA |Hakuba )/, "")
-                  .replace(/ Onsen$/, "")
-                  .replace(
-                    / (Snow Resort|Snow Field|Mountain Resort|Ski Resort.*)$/,
-                    "",
-                  )
-                  .replace(/ Onsen$/, "")}
-              </span>
+              <span>{label}</span>
             </span>
-            {w && !selected && !cardOpen && (
+            {s && !selected && !cardOpen && (
               <span
                 data-snow-badge={r.id}
+                data-snow-depth-cm={depth?.cm ?? ""}
+                data-snow-reported={depth?.reported ?? ""}
                 className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-medium leading-tight ${
-                  w.isOpen
-                    ? "bg-sky-100 text-sky-900"
-                    : "bg-muted text-muted-foreground"
+                  w?.isOpen === false
+                    ? "bg-muted text-muted-foreground"
+                    : "bg-sky-100 text-sky-900"
                 }`}
               >
                 <PixelSprite
@@ -99,25 +107,31 @@ export function ResortMarkers({
                   scale={1.5}
                   alt={wxKind}
                 />
-                {w.summitTempC != null && (
-                  <span className="sr-only">{Math.round(w.summitTempC)}°</span>
-                )}
-                {w.snowDepthCm != null && (
-                  <span className="inline-flex items-center gap-0.5 tabular-nums">
-                    <span aria-hidden="true" className="hidden">
-                      {[1, 2, 3, 4].map((level) => (
-                        <span
-                          key={level}
-                          className={`inline-block w-[2px] ${
-                            level <= bars ? "bg-sky-600" : "bg-black/15"
-                          }`}
-                          style={{ height: `${3 + level * 1.5}px` }}
-                        />
-                      ))}
-                    </span>
-                    <span>{w.snowDepthCm}cm</span>
+                {s.temperatureC != null && (
+                  <span className="sr-only">
+                    {Math.round(s.temperatureC)}°C
                   </span>
                 )}
+                <span className="inline-flex items-center gap-0.5 tabular-nums">
+                  <span aria-hidden="true" className="hidden">
+                    {[1, 2, 3, 4].map((level) => (
+                      <span
+                        key={level}
+                        className={`inline-block w-[2px] ${
+                          level <= bars ? "bg-sky-600" : "bg-black/15"
+                        }`}
+                        style={{ height: `${3 + level * 1.5}px` }}
+                      />
+                    ))}
+                  </span>
+                  <span>
+                    {fmtCm(depth?.cm)}
+                    {depth && !depth.reported && ` ${t.estShort}`}
+                  </span>
+                  {depth?.reported && (
+                    <span className="sr-only">{t.reportedShort}</span>
+                  )}
+                </span>
                 {quality && <span className="sr-only">· {quality}</span>}
               </span>
             )}

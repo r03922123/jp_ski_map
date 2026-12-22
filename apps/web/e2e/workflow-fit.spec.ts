@@ -30,6 +30,13 @@ async function clipped(page: Page) {
         // markers sit on the map and may leave it; a collapsed side card is out on purpose
         if (el.closest(".maplibregl-marker, [data-panel='hidden']"))
           return false;
+        // a row that scrolls sideways (category chips, home shortcuts) reaches its own ends
+        for (let p = el.parentElement; p; p = p.parentElement)
+          if (
+            p.scrollWidth > p.clientWidth &&
+            ["auto", "scroll"].includes(getComputedStyle(p).overflowX)
+          )
+            return false;
         const r = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
         if (r.width === 0 || r.height === 0 || cs.visibility === "hidden")

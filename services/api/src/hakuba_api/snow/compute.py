@@ -39,6 +39,11 @@ def _at(values: list[float | None], series: HourlySeries, now: datetime) -> floa
     return next((values[i] for i, t in enumerate(series.times) if t == now), None)
 
 
+def _temp_now(series: HourlySeries, now: datetime) -> float | None:
+    temp = _at(series.temperature_c, series, now)
+    return None if temp is None else round(temp, 1)
+
+
 def _depth_cm(series: HourlySeries, now: datetime) -> int | None:
     depth = _at(series.snow_depth_m, series, now)
     return None if depth is None else round(depth * 100)
@@ -72,5 +77,7 @@ def build_report(
         temp_c=SummitTemps(
             summit_min=min(temps) if temps else None,  # type: ignore[type-var]
             summit_max=max(temps) if temps else None,  # type: ignore[type-var]
+            summit_now=_temp_now(summit, now),
+            base_now=_temp_now(base, now),
         ),
     )

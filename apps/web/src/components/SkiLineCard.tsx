@@ -9,6 +9,7 @@ import {
 } from "@/components/map/SkiLinesLayer";
 import { ProfileChart } from "@/components/ProfileChart";
 import type { Coord } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { liftName, profileRows, profileStats, skiStats } from "@/lib/ski-stats";
 
 /** "Intermediate run", "Chair lift": OpenSkiMap's words, as the map's colours show them. */
@@ -45,6 +46,8 @@ export function SkiLineCard({
   /** the point picked on the height profile, or null when none is */
   onPoint?: (at: Coord | null) => void;
 }) {
+  const { t } = useI18n();
+  const word = (s: string) => t.skiWords[s] ?? s;
   const [title, ...others] = line.name?.split(", ") ?? [];
   const colour = line.kind === "lift" ? LIFT_COLOR : runColor(line.difficulty);
   const run =
@@ -57,7 +60,7 @@ export function SkiLineCard({
   ];
   return (
     <MapCard
-      title={title || `Unnamed ${line.kind}`}
+      title={title || word(`Unnamed ${line.kind}`)}
       subtitle={others.length > 0 && others.join(", ")}
       onClose={onClose}
     >
@@ -68,7 +71,7 @@ export function SkiLineCard({
           style={{ background: colour }}
         />
         <span>
-          {`${kindLabel(line)} · `}
+          {`${word(kindLabel(line))} · `}
           <button
             type="button"
             onClick={onResort}
@@ -82,7 +85,7 @@ export function SkiLineCard({
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
           {stats.map(([label, value]) => (
             <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
+              <dt className="text-muted-foreground">{word(label)}</dt>
               <dd className="m-0 tabular-nums">{value}</dd>
             </div>
           ))}

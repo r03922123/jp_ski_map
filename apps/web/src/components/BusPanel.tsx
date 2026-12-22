@@ -13,7 +13,10 @@ import type {
 import { type BusSort, elapsedSeconds, sortOptions } from "@/lib/bus-sort";
 import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
+import { type I18nValue, type Locale, useI18n } from "@/lib/i18n";
+import { busLineColor, MODE_COLORS } from "@/lib/mode-colors";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 export type { BusSort } from "@/lib/bus-sort";
@@ -53,6 +56,8 @@ export type BusPanelProps = {
   seasonSpan?: SeasonSpan | null;
   selected: BusOption | null;
   onSelect: (option: BusOption) => void;
+  /** optional routeId -> hex color map for line badges */
+  lineColors?: Record<string, string>;
   /** Guide the chosen journey step by step (SPEC-pilot "bus pilot"). */
   onStart?: () => void;
   /** why Start didn't start (e.g. far from the stop) */
@@ -67,8 +72,8 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 });
 const hhmm = (iso: string) => clock.format(new Date(iso));
 // "Dec 13": no year, timetables repeat each season
-const monthDay = (ymd: string) =>
-  new Intl.DateTimeFormat("en-US", {
+const monthDay = (ymd: string, locale: Locale) =>
+  new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-US", {
     timeZone: "Asia/Tokyo",
     month: "short",
     day: "numeric",
@@ -85,7 +90,8 @@ function nextMorningDepart(
   const next = `${d.toISOString().slice(0, 10)}T08:00`;
   return next >= range.min && next <= range.max ? next : null;
 }
-const walk = (s: number) => (s < 60 ? "<1 min" : formatDuration(s));
+const walk = (s: number, locale: Locale) =>
+  s < 60 ? (locale === "ja" ? "1分未満" : "<1 min") : formatDuration(s, locale);
 
 const alightName = (option: BusOption) =>
   option.rideStops[alightIndexOf(option)]?.name ?? "";
@@ -134,26 +140,25 @@ function Journey({
   option: BusOption;
   placeName?: string;
 }) {
+  const { locale, t } = useI18n();
   const line = option.routeId.toUpperCase();
   const stops = Math.max(option.rideStops.length - 1, 0);
   const ride = option.timed
-    ? `${stops} ${stops === 1 ? "stop" : "stops"} · ${
+    ? `${t.stopsCount(stops)} · ${
         option.rideS != null
-          ? formatDuration(option.rideS)
-          : "time not published"
+          ? formatDuration(option.rideS, locale)
+          : t.timeNotPublished
       }`
-    : `${stops} ${stops === 1 ? "stop" : "stops"} · times not published`;
+    : `${t.stopsCount(stops)} · ${t.timesNotPublished}`;
   return (
     <ol
-      aria-label="Journey"
+      aria-label={t.journeyLabel}
       className="ml-1 flex flex-col gap-0.5 border-l-2 border-teal-700 pl-3 text-xs"
     >
+      <li>🚶 {t.walkTo(walk(option.walkS, locale), option.boardStopName)}</li>
       <li>
-        🚶 Walk {walk(option.walkS)} to {option.boardStopName}
-      </li>
-      <li>
-        🚏 Board {timeOf(option.departsAt, option.departureTimeSource)}
-        {!option.timed && ` (departs ${option.firstStopName})`}
+        🚏 {t.boardAt} {timeOf(option.departsAt, option.departureTimeSource)}
+        {!option.timed && ` (${t.departsFrom(option.firstStopName)})`}
         <StopLines
           key={`${option.boardStopId}-${option.departsAt}`}
           stopId={option.boardStopId}
@@ -161,37 +166,34 @@ function Journey({
         />
       </li>
       <li>
-        🚌 Line {line} · {ride}
+        🚌 {t.lineWord} {line} · {ride}
         <StopList stops={rideStopRows(option)} className="mt-0.5 mb-1" />
       </li>
       {placeName && option.walkToPlaceS != null ? (
         <>
           <li>
-            🚏 Get off {alightName(option)}
+            🚏 {t.getOffAt} {alightName(option)}
             {option.arrivesAt
               ? ` ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`
               : ""}
           </li>
           <li>
-            🚶 Walk {walk(option.walkToPlaceS)} to {placeName}
+            🚶 {t.walkTo(walk(option.walkToPlaceS, locale), placeName)}
             {option.doorArrivesAt
-              ? ` · arrive ${timeOf(option.doorArrivesAt, option.arrivalTimeSource)}`
+              ? ` · ${t.arriveWord.toLowerCase()} ${timeOf(option.doorArrivesAt, option.arrivalTimeSource)}`
               : ""}
           </li>
         </>
       ) : (
         <li>
-          ⛷ Arrive
+          ⛷ {t.arriveWord}
           {option.arrivesAt
             ? ` ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`
             : ""}
         </li>
       )}
       {isEstimated(option) && (
-        <li className="text-muted-foreground">
-          ≈ estimated from road time: this line publishes only its first
-          stop&apos;s time.
-        </li>
+        <li className="text-muted-foreground">{t.estimatedNote}</li>
       )}
       {option.sourceUrl && (
         <li>
@@ -202,14 +204,12 @@ function Journey({
             target="_blank"
             rel="noopener"
           >
-            {line} timetable
+            {t.lineTimetable(line)}
             {option.sourceUrl.endsWith(".pdf") ? " (PDF)" : ""}
           </a>
         </li>
       )}
-      <li className="text-muted-foreground">
-        Bus path on the map is approximate.
-      </li>
+      <li className="text-muted-foreground">{t.busPathApprox}</li>
     </ol>
   );
 }
@@ -225,63 +225,124 @@ function OptionButton({
   departAt,
   option,
   selected,
+  lineColor,
+  tag,
   onSelect,
 }: {
   option: BusOption;
   departAt: string;
   selected: boolean;
+  lineColor?: string;
+  tag?: string | null;
   onSelect: (o: BusOption) => void;
 }) {
+  const { locale, t } = useI18n();
+  const now = useNow(30_000);
   const total = elapsedSeconds(option, departAt);
   const line = option.routeId.toUpperCase();
+  const bg = lineColor ?? MODE_COLORS.bus.hex;
+  const refMs =
+    now.getTime() > 0 ? now.getTime() : Date.parse(`${departAt}:00+09:00`);
+  const minsUntil = Math.max(
+    0,
+    Math.round((Date.parse(option.departsAt) - refMs) / 60_000),
+  );
+  const showMins = !Number.isNaN(minsUntil) && minsUntil <= 180;
+
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={() => onSelect(option)}
       className={cn(
-        "flex w-full items-start gap-2 rounded-lg p-2 text-left hover:bg-muted",
+        "flex w-full flex-col gap-1.5 rounded-lg p-2 text-left hover:bg-muted",
         // the same selected look as a resort row (T3)
         selected && "bg-accent ring-1 ring-primary hover:bg-accent",
       )}
     >
-      <span className="mt-0.5 rounded bg-teal-700 px-1.5 text-xs font-bold text-white">
-        {line}
+      {/* Citymapper leg-strip of mode chips + Fastest / Least walking tag */}
+      <span className="flex w-full flex-wrap items-center justify-between gap-1.5">
+        <span className="flex flex-wrap items-center gap-1 text-[11px] font-semibold">
+          <span
+            className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-white ${MODE_COLORS.walk.bg}`}
+          >
+            🚶 {walk(option.walkS, locale)}
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground">
+            ›
+          </span>
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-white"
+            style={{ backgroundColor: bg }}
+          >
+            <span aria-hidden="true">🚌</span>
+            <span>{line}</span>
+            {option.rideS != null && (
+              <span>· {formatDuration(option.rideS, locale)}</span>
+            )}
+          </span>
+          {option.walkToPlaceS != null && option.walkToPlaceS > 0 && (
+            <>
+              <span aria-hidden="true" className="text-muted-foreground">
+                ›
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-white ${MODE_COLORS.walk.bg}`}
+              >
+                🚶 {walk(option.walkToPlaceS, locale)}
+              </span>
+            </>
+          )}
+        </span>
+        {tag && (
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+            {tag}
+          </span>
+        )}
       </span>
+
       <span className="flex flex-col gap-0.5 text-sm">
         {option.timed && option.arrivesAt ? (
-          <span className="font-semibold tabular-nums">
-            {`${timeOf(option.departsAt, option.departureTimeSource)} → ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`}
+          <span className="flex flex-wrap items-baseline gap-2 tabular-nums">
+            {showMins && (
+              <span className="font-bold text-teal-800">
+                {t.inMinutes(minsUntil)}
+              </span>
+            )}
+            <span className="font-semibold">
+              {`${timeOf(option.departsAt, option.departureTimeSource)} → ${timeOf(option.arrivesAt, option.arrivalTimeSource)}`}
+            </span>
             {total != null && (
-              <span className="ml-2 rounded-full bg-sky-100 px-2 py-1 text-xs text-sky-950">
-                {formatDuration(total)} total
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-950">
+                {formatDuration(total, locale)} {t.totalLabel}
               </span>
             )}
           </span>
         ) : (
           <span>
             <span className="font-semibold">
-              Departs {option.firstStopName}{" "}
+              {t.departsFrom(option.firstStopName)}{" "}
               {timeOf(option.departsAt, option.departureTimeSource)}
             </span>
             <span className="text-muted-foreground">
               {" "}
-              · stop times not published
+              · {t.stopTimesNotPublished}
             </span>
           </span>
         )}
         <span className="text-xs text-muted-foreground">
-          Board {option.boardStopName} · walk {walk(option.walkS)} · wait{" "}
-          {walk(option.waitS)}
+          {t.boardAt} {option.boardStopName} · {t.walkLabel}{" "}
+          {walk(option.walkS, locale)} · {t.waitLabel}{" "}
+          {walk(option.waitS, locale)}
         </span>
         {option.walkToPlaceS == null && alightName(option) && (
           <span className="text-xs font-semibold">
-            Get off {alightName(option)}
+            {t.getOffAt} {alightName(option)}
           </span>
         )}
         {option.walkToPlaceS != null && (
           <span className="text-xs text-muted-foreground">
-            {`Get off ${alightName(option)} · walk ${walk(option.walkToPlaceS)}`}
+            {`${t.getOffAt} ${alightName(option)} · ${t.walkLabel} ${walk(option.walkToPlaceS, locale)}`}
           </span>
         )}
       </span>
@@ -308,10 +369,18 @@ function OptionRow({
   option,
   placeName,
   selected,
+  lineColor,
+  tag,
   onSelect,
   onStart,
   startNote,
-}: Omit<RowProps, "sort"> & { option: BusOption; placeName?: string }) {
+}: Omit<RowProps, "sort"> & {
+  option: BusOption;
+  placeName?: string;
+  lineColor?: string;
+  tag?: string | null;
+}) {
+  const { t } = useI18n();
   const isSelected = sameOption(selected, option);
   return (
     <div>
@@ -319,6 +388,8 @@ function OptionRow({
         departAt={departAt}
         option={option}
         selected={isSelected}
+        lineColor={lineColor}
+        tag={tag}
         onSelect={onSelect}
       />
       {isSelected && (
@@ -327,11 +398,11 @@ function OptionRow({
           {onStart && (
             <button
               type="button"
-              aria-label="Start bus journey"
+              aria-label={t.startBusJourney}
               className="mt-1 ml-1 rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90"
               onClick={onStart}
             >
-              ▶ Start
+              ▶ {t.startWord}
             </button>
           )}
           {startNote && (
@@ -356,41 +427,34 @@ function serviceNotice(
       "status" | "nextServiceDate" | "basis" | "newerSourcePending"
     >
   >,
+  { locale, t }: Pick<I18nValue, "locale" | "t">,
   onJumpToDate?: (value: string) => void,
 ): ReactNode | undefined {
   if (result.status === "idle") return null;
   if (result.status === "loading") {
-    return <p className="text-sm text-muted-foreground">Finding buses…</p>;
+    return <p className="text-sm text-muted-foreground">{t.findingBuses}</p>;
   }
   if (result.status === "error") {
     return (
       <p role="alert" className="text-sm text-destructive">
-        Couldn't load shuttle times right now.
+        {t.busLoadError}
       </p>
     );
   }
   const data = result.data;
   if (data.status === "awaiting_review") {
-    return (
-      <p className="text-sm text-muted-foreground">
-        The latest shuttle timetables are transcribed but still awaiting review,
-        so they aren't shown yet.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{t.awaitingReview}</p>;
   }
   if (data.status === "no_service") {
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-sm text-muted-foreground">
-          No shuttle service on this date
+          {t.noServiceDate}
           {data.nextServiceDate
-            ? ` — next from ${monthDay(data.nextServiceDate)}`
+            ? t.nextFrom(monthDay(data.nextServiceDate, locale))
             : ""}
-          .
-          {data.basis === "expected" &&
-            " That date is expected from last season's timetable."}
-          {data.newerSourcePending &&
-            " A new timetable is out and will be added soon."}
+          .{data.basis === "expected" && t.dateExpected}
+          {data.newerSourcePending && t.newTimetableSoon}
         </p>
         {data.nextServiceDate && onJumpToDate && (
           <button
@@ -398,7 +462,7 @@ function serviceNotice(
             className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
             onClick={() => onJumpToDate(`${data.nextServiceDate}T08:00`)}
           >
-            See {monthDay(data.nextServiceDate)} schedule
+            {t.seeSchedule(monthDay(data.nextServiceDate, locale))}
           </button>
         )}
       </div>
@@ -413,6 +477,7 @@ type TomorrowProps = {
 };
 
 function TomorrowButton({ tomorrowMorning, onJumpToDate }: TomorrowProps) {
+  const { t } = useI18n();
   if (!tomorrowMorning) return null;
   return (
     <button
@@ -420,7 +485,7 @@ function TomorrowButton({ tomorrowMorning, onJumpToDate }: TomorrowProps) {
       className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
       onClick={() => onJumpToDate(tomorrowMorning)}
     >
-      Check tomorrow 08:00
+      {t.checkTomorrow}
     </button>
   );
 }
@@ -438,10 +503,16 @@ function Results({
   sort,
   onJumpToDate,
   tomorrowMorning,
+  lineColors: propsLineColors,
 }: RowProps &
-  Pick<BusPanelProps, "resorts" | "result" | "onlyResortId" | "freeOnly"> &
+  Pick<
+    BusPanelProps,
+    "resorts" | "result" | "onlyResortId" | "freeOnly" | "lineColors"
+  > &
   TomorrowProps) {
-  const notice = serviceNotice(result, onJumpToDate);
+  const { locale, t } = useI18n();
+  const colors = propsLineColors;
+  const notice = serviceNotice(result, { locale, t }, onJumpToDate);
   if (notice !== undefined || result.status !== "success") return notice;
   const data = result.data;
   if (data.resorts.length === 0) {
@@ -449,9 +520,7 @@ function Results({
       <div className="flex flex-col items-start gap-2">
         <SeasonNotice data={data} />
         <p className="text-sm text-muted-foreground">
-          {freeOnly
-            ? "No free shuttles after this time today."
-            : "No more departures after this time today."}
+          {t.noMoreToday(freeOnly)}
         </p>
         <TomorrowButton
           tomorrowMorning={tomorrowMorning}
@@ -460,7 +529,9 @@ function Results({
       </div>
     );
   }
-  const names = new Map(resorts.map((r) => [r.id, r.name.en]));
+  const names = new Map(
+    resorts.map((r) => [r.id, locale === "ja" ? r.name.ja : r.name.en]),
+  );
   const listed = onlyResortId
     ? data.resorts.filter((r) => r.resortId === onlyResortId)
     : data.resorts;
@@ -470,8 +541,7 @@ function Results({
       {listed.length === 0 && (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted-foreground">
-            No {freeOnly ? "free" : "more"} shuttles to this resort after this
-            time.
+            {t.noneToResort(freeOnly)}
           </p>
           <TomorrowButton
             tomorrowMorning={tomorrowMorning}
@@ -481,6 +551,9 @@ function Results({
       )}
       {listed.map((r) => {
         const name = names.get(r.resortId) ?? r.resortId;
+        const sorted = sortOptions(r.options, sort);
+        const [fastest] = sortOptions(r.options, "arrival");
+        const minWalk = Math.min(...sorted.map((o) => o.walkS));
         return (
           <section
             key={r.resortId}
@@ -488,17 +561,27 @@ function Results({
             className="flex flex-col gap-1"
           >
             <h3 className="text-sm font-semibold">{name}</h3>
-            {sortOptions(r.options, sort).map((o) => (
-              <OptionRow
-                key={optionKey(o)}
-                departAt={departAt}
-                option={o}
-                selected={selected}
-                onSelect={onSelect}
-                onStart={onStart}
-                startNote={startNote}
-              />
-            ))}
+            {sorted.map((o) => {
+              const tag =
+                o === fastest
+                  ? t.tagFastest
+                  : o.walkS === minWalk
+                    ? t.tagLeastWalking
+                    : t.tagEasiest;
+              return (
+                <OptionRow
+                  key={optionKey(o)}
+                  departAt={departAt}
+                  option={o}
+                  selected={selected}
+                  lineColor={busLineColor(o.routeId, colors)}
+                  tag={tag}
+                  onSelect={onSelect}
+                  onStart={onStart}
+                  startNote={startNote}
+                />
+              );
+            })}
           </section>
         );
       })}
@@ -519,17 +602,18 @@ function PlaceResults({
     place: BusPlace;
     freeOnly: boolean;
   }) {
+  const { locale, t } = useI18n();
   const toResorts = (
     <button
       type="button"
       className="inline-flex min-h-11 items-center self-start text-xs underline"
       onClick={place.onClear}
     >
-      Shuttles to resorts
+      {t.shuttlesToResorts}
     </button>
   );
   const { result } = place;
-  const notice = serviceNotice(result, onJumpToDate);
+  const notice = serviceNotice(result, { locale, t }, onJumpToDate);
   if (notice !== undefined || result.status !== "success") {
     return (
       <div className="flex flex-col gap-2">
@@ -546,8 +630,7 @@ function PlaceResults({
       {data.options.length === 0 ? (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted-foreground">
-            No {freeOnly ? "free" : "direct"} shuttle to this place after this
-            time.
+            {t.noneToPlace(freeOnly)}
           </p>
           <TomorrowButton
             tomorrowMorning={tomorrowMorning}
@@ -567,9 +650,7 @@ function PlaceResults({
         </div>
       )}
       {data.options.some((o) => !o.timed) && (
-        <p className="text-xs text-muted-foreground">
-          Where stop times aren't published, the stop order may vary.
-        </p>
+        <p className="text-xs text-muted-foreground">{t.stopOrderVaries}</p>
       )}
     </div>
   );
@@ -581,23 +662,22 @@ function SeasonNotice({
 }: {
   data: Pick<BusResult, "basis" | "newerSourcePending">;
 }) {
+  const { t } = useI18n();
   if (data.basis !== "expected") {
-    return <p className="text-xs text-muted-foreground">Scheduled times.</p>;
+    return <p className="text-xs text-muted-foreground">{t.scheduledTimes}</p>;
   }
   return (
     <p className="text-xs text-muted-foreground">
       <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">
-        Expected
+        {t.expectedWord}
       </span>
-      Based on last season's timetable.{" "}
-      {data.newerSourcePending
-        ? "A newer timetable is out and will be added soon, so check before you go."
-        : "The operator hasn't published this season's yet, so check before you go."}
+      {t.basedOnLast} {data.newerSourcePending ? t.newerOut : t.notPublishedYet}
     </p>
   );
 }
 
 export function BusPanel(props: BusPanelProps) {
+  const { locale, t } = useI18n();
   const { departAt, onDepartAtChange, showNight, onShowNightChange, night } =
     props;
   // computed per render: a page left open overnight moves its range on
@@ -620,7 +700,7 @@ export function BusPanel(props: BusPanelProps) {
         {/* v1.26: label beside the box, one row fewer before the options */}
         <div className="flex items-center gap-2">
           <label htmlFor="depart-at" className="font-medium">
-            Leave after
+            {t.leaveAfter}
           </label>
           <input
             id="depart-at"
@@ -654,7 +734,7 @@ export function BusPanel(props: BusPanelProps) {
             checked={showNight}
             onChange={(e) => onShowNightChange(e.target.checked)}
           />
-          Night bus
+          {t.nightBus}
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -664,12 +744,12 @@ export function BusPanel(props: BusPanelProps) {
             disabled={showNight}
             onChange={(e) => props.onFreeOnlyChange(e.target.checked)}
           />
-          Free shuttles only
+          {t.freePassOnly}
         </label>
         {!showNight && (
           <div className="flex items-center gap-2">
             <label htmlFor="bus-sort" className="font-medium">
-              Sort
+              {t.sortWord}
             </label>
             <select
               id="bus-sort"
@@ -677,8 +757,8 @@ export function BusPanel(props: BusPanelProps) {
               value={sort}
               onChange={(e) => setSort(e.target.value as BusSort)}
             >
-              <option value="arrival">Earliest arrival</option>
-              <option value="walk">Shortest walk</option>
+              <option value="arrival">{t.sortArrival}</option>
+              <option value="walk">{t.sortWalk}</option>
             </select>
           </div>
         )}
@@ -694,10 +774,10 @@ export function BusPanel(props: BusPanelProps) {
                   <span className="font-semibold tabular-nums">
                     {hhmm(d.departsAt)}
                   </span>{" "}
-                  from {d.boardStopName} towards {d.towards}
+                  {t.fromTowards(d.boardStopName, d.towards)}
                   <span className="text-xs text-muted-foreground">
                     {" "}
-                    · walk {walk(d.walkS)}
+                    · {t.walkLabel} {walk(d.walkS, locale)}
                   </span>
                 </li>
               ))}
@@ -705,9 +785,7 @@ export function BusPanel(props: BusPanelProps) {
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {night.status === "loading"
-              ? "Finding night buses…"
-              : "No night bus from nearby stops at this time."}
+            {night.status === "loading" ? t.findingNight : t.noNight}
           </p>
         )
       ) : props.place ? (
@@ -733,15 +811,14 @@ export function BusPanel(props: BusPanelProps) {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Timetables may change without notice and buses can be full — arrive
-        early. Source:{" "}
+        {t.timetableNote}{" "}
         <a
           className="underline"
           href={SHUTTLE_PAGE}
           target="_blank"
           rel="noopener"
         >
-          Hakuba Valley shuttle timetables
+          {t.timetableSource}
         </a>
         .
       </p>

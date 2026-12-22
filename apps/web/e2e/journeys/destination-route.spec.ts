@@ -790,7 +790,6 @@ for (const d of [PHONE, LAPTOP]) {
       page,
       context,
     }) => {
-      test.fail(); // known: R1 — paused query: "Finding route…" never ends and the old route is wiped
       await open(page, `${PLAN}&resort=happo-one`);
       await routeDrawn(page);
       await context.setOffline(true);
@@ -816,7 +815,9 @@ for (const d of [PHONE, LAPTOP]) {
         ranked(page).getByRole("button", { name: /Cortina/ }),
         d.touch,
       );
-      await expect(page.getByText("Finding route…").first()).toBeAttached();
+      await expect(
+        page.getByText(/offline|couldn.t|try again/i).first(),
+      ).toBeAttached({ timeout: 10_000 });
       await context.setOffline(false);
       await routeDrawn(page);
       await expect(toBox(page)).toHaveValue(/Hakuba Cortina/);

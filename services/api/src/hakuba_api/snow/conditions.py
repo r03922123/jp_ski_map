@@ -1,0 +1,108 @@
+"""ResortSnow: the one snow-and-temperature record every consumer reads (SPEC-snow-conditions).
+
+Map markers, the ranked list, resort detail and the MCP tools all read values composed by
+`snow.router.get_snow`: reported depth first, the Open-Meteo model only where nothing is
+reported, and never the two side by side for one resort.
+
+`None` means "no data" and the UI shows "—"; it is never replaced by 0.
+"""
+
+from datetime import datetime, timedelta
+from typing import Literal
+
+from hakuba_api.catalog.models import Resort
+from hakuba_api.common.models import ApiModel
+from hakuba_api.snow.models import SnowDepth, SnowReport, SummitTemps
+from hakuba_api.snow.reported import ReportedDepth, ReportedSnow
+from hakuba_api.snow.weathernews import WeathernewsFcst
+
+NO_DEPTH = "No depth data"
+
+
+class ResortSnow(ApiModel):
+    """The frozen contract is the first eight fields (never rename or remove them); the rest
+    is additive and says where each quantity comes from. When the depth is reported,
+    `reported_depth_cm` has it and base and summit are None: no page says which it is."""
+
+    resort_id: str
+    base_depth_cm: int | None
+    summit_depth_cm: int | None
+    new_snow_cm: float | None  # past 24 h at the summit
+    temperature_c: float | None  # forecast for the current hour, at `elevation_m`
+    elevation_m: int | None  # elevation the temperature refers to; None = model terrain height
+    source: str  # of the depth
+    as_of: datetime  # of the depth
+    depth_source: Literal["reported", "model"] | None
+    reported_depth_cm: int | None
+    reported_depth_at: str | None  # measuring point as published; None = not named
+    new_snow_source: str
+    temperature_source: str
+    temperature_as_of: datetime
+
+
+def headline_depth_cm(depth: SnowDepth) -> int | None:
+    """The one depth to compare resorts by: the reported figure, else the model's summit."""
+    return depth.reported if depth.source == "reported" else depth.summit
+
+
+def with_reported(report: SnowReport, reported: ReportedSnow | None, now: datetime) -> SnowReport:
+    """The model's report with what is reported or forecast by Weathernews put ahead of it."""
+    if reported is None:
+        return report
+    update: dict[str, object] = {}
+    if reported.depth is not None:
+        update["depth_cm"] = _reported_depth(reported.depth)
+    if (temps := _forecast_temps(reported.forecast, now)) is not None:
+        update["temp_c"] = temps
+    return report.model_copy(update=update)
+
+
+def _reported_depth(d: ReportedDepth) -> SnowDepth:
+    return SnowDepth(
+        base=None,
+        summit=None,
+        source="reported",
+        reported=d.depth_cm,
+        reported_at=d.at,
+        provider=d.provider,
+        as_of=d.as_of,
+    )
+
+
+def _forecast_temps(fcst: WeathernewsFcst | None, now: datetime) -> SummitTemps | None:
+    """All of the temperatures from one provider, or None to keep all of the model's."""
+    hour = now.replace(minute=0, second=0, microsecond=0)
+    if fcst is None or hour not in fcst.summit_temps:
+        return None
+    day = [t for at, t in fcst.summit_temps.items() if hour < at <= hour + timedelta(hours=24)]
+    return SummitTemps(
+        summit_min=min(day, default=None),
+        summit_max=max(day, default=None),
+        summit_now=fcst.summit_temps[hour],
+        base_now=fcst.base_temps.get(hour),
+        source="Weathernews forecast",
+        as_of=hour,
+        summit_elevation_m=fcst.summit_elevation_m,
+    )
+
+
+def resort_snow(report: SnowReport, resort: Resort) -> ResortSnow:
+    depth, temps = report.depth_cm, report.temp_c
+    known = any(d is not None for d in (depth.reported, depth.summit, depth.base))
+    elevation = temps.summit_elevation_m or resort.stats.top_elevation_m
+    return ResortSnow(
+        resort_id=report.resort_id,
+        base_depth_cm=depth.base,
+        summit_depth_cm=depth.summit,
+        new_snow_cm=report.new_snow_cm.past24h,
+        temperature_c=temps.summit_now,
+        elevation_m=elevation,
+        source=depth.provider if known else NO_DEPTH,
+        as_of=depth.as_of or report.as_of,
+        depth_source=depth.source if known else None,
+        reported_depth_cm=depth.reported,
+        reported_depth_at=depth.reported_at,
+        new_snow_source="Open-Meteo model estimate",
+        temperature_source=temps.source,
+        temperature_as_of=temps.as_of or report.as_of,
+    )

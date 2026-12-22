@@ -3,6 +3,7 @@
 import { Bus, MapPin, X } from "lucide-react";
 import { StopList } from "@/components/StopList";
 import { formatArrival } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { type BusPlan, type BusState, rideView } from "@/lib/nav/bus-journey";
 
 type Props = {
@@ -24,6 +25,7 @@ export function BusPilotView({
   onBoard,
   onExit,
 }: Props) {
+  const { t } = useI18n();
   const { option, stops } = plan;
   const board = stops[0];
   const alight = stops[plan.alightIndex];
@@ -33,17 +35,17 @@ export function BusPilotView({
   const minutes = Math.round((plan.departsAtMs - now.getTime()) / 60_000);
   const countdown =
     minutes > 0
-      ? `in ${minutes} min`
+      ? t.inMinutes(minutes)
       : minutes === 0
-        ? "due now"
-        : `left ${-minutes} min ago`;
+        ? t.dueNow
+        : t.leftAgo(-minutes);
   const ride = state.phase === "ride" ? rideView(plan, state) : null;
   const timesLabel =
     basis === "expected"
-      ? "Expected times (based on last season)"
+      ? t.expectedTimes
       : estimated
-        ? "≈ estimated from road time"
-        : "Scheduled times";
+        ? t.estimatedTimes
+        : t.scheduledWord;
 
   return (
     <div
@@ -52,7 +54,7 @@ export function BusPilotView({
       className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between pt-(--safe-top)"
     >
       <section
-        aria-label="Bus journey"
+        aria-label={t.busJourney}
         aria-live="polite"
         className="pointer-events-auto m-3 rounded-2xl bg-teal-800 p-3 text-white shadow-lg md:mx-auto md:w-[28rem]"
       >
@@ -63,17 +65,17 @@ export function BusPilotView({
             <Bus aria-hidden="true" className="size-6 shrink-0" />
           )}
           {state.phase === "wait"
-            ? `Wait at ${board.name}`
+            ? t.waitAt(board.name)
             : state.phase === "arrived"
-              ? `You've arrived at ${alight.name}`
+              ? t.arrivedAt(alight.name)
               : ride?.getOffNext
-                ? `Get off at ${alight.name} — next stop`
-                : `${ride?.stopsToGo ?? ""} stops to go · next ${ride?.next.name ?? ""}`}
+                ? t.getOffNext(alight.name)
+                : t.stopsToGo(ride?.stopsToGo ?? "", ride?.next.name ?? "")}
         </p>
       </section>
 
       <section
-        aria-label="Bus progress"
+        aria-label={t.busProgress}
         className="pointer-events-auto flex w-full items-end gap-3 rounded-t-2xl bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_12px_rgb(0_0_0/0.15)] md:mx-auto md:mb-3 md:w-[28rem] md:rounded-2xl"
       >
         <div className="min-w-0 flex-1">
@@ -91,7 +93,7 @@ export function BusPilotView({
                 className="mt-2 rounded-full border border-teal-700 px-3 py-1 text-sm font-medium text-teal-800"
                 onClick={onBoard}
               >
-                I'm on the bus
+                {t.onTheBus}
               </button>
             </>
           )}
@@ -104,12 +106,12 @@ export function BusPilotView({
             />
           )}
           <p className="mt-1 text-xs text-muted-foreground">
-            {timesLabel} · no live bus position
+            {timesLabel} · {t.noLiveBus}
           </p>
         </div>
         <button
           type="button"
-          aria-label="Exit navigation"
+          aria-label={t.exitNav}
           className="flex size-11 items-center justify-center rounded-full bg-red-600 text-white shadow"
           onClick={onExit}
         >

@@ -28,7 +28,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `resort-catalog` | Resorts, base areas, bus stops (coords, names EN/JA), static stats | — |
 | `place-search` | Search hotels/places → origin coordinate | — |
 | `routing` | Valhalla wrapper: walk and bus-road route, ETA, one-to-many matrix | — |
-| `snow-conditions` | Snow depth + new-snow forecast per resort (Open-Meteo; resort reports if parseable) | `resort-catalog` |
+| `snow-conditions` | Snow depth (resort reports first, then the Open-Meteo model) + new-snow forecast per resort | `resort-catalog` |
 | ~~`crowd-level`~~ | Removed 2026-11-26 ([ADR-0011](../adr/0011-remove-crowd-estimate.md)): a hand-weighted crowd score with no grounded source or ground truth | — |
 | `bus-schedules` | Timetable ingestion (detect → transcribe → validate → git) + "next bus to resorts" query | `resort-catalog`, `routing` |
 | `resort-ranking` | Single-criterion ranking of resorts from an origin | `resort-catalog`, `routing`, `snow-conditions` |

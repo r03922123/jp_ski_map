@@ -353,6 +353,10 @@ describe("MapView clicks on a route line and double-clicks", () => {
     expect(onDropPin).not.toHaveBeenCalled();
     click(undefined, 1);
     act(() => vi.advanceTimersByTime(300));
-    expect(onDropPin).toHaveBeenCalledWith({ lat: 36.7, lng: 137.85 }, null);
+    expect(onDropPin).toHaveBeenCalledWith(
+      { lat: 36.7, lng: 137.85 },
+      null,
+      null,
+    );
   });
 });

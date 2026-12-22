@@ -436,3 +436,20 @@ describe("the From place and the stops", () => {
     },
   ]);
 });
+
+it("a swap keeps the link's place ids even when neither resolved", () => {
+  const trip = restoreTrip(
+    parseViewState(
+      "?from=36.69568,137.86327&fromId=stop-jr-hakuba&mode=walk&dest=pt:36.70161,137.84674&destId=osm:node/1",
+    ),
+    undefined,
+  );
+  const shown = shownTrip(trip, {
+    resorts: { data: [], isLoading: false },
+    ranking: { data: undefined, isPlaceholderData: false },
+    savedState: emptyState(),
+    showNight: false,
+  });
+  expect(shown.fromPlace?.id).toBe("stop-jr-hakuba");
+  expect(shown.toPlace?.id).toBe("osm:node/1");
+});

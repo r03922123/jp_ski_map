@@ -7,6 +7,7 @@ import { formatDistance } from "@/lib/format";
 import { earnVisit } from "@/lib/game/stamp-moment";
 import { checkIn } from "@/lib/game/stamps";
 import { worldNumbers } from "@/lib/game/worlds";
+import { useI18n } from "@/lib/i18n";
 
 type Status = "idle" | "locating" | string;
 
@@ -15,6 +16,7 @@ type Status = "idle" | "locating" | string;
  * never in the background. The reading is compared and dropped; only the day is kept.
  */
 export function CheckInButton({ resortId }: { resortId: string }) {
+  const { t, placeName } = useI18n();
   const resorts = useQuery(resortsQuery);
   const [status, setStatus] = useState<Status>("idle");
   const resort = resorts.data?.find((r) => r.id === resortId);
@@ -23,7 +25,7 @@ export function CheckInButton({ resortId }: { resortId: string }) {
 
   const locate = () => {
     if (!("geolocation" in navigator)) {
-      setStatus("This device can't share its location");
+      setStatus(t.noGeolocation);
       return;
     }
     setStatus("locating");
@@ -36,26 +38,23 @@ export function CheckInButton({ resortId }: { resortId: string }) {
         if (!result.ok) {
           setStatus(
             result.reason === "far"
-              ? `You're ${formatDistance(result.distanceM)} from ${resort.name.en}'s base`
-              : "Can't place you precisely: try again in the open",
+              ? t.tooFar(
+                  formatDistance(result.distanceM),
+                  placeName(resort.name),
+                )
+              : t.imprecise,
           );
           return;
         }
         const { stamped, visited } = earnVisit(resort, world);
         setStatus(
           // the stamp moment announces the stamp itself; saying it here too doubled it
-          stamped
-            ? "Checked in"
-            : visited
-              ? "Visit logged for today"
-              : "Already checked in today",
+          stamped ? t.checkedIn : visited ? t.visitLogged : t.alreadyCheckedIn,
         );
       },
       (e) =>
         setStatus(
-          e.code === e.PERMISSION_DENIED
-            ? "Location is off for this site"
-            : "Couldn't get your location",
+          e.code === e.PERMISSION_DENIED ? t.locationOff : t.locationFailed,
         ),
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );
@@ -69,14 +68,10 @@ export function CheckInButton({ resortId }: { resortId: string }) {
         disabled={status === "locating"}
         className="rounded-full border bg-card px-3 py-0.5 shadow-sm active:shadow-none disabled:opacity-60"
       >
-        Check in
+        {t.checkIn}
       </button>
       <output className="text-muted-foreground">
-        {status === "locating"
-          ? "Finding you…"
-          : status === "idle"
-            ? ""
-            : status}
+        {status === "locating" ? t.findingYou : status === "idle" ? "" : status}
       </output>
     </div>
   );

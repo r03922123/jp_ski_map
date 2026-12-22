@@ -1,5 +1,12 @@
-export function formatDuration(seconds: number): string {
+export function formatDuration(
+  seconds: number,
+  locale: "en" | "ja" = "en",
+): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
+  if (locale === "ja") {
+    const hours = minutes >= 60 ? `${Math.floor(minutes / 60)}時間` : "";
+    return minutes % 60 || !hours ? `${hours}${minutes % 60}分` : hours;
+  }
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;

@@ -1,6 +1,7 @@
 import { BusPilotView } from "@/components/BusPilotView";
 import { PilotView } from "@/components/PilotView";
 import { formatArrival } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { boardManually } from "@/lib/nav/bus-journey";
 import type { usePilotSession } from "@/lib/nav/use-pilot-session";
 
@@ -16,6 +17,7 @@ export function PilotScreens({
   /** the bus times' source, shown on the bus journey */
   basis: "expected" | "published";
 }) {
+  const { t } = useI18n();
   const {
     pilot,
     pilotRoute,
@@ -52,7 +54,11 @@ export function PilotScreens({
           reroutes={reroutes}
           footnote={
             busPlan
-              ? `Then ${busPlan.option.routeName} from ${busPlan.stops[0].name} at ${busPlan.option.departureTimeSource === "estimated" ? "≈" : ""}${formatArrival(new Date(busPlan.departsAtMs), 0)}`
+              ? t.thenBus(
+                  busPlan.option.routeName,
+                  busPlan.stops[0].name,
+                  `${busPlan.option.departureTimeSource === "estimated" ? "≈" : ""}${formatArrival(new Date(busPlan.departsAtMs), 0)}`,
+                )
               : undefined
           }
           busStops={

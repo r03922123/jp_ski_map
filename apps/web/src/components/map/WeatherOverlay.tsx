@@ -1,13 +1,20 @@
 import { useMemo } from "react";
 import { Layer, Source } from "react-map-gl/maplibre";
 import type { Resort, WeatherSnapshot } from "@/lib/api";
+import { headlineDepth, type ResortSnow } from "@/lib/snow-contract";
 import { snowQualityLabel } from "@/lib/weather-ui";
 
-function buildSnowPoints(resorts: Resort[], weather: WeatherSnapshot) {
+function buildSnowPoints(
+  resorts: Resort[],
+  weather: WeatherSnapshot,
+  snowByResort: Map<string, ResortSnow>,
+) {
   const byId = new Map(weather.resorts.map((w) => [w.resortId, w]));
   const features = resorts.flatMap((r) => {
     const w = byId.get(r.id);
-    if (!w) return [];
+    // no depth is no glow: a 0 here would draw "no snow" where nothing is known
+    const depth = headlineDepth(snowByResort.get(r.id));
+    if (!w || !depth) return [];
     const { lat, lng } = r.accessPoints[0].coord;
     const quality = snowQualityLabel(w.snowQuality);
     return [
@@ -15,7 +22,7 @@ function buildSnowPoints(resorts: Resort[], weather: WeatherSnapshot) {
         type: "Feature" as const,
         properties: {
           resortId: r.id,
-          snowDepthCm: w.snowDepthCm ?? 0,
+          snowDepthCm: depth.cm,
           isOpen: Boolean(w.isOpen),
           isPowder: quality === "Powder" || quality === "Fresh",
         },
@@ -35,13 +42,18 @@ function buildSnowPoints(resorts: Resort[], weather: WeatherSnapshot) {
 export function WeatherOverlay({
   resorts,
   weather,
+  snowByResort,
 }: {
   resorts: Resort[];
   weather: WeatherSnapshot | null;
+  snowByResort?: Map<string, ResortSnow>;
 }) {
   const data = useMemo(
-    () => (weather ? buildSnowPoints(resorts, weather) : null),
-    [resorts, weather],
+    () =>
+      weather && snowByResort
+        ? buildSnowPoints(resorts, weather, snowByResort)
+        : null,
+    [resorts, weather, snowByResort],
   );
 
   if (!data || data.features.length === 0) return null;

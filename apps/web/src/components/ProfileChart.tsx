@@ -3,6 +3,7 @@
 import { type PointerEvent, useState } from "react";
 import type { SkiProfile } from "@/components/map/SkiLinesLayer";
 import type { Coord } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { type LngLat, pointAlong } from "@/lib/route-geo";
 import { profileStats, slopeColour, slopeText } from "@/lib/ski-stats";
 
@@ -31,6 +32,7 @@ export function ProfileChart({
   line: LngLat[];
   onPoint?: (at: Coord | null) => void;
 }) {
+  const { t } = useI18n();
   const { heightsM: h, resolutionM } = profile;
   const { slopesPct } = profileStats(profile);
   const last = h.length - 1;
@@ -65,14 +67,14 @@ export function ProfileChart({
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Height profile"
+          aria-label={t.heightProfile}
           aria-valuemin={0}
           aria-valuemax={Math.round(last * resolutionM)}
           aria-valuenow={Math.round(shown * resolutionM)}
           aria-valuetext={
             at === null
-              ? "No point picked: use the arrow keys"
-              : `${readout(at)}, ${km(at * resolutionM)} km along`
+              ? t.profileNoPoint
+              : t.profileAlong(readout(at), km(at * resolutionM))
           }
           // a finger dragged along the chart moves the point, not the page
           className="relative h-20 cursor-crosshair touch-none rounded-sm bg-muted/50 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
@@ -148,9 +150,7 @@ export function ProfileChart({
         {at !== null ? (
           readout(at)
         ) : (
-          <span className="text-muted-foreground">
-            Move along the profile to find the spot on the map
-          </span>
+          <span className="text-muted-foreground">{t.profileHint}</span>
         )}
       </p>
     </div>

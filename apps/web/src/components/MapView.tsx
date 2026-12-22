@@ -51,6 +51,7 @@ import type {
   WeatherSnapshot,
 } from "@/lib/api";
 import { ICONS, type Pose } from "@/lib/game/sprites";
+import { useI18n } from "@/lib/i18n";
 import {
   HAKUBA_VIEW,
   MAP_ATTRIBUTION,
@@ -63,6 +64,7 @@ import type { RideStopMark } from "@/lib/ride-stops";
 import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
+import type { ResortSnow } from "@/lib/snow-contract";
 import { useCompactCredits } from "@/lib/use-compact-credits";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
@@ -86,8 +88,14 @@ export type MapViewProps = {
   lodging: Place[];
   /** Boarding stop of the chosen bus option. */
   busStop: Coord | null;
-  /** The bus ride of the chosen option: its road path, its stops, and the ride time. */
-  ride: { route: Route; stops: RideStopMark[]; label: string | null } | null;
+  /** The bus ride of the chosen option: its road path, its stops, route color, and ride time. */
+  ride: {
+    route: Route;
+    stops: RideStopMark[];
+    label: string | null;
+    color?: string;
+    routeId?: string;
+  } | null;
   /** When this changes, the map flies to it (e.g. a search result). */
   flyTo: Coord | null;
   onLoad?: () => void;
@@ -106,7 +114,7 @@ export type MapViewProps = {
    * A mouse click, a touch long-press or a tap on a hotel pin drops a pin there. A click
    * or tap never edits the trip itself (Google Maps, docs/ux/behaviour-cards.md BC-A1).
    */
-  onDropPin?: (coord: Coord, name: string | null) => void;
+  onDropPin?: (coord: Coord, name: string | null, id?: string | null) => void;
   /** Touch: a tap on the map that edits nothing (it closes the open card). */
   onMapTap?: () => void;
   /** A tap or click on a run or lift (SPEC-ski-runs v1.1). */
@@ -124,6 +132,8 @@ export type MapViewProps = {
   slimSheet?: boolean;
   /** Live resort weather, snow quality, and radar tiles (/api/weather). */
   weather?: WeatherSnapshot | null;
+  /** Frozen ResortSnow contract map keyed by resortId. */
+  snowByResort?: Map<string, ResortSnow>;
   /** Turn-by-turn mode (SPEC-pilot): follow camera, position puck, covered part grey. */
   pilot?: {
     camera: Camera | null;
@@ -220,8 +230,10 @@ export default function MapView({
   card = null,
   slimSheet = false,
   weather = null,
+  snowByResort,
   pilot = null,
 }: MapViewProps) {
+  const { t } = useI18n();
   const navigating = showBusLines || routes.length > 0 || !!ride;
   const mapRef = useRef<MapRef>(null);
   // routes can arrive before the map instance exists (shared URL); fit once it has
@@ -541,7 +553,11 @@ export default function MapView({
         />
       </Source>
       <LodgingLayer lodging={lodging} />
-      <WeatherOverlay resorts={resorts} weather={weather} />
+      <WeatherOverlay
+        resorts={resorts}
+        weather={weather}
+        snowByResort={snowByResort}
+      />
       <SkiLinesLayer
         visible={showSkiLines}
         selectedId={card?.kind === "line" ? card.id : null}
@@ -553,13 +569,13 @@ export default function MapView({
           fixed order (it stacks by when a layer was added): bus line under the walk
           route, then the part already covered, the step highlight, and the bus
           stop dots on top. */}
-      <RideLine route={ride?.route ?? null} />
+      <RideLine route={ride?.route ?? null} color={ride?.color} />
       <TrailLayers
         active={active}
         covered={pilot?.covered ?? null}
         highlight={highlight}
       />
-      <RideStops stops={ride?.stops} />
+      <RideStops stops={ride?.stops} color={ride?.color} />
       <ResortMarkers
         resorts={resorts}
         shownResortIds={
@@ -569,6 +585,7 @@ export default function MapView({
         openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
         weatherByResort={navigating ? undefined : weatherByResort}
+        snowByResort={navigating ? undefined : snowByResort}
         onSelectResort={onSelectResort}
       />
       <LiveCamMarkers
@@ -633,11 +650,11 @@ export default function MapView({
           {pilot ? (
             <span
               role="img"
-              aria-label="Starting point"
+              aria-label={t.startingPoint}
               className="block size-[18px] rounded-full border-[3px] border-white bg-blue-600 shadow-[0_0_0_6px_rgb(37_99_235/0.2),0_1px_4px_rgb(0_0_0/0.4)]"
             />
           ) : (
-            <Hero pose="idle" alt="Starting point" />
+            <Hero pose="idle" alt={t.startingPoint} />
           )}
         </Marker>
       )}

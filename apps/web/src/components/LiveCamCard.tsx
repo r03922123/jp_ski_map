@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MapCard } from "@/components/MapCard";
 import type { Resort } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 type LiveCamera = NonNullable<Resort["liveCameras"]>[number];
 
@@ -45,6 +46,7 @@ export function LiveCamCard({
   onClose: () => void;
   focusOnOpen?: boolean;
 }) {
+  const { locale, t } = useI18n();
   const cams: LiveCamera[] = resort.liveCameras ?? [];
   const [activeIdx, setActiveIdx] = useState(0);
   const cam = cams[activeIdx] ?? cams[0];
@@ -55,8 +57,8 @@ export function LiveCamCard({
 
   return (
     <MapCard
-      title={`${resort.name.en} · Live Cams`}
-      subtitle={resort.name.ja}
+      title={t.liveCamsOf(locale === "ja" ? resort.name.ja : resort.name.en)}
+      subtitle={locale === "ja" ? resort.name.en : resort.name.ja}
       onClose={onClose}
       focusOnOpen={focusOnOpen}
     >
@@ -64,7 +66,7 @@ export function LiveCamCard({
         <div
           className="flex flex-wrap gap-1.5"
           role="tablist"
-          aria-label="Camera feeds"
+          aria-label={t.cameraFeeds}
         >
           {cams.map((c, idx) => (
             <button
@@ -104,10 +106,12 @@ export function LiveCamCard({
           rel="noreferrer"
           className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground no-underline"
         >
-          <span>Open {cam.label} ↗</span>
+          <span>{t.openCamera(cam.label)}</span>
         </a>
         <span>
-          via {sourceHost(cam.kind === "webpage" ? cam.url : cam.source)}
+          {t.viaSource(
+            sourceHost(cam.kind === "webpage" ? cam.url : cam.source),
+          )}
         </span>
       </div>
     </MapCard>

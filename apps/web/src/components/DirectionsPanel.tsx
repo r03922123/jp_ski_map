@@ -5,6 +5,8 @@ import { useState } from "react";
 import { ManeuverIcon } from "@/components/ManeuverIcon";
 import type { Coord, Route } from "@/lib/api";
 import { formatArrival, formatDistance, formatDuration } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { MODE_COLORS } from "@/lib/mode-colors";
 import { cn } from "@/lib/utils";
 
 export type DirectionsPanelProps = {
@@ -38,6 +40,7 @@ export function DirectionsPanel({
   onStart,
   startKind = "start",
 }: DirectionsPanelProps) {
+  const { locale, t } = useI18n();
   const [showAll, setShowAll] = useState(false);
   // whether the active option's steps are open: only a click on it opens them
   const [isOpen, setIsOpen] = useState(false);
@@ -80,25 +83,26 @@ export function DirectionsPanel({
           aria-atomic="true"
           className="min-w-0 text-lg font-semibold max-md:[@media(max-height:479px)]:truncate max-md:group-data-[state=low]/sheet:truncate"
         >
-          ETA ~ {formatDuration(route.durationS)} ·{" "}
+          {t.etaPrefix} {formatDuration(route.durationS, locale)} ·{" "}
           {formatDistance(route.distanceM)}
         </p>
         {onStart && (
           <button
             type="button"
             aria-label={
-              startKind === "preview" ? "Preview route" : "Start navigation"
+              startKind === "preview" ? t.previewNavAria : t.startNavAria
             }
             className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90"
             onClick={onStart}
           >
             {startKind === "preview" ? (
               <>
-                <Eye aria-hidden="true" className="size-4" /> Preview
+                <Eye aria-hidden="true" className="size-4" /> {t.previewNav}
               </>
             ) : (
               <>
-                <Navigation aria-hidden="true" className="size-4" /> Start
+                <Navigation aria-hidden="true" className="size-4" />{" "}
+                {t.startNav}
               </>
             )}
           </button>
@@ -111,102 +115,121 @@ export function DirectionsPanel({
           )}
           {departAt && (
             <p className="text-sm">
-              Arrive ~ {formatArrival(departAt, route.durationS)}
+              {t.arrivePrefix} {formatArrival(departAt, route.durationS)}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
-            Typical road speeds, no live traffic or snow. Expect longer in
-            winter.
-          </p>
+          <p className="text-xs text-muted-foreground">{t.winterSpeedNote}</p>
         </div>
 
         {route.mode === "walk" && route.durationS > LONG_WALK_S && (
-          <p className="text-sm text-amber-700">
-            That's a long walk — consider the bus.
-          </p>
+          <p className="text-sm text-amber-700">{t.longWalkNote}</p>
         )}
 
-        <ul aria-label="Route options" className="flex flex-col gap-1">
-          {routes.map((r, i) => (
-            <li key={`${r.durationS}-${r.distanceM}-${i}`}>
-              <button
-                type="button"
-                aria-expanded={i === open}
-                aria-current={i === activeRoute || undefined}
-                className={cn(
-                  "flex w-full items-baseline justify-between rounded-md border px-3 py-2 text-left text-sm outline-none focus-visible:ring-2",
-                  i === activeRoute
-                    ? "border-primary bg-blue-50"
-                    : "hover:bg-muted",
-                )}
-                onClick={() => toggle(i)}
-              >
-                <span>
-                  <span className="font-medium">
-                    {formatDuration(r.durationS)}
-                  </span>
-                  {" · "}
-                  {formatDistance(r.distanceM)}
-                </span>
-                {r.summary && (
-                  <span className="text-xs text-muted-foreground">
-                    {r.summary}
-                  </span>
-                )}
-              </button>
-              {i === open && (
-                <div className="flex flex-col gap-2 pt-1">
-                  <ol
-                    aria-label="Steps"
-                    className="flex flex-col divide-y text-sm"
-                  >
-                    {steps.map((s, j) => (
-                      // steps have no id and never reorder
-                      // biome-ignore lint/suspicious/noArrayIndexKey: static list
-                      <li key={j}>
-                        <button
-                          type="button"
-                          className="flex w-full items-center gap-3 py-1.5 text-left outline-none hover:bg-muted focus-visible:bg-muted"
-                          onMouseEnter={() => onHighlightStep(s.shapeRange)}
-                          onMouseLeave={() => onHighlightStep(null)}
-                          onFocus={() => onHighlightStep(s.shapeRange)}
-                          onBlur={() => onHighlightStep(null)}
-                          onClick={() => {
-                            onHighlightStep(s.shapeRange);
-                            const pt =
-                              route.geometry.coordinates[s.shapeRange[0]];
-                            if (pt && onSelectStep) {
-                              onSelectStep(
-                                { lat: pt[1], lng: pt[0] },
-                                s.shapeRange,
-                              );
-                            }
-                          }}
-                        >
-                          <ManeuverIcon maneuver={s.maneuver} />
-                          <span className="flex-1">{s.instruction}</span>
-                          {s.distanceM > 0 && (
-                            <span className="text-xs text-muted-foreground">
-                              {formatDistance(s.distanceM)}
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                  {!showAll && route.steps.length > COLLAPSED_STEPS && (
-                    <button
-                      type="button"
-                      className="self-start text-sm text-muted-foreground underline"
-                      onClick={() => setShowAll(true)}
-                    >
-                      Show all {route.steps.length} steps
-                    </button>
+        <ul aria-label={t.routeOptions} className="flex flex-col gap-1">
+          {routes.map((r, i) => {
+            const fastestIdx = routes.reduce(
+              (best, cur, idx) =>
+                cur.durationS < routes[best].durationS ? idx : best,
+              0,
+            );
+            const shortestIdx = routes.reduce(
+              (best, cur, idx) =>
+                cur.distanceM < routes[best].distanceM ? idx : best,
+              0,
+            );
+            const tag =
+              i === fastestIdx
+                ? t.tagFastest
+                : i === shortestIdx
+                  ? t.tagLeastWalking
+                  : t.tagEasiest;
+            return (
+              <li key={`${r.durationS}-${r.distanceM}-${i}`}>
+                <button
+                  type="button"
+                  aria-expanded={i === open}
+                  aria-current={i === activeRoute || undefined}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm outline-none focus-visible:ring-2",
+                    i === activeRoute
+                      ? "border-primary bg-blue-50"
+                      : "hover:bg-muted",
                   )}
-                </div>
-              )}
-            </li>
-          ))}
+                  onClick={() => toggle(i)}
+                >
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${MODE_COLORS.walk.bg}`}
+                    >
+                      🚶 {formatDuration(r.durationS, locale)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDistance(r.distanceM)}
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                      {tag}
+                    </span>
+                  </span>
+                  {r.summary && (
+                    <span className="truncate text-xs text-muted-foreground">
+                      {r.summary}
+                    </span>
+                  )}
+                </button>
+                {i === open && (
+                  <div className="flex flex-col gap-2 pt-1">
+                    <ol
+                      aria-label={t.stepsLabel}
+                      className="flex flex-col divide-y text-sm"
+                    >
+                      {steps.map((s, j) => (
+                        // steps have no id and never reorder
+                        // biome-ignore lint/suspicious/noArrayIndexKey: static list
+                        <li key={j}>
+                          <button
+                            type="button"
+                            className="flex w-full items-center gap-3 py-1.5 text-left outline-none hover:bg-muted focus-visible:bg-muted"
+                            onMouseEnter={() => onHighlightStep(s.shapeRange)}
+                            onMouseLeave={() => onHighlightStep(null)}
+                            onFocus={() => onHighlightStep(s.shapeRange)}
+                            onBlur={() => onHighlightStep(null)}
+                            onClick={() => {
+                              onHighlightStep(s.shapeRange);
+                              const pt =
+                                route.geometry.coordinates[s.shapeRange[0]];
+                              if (pt && onSelectStep) {
+                                onSelectStep(
+                                  { lat: pt[1], lng: pt[0] },
+                                  s.shapeRange,
+                                );
+                              }
+                            }}
+                          >
+                            <ManeuverIcon maneuver={s.maneuver} />
+                            <span className="flex-1">{s.instruction}</span>
+                            {s.distanceM > 0 && (
+                              <span className="text-xs text-muted-foreground">
+                                {formatDistance(s.distanceM)}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                    {!showAll && route.steps.length > COLLAPSED_STEPS && (
+                      <button
+                        type="button"
+                        className="self-start text-sm text-muted-foreground underline"
+                        onClick={() => setShowAll(true)}
+                      >
+                        {t.showAllSteps(route.steps.length)}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </>

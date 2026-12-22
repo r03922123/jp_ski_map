@@ -22,6 +22,7 @@ import { useBackToClose } from "@/lib/back-close";
 import { nowInHakuba } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
 import { useRider } from "@/lib/game/rider";
+import { useI18n } from "@/lib/i18n";
 import { useNow } from "@/lib/use-now";
 import {
   afterVisit,
@@ -58,6 +59,15 @@ export function VillageGuide({
   compact: boolean;
   hidden: boolean;
 }) {
+  const { locale, t } = useI18n();
+  const categoryLabels: Record<string, string> = {
+    Rentals: t.guideRentals,
+    Shops: t.guideShops,
+    Food: t.guideFood,
+    Onsen: t.guideOnsen,
+    Meet: t.guideMeet,
+    Passport: t.guidePassport,
+  };
   const [minutes, setMinutes] = useState(30);
   const [section, setSection] = useState("");
   const [pin, setPin] = useState("");
@@ -131,15 +141,15 @@ export function VillageGuide({
       if (!copy && navigator.share)
         await navigator.share({
           url: link,
-          title: "Meet in Hakuba",
+          title: t.meetInHakuba,
           text: `${chosen.name} · ${time.replace("T", " ")} JST`,
         });
       else {
         await navigator.clipboard.writeText(link);
-        setStatus("Meeting link copied");
+        setStatus(t.meetingLinkCopied);
       }
     } catch {
-      setStatus("You can copy the link below.");
+      setStatus(t.copyBelow);
     }
   }
   return (
@@ -147,18 +157,18 @@ export function VillageGuide({
       {!hidden && (
         <button
           type="button"
-          aria-label="Explore Hakuba"
+          aria-label={t.exploreHakuba}
           onClick={() => setSection("Rentals")}
-          className={`fixed z-[4] flex min-h-11 items-center gap-2 bg-[#10324a] text-white shadow-lg rounded-full ${compact ? "top-[calc(var(--safe-top)+1rem+var(--trip-header-height))] left-3 px-3 max-md:[@media(max-height:479px)]:hidden" : "bottom-[calc(6.4rem+var(--safe-bottom))] left-3 px-4"} md:top-auto md:bottom-10 md:left-auto md:right-16 md:px-4`}
+          className={`fixed z-[4] flex min-h-11 items-center gap-2 bg-[#10324a] text-white shadow-lg rounded-full ${compact ? "top-[calc(var(--safe-top)+1rem+var(--trip-header-height))] left-3 px-3 max-md:[@media(max-height:479px)]:hidden" : "bottom-[calc(40dvh+1rem+var(--safe-bottom))] left-3 px-4"} md:top-auto md:bottom-10 md:left-auto md:right-16 md:px-4`}
         >
           <Compass size={19} aria-hidden />
           <span className="font-semibold text-sm">
-            {compact ? "Explore" : "Explore Hakuba"}
+            {compact ? t.exploreShort : t.exploreHakuba}
           </span>
         </button>
       )}
       <dialog
-        aria-label="Hakuba Valley guide"
+        aria-label={t.exploreHakuba}
         ref={ref}
         onCancel={close}
         className="fixed m-auto w-[min(95vw,440px)] max-h-[88dvh] rounded-3xl bg-white text-slate-900 shadow-xl backdrop:bg-slate-950/30 backdrop:backdrop-blur-sm"
@@ -166,12 +176,12 @@ export function VillageGuide({
         <div className="bg-[#10324a] text-white p-5">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs font-bold tracking-[.16em]">
-              <MountainSnow size={24} /> HAKUBA VALLEY
+              <MountainSnow size={24} /> {t.hakubaValley}
             </span>
             <button
               type="button"
               onClick={close}
-              aria-label="Close guide"
+              aria-label={t.closeGuide}
               className="size-11 grid place-items-center rounded-full bg-white/10"
             >
               <X size={20} />
@@ -179,10 +189,10 @@ export function VillageGuide({
           </div>
           <h2 className="text-2xl font-semibold tracking-tight">
             {section === "Meet"
-              ? "Meet in Hakuba"
+              ? t.meetInHakuba
               : section === "Passport"
-                ? "Ski passport"
-                : "Around the valley"}
+                ? t.skiPassport
+                : t.aroundTheValley}
           </h2>
         </div>
         <div className="p-4 space-y-4">
@@ -198,7 +208,7 @@ export function VillageGuide({
                     c === "Meet" ? meet(lift?.id ?? "rhythm") : setSection(c)
                   }
                 >
-                  {c}
+                  {categoryLabels[c] ?? c}
                 </button>
               ))}
             </div>
@@ -207,19 +217,20 @@ export function VillageGuide({
           {section === "Passport" && (
             <>
               <h3 className="font-semibold">
-                {Object.keys(rider.stamps).length} / {resorts.length} resorts
-                visited
+                {t.resortsVisited(
+                  Object.keys(rider.stamps).length,
+                  resorts.length,
+                )}
               </h3>
-              <p className="text-sm">
-                Check in at each resort to collect its stamp on this device.
-              </p>
+              <p className="text-sm">{t.passportHint}</p>
               {resorts.map((r) => (
                 <div className="flex items-center gap-2 text-sm" key={r.id}>
                   <Flag
                     size={16}
                     fill={rider.stamps[r.id] ? "currentColor" : "none"}
                   />
-                  {r.name.en} · {rider.stamps[r.id]?.visits.length ?? 0} visits
+                  {locale === "ja" ? r.name.ja : r.name.en} ·{" "}
+                  {t.visits(rider.stamps[r.id]?.visits.length ?? 0)}
                 </div>
               ))}
             </>
@@ -231,15 +242,15 @@ export function VillageGuide({
                   <p className="text-lg font-semibold">
                     {chosen?.name ??
                       (resorts.length
-                        ? "Meeting point unavailable"
-                        : "Loading meeting point…")}
+                        ? t.meetingUnavailable
+                        : t.meetingLoading)}
                   </p>
                   <p>{time.replace("T", " · ")} JST</p>
                 </>
               ) : (
                 <>
                   <label className="block text-sm">
-                    Public meeting point
+                    {t.publicMeetingPoint}
                     <select
                       className="block w-full min-h-11 rounded-lg border px-2"
                       value={pin}
@@ -256,7 +267,7 @@ export function VillageGuide({
                     </select>
                   </label>
                   <label className="block text-sm">
-                    Meet at (JST)
+                    {t.meetAtJst}
                     <input
                       type="datetime-local"
                       value={time}
@@ -270,19 +281,17 @@ export function VillageGuide({
                 </>
               )}
               <p className="text-sm">
-                {chosen?.nameJa && `${chosen.nameJa} · `} Only the public place
-                and meeting time are shared. Everyone chooses their own start.
+                {chosen?.nameJa && `${chosen.nameJa} · `}
+                {t.meetPrivacyNote}
               </p>
-              {stale && (
-                <p role="alert">This meeting has passed. Choose a new time.</p>
-              )}
+              {stale && <p role="alert">{t.meetPassed}</p>}
               {incoming && stale && (
                 <button
                   type="button"
                   className={action}
                   onClick={() => meet(pin)}
                 >
-                  Change time
+                  {t.changeTime}
                 </button>
               )}
               {chosen && link && !stale && (
@@ -296,19 +305,19 @@ export function VillageGuide({
                         close();
                       }}
                     >
-                      Plan my route
+                      {t.planMyRoute}
                     </button>
                     <button
                       type="button"
                       className={action}
                       onClick={() => share(true)}
                     >
-                      Copy link
+                      {t.copyLink}
                     </button>
                     {typeof navigator.share === "function" && (
                       <button
                         type="button"
-                        aria-label="Share meeting"
+                        aria-label={t.shareMeeting}
                         className={action}
                         onClick={() => share(false)}
                       >
@@ -318,7 +327,7 @@ export function VillageGuide({
                   </div>
                   <output className="text-sm">{status}</output>
                   <input
-                    aria-label="Public meeting link"
+                    aria-label={t.meetingLink}
                     className="w-full min-h-11 rounded-lg bg-slate-100 px-2 text-xs"
                     readOnly
                     value={link}
@@ -330,7 +339,7 @@ export function VillageGuide({
           )}
           {section === "Rentals" && (
             <label className="block text-xs font-medium text-slate-600">
-              Compare the walk with gear to
+              {t.compareWalkGear}
               <select
                 className="block w-full rounded-xl border px-2 mt-1 min-h-11 text-sm"
                 value={lift?.id ?? ""}
@@ -346,7 +355,7 @@ export function VillageGuide({
           )}
           {list.length > 0 && origin && (
             <label className="flex items-center gap-3 text-sm">
-              Time at the stop
+              {t.timeAtStop}
               <select
                 className="min-h-11 rounded-lg border px-2"
                 value={minutes}
@@ -354,7 +363,7 @@ export function VillageGuide({
               >
                 {[10, 20, 30, 45, 60, 90, 120].map((m) => (
                   <option key={m} value={m}>
-                    {m} min
+                    {t.minutesOnly(m)}
                   </option>
                 ))}
               </select>
@@ -381,24 +390,25 @@ export function VillageGuide({
                   </h3>
                   <button
                     type="button"
-                    aria-label={`Show ${p.name} on map`}
+                    aria-label={t.showNameOnMap(p.name)}
                     className="inline-flex items-center min-h-11 px-2 text-sm text-primary font-semibold"
                     onClick={() => {
                       onShow(p);
                       close();
                     }}
                   >
-                    <MapPin size={16} aria-hidden /> Map
+                    <MapPin size={16} aria-hidden /> {t.showOnMap}
                   </button>
                 </div>
                 <p className="text-sm text-slate-600">{p.detail}</p>
                 <p className="text-sm font-medium text-sky-900">
-                  {walk && `From start ~${formatDuration(walk.durationS)} `}
+                  {walk && t.fromStart(formatDuration(walk.durationS, locale))}
                   {section === "Rentals" &&
                     carry[i].data &&
-                    `Carry gear ~${formatDuration(carry[i].data.durationS)}`}
-                  {(carry[i].isError || walks[i].isError) &&
-                    "Walk estimate unavailable"}
+                    t.carryGear(
+                      formatDuration(carry[i].data.durationS, locale),
+                    )}
+                  {(carry[i].isError || walks[i].isError) && t.walkUnavailable}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -409,15 +419,15 @@ export function VillageGuide({
                       close();
                     }}
                   >
-                    Directions
+                    {t.directions}
                   </button>
                   <button
                     type="button"
                     className={action}
-                    aria-label={`Meet at ${p.name}`}
+                    aria-label={t.meetAtPlace(p.name)}
                     onClick={() => meet(p.id)}
                   >
-                    Meet here
+                    {t.meetHere}
                   </button>
                   <a
                     href={p.url}
@@ -425,7 +435,7 @@ export function VillageGuide({
                     rel="noopener noreferrer"
                     className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
                   >
-                    Website
+                    {t.website}
                     <ArrowUpRight size={16} />
                   </a>
                 </div>
@@ -438,7 +448,7 @@ export function VillageGuide({
                       close();
                     }}
                   >
-                    Add to walking route
+                    {t.addToWalkingRoute}
                   </button>
                 )}
                 {walk && onwardName && now.getTime() > 0 && (
@@ -453,30 +463,27 @@ export function VillageGuide({
                       close();
                     }}
                   >
-                    Walk now · Check buses to {onwardName} after{" "}
-                    {afterVisit(
-                      nowInHakuba(now),
-                      walk.durationS,
-                      minutes,
-                    ).slice(11)}{" "}
-                    JST
+                    {t.walkThenBus(
+                      onwardName,
+                      afterVisit(
+                        nowInHakuba(now),
+                        walk.durationS,
+                        minutes,
+                      ).slice(11),
+                    )}
                   </button>
                 )}
               </article>
             ))}
           {list.length > 0 && (
-            <p className="text-xs text-slate-600">
-              Approximate pins · © OpenStreetMap contributors. Check
-              availability and hours with the business. Walking estimates
-              exclude fitting and shopping.
-            </p>
+            <p className="text-xs text-slate-600">{t.guideNote}</p>
           )}
           {/* Full navigation keeps the guide history cleanup from popping the new page. */}
           <a
             href="/connect"
             className="inline-flex min-h-11 items-center gap-1 font-semibold text-sm text-primary"
           >
-            Connect an AI assistant <ArrowUpRight size={16} aria-hidden />
+            {t.connectAiAssistant} <ArrowUpRight size={16} aria-hidden />
           </a>
         </div>
       </dialog>

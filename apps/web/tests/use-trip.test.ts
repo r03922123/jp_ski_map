@@ -9,6 +9,8 @@ import type { PlaceInput, SavedPlace } from "@/lib/saved-places";
 import { parseViewState } from "@/lib/url-state";
 import {
   editTrip,
+  nameFromLink,
+  originIdOf,
   restoreTrip,
   selectedResortOf,
   type TripEvent,
@@ -437,5 +439,90 @@ describe("restoring from the link", () => {
       ],
       storedBusChoice: null,
     });
+  });
+});
+
+describe("a route link's place names (fromId / destId)", () => {
+  const cafe = { id: "osm:node/1", name: "Lion Cafe", kind: "place" as const };
+  const search =
+    "?from=36.69877,137.86197&fromId=jr-hakuba&mode=walk&dest=pt:36.70161,137.84674&destId=osm:node/1";
+
+  it("names the restored start and destination once their ids resolve", () => {
+    const view = parseViewState(search);
+    const restored = restoreTrip(view, undefined);
+    expect(restored.originSource).toBeNull(); // shows "Dropped pin" until then
+
+    const named = nameFromLink(restored, view, [station, cafe]);
+
+    expect(named.originSource).toMatchObject({
+      id: "jr-hakuba",
+      name: "JR Hakuba Station",
+    });
+    expect(named.searchLabel).toBe("JR Hakuba Station");
+    expect(named.origin).toEqual(view.origin); // the link's coordinate, not the API's
+    expect(named.point).toMatchObject({ name: "Lion Cafe", id: "osm:node/1" });
+  });
+
+  it("keeps the start's id in the link when it can't be resolved", () => {
+    const restored = restoreTrip(parseViewState(search), undefined);
+    expect(originIdOf(restored)).toBe("jr-hakuba");
+    expect(originIdOf(startAtPin(restored, "Pin"))).toBeNull(); // it was the old start's
+  });
+
+  it("leaves a start the user changed before the names arrived", () => {
+    const view = parseViewState(search);
+    const moved = startAtPin(restoreTrip(view, undefined), "Somewhere");
+    expect(nameFromLink(moved, view, [station, cafe]).originSource?.name).toBe(
+      "Somewhere",
+    );
+  });
+
+  it("puts a searched start's id in the link, but never a pin's", () => {
+    const searched = edit(link(""), {
+      type: "startSet",
+      start: { by: "search", place: station },
+    });
+    expect(originIdOf(searched)).toBe("jr-hakuba");
+    expect(originIdOf(startAtPin(link(""), "Pin"))).toBeNull();
+  });
+
+  it("carries a hotel pin's id from the map through a reload, at both ends", () => {
+    const pin = {
+      coord: { lat: 36.70161, lng: 137.84674 },
+      name: "Hotel Hakuba",
+      id: "osm:node/7",
+    };
+    const started = edit(link(""), {
+      type: "startSet",
+      start: { by: "pin", pin },
+    });
+    const going = edit(link(""), { type: "pointChosen", point: pin });
+    expect(originIdOf(started)).toBe("osm:node/7");
+    expect(going.point?.id).toBe("osm:node/7");
+
+    const view = parseViewState(
+      `?from=36.70161,137.84674&fromId=${originIdOf(started)}&mode=walk&dest=pt:36.70161,137.84674&destId=${going.point?.id}`,
+    );
+    const hotel = {
+      id: "osm:node/7",
+      name: pin.name,
+      kind: "lodging" as const,
+    };
+    const reloaded = nameFromLink(restoreTrip(view, undefined), view, [hotel]);
+    expect(reloaded.searchLabel).toBe("Hotel Hakuba");
+    expect(reloaded.point?.name).toBe("Hotel Hakuba");
+  });
+
+  it("keeps the destination's id when a To-box place is chosen", () => {
+    const trip = edit(link(""), {
+      type: "destinationChosen",
+      place: {
+        id: cafe.id,
+        name: cafe.name,
+        kind: "place",
+        coord: { lat: 36.7, lng: 137.84 },
+      },
+    });
+    expect(trip.point?.id).toBe("osm:node/1");
   });
 });

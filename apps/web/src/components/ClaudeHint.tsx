@@ -2,18 +2,18 @@
 
 import { ArrowUpRight, CirclePlay, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 
 export function ClaudeHint() {
+  const { t } = useI18n();
   const [watching, setWatching] = useState(false);
   return (
     <section className="rounded-2xl border border-sky-200 bg-sky-50 px-3 pt-3 pb-1 text-sm text-[#10324a]">
       <h3 className="flex items-center gap-2 font-bold">
         <MessageCircle size={18} aria-hidden />
-        Ask Claude about shuttles
+        {t.askClaudeTitle}
       </h3>
-      <p className="mt-1">
-        “Which bus goes from Hotel Hakuba to Happo-One after 8 am tomorrow?”
-      </p>
+      <p className="mt-1">{t.askClaudeExample}</p>
       <div className="flex flex-wrap items-center justify-between gap-x-1 font-semibold">
         <a
           href="https://claude.ai/directory/hakuba-ski-map"
@@ -21,7 +21,7 @@ export function ClaudeHint() {
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline"
         >
-          Open in Claude <ArrowUpRight size={16} aria-hidden />
+          {t.openInClaude} <ArrowUpRight size={16} aria-hidden />
         </a>
         <button
           type="button"
@@ -34,7 +34,7 @@ export function ClaudeHint() {
           ) : (
             <CirclePlay size={16} aria-hidden />
           )}
-          {watching ? "Close tour" : "Watch tour · 20s"}
+          {watching ? t.closeTour : t.watchTour}
         </button>
       </div>
       {watching && (
@@ -42,20 +42,14 @@ export function ClaudeHint() {
           <video
             className="w-full rounded-xl"
             src="/claude-tour.mp4"
-            aria-label="How to add Hakuba Ski Map in Claude"
+            aria-label={t.claudeVideo}
             controls
             playsInline
             muted
             autoPlay
           />
-          <p>
-            Find Hakuba Ski Map by jie-hong-lin in Claude’s directory. Sign in,
-            add it and choose Try in chat. No server URL needed.
-          </p>
-          <p>
-            For January 20, 2027, the scheduled trip above runs from 8:14 to
-            8:19 am JST. Check the timetable for your date.
-          </p>
+          <p>{t.claudeSteps}</p>
+          <p>{t.claudeTourNote}</p>
         </div>
       )}
     </section>

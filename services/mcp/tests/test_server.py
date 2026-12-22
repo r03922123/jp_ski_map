@@ -20,6 +20,23 @@ SNOW = {
     "newSnowCm": {"past24h": 12.0, "past72h": 20.0, "next24h": 5.0, "next72h": 9.0},
 }
 
+RESORT_SNOW = {
+    "resortId": "happo-one",
+    "baseDepthCm": 40,
+    "summitDepthCm": 120,
+    "newSnowCm": 12.0,
+    "temperatureC": -6.5,
+    "elevationM": 1831,
+    "source": "Open-Meteo model estimate",
+    "asOf": "2026-12-27T07:00:00+09:00",
+    "depthSource": "model",
+    "reportedDepthCm": None,
+    "reportedDepthAt": None,
+    "newSnowSource": "Open-Meteo model estimate",
+    "temperatureSource": "Weathernews forecast",
+    "temperatureAsOf": "2026-12-27T07:00:00+09:00",
+}
+
 
 def ranked(i: int) -> dict[str, object]:
     return {
@@ -60,6 +77,7 @@ def test_search_place_sends_query_and_returns_coord_string() -> None:
             "kind": "station",
             "coord": "36.69568,137.86327",
             "detail": "白馬村",
+            "category": None,
         }
     ]
 
@@ -77,6 +95,7 @@ def test_rank_resorts_maps_params_drops_none_and_trims() -> None:
         "name": "Resort 1",
         "sortValue": 12.0,
         "walkMin": 10.0,
+        "reportedDepthCm": None,
         "summitDepthCm": 120,
         "newSnow24hCm": 12.0,
         "snowAsOf": "2026-12-27T07:00",  # the API serves an older report in an outage
@@ -258,6 +277,7 @@ def test_route_unknown_resort_id_lists_the_valid_ids() -> None:
 @respx.mock
 def test_snow_conditions_trims_each_resorts_snow() -> None:
     respx.get(f"{API}/api/snow").respond(json=[SNOW])
+    respx.get(f"{API}/api/snow/resorts").respond(json=[RESORT_SNOW])
     out = s.snow_conditions()
     assert out == [
         {
@@ -267,9 +287,48 @@ def test_snow_conditions_trims_each_resorts_snow() -> None:
             "newSnowPast24hCm": 12.0,
             "newSnowNext24hCm": 5.0,
             "newSnowNext72hCm": 9.0,
+            "reportedDepthCm": None,
+            "reportedDepthAt": None,
+            "depthSource": "model",
+            "source": "Open-Meteo model estimate",
             "snowAsOf": "2026-12-27T07:00",
+            "newSnowSource": "Open-Meteo model estimate",
+            "temperatureC": -6.5,
+            "elevationM": 1831,
+            "temperatureSource": "Weathernews forecast",
         }
     ]
+
+
+@respx.mock
+def test_a_reported_depth_reaches_both_snow_tools_with_its_own_time() -> None:
+    depth = {
+        "base": None,
+        "summit": None,
+        "source": "reported",
+        "reported": 70,
+        "asOf": "2026-12-27T06:05:00+09:00",
+    }
+    snow = SNOW | {"depthCm": depth}
+    contract = RESORT_SNOW | {
+        "baseDepthCm": None,
+        "summitDepthCm": None,
+        "reportedDepthCm": 70,
+        "reportedDepthAt": "黒菱",
+        "depthSource": "reported",
+        "source": "Reported by the resort (hakubavalley.com)",
+        "asOf": "2026-12-27T06:05:00+09:00",
+    }
+    respx.get(f"{API}/api/snow").respond(json=[snow])
+    respx.get(f"{API}/api/snow/resorts").respond(json=[contract])
+    respx.get(f"{API}/api/rank").respond(json=[ranked(1) | {"snow": snow}])
+
+    conditions, best = s.snow_conditions()[0], s.rank_resorts(ORIGIN)[0]
+
+    assert conditions["reportedDepthCm"] == best["reportedDepthCm"] == 70
+    assert conditions["summitDepthCm"] is None and best["summitDepthCm"] is None
+    assert conditions["snowAsOf"] == best["snowAsOf"] == "2026-12-27T06:05"
+    assert conditions["depthSource"] == "reported"
 
 
 @respx.mock

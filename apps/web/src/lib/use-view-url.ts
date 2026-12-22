@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { type Coord, resolvePlace, type Suggestion } from "@/lib/api";
 import { mirrorUrl } from "@/lib/back-close";
 import { hotelOf, savedStore } from "@/lib/saved-places";
 import { readImportHash } from "@/lib/saved-share";
@@ -7,7 +8,22 @@ import {
   type RankOptions,
   serializeViewState,
 } from "@/lib/url-state";
-import { selectedResortOf, type Trip } from "@/lib/use-trip";
+import { originIdOf, selectedResortOf, type Trip } from "@/lib/use-trip";
+import { guide } from "@/lib/village";
+
+/** A link's place ids, resolved: the village guide's own places locally, the rest by the API. */
+async function resolveLinkPlaces(
+  ids: { id: string; at: Coord | null }[],
+): Promise<Suggestion[]> {
+  const found = await Promise.all(
+    ids.map(
+      ({ id, at }) =>
+        guide.find((g) => g.id === id) ??
+        resolvePlace(id, at).catch(() => null),
+    ),
+  );
+  return found.filter((p): p is Suggestion => p !== null);
+}
 
 /**
  * The link holds the trip: restore it once on load (or start from My hotel), then mirror
@@ -35,6 +51,16 @@ export function useViewUrl({
   useEffect(() => {
     const view = parseViewState(window.location.search);
     trip.restore(view, hotelOf(savedStore.getSnapshot()));
+    // the link opens at once with coordinate labels; real names follow when they resolve
+    const ids = [
+      view.originId ? { id: view.originId, at: view.origin } : null,
+      view.pointId ? { id: view.pointId, at: view.point } : null,
+    ].filter((x) => x !== null);
+    if (ids.length > 0) {
+      void resolveLinkPlaces(ids).then((places) => {
+        if (places.length > 0) trip.nameFromLink(view, places);
+      });
+    }
     setImportCode(readImportHash(window.location.hash));
     setRankOptions(view.rank);
     setReady(true);
@@ -49,8 +75,19 @@ export function useViewUrl({
       rank: rankOptions,
       point: point?.coord ?? null,
       stops: filledStops.map((s) => s.coord),
+      originId: originIdOf(trip),
+      pointId: point?.id ?? null,
     });
     mirrorUrl(search);
-  }, [ready, origin, mode, selectedResortId, rankOptions, point, stopsKey]);
+  }, [
+    ready,
+    origin,
+    mode,
+    selectedResortId,
+    rankOptions,
+    point,
+    stopsKey,
+    trip.originSource,
+  ]);
   return ready;
 }

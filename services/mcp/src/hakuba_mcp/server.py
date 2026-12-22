@@ -153,10 +153,11 @@ def public_tool(title: str):
 @public_tool("Find a place in Hakuba")
 def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
     """Find a hotel, station or any place in Hakuba by name (English or Japanese) or a
-    Google Maps link.
+    Google Maps link. A category query such as 'coffee near Happo' or 'onsen' returns
+    only places of that category, nearest first.
 
-    Returns places with `coord` as a 'lat,lng' string
-    and a stable `id`.
+    Returns places with `coord` as a 'lat,lng' string, a stable `id`, and `category`
+    (resorts, stops, food, stays, onsen, or null).
     """
     places = _get("/api/places/suggest", {"q": query, "limit": limit})
     return [
@@ -167,6 +168,7 @@ def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
             "kind": p.get("kind"),
             "coord": _coord(p["coord"]),
             "detail": p.get("detail"),
+            "category": p.get("category"),
         }
         for p in places
     ]
@@ -184,12 +186,13 @@ def rank_resorts(
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
     origin: 'lat,lng'. sort: walk_time (shortest walk first), fresh_snow
-    (cm, past 24 h + half of next 24 h), snow_depth (summit cm),
+    (cm, past 24 h + half of next 24 h), snow_depth (cm, reported by the resort, else
+    the model's summit),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
     Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit)
-    and snow in cm. snowAsOf is the local time (JST) of the snow forecast, which may be
-    a few hours old if the weather service is unreachable.
+    and snow in cm: reportedDepthCm where the resort reports a depth, else the model
+    estimate summitDepthCm. snowAsOf is the local time (JST) of that depth.
     """
     ranked = _get(
         "/api/rank",
@@ -204,6 +207,7 @@ def rank_resorts(
     out: list[dict[str, Any]] = []
     for r in ranked[:top]:
         snow = _obj(r.get("snow"))
+        depth = _obj(snow.get("depthCm"))
         out.append(
             {
                 "rank": r["rank"],
@@ -211,9 +215,10 @@ def rank_resorts(
                 "name": r["name"],
                 "sortValue": r["sortValue"],
                 "walkMin": _min(r.get("walkS")),
-                "summitDepthCm": _obj(snow.get("depthCm")).get("summit"),
+                "reportedDepthCm": depth.get("reported"),
+                "summitDepthCm": depth.get("summit"),
                 "newSnow24hCm": _obj(snow.get("newSnowCm")).get("past24h"),
-                "snowAsOf": _to_minute(snow.get("asOf")),
+                "snowAsOf": _to_minute(depth.get("asOf") or snow.get("asOf")),
             }
         )
     return out
@@ -386,14 +391,22 @@ def route(origin: str, destination: str) -> dict[str, Any]:
 
 @public_tool("Check resort snow forecasts")
 def snow_conditions() -> list[dict[str, Any]]:
-    """Current Open-Meteo snow forecasts in cm for every Hakuba resort.
+    """Current snow depth, new snow and temperature for every Hakuba resort.
 
-    snowAsOf gives the forecast timestamp in Japan time. Forecasts can be a few
-    hours old if the weather service is unavailable. No crowd data is included.
+    Depth is what the resort reports (reportedDepthCm, measured at reportedDepthAt; the
+    resort doesn't say if that is base or summit) or, only where nothing is reported, a
+    model estimate (summitDepthCm, baseDepthCm). depthSource says which ("reported" or
+    "model"), source names it and snowAsOf gives its time in Japan time, which can be hours
+    old. New snow is always a model estimate in cm. temperatureC is a forecast for this hour
+    at elevationM metres. null means unknown, not 0. No crowd data is included.
     """
+    reports = _get("/api/snow")
+    # the same values the web map and list show (the API's ResortSnow contract)
+    contract = {c["resortId"]: c for c in _get("/api/snow/resorts")}
     out: list[dict[str, Any]] = []
-    for s in _get("/api/snow"):
+    for s in reports:
         depth, new = _obj(s.get("depthCm")), _obj(s.get("newSnowCm"))
+        c = contract.get(s["resortId"], {})
         out.append(
             {
                 "resortId": s["resortId"],
@@ -402,7 +415,15 @@ def snow_conditions() -> list[dict[str, Any]]:
                 "newSnowPast24hCm": new.get("past24h"),
                 "newSnowNext24hCm": new.get("next24h"),
                 "newSnowNext72hCm": new.get("next72h"),
-                "snowAsOf": _to_minute(s.get("asOf")),
+                "reportedDepthCm": c.get("reportedDepthCm"),
+                "reportedDepthAt": c.get("reportedDepthAt"),
+                "depthSource": c.get("depthSource"),
+                "source": c.get("source"),
+                "snowAsOf": _to_minute(c.get("asOf") or s.get("asOf")),
+                "newSnowSource": c.get("newSnowSource"),
+                "temperatureC": c.get("temperatureC"),
+                "elevationM": c.get("elevationM"),
+                "temperatureSource": c.get("temperatureSource"),
             }
         )
     return out

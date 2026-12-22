@@ -1,3 +1,5 @@
+import type { Messages } from "@/lib/i18n";
+import { en } from "@/lib/i18n/en";
 import {
   addList,
   isCoord,
@@ -78,27 +80,27 @@ const ICONS = new Set(["star", "heart", "flag", "bookmark"]);
 const short = (v: unknown, max: number): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= max;
 
-export function decodeImport(code: string): DecodeResult {
+export function decodeImport(code: string, t: Messages = en): DecodeResult {
   let raw: unknown;
   try {
     raw = JSON.parse(fromBase64url(code));
   } catch {
-    return { ok: false, error: "This link is damaged or incomplete." };
+    return { ok: false, error: t.importDamaged };
   }
   const r = raw as { v?: unknown; n?: unknown; i?: unknown; p?: unknown };
   if (r?.v !== 1 || !short(r.n, 80) || !Array.isArray(r.p)) {
-    return { ok: false, error: "This isn't a saved-places link." };
+    return { ok: false, error: t.importNotSaved };
   }
   if (r.p.length > MAX_IMPORT) {
     return {
       ok: false,
-      error: `A shared list can hold at most ${MAX_IMPORT} places.`,
+      error: t.importTooMany(MAX_IMPORT),
     };
   }
   const places: PlaceInput[] = [];
   for (const row of r.p) {
     if (!Array.isArray(row) || row.length !== 5) {
-      return { ok: false, error: "This link has a malformed place." };
+      return { ok: false, error: t.importMalformed };
     }
     const [id, name, lat, lng, shared] = row as unknown[];
     const kind = shared === "poi" ? "pin" : shared; // a restaurant or konbini shared before ADR-0010
@@ -109,7 +111,7 @@ export function decodeImport(code: string): DecodeResult {
       !isCoord(coord) ||
       !KINDS.has(kind as string)
     ) {
-      return { ok: false, error: "This link has a malformed place." };
+      return { ok: false, error: t.importMalformed };
     }
     places.push({ id, name, coord, kind: kind as SavedKind });
   }
@@ -147,6 +149,7 @@ export function importSummary(
   before: SavedState,
   after: SavedState,
   list: ImportedList,
+  t: Messages = en,
 ): string {
   const count = (state: SavedState) => {
     const id = state.lists.find((l) => l.name === list.name)?.id;
@@ -155,9 +158,8 @@ export function importSummary(
       : state.places.filter((p) => p.lists.includes(id)).length;
   };
   const now = count(after);
-  if (now === null)
-    return `Couldn't add “${list.name}”: Saved holds at most ${MAX_LISTS} lists`;
+  if (now === null) return t.importNoRoom(list.name, MAX_LISTS);
   const added = now - (count(before) ?? 0);
-  if (added === 0) return `“${list.name}” already has these places`;
-  return `Added ${added} ${added === 1 ? "place" : "places"} to “${list.name}”`;
+  if (added === 0) return t.importAlready(list.name);
+  return t.importAdded(added, list.name);
 }

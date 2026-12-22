@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import type { components, operations } from "@/lib/api-types";
+import type { Locale } from "@/lib/i18n";
+import { recordCacheTimestamp } from "@/lib/offline";
 
 export type Resort = components["schemas"]["Resort"];
 export type Route = components["schemas"]["Route"];
@@ -11,6 +13,8 @@ export type Coord = components["schemas"]["Coord"];
 export type Place = components["schemas"]["Place"];
 export type RankedResort = components["schemas"]["RankedResort"];
 export type ResortWeather = components["schemas"]["ResortWeather"];
+/** Snow and temperature per resort: the only definition is the API's. */
+export type ResortSnow = components["schemas"]["ResortSnow"];
 export type RadarLayer = components["schemas"]["RadarLayer"];
 export type WeatherSnapshot = components["schemas"]["WeatherSnapshot"];
 export type BusResult = components["schemas"]["BusResult"];
@@ -53,9 +57,109 @@ async function getJson<T>(path: string): Promise<T> {
   return decodeJson<T>(await fetch(path));
 }
 
+/** No answer at all: the network is down, or the service worker says so. A server's error is not that. */
+const isOffline = (err: unknown) =>
+  err instanceof ApiError ? err.code === "offline" : err instanceof TypeError;
+
+type Kept<T> = { slot: string; path: string; data: T };
+
+/** How a kept answer is filed and reused; by default one answer, for the same URL only. */
+type Keep<T> = {
+  /** a new answer replaces the one kept in its slot */
+  slot: string;
+  /** how many slots stay, newest first */
+  slots: number;
+  /** the kept answer as it holds for this request, or null */
+  reuse: (kept: Kept<T>) => T | null;
+};
+
+function readKept<T>(cacheKey: string): Kept<T>[] {
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(cacheKey) ?? "[]");
+    return Array.isArray(kept) ? kept : [];
+  } catch {
+    return []; // unreadable storage is an empty one
+  }
+}
+
+/**
+ * Fetches, keeps the answer on the device, and gives a kept one back only when there is no
+ * network.
+ */
+async function getJsonCached<T>(
+  path: string,
+  cacheKey: string,
+  { slot, slots, reuse }: Keep<T> = {
+    slot: "",
+    slots: 1,
+    reuse: (kept) => (kept.path === path ? kept.data : null),
+  },
+): Promise<T> {
+  try {
+    const response = await fetch(path);
+    const data = await decodeJson<T>(response);
+    // the service worker's saved copy: neither newly fetched nor newly kept
+    if (response.headers.get("X-Hakuba-Cached") !== null) return data;
+    try {
+      const others = readKept<T>(cacheKey).filter((k) => k.slot !== slot);
+      window.localStorage.setItem(
+        cacheKey,
+        JSON.stringify([{ slot, path, data }, ...others].slice(0, slots)),
+      );
+      recordCacheTimestamp();
+    } catch {
+      // ignore quota errors
+    }
+    return data;
+  } catch (err) {
+    if (isOffline(err)) {
+      const kept = readKept<T>(cacheKey).find((k) => k.slot === slot);
+      const usable = kept && reuse(kept);
+      if (usable) return usable;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Offline, a kept bus answer still holds for a later time that day from the same start: the
+ * buses not yet gone, with the wait counted from the new time. The last few starts are kept
+ * (the home screen's, the hotel's).
+ */
+function laterBuses(path: string): Keep<BusResult> {
+  const params = new URLSearchParams(path.split("?")[1]);
+  const at = params.get("at") ?? "";
+  params.delete("at");
+  return {
+    slot: params.toString(),
+    slots: 4,
+    reuse: (kept) => {
+      const keptAt =
+        new URLSearchParams(kept.path.split("?")[1]).get("at") ?? "";
+      if (
+        keptAt.slice(0, 10) !== at.slice(0, 10) ||
+        Date.parse(keptAt) > Date.parse(at)
+      )
+        return null;
+      const waitS = (o: BusOption) =>
+        (Date.parse(o.departsAt) - Date.parse(at)) / 1000 - o.walkS;
+      const resorts = kept.data.resorts
+        .map((r) => ({
+          ...r,
+          options: r.options
+            .filter((o) => waitS(o) >= 0)
+            .map((o) => ({ ...o, waitS: Math.round(waitS(o)) })),
+        }))
+        .filter((r) => r.options.length > 0);
+      return resorts.length > 0 ? { ...kept.data, resorts } : null;
+    },
+  };
+}
+
 const latLng = (c: Coord) => `${c.lat},${c.lng}`;
 
-export const fetchResorts = () => getJson<Resort[]>("/api/resorts");
+export const fetchResorts = () =>
+  getJsonCached<Resort[]>("/api/resorts", "hakuba:cache:resorts");
 
 /**
  * The catalogue changes with a deploy, not during a visit: fetched once, then shared
@@ -83,22 +187,25 @@ export const skiLinesQuery = queryOptions({
 export const busMapQuery = queryOptions({
   queryKey: ["bus-map"],
   queryFn: () =>
-    getJson<{
+    getJsonCached<{
       features: {
         geometry: { type: string };
         properties: { routeId?: string; color?: string };
       }[];
-    }>("/api/bus/map"),
+    }>("/api/bus/map", "hakuba:cache:bus-map"),
   staleTime: Number.POSITIVE_INFINITY,
   retry: 1,
 });
 
 export const weatherQuery = queryOptions({
   queryKey: ["weather"],
-  queryFn: () => getJson<WeatherSnapshot>("/api/weather"),
+  queryFn: () =>
+    getJsonCached<WeatherSnapshot>("/api/weather", "hakuba:cache:weather"),
   staleTime: 10 * 60 * 1000,
   retry: 1,
 });
+
+export const fetchResortSnow = () => getJson<ResortSnow[]>("/api/snow/resorts");
 
 export const fetchRoute = (mode: Mode, from: Coord, to: Coord) =>
   getJson<Route>(
@@ -106,30 +213,64 @@ export const fetchRoute = (mode: Mode, from: Coord, to: Coord) =>
   );
 
 /** Primary route plus up to two alternates. */
-export const fetchRoutes = (mode: Mode, from: Coord, to: Coord) =>
+export const fetchRoutes = (
+  mode: Mode,
+  from: Coord,
+  to: Coord,
+  lang: Locale = "en",
+) =>
   getJson<RouteSet>(
-    `/api/routes?mode=${mode}&from=${latLng(from)}&to=${latLng(to)}`,
+    `/api/routes?mode=${mode}&from=${latLng(from)}&to=${latLng(to)}${lang === "en" ? "" : `&lang=${lang}`}`,
   );
 
 /** One route through ordered points (e.g. a bus ride's stops). */
 export async function fetchPath(
   mode: Mode,
   points: Coord[],
-  { stopAtPoints = false }: { stopAtPoints?: boolean } = {},
+  {
+    stopAtPoints = false,
+    lang = "en",
+  }: { stopAtPoints?: boolean; lang?: Locale } = {},
 ): Promise<Route> {
   const response = await fetch("/api/route/path", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // stopAtPoints: the middle points are a trip's stops, not a bus line's pass-throughs
-    body: JSON.stringify({ mode, points, stopAtPoints }),
+    body: JSON.stringify({
+      mode,
+      points,
+      stopAtPoints,
+      ...(lang !== "en" && { lang }),
+    }),
   });
   return decodeJson<Route>(response);
 }
 
+/**
+ * The place a search result's id names, for restoring a route link's names after a reload;
+ * null when the API doesn't know it (the link then keeps its coordinate-only label).
+ */
+export async function resolvePlace(
+  id: string,
+  at: Coord | null,
+): Promise<Suggestion | null> {
+  const params = new URLSearchParams({ id });
+  if (at) params.set("at", latLng(at));
+  const response = await fetch(`/api/places/resolve?${params}`);
+  if (response.status === 404) return null;
+  return decodeJson<Suggestion>(response);
+}
+
+export type SearchCategory = "resorts" | "stops" | "food" | "stays" | "onsen";
+
 /** Search-as-you-type: local index first, Photon when it comes up short, links handled. */
-export const fetchSuggestions = (q: string, near: Coord | null) =>
+export const fetchSuggestions = (
+  q: string,
+  near: Coord | null,
+  category: SearchCategory | null = null,
+) =>
   getJson<Suggestion[]>(
-    `/api/places/suggest?q=${encodeURIComponent(q)}${near ? `&near=${latLng(near)}` : ""}`,
+    `/api/places/suggest?q=${encodeURIComponent(q)}${near ? `&near=${latLng(near)}` : ""}${category ? `&category=${encodeURIComponent(category)}` : ""}`,
   );
 
 export type Bbox = { south: number; west: number; north: number; east: number };
@@ -165,8 +306,11 @@ export function fetchBusOptions(
   freeOnly = false,
 ) {
   const name = placeName ? `&name=${encodeURIComponent(placeName)}` : "";
-  return getJson<BusResult>(
-    `/api/bus/options?from=${latLng(from)}&at=${jst(departAt)}${name}${freeOnly ? "&freeOnly=true" : ""}`,
+  const path = `/api/bus/options?from=${latLng(from)}&at=${jst(departAt)}${name}${freeOnly ? "&freeOnly=true" : ""}`;
+  return getJsonCached<BusResult>(
+    path,
+    "hakuba:cache:bus-options",
+    laterBuses(path),
   );
 }
 

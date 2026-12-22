@@ -338,8 +338,6 @@ test.describe("offline mid-journey, then back online", () => {
         page,
         context,
       }) => {
-        // known: R1 — paused queries show "Finding route…/buses…" with no offline notice
-        test.fail();
         await page.goto(JOURNEY);
         await expect(eta(page)).toBeVisible({ timeout: 25_000 });
         await context.setOffline(true);
@@ -357,13 +355,10 @@ test.describe("offline mid-journey, then back online", () => {
         await expect(eta(page)).toBeVisible({ timeout: 25_000 });
         await context.setOffline(true);
         await page.getByRole("tab", { name: c.tab }).click();
+        await expect(c.done(page)).toHaveCount(0);
         await expect(
-          directions(page)
-            .getByText(/Finding/)
-            .first(),
-        ).toBeVisible({
-          timeout: 10_000,
-        });
+          page.getByText(/offline|couldn.t load/i).first(),
+        ).toBeVisible({ timeout: 10_000 });
         await context.setOffline(false);
         await expect(c.done(page)).toBeVisible({ timeout: 20_000 });
         await expect(crashed(page)).toHaveCount(0);
@@ -379,8 +374,6 @@ test.describe("slow 3G", () => {
     page,
     context,
   }) => {
-    // known: R15 — the server HTML says "set your starting point" until hydration
-    test.fail();
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.enable");
     // Chrome's "Fast 3G" preset (562.5 ms, 1.6 Mbps): slow enough to see first paint

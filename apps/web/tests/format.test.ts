@@ -11,6 +11,12 @@ describe("formatDuration", () => {
     expect(formatDuration(3900)).toBe("1 h 5 min");
     expect(formatDuration(7200)).toBe("2 h");
   });
+
+  it("writes Japanese units", () => {
+    expect(formatDuration(20, "ja")).toBe("1分");
+    expect(formatDuration(3900, "ja")).toBe("1時間5分");
+    expect(formatDuration(7200, "ja")).toBe("2時間");
+  });
 });
 
 describe("formatDistance", () => {

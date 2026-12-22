@@ -4,7 +4,7 @@ import httpx
 
 from hakuba_api.common.geo import Coord
 from hakuba_api.common.timing import timed
-from hakuba_api.routing.maneuvers import maneuver_for, route_summary
+from hakuba_api.routing.maneuvers import Lang, maneuver_for, route_summary
 from hakuba_api.routing.models import LineString, MatrixCell, Mode, Route, RouteSet, Step
 from hakuba_api.routing.polyline import decode_polyline
 
@@ -25,10 +25,30 @@ def _location(coord: Coord) -> dict[str, Any]:
 
 
 # Valhalla arrive maneuvers: 4 destination, 5 destination on the right, 6 on the left
-_ARRIVE_SIDE = {5: ", on the right", 6: ", on the left"}
+_ARRIVE_SIDE: dict[Lang, dict[int, str]] = {
+    "en": {5: ", on the right", 6: ", on the left"},
+    "ja": {5: "（右側）", 6: "（左側）"},
+}
 
 
-def _to_route(mode: Mode, trip: dict[str, Any], stops: bool = False) -> Route:
+def _stop_arrival(n: int, maneuver: int, lang: Lang) -> str:
+    """The web app reads the number back out (lib/nav/stops.ts)."""
+    side = _ARRIVE_SIDE[lang].get(maneuver, "")
+    return f"経由地{n}に到着{side}" if lang == "ja" else f"Arrive at stop {n}{side}."
+
+
+def _request(mode: Mode, locations: list[dict[str, Any]], lang: Lang) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "locations": locations,
+        "costing": COSTING[mode],
+        "units": "kilometers",
+    }
+    if lang == "ja":  # English is Valhalla's default
+        body["language"] = "ja-JP"
+    return body
+
+
+def _to_route(mode: Mode, trip: dict[str, Any], stops: bool = False, lang: Lang = "en") -> Route:
     """One Valhalla trip (all legs joined) → Route. With `stops`, each leg's arrival is a
     real stop and is kept as "Arrive at stop N"; otherwise it was a pass-through point."""
     coordinates: list[list[float]] = []
@@ -47,8 +67,7 @@ def _to_route(mode: Mode, trip: dict[str, Any], stops: bool = False) -> Route:
                 if not stops:
                     continue  # intermediate "arrive" of a pass-through point
                 # Valhalla words every leg end as "your destination"; a stop isn't one
-                side = _ARRIVE_SIDE.get(m["type"], "")
-                instruction = f"Arrive at stop {leg_index + 1}{side}."
+                instruction = _stop_arrival(leg_index + 1, m["type"], lang)
             steps.append(
                 Step(
                     instruction=instruction,
@@ -68,7 +87,7 @@ def _to_route(mode: Mode, trip: dict[str, Any], stops: bool = False) -> Route:
         distance_m=round(trip["summary"]["length"] * 1000),
         geometry=LineString(coordinates=coordinates),
         steps=steps,
-        summary=route_summary(roads),
+        summary=route_summary(roads, lang),
     )
 
 
@@ -95,20 +114,23 @@ class ValhallaClient:
             raise RoutingUnavailableError(f"valhalla returned {response.status_code}")
         return response.json()
 
-    def route(self, mode: Mode, origin: Coord, destination: Coord) -> Route:
-        return self.routes(mode, origin, destination, alternates=0).primary
+    def route(self, mode: Mode, origin: Coord, destination: Coord, lang: Lang = "en") -> Route:
+        return self.routes(mode, origin, destination, alternates=0, lang=lang).primary
 
-    def routes(self, mode: Mode, origin: Coord, destination: Coord, alternates: int) -> RouteSet:
-        body: dict[str, Any] = {
-            "locations": [_location(origin), _location(destination)],
-            "costing": COSTING[mode],
-            "units": "kilometers",
-        }
+    def routes(
+        self,
+        mode: Mode,
+        origin: Coord,
+        destination: Coord,
+        alternates: int,
+        lang: Lang = "en",
+    ) -> RouteSet:
+        body = _request(mode, [_location(origin), _location(destination)], lang)
         if alternates:
             body["alternates"] = alternates
         data = self._post("/route", body)
-        primary = _to_route(mode, data["trip"])
-        others = [_to_route(mode, a["trip"]) for a in data.get("alternates", [])]
+        primary = _to_route(mode, data["trip"], lang=lang)
+        others = [_to_route(mode, a["trip"], lang=lang) for a in data.get("alternates", [])]
         return RouteSet(
             primary=primary,
             alternates=[
@@ -116,17 +138,21 @@ class ValhallaClient:
             ][:alternates],
         )
 
-    def path(self, mode: Mode, points: list[Coord], stop_at_points: bool = False) -> Route:
+    def path(
+        self,
+        mode: Mode,
+        points: list[Coord],
+        stop_at_points: bool = False,
+        lang: Lang = "en",
+    ) -> Route:
         """One route through ordered points. Middle points are pass-through (a bus line's
         stops on its road path) unless `stop_at_points`: then each is a real stop."""
         locations = [_location(p) for p in points]
         if not stop_at_points:
             for loc in locations[1:-1]:
                 loc["type"] = "through"
-        data = self._post(
-            "/route", {"locations": locations, "costing": COSTING[mode], "units": "kilometers"}
-        )
-        return _to_route(mode, data["trip"], stops=stop_at_points)
+        data = self._post("/route", _request(mode, locations, lang))
+        return _to_route(mode, data["trip"], stops=stop_at_points, lang=lang)
 
     def matrix(
         self, mode: Mode, origin: Coord, targets: list[tuple[str, Coord]]
