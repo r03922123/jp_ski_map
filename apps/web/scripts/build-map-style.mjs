@@ -140,7 +140,7 @@ const outline = (share) => {
     Array.from({ length: 10 }, (_, i) => {
       const a = ((from + i * 10) * Math.PI) / 180;
       return [x + rx * Math.cos(a), y + ry * Math.sin(a)].map((v) =>
-        Number(v.toFixed(6)),
+        Number(v.toFixed(5)),
       );
     }),
   );
@@ -151,6 +151,25 @@ const outline = (share) => {
   ];
   return [middle, ...points, middle];
 };
+/**
+ * Light fading outward: rings side by side, each its own solid colour (`at`, 0 to 1). A blurred
+ * line would be cut off where its tile ends, and faint layers over each other round to nothing.
+ */
+const fading = (part, steps, from, to, hole) => {
+  const edge = (i) => outline(from + (to - from) * (i / steps) ** 1.5);
+  return Array.from({ length: steps }, (_, i) =>
+    feature(
+      part,
+      "Polygon",
+      [edge(i + 1), (i === 0 ? hole : edge(i)).toReversed()],
+      { at: i / (steps - 1) },
+    ),
+  );
+};
+/** Fill colours for the rings of `fading`: pairs of `at` and colour. */
+const fade = (...stops) => ["interpolate", ["linear"], ["get", "at"], ...stops];
+const FRAME = 0.84; // the frame's inner edge, and the skirt's outer one, in margins
+const SKIRT = 1.3;
 /** Marks along the four sides, every eighth one long, like a drawing table's. */
 const ticks = Array.from({ length: 57 }, (_, i) => {
   const long = i % 8 === 0 ? 0.009 : 0.004;
@@ -176,13 +195,14 @@ const ticks = Array.from({ length: 57 }, (_, i) => {
     ],
   ];
 }).flat();
-const feature = (part, type, coordinates) => ({
+const feature = (part, type, coordinates, more) => ({
   type: "Feature",
-  properties: { part },
+  properties: { part, ...more },
   geometry: { type, coordinates },
 });
 style.sources.table = {
   type: "geojson",
+  buffer: 512, // the cut's lines are offset; at 128 a tile's edge shows in them close up
   data: {
     type: "FeatureCollection",
     features: [
@@ -196,9 +216,14 @@ style.sources.table = {
         ],
         outline(1).toReversed(),
       ]),
+      ...fading("glow", 28, SKIRT, 3, outline(SKIRT)),
       feature("glass", "Polygon", [outline(1), block.toReversed()]),
-      feature("frame", "LineString", outline(1)),
-      feature("inner", "LineString", outline(0.84)),
+      ...fading("shine", 16, 0, 0.8, block),
+      feature("band", "Polygon", [outline(1), outline(FRAME).toReversed()]),
+      feature("skirt", "Polygon", [outline(SKIRT), outline(1).toReversed()]),
+      feature("rim", "LineString", outline(1)),
+      feature("inner", "LineString", outline(FRAME)),
+      feature("foot", "LineString", outline(SKIRT)),
       feature("ticks", "MultiLineString", ticks),
       feature("edge", "LineString", block),
     ],
@@ -221,7 +246,10 @@ const fill = (id, part, color) => ({
   source: "table",
   filter: ["==", ["get", "part"], part],
   layout: hidden,
-  paint: { "fill-color": color, "fill-antialias": false },
+  paint: {
+    "fill-color": color,
+    "fill-antialias": false,
+  },
 });
 const line = (id, part, color, width, rest = {}) => ({
   id,
@@ -271,31 +299,16 @@ insertAt("waterway_tunnel", [
 ]);
 insertAt("waterway_line_label", [
   fill("table-top", "room", "#07090d"),
-  line("table-glow", "frame", "#ffb765", ground(110), {
-    "line-offset": ground(50),
-    "line-blur": ground(100),
-    "line-opacity": 0.3,
-  }),
+  fill("table-glow", "glow", fade(0, "#1f1c1c", 0.35, "#2d241b", 1, "#07090d")),
   fill("table-glass", "glass", "#111824"),
   // the block's own light on the glass around it
-  line("table-shine", "edge", "#dfe9f5", ground(60), {
-    "line-offset": ground(28),
-    "line-blur": ground(56),
-    "line-opacity": 0.22,
-  }),
+  fill("table-shine", "shine", fade(0, "#3b424e", 1, "#111824")),
   line("table-ticks", "ticks", "#ffdcae", 1.2, { "line-opacity": 0.6 }),
-  line("table-frame", "frame", "#2b3340", ground(9), {
-    "line-offset": ground(-4.5),
-  }),
-  line("table-skirt", "frame", "#151a22", ground(16), {
-    "line-offset": ground(8),
-  }),
-  line("table-skirt-light", "frame", "#ff9d3f", ground(1), {
-    "line-offset": ground(16),
-    "line-opacity": 0.8,
-  }),
+  fill("table-frame", "band", "#2b3340"),
+  fill("table-skirt", "skirt", "#151a22"),
+  line("table-foot", "foot", "#ff9d3f", 1.6, { "line-opacity": 0.8 }),
   line("table-inner", "inner", "#ffcf94", 1, { "line-opacity": 0.6 }),
-  line("table-rim", "frame", "#ffc27a", 2.5, { "line-blur": 0.5 }),
+  line("table-rim", "rim", "#ffc27a", 2.5, { "line-blur": 0.5 }),
   // the wall takes its colour from the strip of ground at its top
   line("table-cut", "edge", "#1a2230", ground(4)),
   line("table-crest", "edge", "#fff3df", ground(1.4), {

@@ -319,6 +319,18 @@
       display: none;
     }
   }
+  /* a narrow window with a mouse, too: with a trip open the right-hand buttons, one more since
+     the table's switch, reach down to where zoom-in stands */
+  :has(
+      > [data-sheet][data-state="collapsed"]:not(
+          [data-home],
+          [data-phone-hidden]
+        )
+    )
+    .maplibregl-ctrl-bottom-right
+    :is(.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out) {
+    display: none;
+  }
   /* a landscape phone with a route: the sheet is the 84 px ETA bar (BottomSheet slim) */
   @media (height < 480px) {
     :has(

@@ -22,9 +22,9 @@ type DevMap = { jumpTo(to: object): void };
 test.describe("three views", () => {
   test.use({ viewport: { width: 1000, height: 640 } });
   for (const [name, to] of Object.entries({
-    valley: { center: [137.84, 36.68], zoom: 10.6, pitch: 60, bearing: -45 },
+    valley: { center: [137.85, 36.7], zoom: 10.35, pitch: 60, bearing: -74 },
     happo: { center: [137.81, 36.7], zoom: 12.6, pitch: 60, bearing: -70 },
-    "cut-edge": { center: [137.93, 36.57], zoom: 11.6, pitch: 65, bearing: 20 },
+    corner: { center: [137.96, 36.57], zoom: 11.4, pitch: 60, bearing: -40 },
   }))
     test(name, async ({ page }) => {
       devOnly("moves the map through window.__hakubaMap");

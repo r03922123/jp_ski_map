@@ -48,7 +48,14 @@ approval under Survey Act article 30 and is not used; no file made from it enter
 - The camera is `apps/web/src/lib/table.ts` (`panorama`): it fits the valley, tilt and heights included, into the part
   of the map the panels leave clear. In `apps/web/src/lib/map-camera.ts` it is the lowest-ranked wish, so a card, a
   search or a route always wins.
-- Ten resort labels don't fit on a phone's half map at their places: they stand on leader lines and slide apart.
+- The look is a hologram table in a dark room: a lit glass top with ticks and a warm edge, the block cut out of it,
+  contours every 200 m, no roads or place names. Only the resorts carry labels, on beams, in solid dark plates.
+- It stands at 60°, seen from the south-east (bearing −74°) on a wide screen and up the valley (−16°) on a phone. The
+  owner chose both on 2026-12-22.
+- The light around the frame and the block is made of rings in solid colours, not blurred lines or faint layers: a
+  blurred line stops where its map tile ends, and layers under about 1% opacity round to nothing.
+- Ten resort labels don't fit on a phone's half map at their places: their beams grow and they slide apart.
+- The home panel steps back for the table: its low state on a phone, a small card with "Show all of today" from 768 px.
 - **3D or not**: `hakuba:table-look` in localStorage. `full` and `flat` are the person's choice (the layers panel's
   "3D"); `slow` is the frame guard's, and lasts seven days. The guard times the frames of each camera move: a typical
   frame over 50 ms, or a whole move that slow, flattens the table to the shaded 2D map.
@@ -60,11 +67,13 @@ Picked in the layers panel, on the table only. The number on each resort's label
 
 | Projection | Reads | Draws |
 |---|---|---|
-| New snow | `newSnowCm` of `/api/snow/resorts`, a model's estimate and labelled so | A glow over each resort's own runs, five steps; grey when there is no number |
-| Lifts | `lifts {open, total}` of the same | Each resort's lift lines lit green, amber or out. Resorts publish how many run, not which, so all of one resort's lines share a light |
+| New snow | `newSnowCm` of `/api/snow/resorts`, a model's estimate and labelled so | A glow over each resort's own runs, five steps, brighter with more snow; the dimmest grey when there is no number |
+| Lifts | `lifts {open, total}` of the same | Each resort's lift lines lit green, amber or out; only a running resort glows. Resorts publish how many run, not which, so all of one resort's lines share a light |
 | Shuttles | `/api/bus/map` | Lights along the roads. They are not bus positions, which nobody publishes, and the card says so |
 | Sunlight | `sun` in each hour of `/api/snow/ski-days` | Slopes lit from the sun's direction. A clear sky is assumed, and peaks throw no shadow on other slopes; the card says both |
 
+- On a phone the table turns side-on (−74°) while a projection is up, because up the valley the slopes are under the
+  labels, and back when it is closed.
 - The sun's position is worked out by the API (`services/api/src/hakuba_api/snow/sun.py`), so the page draws a contract
   value. It covers the 24 hours the forecast has.
 - MapLibre keeps what it drew onto the terrain until a tile, the zoom or the set of visible layers changes: a paint

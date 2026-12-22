@@ -187,6 +187,56 @@ test.describe("on a device that keeps up", () => {
   });
 });
 
+test.describe("a device nobody has judged yet", () => {
+  test.use({
+    ...phone,
+    storageState: ({ baseURL }, use) =>
+      use(tableSeen(new URL(baseURL ?? "").origin, null, false)),
+  });
+
+  test("keeps the table when its frames are quick", async ({ page }) => {
+    devOnly("reads the camera through window.__hakubaMap");
+    await open(page);
+    // the entry, a flight to a resort and the way back: three moves the guard times
+    await expect.poll(async () => (await cam(page)).pitch).toBeCloseTo(60, 0);
+    await page.locator("[data-resort-marker='happo-one']").click();
+    await expect.poll(async () => (await cam(page)).zoom).toBeGreaterThan(11);
+    await page
+      .locator("[data-map-card]")
+      .getByRole("button", { name: /close/i })
+      .first()
+      .click();
+    await expect.poll(async () => (await cam(page)).zoom).toBeLessThan(10);
+    await expect(main(page)).toHaveAttribute("data-table-look", "auto");
+    await expect(main(page)).toHaveAttribute("data-map-view", "table");
+  });
+});
+
+test.describe("on a computer", () => {
+  test.use({
+    viewport: { width: 1280, height: 800 },
+    storageState: ({ baseURL }, use) =>
+      use(tableSeen(new URL(baseURL ?? "").origin, "full")),
+  });
+
+  test("the panel is a small card on the table, all of it a click away", async ({
+    page,
+  }) => {
+    await open(page);
+    const panel = page.locator("[data-sheet]");
+    const height = async () => (await panel.boundingBox())?.height ?? 0;
+    await expect.poll(height).toBeLessThan(260);
+    await expect(page.locator("[data-departure-mins]").first()).toBeVisible();
+    await page.getByRole("button", { name: "Show all of today" }).click();
+    await expect.poll(height).toBeGreaterThan(500);
+    await page.getByRole("button", { name: "Show less" }).click();
+    await expect.poll(height).toBeLessThan(260);
+    // the field map has the whole panel
+    await switchView(page).click();
+    await expect.poll(height).toBeGreaterThan(500);
+  });
+});
+
 test.describe("the first visit", () => {
   test.use({
     ...phone,
