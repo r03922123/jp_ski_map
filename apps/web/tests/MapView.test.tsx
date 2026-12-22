@@ -1003,3 +1003,36 @@ describe("MapView camera moves (characterization)", () => {
     ]);
   });
 });
+
+// the placeholder under the map goes when the base map's own tiles are in, no earlier
+it("reports the base tiles once a tile of the base source completes it", () => {
+  const onTiles = vi.fn();
+  render(view(null, undefined, {}, { onTiles }));
+  const data = (e: object) => act(() => h.props.onSourceData(e));
+  data({ sourceId: "openmaptiles", isSourceLoaded: true }); // its index, no tile yet
+  data({ sourceId: "terrain", isSourceLoaded: true, tile: {} });
+  data({ sourceId: "openmaptiles", isSourceLoaded: false, tile: {} });
+  expect(onTiles).not.toHaveBeenCalled();
+  data({ sourceId: "openmaptiles", isSourceLoaded: true, tile: {} });
+  expect(onTiles).toHaveBeenCalledTimes(1);
+});
+
+it("doesn't wait for a base tile that never comes once others are in", () => {
+  vi.useFakeTimers();
+  try {
+    const onTiles = vi.fn();
+    render(view(null, undefined, {}, { onTiles }));
+    act(() =>
+      h.props.onSourceData({
+        sourceId: "openmaptiles",
+        isSourceLoaded: false,
+        tile: {},
+      }),
+    );
+    expect(onTiles).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1500));
+    expect(onTiles).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});

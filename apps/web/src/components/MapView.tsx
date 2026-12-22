@@ -53,6 +53,7 @@ import type {
 import { ICONS, type Pose } from "@/lib/game/sprites";
 import { useI18n } from "@/lib/i18n";
 import {
+  BASE_SOURCE,
   HAKUBA_VIEW,
   MAP_ATTRIBUTION,
   MAP_STYLE_URL,
@@ -71,6 +72,9 @@ import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
+
+/** From the base map's first tile, how long to wait for the rest before showing it. */
+const TILES_WAIT_MS = 1500;
 
 export type MapViewProps = {
   resorts: Resort[];
@@ -99,6 +103,8 @@ export type MapViewProps = {
   /** When this changes, the map flies to it (e.g. a search result). */
   flyTo: Coord | null;
   onLoad?: () => void;
+  /** The base map has enough tiles to show: the placeholder can go. May repeat. */
+  onTiles?: () => void;
   onViewChange?: (view: { bbox: Bbox; zoom: number }) => void;
   /** The point for an open stop box (and a mouse click's point when there is no onDropPin). */
   onPickOrigin: (coord: Coord) => void;
@@ -209,6 +215,7 @@ export default function MapView({
   ride = null,
   flyTo,
   onLoad,
+  onTiles,
   onViewChange,
   onPickOrigin,
   onSelectResort,
@@ -238,6 +245,7 @@ export default function MapView({
   const mapRef = useRef<MapRef>(null);
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
+  const tilesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gestures = useMapGestures({
     piloting: pilot !== null,
     placingStop,
@@ -464,7 +472,16 @@ export default function MapView({
         reportView(e.target);
         setCanvasSize(sizeOf(e.target));
         setMapReady(true);
+        onTiles?.(); // whatever failed to load, nothing more is coming
         onLoad?.();
+      }}
+      // before "load", which also waits for terrain, radar and the ski lines
+      onSourceData={(e) => {
+        if (e.sourceId !== BASE_SOURCE || !e.tile) return;
+        if (e.isSourceLoaded) onTiles?.();
+        // a tile that hangs or fails must not hide the ones that arrived
+        else
+          tilesTimer.current ??= setTimeout(() => onTiles?.(), TILES_WAIT_MS);
       }}
       // not under a finger: a re-fit must never pull the map away mid-gesture
       onResize={(e) => {
