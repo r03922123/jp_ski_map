@@ -43,20 +43,10 @@ export function useOfflineStatus() {
   useEffect(() => {
     setOffline(!navigator.onLine);
     const existing = readCacheTimestamp();
-    if (existing) {
-      setCachedAsOfHHMM(formatHHMM(existing));
-    } else if (navigator.onLine) {
-      const now = new Date().toISOString();
-      recordCacheTimestamp(now);
-      setCachedAsOfHHMM(formatHHMM(now));
-    }
+    if (existing) setCachedAsOfHHMM(formatHHMM(existing));
 
-    const onOnline = () => {
-      setOffline(false);
-      const now = new Date().toISOString();
-      recordCacheTimestamp(now);
-      setCachedAsOfHHMM(formatHHMM(now));
-    };
+    // back online fetched nothing yet: the saved time stays until something is
+    const onOnline = () => setOffline(false);
     const onOffline = () => {
       setOffline(true);
       const ts = readCacheTimestamp();

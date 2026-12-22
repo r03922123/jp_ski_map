@@ -1,8 +1,8 @@
 /* Hakuba Ski Map Service Worker — caches app shell, Hakuba tile pack, and GTFS/shuttle data */
 
-const SHELL_CACHE = "hakuba-shell-v1";
+const SHELL_CACHE = "hakuba-shell-v2";
 const DATA_CACHE = "hakuba-data-v2";
-const TILE_CACHE = "hakuba-tiles-v1";
+const TILE_CACHE = "hakuba-tiles-v2";
 
 const SHELL_PRECACHE = [
   "/",
@@ -64,15 +64,28 @@ function isApiDataRequest(url) {
   );
 }
 
+// Tiles, sprites and glyphs sit at addresses that change with their content. The style and
+// tile index don't, so kept forever they would one day point at tiles that are gone.
 function isTileRequest(url) {
-  return TILE_HOSTS.includes(url.hostname);
+  return (
+    TILE_HOSTS.includes(url.hostname) &&
+    /\.(pbf|mvt|png|webp|jpg)$/.test(url.pathname)
+  );
+}
+
+// Same address, new content after a deploy or an upstream update
+function isUnversioned(url) {
+  return (
+    TILE_HOSTS.includes(url.hostname) ||
+    (url.origin === self.location.origin &&
+      url.pathname.startsWith("/maplibre/"))
+  );
 }
 
 function isStaticAsset(url) {
   return (
     url.origin === self.location.origin &&
     (url.pathname.startsWith("/_next/static/") ||
-      url.pathname.startsWith("/maplibre/") ||
       url.pathname.endsWith(".webp") ||
       url.pathname.endsWith(".png") ||
       url.pathname.endsWith(".ico"))
@@ -153,6 +166,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // the map's style, tile index and worker: network-first, the saved copy only offline
+  if (isUnversioned(url)) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(TILE_CACHE).then((c) => c.put(request, copy));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(request)) || Response.error()),
+    );
+    return;
+  }
+
   // 4. GTFS / shuttle timetable & resort data: network-first, cache fallback
   if (isApiDataRequest(url)) {
     event.respondWith(
@@ -167,7 +196,15 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(async () => {
           const cached = await caches.match(request);
-          if (cached) return cached;
+          if (cached) {
+            // marked, so the page doesn't take it for a fresh answer and move "cached as of"
+            const headers = new Headers(cached.headers);
+            headers.set("X-Hakuba-Cached", "1");
+            return new Response(cached.body, {
+              status: cached.status,
+              headers,
+            });
+          }
           return new Response(JSON.stringify({ error: "offline" }), {
             status: 503,
             headers: { "Content-Type": "application/json" },

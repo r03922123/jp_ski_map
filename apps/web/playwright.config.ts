@@ -14,6 +14,9 @@ export default defineConfig({
     ignoreHTTPSErrors: BASE_URL !== undefined,
     // a failure that shows only under load (Task 88) leaves a full trace to read
     trace: "retain-on-failure",
+    // page.route never sees a request the service worker makes, so a mocked failure would
+    // silently reach the real API
+    serviceWorkers: "block",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

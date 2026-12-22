@@ -56,29 +56,103 @@ async function getJson<T>(path: string): Promise<T> {
   return decodeJson<T>(await fetch(path));
 }
 
-async function getJsonCached<T>(path: string, cacheKey: string): Promise<T> {
+/** No answer at all: the network is down, or the service worker says so. A server's error is not that. */
+const isOffline = (err: unknown) =>
+  err instanceof ApiError ? err.code === "offline" : err instanceof TypeError;
+
+type Kept<T> = { slot: string; path: string; data: T };
+
+/** How a kept answer is filed and reused; by default one answer, for the same URL only. */
+type Keep<T> = {
+  /** a new answer replaces the one kept in its slot */
+  slot: string;
+  /** how many slots stay, newest first */
+  slots: number;
+  /** the kept answer as it holds for this request, or null */
+  reuse: (kept: Kept<T>) => T | null;
+};
+
+function readKept<T>(cacheKey: string): Kept<T>[] {
   try {
-    const data = await decodeJson<T>(await fetch(path));
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(cacheKey, JSON.stringify(data));
-        recordCacheTimestamp();
-      } catch {
-        // ignore quota errors
-      }
+    const kept = JSON.parse(window.localStorage.getItem(cacheKey) ?? "[]");
+    return Array.isArray(kept) ? kept : [];
+  } catch {
+    return []; // unreadable storage is an empty one
+  }
+}
+
+/**
+ * Fetches, keeps the answer on the device, and gives a kept one back only when there is no
+ * network.
+ */
+async function getJsonCached<T>(
+  path: string,
+  cacheKey: string,
+  { slot, slots, reuse }: Keep<T> = {
+    slot: "",
+    slots: 1,
+    reuse: (kept) => (kept.path === path ? kept.data : null),
+  },
+): Promise<T> {
+  try {
+    const response = await fetch(path);
+    const data = await decodeJson<T>(response);
+    // the service worker's saved copy: neither newly fetched nor newly kept
+    if (response.headers.get("X-Hakuba-Cached") !== null) return data;
+    try {
+      const others = readKept<T>(cacheKey).filter((k) => k.slot !== slot);
+      window.localStorage.setItem(
+        cacheKey,
+        JSON.stringify([{ slot, path, data }, ...others].slice(0, slots)),
+      );
+      recordCacheTimestamp();
+    } catch {
+      // ignore quota errors
     }
     return data;
   } catch (err) {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = window.localStorage.getItem(cacheKey);
-        if (cached) return JSON.parse(cached) as T;
-      } catch {
-        // ignore parse errors
-      }
+    if (isOffline(err)) {
+      const kept = readKept<T>(cacheKey).find((k) => k.slot === slot);
+      const usable = kept && reuse(kept);
+      if (usable) return usable;
     }
     throw err;
   }
+}
+
+/**
+ * Offline, a kept bus answer still holds for a later time that day from the same start: the
+ * buses not yet gone, with the wait counted from the new time. The last few starts are kept
+ * (the home screen's, the hotel's).
+ */
+function laterBuses(path: string): Keep<BusResult> {
+  const params = new URLSearchParams(path.split("?")[1]);
+  const at = params.get("at") ?? "";
+  params.delete("at");
+  return {
+    slot: params.toString(),
+    slots: 4,
+    reuse: (kept) => {
+      const keptAt =
+        new URLSearchParams(kept.path.split("?")[1]).get("at") ?? "";
+      if (
+        keptAt.slice(0, 10) !== at.slice(0, 10) ||
+        Date.parse(keptAt) > Date.parse(at)
+      )
+        return null;
+      const waitS = (o: BusOption) =>
+        (Date.parse(o.departsAt) - Date.parse(at)) / 1000 - o.walkS;
+      const resorts = kept.data.resorts
+        .map((r) => ({
+          ...r,
+          options: r.options
+            .filter((o) => waitS(o) >= 0)
+            .map((o) => ({ ...o, waitS: Math.round(waitS(o)) })),
+        }))
+        .filter((r) => r.options.length > 0);
+      return resorts.length > 0 ? { ...kept.data, resorts } : null;
+    },
+  };
 }
 
 const latLng = (c: Coord) => `${c.lat},${c.lng}`;
@@ -218,9 +292,11 @@ export function fetchBusOptions(
   freeOnly = false,
 ) {
   const name = placeName ? `&name=${encodeURIComponent(placeName)}` : "";
+  const path = `/api/bus/options?from=${latLng(from)}&at=${jst(departAt)}${name}${freeOnly ? "&freeOnly=true" : ""}`;
   return getJsonCached<BusResult>(
-    `/api/bus/options?from=${latLng(from)}&at=${jst(departAt)}${name}${freeOnly ? "&freeOnly=true" : ""}`,
+    path,
     "hakuba:cache:bus-options",
+    laterBuses(path),
   );
 }
 
