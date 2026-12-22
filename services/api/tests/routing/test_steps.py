@@ -66,3 +66,17 @@ def test_route_steps_carry_maneuver_streets_and_shape_range() -> None:
     assert ranges[0][0] == 0
     assert ranges[-1][1] == len(route.geometry.coordinates) - 1
     assert all(a[1] == b[0] for a, b in zip(ranges, ranges[1:], strict=False))
+
+
+def test_japanese_is_asked_of_valhalla_and_used_for_stops_and_summary() -> None:
+    data = json.loads((FIXTURES / "route_bus_alternates.json").read_text())
+    data["trip"]["legs"] *= 2  # a trip through one stop
+    points = [Coord(lat=36.6985, lng=137.8376), Coord(lat=36.7395, lng=137.8510)]
+    with respx.mock(base_url=VALHALLA) as mock:
+        mock.post("/route", json__language="ja-JP").respond(json=data)
+        route = ValhallaClient(VALHALLA).path(
+            "bus", [*points, points[0]], stop_at_points=True, lang="ja"
+        )
+
+    assert any(s.instruction.startswith("経由地1に到着") for s in route.steps)
+    assert route.summary == "白馬大橋・千国北城線 経由"
