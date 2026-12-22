@@ -34,7 +34,7 @@ export default function ConnectPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/mcp-tools")
+    fetch("/connect/tools")
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("fail"))))
       .then((data: { tools?: RegisteredTool[] }) => {
         if (!active) return;

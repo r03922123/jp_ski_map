@@ -92,15 +92,26 @@ async function parseServerRegistrations(): Promise<RegisteredMcpTool[]> {
   return tools;
 }
 
+/** Not under /api: vercel.json sends all of /api to the FastAPI service. */
 export async function GET() {
+  // set on Vercel, where server.py isn't part of this service's files
+  const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const mcpUrl =
     process.env.MCP_URL ??
-    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8011/mcp" : "");
+    (site
+      ? `https://${site}/mcp`
+      : process.env.NODE_ENV === "development"
+        ? "http://127.0.0.1:8011/mcp"
+        : "");
 
   if (mcpUrl) {
     const live = await fetchLiveMcpTools(mcpUrl);
     if (live && live.length > 0) {
-      return NextResponse.json({ source: "live", tools: live });
+      return NextResponse.json(
+        { source: "live", tools: live },
+        // the public MCP is rate limited: one listing an hour serves everyone
+        { headers: { "Cache-Control": "public, s-maxage=3600" } },
+      );
     }
   }
 
