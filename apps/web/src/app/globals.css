@@ -239,7 +239,7 @@
     --home-low: max(18dvh, 112px);
     --home-half: 52dvh;
   }
-  @media (max-height: 479px) {
+  @media (height < 480px) {
     :root:has([data-sheet][data-home]) {
       --home-half: 40dvh;
     }
@@ -251,10 +251,13 @@
     .maplibregl-ctrl-group {
     display: none;
   }
-  :has(> [data-sheet][data-home][data-state="collapsed"])
-    .maplibregl-ctrl-bottom-right
-    .maplibregl-ctrl-attrib {
-    margin-right: 64px;
+  /* on its side the buttons stand in a row that already leaves the corner free */
+  @media (height >= 480px) {
+    :has(> [data-sheet][data-home][data-state="collapsed"])
+      .maplibregl-ctrl-bottom-right
+      .maplibregl-ctrl-attrib {
+      margin-right: 64px;
+    }
   }
   [data-pill] [data-trip-header] > div {
     background: none;

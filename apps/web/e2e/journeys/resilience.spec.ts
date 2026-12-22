@@ -352,9 +352,9 @@ test.describe("offline mid-journey, then back online", () => {
         context,
       }) => {
         // an in-season morning: in the evening the recovered answer is "No more departures"
-        // 08:03, because the ranking has already asked for the buses at 08:00: at that minute
-        // the tab would show them, marked cached, with nothing to recover
-        await page.clock.setFixedTime(new Date("2027-01-20T08:03:00+09:00"));
+        // the ranking asks for the buses too: with none saved, the tab has something to recover
+        await page.route(PATTERN.bus, (r) => r.abort());
+        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
         await page.goto(JOURNEY);
         await expect(eta(page)).toBeVisible({ timeout: 25_000 });
         await context.setOffline(true);
@@ -363,9 +363,27 @@ test.describe("offline mid-journey, then back online", () => {
         await expect(
           page.getByText(/offline|couldn.t load/i).first(),
         ).toBeVisible({ timeout: 10_000 });
+        await page.unroute(PATTERN.bus);
         await context.setOffline(false);
         await expect(c.done(page)).toBeVisible({ timeout: 20_000 });
         await expect(crashed(page)).toHaveCount(0);
+      });
+
+      test("offline, the saved buses show and say they are cached", async ({
+        page,
+        context,
+      }) => {
+        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
+        const saved = page.waitForResponse(PATTERN.bus);
+        await page.goto(JOURNEY);
+        await (await saved).finished();
+        await expect(eta(page)).toBeVisible({ timeout: 25_000 });
+        await context.setOffline(true);
+        await page.getByRole("tab", { name: c.tab }).click();
+        await expect(c.done(page)).toBeVisible();
+        await expect(
+          directions(page).getByText("cached").first(),
+        ).toBeVisible();
       });
     });
   }
