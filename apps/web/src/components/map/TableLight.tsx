@@ -6,6 +6,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 import type { Resort, ResortWeather } from "@/lib/api";
 import type { Projection } from "@/lib/projection";
 import type { ResortSnow } from "@/lib/snow-contract";
+import { isStale } from "@/lib/snow-source";
 import { LIGHT_CHANGED, TABLE_EXAGGERATION } from "@/lib/table";
 import {
   BLOCK_ORIGIN,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/table-light/scene";
 import { streamlines, windField } from "@/lib/table-light/wind";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
+import { useNow } from "@/lib/use-now";
 
 const PROBE = "table-light-probe";
 const FRAME_MS = 33;
@@ -65,6 +67,7 @@ export function TableLight({
   resorts,
   snowByResort,
   sun,
+  sunHours,
   weather,
   projection,
   selectedId,
@@ -74,6 +77,8 @@ export function TableLight({
   snowByResort?: Map<string, ResortSnow>;
   /** where the sun is; null if the data doesn't say */
   sun: Sun | null;
+  /** the sun hour by hour, for its way over the table */
+  sunHours: Sun[];
   /** this hour's, none if it is old */
   weather: ResortWeather[];
   projection: Projection | null;
@@ -150,6 +155,20 @@ export function TableLight({
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the wind is made of
   useEffect(() => blow.current(), [resorts, weather, now]);
+  const circle = useRef<() => void>(() => {});
+  circle.current = () => {
+    live.current?.scene.setOrbit(sunHours);
+    live.current?.wake();
+  };
+  const hoursKey = sunHours.map((h) => h.azimuthDeg).join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the hours by what they say
+  useEffect(() => circle.current(), [hoursKey]);
+  // a report grows old while nobody touches the page, and its column with it
+  const minute = useNow(60_000);
+  const old = resorts
+    .filter((r) => isStale(snowByResort?.get(r.id)?.asOf, minute))
+    .map((r) => r.id)
+    .join();
   const beacons = useRef<() => void>(() => {});
   beacons.current = () => {
     if (!live.current) return;
@@ -180,6 +199,9 @@ export function TableLight({
                 ? FALLING_NOW
                 : 0,
           rain: falls === "rain",
+          // the number on its label, when that is the depth
+          depthCm: projection ? null : snowByResort?.get(r.id)?.reportedDepthCm,
+          old: isStale(snowByResort?.get(r.id)?.asOf, minute),
           wind,
         };
       }),
@@ -189,7 +211,7 @@ export function TableLight({
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the beacons are made of
   useEffect(
     () => beacons.current(),
-    [resorts, snowByResort, weather, projection, selectedId, near],
+    [resorts, snowByResort, weather, projection, selectedId, near, old],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: life: a new canvas starts anew
@@ -213,6 +235,7 @@ export function TableLight({
             live.current = { heights, ...on };
             beacons.current();
             blow.current();
+            circle.current();
           },
         );
       })
@@ -239,6 +262,21 @@ export function TableLight({
     />
   );
 }
+
+/** The survey runs over the valley when the model has been built, and again every so often. */
+const SURVEY_EVERY_S = 26;
+const SURVEY_FROM_S = 3.2;
+const SURVEY_LONG_S = 11;
+const NO_SURVEY = [0, 0] as const; // a projection's own colours are on the ground
+const STILL_SURVEY = [0.55, 1] as const;
+const surveyAt = (
+  clock: number,
+): readonly [front: number, strength: number] => {
+  const at = (clock - SURVEY_FROM_S) % SURVEY_EVERY_S;
+  return at < 0 || at > SURVEY_LONG_S
+    ? NO_SURVEY
+    : [(at / SURVEY_LONG_S) * 1.65, 1];
+};
 
 /** When the map has come to rest, or after a while on a slow line. */
 const atRest = (map: MapLibreMap, signal: AbortSignal) =>
@@ -406,6 +444,9 @@ function run(
       side: side.current,
       sky: sky.current,
       still,
+      survey:
+        side.current < 1 ? NO_SURVEY : still ? STILL_SURVEY : surveyAt(clock),
+      sun: shown && shown.altitudeDeg > 0 ? shown : null,
       lamp,
       waves,
     });

@@ -120,13 +120,13 @@ export function TableNow({
     <section
       aria-label={t.valleyNow}
       data-table-now
-      className="table-glass pointer-events-auto rounded-md text-[#fff6e8]"
+      className="table-glass pointer-events-auto rounded-md text-[#eafcff]"
     >
       <p className="flex items-baseline gap-2 px-3 pt-2 text-[11px] text-[#c9bfae] tabular-nums">
         {now.getTime() > 0 && (
           <time
             dateTime={now.toISOString()}
-            className="text-sm font-semibold text-[#ffd08a]"
+            className="text-sm font-semibold text-[#7fefff]"
           >
             {clock.format(now)}
           </time>
@@ -149,7 +149,7 @@ export function TableNow({
             aria-label={parts
               .map((p) => `${p.name} ${`${p.value} ${p.unit}`.trim()}`)
               .join(", ")}
-            className="flex min-h-11 flex-auto items-center justify-center gap-2.5 border-[#ffd9a6]/20 px-2.5 not-first:border-l hover:bg-[#ffd9a6]/10"
+            className="flex min-h-11 flex-auto items-center justify-center gap-2.5 border-[#7fefff]/20 px-2.5 not-first:border-l hover:bg-[#7fefff]/10"
           >
             {parts.map(({ Icon, name, value, unit }) => (
               <span
@@ -159,7 +159,7 @@ export function TableNow({
                 <Icon
                   size={14}
                   aria-hidden
-                  className="shrink-0 self-center text-[#ffd08a]"
+                  className="shrink-0 self-center text-[#7fefff]"
                 />
                 <span className="text-[15px] font-semibold tabular-nums">
                   {value}

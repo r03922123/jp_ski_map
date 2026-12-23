@@ -1,7 +1,16 @@
 import { type Heights, invert } from "@/lib/table-light/heights";
-import type { KeyLight, Wind } from "@/lib/table-light/now";
+import type { KeyLight, Sun, Wind } from "@/lib/table-light/now";
+import {
+  COMPASS_RADIUS_M,
+  COMPASS_Z,
+  drawPrint,
+  onOrbit,
+  orbitSpots,
+  printed,
+} from "@/lib/table-light/print";
 import {
   BEAM,
+  COLUMN,
   CURTAIN,
   DEPTH,
   GLASS,
@@ -9,8 +18,12 @@ import {
   MIRROR,
   MODEL,
   MOTES,
+  ORBIT,
+  PRINT,
+  RING,
   ROOM,
   SHADOW,
+  SUN,
   WIND,
 } from "@/lib/table-light/shaders";
 import { STEP_S, type Streamline } from "@/lib/table-light/wind";
@@ -25,6 +38,10 @@ export type Beacon = {
   /** 0 to 1 of falling snow or rain; 0 without a number */
   falling: number;
   rain?: boolean;
+  /** its reported depth, cm: a column beside the beam; null for none */
+  depthCm?: number | null;
+  /** the report is old: a dimmed column */
+  old?: boolean;
   wind?: Wind | null;
 };
 export type Wave = { u: number; v: number; bornS: number };
@@ -43,6 +60,10 @@ export type Frame = {
   sky: number;
   /** one picture for reduced motion: whole paths, no running lights */
   still: boolean;
+  /** the survey's front over the ground, 0 to 1 and past it, and its strength */
+  survey: readonly [front: number, strength: number];
+  /** where the sun is, for its place on its way; null if nobody says or it is down */
+  sun: Sun | null;
   lamp: { u: number; v: number; power: number };
   waves: Wave[];
 };
@@ -50,6 +71,7 @@ export type Frame = {
 const WAVE_M_PER_S = 5200;
 const WAVE_LIFE_S = 4.2;
 const HAZE_SHEETS = 9;
+const BLOCK_CM = 10; // of snow to a block of a column
 const FRAME_U = 0.133; // the frame's lit rim, in the block's units (its margin over its span)
 const FRAME_V = 0.1;
 
@@ -99,6 +121,8 @@ export type TableScene = {
   clear(): void;
   setBeacons(beacons: Beacon[]): void;
   setWind(lines: Streamline[]): void;
+  /** the sun's places hour by hour, for its way over the table */
+  setOrbit(hours: Sun[]): void;
   /** the sun has moved on, and the ridges' shadows with it */
   setKey(light: KeyLight): void;
   /** no haze, shafts or mirror: for a device that is getting slow */
@@ -167,6 +191,11 @@ export function createScene(
     room: program(ROOM),
     wind: program(WIND),
     shadow: program(SHADOW),
+    print: program(PRINT),
+    ring: program(RING),
+    orbit: program(ORBIT),
+    sun: program(SUN),
+    column: program(COLUMN),
   };
 
   const select = (p: Program) => {
@@ -356,6 +385,40 @@ export function createScene(
       { slot: 4, size: 2, data: new Float32Array(n * 2) },
     ]);
   })();
+  const ring = quads(
+    Array.from({ length: 144 }, (_, i) => {
+      const spot = (k: number, across: number) => {
+        const a = (k / 144) * 2 * Math.PI;
+        const far = COMPASS_RADIUS_M * (0.93 + 0.07 * across);
+        return [
+          0.5 + (Math.sin(a) * far) / 25_480,
+          0.5 - (Math.cos(a) * far) / 33_240,
+          COMPASS_Z,
+        ];
+      };
+      return {
+        corners: [spot(i, 0), spot(i + 1, 0), spot(i + 1, 1), spot(i, 1)],
+        within: [
+          [i / 144, 0],
+          [(i + 1) / 144, 0],
+          [(i + 1) / 144, 1],
+          [i / 144, 1],
+        ],
+      };
+    }),
+  );
+  const print = (() => {
+    const p = printed();
+    return mesh([
+      { slot: 0, size: 3, data: new Float32Array(p.at) },
+      { slot: 1, size: 2, data: new Float32Array(p.within) },
+      { slot: 4, size: 2, data: new Float32Array(p.stand) },
+      { slot: 2, size: 4, data: new Float32Array(p.color) },
+    ]);
+  })();
+  const spot = mesh([{ slot: 0, size: 3, data: new Float32Array(3) }]);
+  let orbit: ReturnType<typeof mesh> | null = null;
+  let columns: ReturnType<typeof mesh> | null = null;
   let beams: ReturnType<typeof mesh> | null = null;
   let snow: ReturnType<typeof mesh> | null = null;
   let wind: ReturnType<typeof mesh> | null = null;
@@ -405,6 +468,21 @@ export function createScene(
       ),
     ),
   ];
+
+  const sheet = drawPrint();
+  if (sheet)
+    textures.push(
+      texture(2, () =>
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          sheet,
+        ),
+      ),
+    );
 
   /** A ribbon along each of the air's paths. */
   const ribbons = (lines: Streamline[]) => {
@@ -476,6 +554,8 @@ export function createScene(
     gl.bindTexture(gl.TEXTURE_2D, textures[1]);
   };
 
+  const spots = new Float32Array(32);
+  let spotted = 0;
   let plain = false;
   let ratio = 1;
   const unit = (v: readonly number[]) => v.map((k) => k / Math.hypot(...v));
@@ -502,6 +582,7 @@ export function createScene(
       gl.uniform1f(p.at.u_reveal, f.revealM);
       gl.uniform1i(p.at.u_heights, 0);
       gl.uniform1i(p.at.u_shadow, 1);
+      gl.uniform1i(p.at.u_print, 2);
       gl.uniform1f(p.at.u_close, f.close);
       gl.uniform1f(p.at.u_sky, f.sky);
       gl.uniform4f(
@@ -564,6 +645,12 @@ export function createScene(
     gl.uniform3f(m.at.u_tint, ...light.tint);
     gl.uniform1f(m.at.u_night, light.night);
     gl.uniform1f(m.at.u_side, f.side);
+    const bearing = (f.bearingDeg * Math.PI) / 180;
+    // the way the viewer looks over the ground, east and south
+    gl.uniform2f(m.at.u_look, Math.sin(bearing), -Math.cos(bearing));
+    gl.uniform2f(m.at.u_survey, f.survey[0], f.survey[1]);
+    gl.uniform2fv(m.at.u_spots, spots);
+    gl.uniform1f(m.at.u_spotted, spotted);
     const waves = new Float32Array(16);
     f.waves.slice(-4).forEach((w, i) => {
       const age = f.timeS - w.bornS;
@@ -599,14 +686,29 @@ export function createScene(
       }
     }
     pass(programs.curtain, curtain);
-    const bearing = (f.bearingDeg * Math.PI) / 180;
-    select(programs.beam);
-    gl.uniform2f(
-      programs.beam.at.u_right,
-      Math.cos(bearing),
-      Math.sin(bearing),
-    );
+    for (const p of [programs.beam, programs.column, programs.print]) {
+      select(p);
+      gl.uniform2f(p.at.u_right, Math.cos(bearing), Math.sin(bearing));
+    }
     pass(programs.beam, beams);
+    pass(programs.column, columns);
+    // under a projection the survey's scale could pass for the projection's
+    if (sheet && f.side >= 0.9) pass(programs.print, print);
+    if (f.close < 0.4) {
+      pass(programs.ring, ring);
+      select(programs.orbit);
+      gl.uniform2f(programs.orbit.at.u_view, canvas.width, canvas.height);
+      gl.uniform1f(programs.orbit.at.u_size, ratio);
+      pass(programs.orbit, orbit);
+      if (f.sun && orbit) {
+        const at = programs.sun.at;
+        select(programs.sun);
+        gl.uniform3f(at.u_place, ...onOrbit(f.sun));
+        gl.uniform3f(at.u_tint, ...light.tint);
+        gl.uniform1f(at.u_size, ratio);
+        pass(programs.sun, spot, gl.POINTS);
+      }
+    }
 
     select(programs.motes);
     gl.uniform1f(programs.motes.at.u_size, ratio);
@@ -640,6 +742,12 @@ export function createScene(
     setBeacons(beacons) {
       drop(beams);
       drop(snow);
+      drop(columns);
+      spotted = Math.min(16, beacons.length);
+      beacons.slice(0, 16).forEach((b, i) => {
+        // the runs climb to the west of the base
+        spots.set([b.u - 0.05, b.v], i * 2);
+      });
       const lit = beacons.filter((b) => b.power > 0);
       const corners = [
         [0, 0],
@@ -664,6 +772,39 @@ export function createScene(
               slot: 1,
               size: 2,
               data: new Float32Array(lit.flatMap(() => corners.flat())),
+            },
+          ])
+        : null;
+      const deep = beacons.filter((b) => b.depthCm);
+      columns = deep.length
+        ? mesh([
+            {
+              slot: 2,
+              size: 4,
+              data: new Float32Array(
+                deep.flatMap((b) =>
+                  corners.flatMap(() => [
+                    b.u,
+                    b.v,
+                    b.elevationM,
+                    (b.depthCm ?? 0) / BLOCK_CM,
+                  ]),
+                ),
+              ),
+            },
+            {
+              slot: 1,
+              size: 2,
+              data: new Float32Array(deep.flatMap(() => corners.flat())),
+            },
+            {
+              slot: 4,
+              size: 2,
+              data: new Float32Array(
+                deep.flatMap((b) =>
+                  corners.flatMap(() => [b.old ? 0.45 : 1, b.u]),
+                ),
+              ),
             },
           ])
         : null;
@@ -701,6 +842,39 @@ export function createScene(
       drop(wind);
       wind = ribbons(lines);
     },
+    setOrbit(hours) {
+      drop(orbit);
+      const spots = orbitSpots(hours);
+      const [at, side, on]: number[][] = [[], [], []];
+      for (let i = 0; i + 1 < spots.length; i++) {
+        // a night between two days is no way of the sun
+        if (spots[i + 1].hour - spots[i].hour > 0.5) continue;
+        const push = (k: number, edge: number) => {
+          const here = spots[i + k];
+          // both ends run the same way, so that the line has no notches
+          const [a, b] = [spots[i].at, spots[i + 1].at];
+          at.push(...here.at);
+          side.push(edge, here.hour);
+          on.push(...here.at.map((x, j) => x + b[j] - a[j]), 0);
+        };
+        for (const [k, edge] of [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+          [1, 1],
+          [0, 1],
+        ])
+          push(k, edge);
+      }
+      orbit = at.length
+        ? mesh([
+            { slot: 0, size: 3, data: new Float32Array(at) },
+            { slot: 4, size: 2, data: new Float32Array(side) },
+            { slot: 2, size: 4, data: new Float32Array(on) },
+          ])
+        : null;
+    },
     setKey(next) {
       light = next;
       key = unit(next.key);
@@ -727,6 +901,11 @@ export function createScene(
         beams,
         snow,
         wind,
+        ring,
+        print,
+        spot,
+        orbit,
+        columns,
       ])
         drop(m);
       for (const t of textures) gl.deleteTexture(t);

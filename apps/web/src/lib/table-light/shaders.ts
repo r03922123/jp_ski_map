@@ -13,6 +13,8 @@ const vec2 SPAN = vec2(25480.0, 33240.0);
 const vec3 AMBER = vec3(1.0, 0.70, 0.36);
 const vec3 IVORY = vec3(1.0, 0.92, 0.78);
 const vec3 ICE = vec3(0.62, 0.76, 1.0);
+const vec3 CYAN = vec3(0.16, 0.90, 1.0);
+const vec3 LIME = vec3(0.97, 0.90, 0.16);
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -71,6 +73,28 @@ in vec3 v_at;
 in float v_wall;
 out vec4 o;
 
+uniform vec2 u_look;
+uniform vec2 u_spots[16]; // the resorts
+uniform float u_spotted;
+uniform vec2 u_survey; // how far the survey's front has come (0 to 1), and how strong it is
+
+/** A height as the survey's colour: violet, blue, green, yellow from 500 to 3000 m. */
+vec3 survey(float h) {
+  float t = clamp((h - 500.0) / 2500.0, 0.0, 1.0);
+  vec3 c = mix(vec3(0.30, 0.13, 0.85), vec3(0.10, 0.36, 1.0), smoothstep(0.0, 0.2, t));
+  c = mix(c, vec3(0.08, 0.88, 0.66), smoothstep(0.2, 0.45, t));
+  c = mix(c, vec3(0.45, 0.95, 0.20), smoothstep(0.45, 0.68, t));
+  return mix(c, vec3(1.0, 0.92, 0.12), smoothstep(0.68, 0.95, t));
+}
+/** The projector's lines over the ground, as far apart on the screen near as far. */
+float weave(float d) {
+  float fine = log2(max(fwidth(d), 1.0) * 3.2);
+  float every = exp2(floor(fine));
+  float a = 0.5 + 0.5 * cos(d / every * 6.2832);
+  float b = 0.5 + 0.5 * cos(d / every * 3.1416);
+  return mix(a, b, fract(fine));
+}
+
 float contour(float h, float every, float width) {
   float at = h / every;
   float d = abs(fract(at - 0.5) - 0.5) / max(fwidth(at), 1e-4);
@@ -91,8 +115,8 @@ void main() {
     float drift = 0.75 + 0.25 * noise(vec2(ground.x + ground.y, h * 3.0) / 1500.0 + u_time * 0.05);
     float top = texture(u_heights, uv).r;
     float glow = exp(-(top - h) / 260.0);
-    light += AMBER * (strata * 0.16 * drift + glow * 0.2);
-    light += AMBER * exp(-h / 120.0) * 0.28;
+    light += CYAN * vec3(0.7, 1.0, 0.9) * (strata * 0.17 * drift + glow * 0.22);
+    light += CYAN * exp(-h / 120.0) * 0.22;
   } else {
     vec2 px = 1.0 / vec2(textureSize(u_heights, 0));
     float e = texture(u_heights, uv + vec2(px.x, 0)).r - texture(u_heights, uv - vec2(px.x, 0)).r;
@@ -117,9 +141,37 @@ void main() {
     shade = max(shade, u_night * mix(0.5, 0.3, u_close) * outline);
     light += ICE * vec3(0.10, 0.16, 0.34) * shade * 0.55;
 
+    // the hologram: the forest green under the snow line, woven of the projector's lines, and
+    // the survey that runs over it (the film table the owner asked for; the heights are real)
+    // close up the runs come forward, and under a projection its colours do
+    float whole = (1.0 - u_close) * mix(0.3, 1.0, step(0.9, u_side));
+    // and round the resorts, where the map has its runs
+    float near = 1e6;
+    for (int i = 0; i < int(u_spotted); i++) near = min(near, length((uv - u_spots[i]) * SPAN));
+    whole *= mix(0.42, 1.0, smoothstep(1500.0, 3600.0, near));
+    if (whole > 0.0) {
+      float lines = weave(dot(ground, u_look));
+      // in the sun's own colour, and at night only the glow of the thing itself
+      vec3 body = vec3(0.2 + 0.3 * max(n.z - 0.6, 0.0)) * (1.0 - 0.45 * u_night)
+        + 1.1 * key * (1.0 + 1.1 * low * low) * u_tint;
+      vec3 wood = mix(vec3(0.03, 0.34, 0.17), vec3(0.10, 0.52, 0.30), noise(ground / 420.0));
+      vec3 self = mix(wood, vec3(0.70, 0.90, 1.12) * (0.9 + 0.5 * key * (1.0 - u_night)), snow) * body;
+      float at = dot(uv - 0.5, u_look * SPAN / length(u_look * SPAN)) / 1.42 + 0.5;
+      float past = u_survey.x - at;
+      float seen = smoothstep(0.0, 0.01, past) * (1.0 - smoothstep(0.30, 0.62, past)) * u_survey.y;
+      // the bands of the survey drift with the height, so that the slopes read as slopes
+      float bands = 0.8 + 0.2 * sin(h / 19.0 + noise(ground / 900.0) * 5.0);
+      self = mix(self, survey(h) * (0.34 + 0.6 * body) * bands, seen * 0.88);
+      self += mix(CYAN, LIME, 0.25) * exp(-pow(past / 0.006, 2.0)) * u_survey.y * 0.9;
+      self *= 0.62 + 0.5 * lines;
+      self += CYAN * contour(h, 200.0, 0.2) * 0.10;
+      light = mix(light, self * 0.95, whole);
+      shade = mix(shade, 0.66, whole * outline);
+    }
+
     // ridges against the dark: light from behind
     float rim = pow(1.0 - max(dot(n, toEye), 0.0), 4.0);
-    light += mix(AMBER, ICE, snow) * rim * 0.34;
+    light += mix(CYAN, ICE, snow * 0.6) * rim * 0.34;
 
     // snow: a broad sheen, and single crystals that flash as the view or the hour moves
     vec3 half_ = normalize(u_key + toEye);
@@ -155,7 +207,7 @@ void main() {
     float fade = exp(-over / 1300.0);
     // the map stands there already: it dissolves into its lines rather than going out
     float begun = smoothstep(0.0, 260.0, u_reveal);
-    light = AMBER * (mesh * 0.42 + contour(h, 100.0, 0.15) * 0.3) * fade * begun;
+    light = CYAN * (mesh * 0.42 + contour(h, 100.0, 0.15) * 0.3) * fade * begun;
     shade = 0.93 * begun;
   }
   light += IVORY * exp(-pow(over / 34.0, 2.0)) * step(u_reveal, 3300.0) * 0.9;
@@ -176,7 +228,7 @@ void main() {
   float top = texture(u_heights, v_at.xy).r;
   float crest = exp(-abs(top - v_at.z) / 55.0) * v_wall;
   float strata = smoothstep(0.86, 1.0, abs(fract(v_at.z / 200.0) - 0.5) * 2.0);
-  vec3 light = AMBER * fall * (0.13 + 0.12 * strata) + IVORY * crest * exp(-v_at.z / 1500.0) * 0.42;
+  vec3 light = CYAN * vec3(0.5, 0.95, 0.8) * fall * (0.13 + 0.12 * strata) + IVORY * crest * exp(-v_at.z / 1500.0) * 0.42;
   o = vec4(light * step(v_at.z, u_reveal), 0.0);
 }`,
 ] as const;
@@ -212,6 +264,10 @@ void main() {
   float rays = 0.45 + 0.55 * cloud(vec2(v_in.x * 160.0, u_time * 0.12));
   float veil = pow(1.0 - up, 3.2) * rays * 0.13;
   float foot = exp(-up * 46.0) * 0.5;
+  // the projectors in the rim: a lens each, and its beam opening as it rises
+  float lens = abs(fract(v_in.x * 44.0) - 0.5);
+  float beam = exp(-pow(lens / (0.05 + up * 0.62), 2.0)) * pow(1.0 - up, 3.0) * 0.17
+    + exp(-pow(lens / 0.075, 2.0)) * exp(-up * 90.0) * 1.5;
   float run = 0.0;
   for (int i = 0; i < 2; i++) {
     float behind = fract(u_time * 0.028 + float(i) * 0.5 - v_in.x);
@@ -220,7 +276,7 @@ void main() {
   }
   veil += run * (exp(-up * 30.0) * 0.95 + pow(1.0 - up, 5.0) * 0.16);
   float on = smoothstep(0.0, 700.0, u_reveal);
-  o = vec4(mix(AMBER, IVORY, clamp(run, 0.0, 1.0) * 0.6) * (veil + foot * 0.4) * on, 0.0);
+  o = vec4(mix(CYAN, IVORY, clamp(run, 0.0, 1.0) * 0.5) * (veil + beam + foot * 0.4) * on, 0.0);
 }`,
 ] as const;
 
@@ -261,7 +317,7 @@ void main() {
     float shine = pow(max(0.0, 1.0 - length(fract(cell) - 0.5) * 2.6), 2.0);
     light += vec3(0.8, 0.88, 1.0) * step(0.9955, star) * shine * u_night * (1.0 - u_sky) * smoothstep(-0.2, 0.7, p.y)
       * (0.45 + 0.55 * sin(u_time * (0.4 + star * 1.7) + star * 900.0));
-    light += AMBER * (1.0 - 0.6 * u_night) * exp(-dot(p * vec2(1.3, 3.4), p * vec2(1.3, 3.4))) * 0.13;
+    light += CYAN * vec3(0.35, 0.8, 0.9) * (1.0 - 0.6 * u_night) * exp(-dot(p * vec2(1.3, 3.4), p * vec2(1.3, 3.4))) * 0.13;
   }
   // shafts from a lamp above the table, off to one side
   vec2 from = p - vec2(-0.75, 3.1);
@@ -272,7 +328,7 @@ void main() {
     + noise(vec2(angle * 46.0, u_time * 0.06)) * 0.35;
   float cone = exp(-pow((angle - 0.24) * 2.7, 2.0));
   float fall = smoothstep(-0.7, 0.5, p.y) * smoothstep(3.2, 0.9, p.y);
-  light += mix(AMBER, IVORY, 0.55) * smoothstep(0.40, 0.85, rays) * cone * fall
+  light += mix(CYAN, IVORY, 0.6) * smoothstep(0.40, 0.85, rays) * cone * fall
     * mix(0.15, 0.06, u_front) * (1.0 - 0.7 * u_night);
   }
   float on = smoothstep(200.0, 2600.0, u_reveal) * (1.0 - min(1.0, u_close * 1.8));
@@ -330,7 +386,7 @@ void main() {
   float core = exp(-pow(across * 9.0, 2.0)) * 0.8 + exp(-pow(across * 3.0, 2.0)) * 0.36;
   float rise = 0.8 + 0.2 * sin(v_in.y * 26.0 - u_time * 2.4);
   float a = core * pow(1.0 - v_in.y, 1.7) * rise * v_power * mix(1.0, 0.34, u_close);
-  o = vec4(mix(AMBER, IVORY, core) * a * smoothstep(2400.0, 3300.0, u_reveal), 0.0);
+  o = vec4(mix(CYAN, IVORY, core) * a * smoothstep(2400.0, 3300.0, u_reveal), 0.0);
 }`,
 ] as const;
 
@@ -471,5 +527,155 @@ void main() {
   float d = abs(v_across - 0.5) * 2.0;
   float a = (exp(-d * d * 5.0)) * v_glow * smoothstep(2600.0, 3300.0, u_reveal);
   o = vec4(mix(ICE * vec3(0.8, 0.95, 1.0), vec3(1.0), v_head) * a * mix(1.0, 0.7, u_close), 0.0);
+}`,
+] as const;
+
+/** The table's own print: flat on the glass, or standing (a_kind, m) and turned to the viewer. */
+export const PRINT = [
+  `${HEAD}
+uniform vec2 u_right;
+in vec3 a_at;
+in vec2 a_in;
+in vec2 a_kind;
+in vec4 a_beam;
+out vec2 v_in;
+out vec4 v_color;
+void main() {
+  v_in = a_in;
+  v_color = a_beam;
+  gl_Position = u_matrix * vec4(a_at.xy + u_right * a_kind.x / SPAN, a_at.z + a_kind.y, 1.0);
+}`,
+  `${HEAD}
+uniform sampler2D u_print;
+uniform float u_close;
+in vec2 v_in;
+in vec4 v_color;
+out vec4 o;
+void main() {
+  float ink = texture(u_print, v_in).r;
+  float on = smoothstep(2200.0, 3300.0, u_reveal) * (1.0 - u_close);
+  o = vec4(v_color.rgb * ink * v_color.a * on, 0.0);
+}`,
+] as const;
+
+/**
+ * The compass over the table. a_in: the bearing (0 to 1, clockwise from north) and the place
+ * across the band.
+ */
+export const RING = [
+  PIECE_VERTEX,
+  `${HEAD}
+uniform float u_close;
+in vec2 v_in;
+out vec4 o;
+void main() {
+  float d = v_in.y;
+  float px = fwidth(d);
+  float band = smoothstep(0.30 - px, 0.30 + px, d) * (1.0 - smoothstep(0.62 - px, 0.62 + px, d));
+  float tens = v_in.x * 36.0;
+  float tick = (1.0 - smoothstep(0.02, 0.045, abs(fract(tens + 0.5) - 0.5))) * step(d, 0.25);
+  float hair = smoothstep(0.0, px, d - 0.94) * step(d, 0.99);
+  float dash = step(0.5, fract(v_in.x * 180.0));
+  float behind = fract(u_time * 0.045 - v_in.x);
+  float run = exp(-behind * 9.0) * smoothstep(0.0, 0.03, behind);
+  float a = band * (0.42 + 0.55 * run) + tick * 0.55 + hair * dash * 0.5;
+  float on = smoothstep(1500.0, 3300.0, u_reveal) * (1.0 - min(1.0, u_close * 2.5));
+  o = vec4(mix(CYAN, vec3(0.8, 1.0, 1.0), run * band * 0.5) * a * on * 0.85, 0.0);
+}`,
+] as const;
+
+/**
+ * The sun's way over the valley in the hours the API gives, as a line of light. a_at: a spot,
+ * a_kind: the side of the line and the hour, a_beam: the next spot.
+ */
+export const ORBIT = [
+  `${HEAD}
+uniform vec2 u_view;
+uniform float u_size;
+in vec3 a_at;
+in vec2 a_kind;
+in vec4 a_beam;
+out float v_hour;
+out float v_across;
+void main() {
+  vec4 here = u_matrix * vec4(a_at, 1.0);
+  vec4 next = u_matrix * vec4(a_beam.xyz, 1.0);
+  vec2 run = (next.xy / max(next.w, 1e-4) - here.xy / max(here.w, 1e-4)) * u_view;
+  vec2 side = normalize(vec2(-run.y, run.x) + 1e-5);
+  gl_Position = here;
+  gl_Position.xy += side * (a_kind.x - 0.5) * 7.0 * u_size * 2.0 / u_view * here.w;
+  v_hour = a_kind.y;
+  v_across = a_kind.x;
+}`,
+  `${HEAD}
+uniform float u_close;
+in float v_hour;
+in float v_across;
+out vec4 o;
+void main() {
+  float d = abs(v_across - 0.5) * 2.0;
+  float line = exp(-d * d * 7.0);
+  float hour = (1.0 - smoothstep(0.03, 0.06, abs(fract(v_hour + 0.5) - 0.5))) * (1.0 - smoothstep(0.9, 1.0, d));
+  float on = smoothstep(1500.0, 3300.0, u_reveal) * (1.0 - min(1.0, u_close * 2.5));
+  o = vec4(mix(AMBER, vec3(1.0, 0.6, 0.12), 0.6) * (line * 0.6 + hour * 0.8) * on, 0.0);
+}`,
+] as const;
+
+/** Where the sun is on that way now. */
+export const SUN = [
+  `${HEAD}
+uniform vec3 u_place;
+uniform float u_size;
+in vec3 a_at;
+void main() {
+  gl_Position = u_matrix * vec4(u_place, 1.0);
+  gl_PointSize = 64.0 * u_size;
+}`,
+  `${HEAD}
+uniform vec3 u_tint;
+uniform float u_close;
+out vec4 o;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float a = (1.0 - smoothstep(0.18, 0.24, d)) + exp(-d * d * 9.0) * 0.55 * (1.0 - smoothstep(0.6, 1.0, d));
+  o = vec4(mix(u_tint, vec3(1.0), 0.35) * a * smoothstep(1500.0, 3300.0, u_reveal) * (1.0 - min(1.0, u_close * 2.5)), 0.0);
+}`,
+] as const;
+
+/**
+ * A resort's reported depth as a column of blocks, 10 cm each, with a dimmed one for an old
+ * report. a_beam: its place and its depth in blocks; a_kind: how bright, and its seed.
+ */
+export const COLUMN = [
+  `${HEAD}
+uniform vec2 u_right;
+in vec4 a_beam;
+in vec2 a_in;
+in vec2 a_kind;
+out vec2 v_in;
+out float v_blocks;
+out vec2 v_kind;
+void main() {
+  v_in = a_in;
+  v_blocks = a_beam.w;
+  v_kind = a_kind;
+  vec2 side = u_right * (a_in.x * 620.0 + 360.0) / SPAN;
+  gl_Position = u_matrix * vec4(a_beam.xy + side, a_beam.z + a_in.y * a_beam.w * 230.0, 1.0);
+}`,
+  `${HEAD}
+uniform float u_close;
+in vec2 v_in;
+in float v_blocks;
+in vec2 v_kind;
+out vec4 o;
+void main() {
+  float at = v_in.y * v_blocks;
+  float built = smoothstep(2400.0, 3300.0, u_reveal) * v_blocks;
+  float gap = step(0.18, fract(at)) * step(at, built);
+  float edge = smoothstep(0.0, 0.08, v_in.x) * (1.0 - smoothstep(0.92, 1.0, v_in.x));
+  float scan = 0.82 + 0.18 * sin(at * 9.0 - u_time * 3.0 + v_kind.y * 20.0);
+  vec3 c = mix(CYAN * vec3(0.9, 0.85, 0.8), vec3(0.85, 1.0, 1.0), smoothstep(0.0, 12.0, at));
+  float a = gap * edge * scan * v_kind.x * (1.0 - u_close);
+  o = vec4(c * a * 0.78, a * 0.35);
 }`,
 ] as const;

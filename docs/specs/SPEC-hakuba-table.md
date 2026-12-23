@@ -17,6 +17,7 @@ look and the camera change; every number still comes from the API and stays on a
 | T5 acceptance | Visual baselines (3 views, 390 px, offline terrain), the frame-rate fallback tested, the original 9 e2e pass in Field | All green |
 | T6 light | Side light with real shadows, a glowing cut, reflection, haze, shafts, dust; an entry that builds the model; light that answers the pointer (owner, 2026-12-22) | It moves while the terrain is not drawn again; rests when left alone; stands still with reduced motion; gives way on a slow device before the table does |
 | T7 now | The table shows this hour: real sun, this hour's wind and snowfall, running lifts, in one slim line; the panels fold away for it (owner, 2026-12-23) | The key light stands where the API's sun is; nothing is drawn from a missing or old report; every number has its source one tap away; one tap brings the panels back |
+| T8 hologram | The table looks like a projected survey: woven green and ice ground, a height scan, a compass, the sun's path, depth columns, projectors in the rim (owner, 2026-12-23) | Every new shape is a real quantity or listed as decoration; 60 frames a second in the open on the Mac; under a projection only its own colours are on the ground |
 
 ## T1: the terrain files
 
@@ -117,7 +118,7 @@ light behind the ridge, and dust in the beam.
   heights, zoom 11 of the T1 file (`apps/web/src/lib/table-light/heights.ts`), so mountains throw shadows and hide
   what is behind them.
 - **What is decoration**: the shafts, the dust and the lamp of the room. The side light has been the hour's sun since T7;
-  under the snow, lift and shuttle projections it dims, so that their colours still match the legend. Dust is amber and rises.
+  under the snow, lift and shuttle projections it dims, so that their colours still match the legend. Dust rises.
   White snow falls only under the new-snow projection, over resorts with a number, more of it with more snow.
 - **It answers.** A warm lamp follows the mouse or a pressed finger and brings out finer contours; a tap, or picking a
   resort, sends a ring of light over the ground; a resort's beam brightens under its label.
@@ -178,3 +179,29 @@ source and time. A number whose oldest part is over 90 minutes old is dimmed, as
 
 Tests: `apps/web/tests/table-now.test.ts`, `apps/web/tests/table-wind.test.ts`,
 `apps/web/tests/TableNow.test.tsx`, `apps/web/e2e/table-now.spec.ts`.
+
+## T8: the hologram
+
+The owner's reference is a film's holographic command table. We take its techniques, not its pictures, words or names:
+everything is drawn by our own shaders from the valley's data (`apps/web/src/lib/table-light/print.ts`, `shaders.ts`).
+
+| On the table | What it says | Reads |
+|---|---|---|
+| Ground | Forest green below the snow line, ice above it, woven of lines that keep their distance on the screen | The height file |
+| The scan: violet, blue, green, yellow | Height, 500 to 3000 m. Its front runs over the valley in 11 s when the model stands, and again every 26 s | The height file; the post at the table's north-east corner is its scale, as tall as the heights it names |
+| Ring above | A compass: true bearings, a tick every 10°, figures every 30°, north the brightest | Nothing: it turns with the table |
+| Amber line and disc | The sun's way over the next 24 hours, a mark for each hour, and where it is now | `hours[].sun` of `/api/snow/ski-days` |
+| Column beside a resort | Its reported depth, a block for each 10 cm; dimmed over 90 minutes old; none without a report | The number on its label |
+| Print on the glass | What the model is made from and how much taller it is drawn | T1, T2 |
+
+- **Decoration**: the light running round the ring, the projectors' lenses and beams in the rim, the drift of the lines.
+- **Colour**: cyan and ice for the table and its words. Amber is for the sun and the picked resort alone.
+- **Labels** have no frame: the name and number stand in the air, on just enough dark to be read over snow.
+- **Night**: the ground keeps only its own faint glow, and the light on it is T7's cold lamp; a low sun reddens it.
+- **Projections come first**: under any but "Weather" and "Sunlight" the scan and its scale go, and the
+  ground steps back. Under every projection the columns go, because the label's number is then another one.
+- **Close up**, and round each resort in the whole view, the ground's colour steps back, so that the runs can be read.
+- Reduced motion has the scan standing half way. A slow device loses all of it with the light (T6).
+- Dropped: a plane to slice the model with (we have no data from under the ground), and point clouds.
+
+Tests: `apps/web/tests/table-print.test.ts` and the baselines of T5.
