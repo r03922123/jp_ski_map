@@ -61,7 +61,7 @@ approval under Survey Act article 30 and is not used; no file made from it enter
 - Ten resort labels don't fit on a phone's half map at their places: their beams grow and they slide apart.
 - The home panel steps back for the table: its low state on a phone, a small card with "Show all of today" from 768 px.
 - **3D or not**: `hakuba:table-look` in localStorage. `full` and `flat` are the person's choice (the layers panel's
-  "3D"); `slow` is the frame guard's, and lasts seven days. The guard times the frames of each camera move: a typical
+  "3D"); `slow` is the frame guard's, and lasts one day. The guard times the frames of each camera move: a typical
   frame over 50 ms, or a whole move that slow, flattens the table to the shaded 2D map.
 - The entry plays once per browser. Reduced motion never plays it and jumps instead of flying.
 

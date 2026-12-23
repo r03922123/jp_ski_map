@@ -351,7 +351,7 @@ export const moveTooSlow = (ms: number, frames: number): boolean =>
 const LOOK_KEY = "hakuba:table-look";
 const SEEN_KEY = "hakuba:table-seen";
 /** A slow moment (low battery, another app) shouldn't flatten the table for good. */
-const SLOW_FOR_MS = 7 * 24 * 3_600_000;
+const SLOW_FOR_MS = 24 * 3_600_000;
 
 /** `full` and `flat` are the user's own choice; `slow` is the frame guard's. */
 export type TableLook = "auto" | "full" | "flat" | "slow";
