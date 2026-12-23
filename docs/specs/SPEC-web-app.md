@@ -765,14 +765,14 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
    pick, so nothing filters out of sight.
 2. While a card is open at the bottom, the top is one row: the place card's Directions and Save wait until it closes.
 3. The map's buttons (layers, table, my location) are one strip at the right edge; below 640 px of height it lies as a
-   row. A route's ends are fitted clear of it. The open layers
-   menu closes when a search starts. The rider badge is only a picture, and is left out below 760 px.
+   row. A route's ends are fitted clear of it. The open layers menu closes when a search starts. The rider badge is only
+   a picture, and is left out below 760 px.
 4. Away from home the language button is in the layers menu. At home, where a first visitor starts, it stays on the map.
 5. On a touch phone the compass shows only while the map is turned; a tap on it turns the map north and it goes.
 6. A resort card's buttons share the row by the length of their words, so "Full report" stays inside its button at 320 px.
 7. A searched resort, or one that is the start, is one line in the top card: name, status, one depth (a model's says so)
    and the summit's temperature, the numbers its page opens with. The line opens that page, which has the lifts, the
-   heights and every source. The search box's ✕ is the only ✕. Before, the card was 347 px of a 675 px page, and said
+   heights and every source, and has the focus back when it closes. The search box's ✕ is the only ✕. Before, the card was 347 px of a 675 px page, and said
    "Open" where the page said "Partly open". From 768 px, over the table, the side panel makes room for it: it hung out
    of the panel, over the map.
 

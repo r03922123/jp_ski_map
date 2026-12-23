@@ -155,6 +155,8 @@ test("avatar and Cams clear the trip header as its rows change", async ({
   await expect(cams).toHaveAttribute("aria-pressed", "true");
 
   await page.setViewportSize({ width: 740, height: 360 });
+  // a touch phone shows the compass only while the map is turned (SPEC-web-app v1.38, 5)
+  await page.locator(".maplibregl-canvas").press("Shift+ArrowRight");
   const compass = page.locator(".maplibregl-ctrl-compass");
   await expect
     .poll(async () => {

@@ -149,6 +149,7 @@ export function SearchBox({
   onClear,
   near = null,
   label,
+  labelId,
   ariaLabel = "Search hotel or place",
   placeholder = "Search or paste a Maps link",
   clearLabel = "Clear starting point",
@@ -168,6 +169,8 @@ export function SearchBox({
   near?: Coord | null;
   /** Text the app puts in the box when it sets the origin itself (e.g. My hotel). */
   label?: string | null;
+  /** What the label names: two places may share a name, and the box's text is set for each. */
+  labelId?: string | null;
   /** The box's accessible name (default: the starting-point search). */
   ariaLabel?: string;
   placeholder?: string;
@@ -228,13 +231,14 @@ export function SearchBox({
   // what the box last committed to (the app's label or the last pick): the draft rule
   // restores this, so a pick is never undone while the app catches up
   const committed = useRef(label ?? "");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another place of the same name
   useEffect(() => {
     committed.current = label ?? "";
     setTyped(false);
     if (label) setText(label);
     // a box that mirrors the app (the To box) empties when the app clears it
     else if (restoreOnBlur) setText("");
-  }, [label, restoreOnBlur]);
+  }, [label, labelId, restoreOnBlur]);
 
   // a chip alone lists its nearest places: an empty query, not a search for its name
   const asking = live !== "" || category !== null;
