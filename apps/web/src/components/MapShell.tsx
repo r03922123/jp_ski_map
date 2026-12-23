@@ -501,6 +501,13 @@ export function MapShell() {
       );
     },
   });
+  // the search panel's resort line opens that resort's page, which takes the focus; the line
+  // is not there while a phone's card is open, and has the focus back when it closes
+  const openedFromLine = useRef(false);
+  const openFromLine = (id: string) => {
+    openedFromLine.current = true;
+    card.openResort(id, true);
+  };
   // the Right-now home's start: where the user is, else the station
   const homeStart = homeGeo
     ? { coord: homeGeo, name: t.yourLocation }
@@ -519,6 +526,13 @@ export function MapShell() {
   const atHome = !savedOpen && noStart && !showToBox;
   // phones (v1.38): what is open below needs the room, so the top gives up what can wait
   const cardOpen = card.view !== null;
+  useEffect(() => {
+    if (cardOpen || !openedFromLine.current) return;
+    openedFromLine.current = false;
+    document
+      .querySelector<HTMLElement>("[data-place-card-resort]")
+      ?.focus({ preventScroll: true });
+  }, [cardOpen]);
   const quietTop = !atHome || cardOpen || explorePlace !== null;
   // From and To show no chips: a category picked before would filter From out of sight
   const twoBoxes = routeSetup || showToBox;
@@ -553,7 +567,7 @@ export function MapShell() {
   const region = useRegion(resorts.data?.find((r) => r.id === area));
   const leaveArea = () => {
     setArea(null);
-    setValleyAsked((n) => n + 1);
+    frameValley();
     card.close();
     // back to the resort's label, once its card has closed
     requestAnimationFrame(() =>
@@ -603,7 +617,13 @@ export function MapShell() {
     setValleyAsked((n) => n + 1);
   };
   const panelsBack = useRef<HTMLButtonElement>(null);
+  const heldFocus = useRef(false);
   const fold = (away: boolean) => {
+    // asked now: some of it is gone, not hidden, once folded
+    heldFocus.current =
+      away &&
+      document.activeElement?.closest("[data-sheet], [data-guide-button]") !=
+        null;
     setFolded(away);
     if (away) setLayersOpen(false);
     if (!area && !handMoved.current) frameValley();
@@ -615,16 +635,19 @@ export function MapShell() {
   useEffect(() => {
     if (!immersed) return;
     // what is folded away can't hold the focus
-    if (document.activeElement?.closest("[data-sheet], [data-guide-button]"))
-      panelsBack.current?.focus({ preventScroll: true });
+    if (heldFocus.current) panelsBack.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) unfoldRef.current();
+      if (e.key === "Escape" && !e.defaultPrevented && !busy.current)
+        unfoldRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [immersed]);
   const unfoldRef = useRef(unfold);
   unfoldRef.current = unfold;
+  // Escape is first for what is open over the model
+  const busy = useRef(false);
+  busy.current = card.view !== null || layersOpen;
 
   // the whole valley on the table is no place looked at: search from the village, as on the
   // map's opening view
@@ -724,6 +747,7 @@ export function MapShell() {
                   label={
                     explorePlace?.name ?? searchLabel ?? fromPlace?.name ?? null
                   }
+                  labelId={explorePlace?.id}
                   onSelect={(place) => {
                     setMapEndpoint(null);
                     if (routeSetup || showToBox || destinationLoading) {
@@ -737,8 +761,10 @@ export function MapShell() {
                     setFlyTo(place.coord);
                   }}
                   onClear={() => {
-                    if (explorePlace) setExplorePlace(null);
-                    else edit({ type: "startCleared" });
+                    if (explorePlace) {
+                      setExplorePlace(null);
+                      focusTripHeader();
+                    } else edit({ type: "startCleared" });
                   }}
                   near={near}
                 />
@@ -809,7 +835,7 @@ export function MapShell() {
                           ? (weatherById.get(matched.id)?.isOpen ?? null)
                           : null
                       }
-                      onDetails={() => matched && card.openResort(matched.id)}
+                      onDetails={() => matched && openFromLine(matched.id)}
                       onBus={
                         explorePlace.kind === "stop"
                           ? () => {
@@ -857,7 +883,7 @@ export function MapShell() {
                           ? (weatherById.get(matched.id)?.isOpen ?? null)
                           : null
                       }
-                      onDetails={() => matched && card.openResort(matched.id)}
+                      onDetails={() => matched && openFromLine(matched.id)}
                       onDirections={() => edit({ type: "directions" })}
                     />
                   );
@@ -1565,6 +1591,7 @@ export function MapShell() {
             snow={[...snowByResort.values()]}
             weather={weather.data?.resorts ?? []}
             weatherAt={weatherAt}
+            weatherOld={weatherOld}
             hours={hours}
             hour={hour}
             onHour={setPickedHour}

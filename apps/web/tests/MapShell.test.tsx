@@ -1244,6 +1244,44 @@ describe("MapShell trip rules", () => {
     await waitFor(() => expect(query().get("from")).toBe("36.68000,137.86000"));
   });
 
+  const search = async (option: RegExp) => {
+    fireEvent.change(fromBox(), { target: { value: "hakuba" } });
+    fireEvent.click(await screen.findByRole("option", { name: option }));
+  };
+
+  it("the search's ✕ gives the start its name back, and the focus a place", async () => {
+    // the searched place has the start's own name: the box's text has to come back all the same
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      { ...station, name: "My hotel · Hotel Hakuba" },
+    ]);
+    savedStore.update((s) => setHotel(s, inn));
+    renderShell("?mode=walk");
+    await waitFor(() => expect(map().origin).toEqual(inn.coord));
+    await search(/My hotel/);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Close selected place/ }),
+    );
+    expect(fromBox()).toHaveValue("My hotel · Hotel Hakuba");
+    // not on the button that has just gone
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+
+  it("a searched resort's page takes the focus, and hands it back to the line it opened from", async () => {
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      { ...station, id: happo.id, kind: "resort", name: happo.name.en },
+    ]);
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    await search(/Happo-One/);
+    const line = () => document.querySelector("[data-place-card-resort]");
+    fireEvent.click(line() as Element);
+    const close = document.activeElement as HTMLElement;
+    expect(close).toHaveAccessibleName(/Close/);
+    fireEvent.click(close);
+    expect(line()).not.toBeNull();
+    expect(document.activeElement).toBe(line());
+  });
+
   it("a start in the link wins over My hotel", async () => {
     savedStore.update((s) => setHotel(s, inn));
     renderShell(`?from=${from}&mode=walk`);

@@ -10,6 +10,7 @@ import {
   Moon,
   Snowflake,
   Sun as SunIcon,
+  Thermometer,
   Wind,
 } from "lucide-react";
 import type { ResortWeather } from "@/lib/api";
@@ -57,10 +58,16 @@ export function TableNow({
   const { t } = useI18n();
   const v = valleyNow(weather, snow);
   const night = sun !== null && sun.altitudeDeg <= 0;
-  const Sky = v.kind === "clear" && night ? Moon : SKY[v.kind ?? "cloudy"];
   const old = (times: (string | null | undefined)[]) =>
     times.some((at) => isStale(at, now));
   const weatherOld = old([weatherAt]);
+  // no sky is drawn that nobody reports
+  const Sky =
+    !v.kind || weatherOld
+      ? Thermometer
+      : v.kind === "clear" && night
+        ? Moon
+        : SKY[v.kind];
   const cells: {
     shows: Projection;
     old: boolean;

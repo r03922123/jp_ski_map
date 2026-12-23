@@ -7,6 +7,7 @@ import {
   keyLight,
   sunColour,
   sunNow,
+  windKnown,
 } from "@/lib/table-light/now";
 import { span, valleyNow } from "@/lib/valley-now";
 
@@ -98,6 +99,13 @@ describe("the air over a resort", () => {
     expect(airOver(wx({ windSpeedMs: 0, windDirDeg: 270 })).wind).toBeNull();
     expect(airOver(wx({ windSpeedMs: 4, windDirDeg: null })).wind).toBeNull();
     expect(airOver(wx({ weatherCode: null })).falls).toBeNull();
+  });
+  it("tells a calm from a missing report", () => {
+    expect(windKnown(wx({ windSpeedMs: 0, windDirDeg: null }))).toBe(true);
+    expect(windKnown(wx({ windSpeedMs: 4, windDirDeg: 270 }))).toBe(true);
+    expect(windKnown(wx({ windSpeedMs: 4, windDirDeg: null }))).toBe(false);
+    expect(windKnown(wx({ windSpeedMs: null, windDirDeg: 270 }))).toBe(false);
+    expect(windKnown(undefined)).toBe(false);
   });
   it("falls only where this hour has snow or rain", () => {
     expect(airOver(wx({ weatherCode: 400 })).falls).toBe("snow");

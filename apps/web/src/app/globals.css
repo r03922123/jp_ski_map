@@ -680,6 +680,7 @@
 }
 /* folded away: out past the edge they came from, and out of the tab order */
 [data-immersed] > [data-sheet],
+[data-immersed] > [data-sheet] > button,
 [data-immersed] > [data-sheet] [data-trip-header] {
   visibility: hidden;
   opacity: 0;

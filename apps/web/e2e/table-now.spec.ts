@@ -86,6 +86,53 @@ test("a resort picked with the panels away fills the map beside its card", async
   expect(base?.y).toBeLessThan(760);
 });
 
+test("the folded panel's own button can't be reached by the keyboard", async ({
+  page,
+}) => {
+  await open(page);
+  await tableLit(page);
+  await drag(page);
+  const toggle = page.getByRole("button", { name: /side panel/ });
+  await expect(toggle).toHaveCount(0);
+});
+
+test("Escape closes the card first, then brings the panels back", async ({
+  page,
+}) => {
+  await open(page);
+  await tableLit(page);
+  await drag(page);
+  await page.locator("[data-resort-marker='happo-one']").click();
+  await expect(page.locator("[data-map-card]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-map-card]")).toHaveCount(0);
+  await expect(main(page)).toHaveAttribute("data-immersed", "true");
+  await page.keyboard.press("Escape");
+  await expect(main(page)).not.toHaveAttribute("data-immersed");
+});
+
+test("the sun's step wakes the light only for as long as it takes", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page);
+  await tableLit(page);
+  await page.getByRole("button", { name: "Map layers" }).click();
+  await page.getByRole("button", { name: "Sunlight" }).click();
+  const hour = page.getByRole("slider");
+  await hour.focus();
+  const light = page.locator("[data-table-light]");
+  await expect(light).toHaveAttribute("data-awake", "false", {
+    timeout: 45_000,
+  });
+  await page.keyboard.press("ArrowRight");
+  await expect(light).toHaveAttribute("data-awake", "true");
+  // an hour of sun is 10 s at the very most; a hand's wake would last 30 s and more
+  await expect(light).toHaveAttribute("data-awake", "false", {
+    timeout: 10_000,
+  });
+});
+
 test("the shadows go over the valley with the hour", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);

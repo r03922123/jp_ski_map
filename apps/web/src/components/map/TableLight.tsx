@@ -25,6 +25,7 @@ import {
   keyLight,
   type Sun,
   sunTowards,
+  windKnown,
 } from "@/lib/table-light/now";
 import { pacer } from "@/lib/table-light/pace";
 import {
@@ -87,6 +88,8 @@ export function TableLight({
     scene: TableScene;
     heights: Heights;
     wake(): void;
+    /** the sun has moved: only as long as the light takes to get there */
+    follow(): void;
     phone: boolean;
     /** a ring of light over the ground, from a place in the block */
     ring(u: number, v: number): void;
@@ -122,21 +125,25 @@ export function TableLight({
   sky.current = now ? cloudShare(weather) : 0;
   const goal = useRef(sun);
   goal.current = sun;
-  // the light goes there by itself, if it is awake
+  // it moves every minute, which is no hand on the table: the rest after one goes on
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new place of the sun
-  useEffect(() => live.current?.wake(), [sun?.azimuthDeg, sun?.altitudeDeg]);
+  useEffect(() => live.current?.follow(), [sun?.azimuthDeg, sun?.altitudeDeg]);
   const blow = useRef<() => void>(() => {});
   blow.current = () => {
     if (!live.current) return;
     const { scene, heights, wake, phone } = live.current;
     const field = windField(
       now
-        ? resorts.map((r) => {
-            const { lng, lat } = r.accessPoints[0].coord;
-            const [u, v] = inBlock(lng, lat);
-            const here = weather.find((w) => w.resortId === r.id);
-            return { u, v, wind: airOver(here).wind };
-          })
+        ? resorts
+            .map((r) => {
+              const { lng, lat } = r.accessPoints[0].coord;
+              const [u, v] = inBlock(lng, lat);
+              const here = weather.find((w) => w.resortId === r.id);
+              return { u, v, here };
+            })
+            // no report is not a calm
+            .filter(({ here }) => windKnown(here))
+            .map(({ u, v, here }) => ({ u, v, wind: airOver(here).wind }))
         : [],
       heights,
     );
@@ -295,6 +302,7 @@ function run(
   ready: (live: {
     scene: TableScene;
     wake(): void;
+    follow(): void;
     phone: boolean;
     ring(u: number, v: number): void;
   }) => void,
@@ -446,16 +454,24 @@ function run(
     if (now - last >= FRAME_MS - 4 && !drawn && (!still || map.isMoving()))
       paint(now);
     drawn = false;
-    const on = still ? map.isMoving() : now - touched < REST_AFTER_MS + 2_500;
+    const on = still
+      ? map.isMoving()
+      : now - touched < REST_AFTER_MS + 2_500 || shown !== sun.current;
     raf = on && !out ? requestAnimationFrame(loop) : 0;
+    canvas.dataset.awake = String(raf !== 0);
+  };
+  const follow = () => {
+    const now = performance.now();
+    if (still) paint(now);
+    if (raf || out) return;
+    if (!still) last = now;
+    tick = 0; // the rest before it was no frame
+    raf = requestAnimationFrame(loop);
+    canvas.dataset.awake = "true";
   };
   const wake = () => {
     touched = performance.now();
-    if (still) paint(touched);
-    if (raf || out) return;
-    if (!still) last = touched;
-    tick = 0; // the rest before it was no frame
-    raf = requestAnimationFrame(loop);
+    follow();
   };
   // a moving map is drawn with it, in the same frame, so that the light stays on the ground
   const moved = () => {
@@ -552,6 +568,7 @@ function run(
   ready({
     scene,
     wake,
+    follow,
     phone,
     ring(u, v) {
       if (still || out) return;
