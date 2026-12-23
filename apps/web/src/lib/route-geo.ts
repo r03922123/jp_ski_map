@@ -169,7 +169,7 @@ export function cardPadding({
   /**
    * The map's buttons on the right (Cams, Lift lines, 3D, my location), as one box in
    * page px: a narrow column moves the right edge in, a row (short phones) the top down,
-   * except on a phone on its side, which has width to spare and no height
+   * except on a phone on its side below `md`, which has width to spare and no height
    */
   controls?: { left: number; bottom: number; row?: boolean } | null;
   safe?: SafeInsets;
@@ -192,7 +192,7 @@ export function cardPadding({
           left: 16 + (safe.left ?? 0),
         };
   if (controls) {
-    const row = controls.row && width < height;
+    const row = controls.row && (width < height || width >= MD_BREAKPOINT_PX);
     if (!row && width - controls.left <= width / 2)
       pad.right = Math.max(
         pad.right,

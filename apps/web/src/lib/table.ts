@@ -67,7 +67,7 @@ const valley = (frame: number): Spot[] => [
   [BLOCK.west, BLOCK.north, 2900],
 ];
 /** The resorts and the summits behind them: the rest may run out of the screen on every side (T10). */
-const HEART: Record<"wide" | "upright", Spot[]> = {
+const HEART: Record<"wide" | "upright" | "across", Spot[]> = {
   wide: [
     // the first and the last resort of the row, with room for half a label
     [137.803, 36.552, 800],
@@ -86,6 +86,15 @@ const HEART: Record<"wide" | "upright", Spot[]> = {
     // with room beside it for the map's buttons and its own name
     [137.915, 36.777, 850],
     [137.7585, 36.7587, 2932],
+  ],
+  // a projection on an upright phone: the whole row across it, with room for the end labels
+  across: [
+    [BLOCK.west + 0.012, BLOCK.south + 0.012, 0],
+    [BLOCK.west + 0.012, BLOCK.north - 0.012, 0],
+    [137.915, BLOCK.south + 0.012, 500],
+    [137.915, BLOCK.north - 0.012, 500],
+    [BLOCK.west, BLOCK.south, 2700],
+    [BLOCK.west, BLOCK.north, 2900],
   ],
 };
 const ORIGIN = { lng: 137.85, lat: 36.69 };
@@ -118,7 +127,7 @@ export function panorama({
     height,
     padding,
     spots: alone
-      ? HEART[upright && !across ? "upright" : "wide"]
+      ? HEART[upright ? (across ? "across" : "upright") : "wide"]
       : valley(upright ? UPRIGHT_FRAME : 1),
     centreM: CENTRE_ELEVATION_M,
     bearing:

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { open } from "./fixed-day";
+import { open, settled } from "./fixed-day";
 import { GPU, tableLit, tableSeen } from "./table-state";
 
 /** The table alone fills the window at every shape of it (SPEC-hakuba-table T10). */
@@ -167,6 +167,36 @@ for (const [width, height] of [
       expect(await onModel(page, points)).toEqual([true, true, true, true]);
     });
   });
+
+test.describe("other views of it", () => {
+  test.use({ isMobile: true, hasTouch: true });
+  test("a projection on an upright phone has every label whole", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await open(page);
+    await page.locator("[data-now=lifts]").click();
+    await expect(page.locator("[data-projection-legend]")).toBeVisible();
+    await settled(page);
+    await expect
+      .poll(async () =>
+        (await boxes(page, LABELS))
+          .filter((l) => l.l < 0 || l.r > 402)
+          .map((l) => l.name),
+      )
+      .toEqual([]);
+  });
+  test("beside the open panel the line stays on the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page);
+    await page.locator("[data-panels-back]").click();
+    await expect(page.locator("[data-immersed]")).toHaveCount(0);
+    for (const box of await boxes(page, "[data-now]"))
+      expect(box.r, box.name).toBeLessThanOrEqual(844);
+  });
+});
 
 test.describe("turning the phone", () => {
   test.use({

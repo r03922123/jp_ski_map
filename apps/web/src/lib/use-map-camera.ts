@@ -123,7 +123,7 @@ function showValley(
   }
   const canvas = map.getCanvas();
   const alone = document.querySelector("[data-immersed]") !== null;
-  const padding = alone ? wholeScreen(canvas) : cardPaddingOf(map);
+  const padding = alone ? wholeScreen(canvas, across) : cardPaddingOf(map);
   // from md the home panel is a small card in the corner, over the dark room, not the table
   if (
     !alone &&
@@ -301,10 +301,10 @@ const paddingOf = (map: MapRef, slimSheet = false) => {
   return pad;
 };
 /** With the panels folded away (SPEC-hakuba-table T7): under their button, over the line. */
-const wholeScreen = ({
-  clientWidth: width,
-  clientHeight: height,
-}: HTMLCanvasElement) => {
+const wholeScreen = (
+  { clientWidth: width, clientHeight: height }: HTMLCanvasElement,
+  across = false,
+) => {
   const { top, bottom, left = 0, right = 0 } = safeInsets();
   // on its side a phone has the buttons in its corners: the skyline stands between them, and
   // the mountains run on under the camera island, which the buttons and names have to clear
@@ -316,7 +316,8 @@ const wholeScreen = ({
       left: (left * 4) / 5,
     };
   const under = bottom + 104;
-  if (width >= height) return { top: top + 72, right, bottom: under, left };
+  if (width >= height || across)
+    return { top: top + 72, right, bottom: under, left };
   // upright, the names of the far resorts stand in the sky, and height to spare is sky too:
   // under the model there would be bare table
   const names = height < SMALL_PHONE_PX ? 140 : 100;

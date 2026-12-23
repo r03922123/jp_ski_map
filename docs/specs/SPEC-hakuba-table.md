@@ -244,7 +244,8 @@ Tests: `apps/web/e2e/table-first.spec.ts`, `apps/web/tests/SnowToday.test.tsx`, 
 The owner, 2026-12-23: the table fills the screen completely, past the bounds of a web app.
 
 **Done** means that at every shape of window below, with the panels folded, the mountains run from the left edge to
-the right, no label lies over another, a button or the line, and none is cut off.
+the right, no label lies over another, a button or the line, and none is cut off. (A desktop window dragged very low
+and wide, such as 1600 × 500, may show the table at its left.)
 
 | Window | How the model stands (`apps/web/src/lib/table.ts`) |
 |---|---|

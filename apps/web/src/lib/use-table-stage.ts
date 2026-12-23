@@ -219,12 +219,21 @@ export function guardFrames(map: MapLibreMap): () => void {
     began = performance.now();
     drawn = 0;
   };
+  // a phone that is turned lays the whole page out anew: those frames say nothing of the device
+  const reshaped = () => {
+    frames = [];
+    last = 0;
+    began = performance.now();
+    drawn = 0;
+  };
+  map.on("resize", reshaped);
   map.on(LIGHT_CHANGED as "movestart", lighter);
   map.on("movestart", start);
   map.on("render", frame);
   map.on("moveend", end);
   document.addEventListener("visibilitychange", left);
   return () => {
+    map.off("resize", reshaped);
     map.off(LIGHT_CHANGED as "movestart", lighter);
     map.off("movestart", start);
     map.off("render", frame);

@@ -196,6 +196,17 @@ describe("cardPadding", () => {
     expect(short.top).toBeGreaterThanOrEqual(112);
   });
 
+  it("from md a row moves the top down too: beside the panel there is no width to spare", () => {
+    const pad = cardPadding({
+      width: 844,
+      height: 390,
+      coverTop: 390,
+      controls: { left: 694, bottom: 60, row: true },
+    });
+    expect(pad.right).toBe(60);
+    expect(pad.top).toBeGreaterThanOrEqual(68);
+  });
+
   it("on its side a phone has width to spare: a row there moves the right edge in", () => {
     const at = { width: 740, height: 360, coverTop: 200 };
     const p = cardPadding({
