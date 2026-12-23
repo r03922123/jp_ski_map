@@ -1,9 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import { devOnly } from "./dev-only";
 import { open, settled } from "./fixed-day";
 import { GPU, tableLit, tableSeen } from "./table-state";
 
 /** The table alone fills the window at every shape of it (SPEC-hakuba-table T10). */
 test.skip(process.platform !== "darwin", "needs the Mac's graphics");
+devOnly("reads the camera through window.__hakubaMap");
 test.use({
   ...GPU,
   storageState: ({ baseURL }, use) =>
