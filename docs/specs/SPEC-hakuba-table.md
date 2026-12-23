@@ -174,7 +174,7 @@ source and time. A number whose oldest part is over 90 minutes old is dimmed, as
 - With the screen to itself the model is framed larger: the hills to the east may run out of it, the resorts may not.
 - A folded panel is out of the tab order, and focus that was in it goes to "Search · Today".
 - On a phone the line shows only while the panels are folded: beside the home sheet there is no room for it.
-- Any other work (a search result, a trip, the saved list, the flat map) unfolds them for good.
+- Any other work (a search result, a trip, the saved list, the flat map) unfolds them. (T9: closing a trip folds them again.)
 - Data is asked for again every ten minutes while the page is in view.
 
 Tests: `apps/web/tests/table-now.test.ts`, `apps/web/tests/table-wind.test.ts`,
@@ -216,7 +216,8 @@ The owner, 2026-12-23: the app opens on the table with no panel at all, and not 
 - The address stays `/`. `mode` is written only once there is a start, a destination or a stop, or for Bus. An old
   `?mode=walk` opens the table and becomes `/`. A trip's link opens on its trip, as before.
 - "My hotel" is the start of a trip, not of a visit: it is filled in when a destination is chosen with no start. Where
-  the user is comes first, if that is in the valley and they came by the resort's page.
+  the user is comes first, if that is in the valley and they came by the resort's page. A start filled in like this
+  goes with the trip: Back, or closing the trip, is the table alone again. A trip to "My hotel" itself doesn't start there.
 - A device with the flat map (its owner's choice, or too slow for 3D) has no table to show alone, and keeps the panels.
 
 **What the panel is for.** It answers two questions, so each thing in it has to change one of the answers.
@@ -231,7 +232,7 @@ The owner, 2026-12-23: the app opens on the table with no panel at all, and not 
 - Picking a resort folds the panel away, so that it is seen on the table and not under a list.
 - Over the table the panels are its own dark glass (`data-glass` on `main`), by the tokens they are drawn with.
 - When the panel comes, the model is framed for the room it leaves. A phone's half sheet hides the button for north
-  (the ring is a compass) and the closed resorts' labels (the list has them).
+  (the ring is a compass) and the resorts' labels (the list has them all, with the same numbers).
 - The language is in the layers menu while the table's glass is on.
 
 Tests: `apps/web/e2e/table-first.spec.ts`, `apps/web/tests/SnowToday.test.tsx`, `apps/web/tests/MapShell.test.tsx`,

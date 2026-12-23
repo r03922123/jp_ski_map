@@ -710,6 +710,7 @@
   --ring: #7fefff;
   --border: #7fefff2e;
   --input: #7fefff4d;
+  --destructive: #ff9d94;
   --color-ink: #eafcff;
   --color-mute: #a9bdd0;
   color-scheme: dark;
@@ -729,10 +730,15 @@
   --foreground: #eafcff;
   --card: #0b1018;
   --muted: #1b2a3a;
+  --muted-foreground: #a9bdd0;
   --border: #7fefff4d;
   color-scheme: dark;
   color: #eafcff;
   border: 1px solid #7fefff33;
+}
+/* the chosen bus line, on the layers button */
+[data-glass] [data-map-buttons] > button .text-primary {
+  color: #7fefff;
 }
 [data-glass]
   [data-map-buttons]
@@ -740,10 +746,10 @@
   .bg-slate-100:not([aria-pressed="true"]) {
   background: #1b2a3a;
 }
-/* a phone's half sheet lists every resort: over it the shut ones' labels make room */
+/* a phone's half sheet lists every resort with its depth: over it the model stands clear */
 @media (width < 48rem) {
   [data-glass]:not([data-immersed]):has(> [data-sheet][data-state="collapsed"])
-    .resort-label[data-closed] {
+    .resort-label[aria-pressed="false"] {
     display: none;
   }
 }

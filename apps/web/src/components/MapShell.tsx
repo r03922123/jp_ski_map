@@ -163,8 +163,14 @@ export function MapShell() {
     setRouteSetup(false);
     setMapEndpoint(null);
     if (reason === "cancel") edit({ type: "tripCancelled" });
+    // out of the trip is the table as the app opens (T9); a map with panels keeps them
+    setFolded(true);
     requestAnimationFrame(() => {
-      (planRouteButton.current ?? tripHeader.current)?.focus();
+      (
+        panelsBack.current ??
+        planRouteButton.current ??
+        tripHeader.current
+      )?.focus();
     });
   }
   const trip = useTrip();
@@ -424,6 +430,9 @@ export function MapShell() {
     pickingFirstDestination || (hasDestination && toEmptiedSinceLink.current),
     () => {
       if (pickingFirstDestination) setMapEndpoint(null);
+      // with a start the app filled in, back to before the trip, not to half of it
+      else if (trip.startFilled && filledStops.length === 0)
+        closeRouteSetup("cancel");
       else clearTo();
     },
   );
@@ -441,11 +450,15 @@ export function MapShell() {
       // its page may stand over the same resort's search result
       setExplorePlace(null);
       // the start the home panel counts from: where the user is, else My hotel, which the
-      // choice itself fills in; else they are asked
-      if (!origin && homeGeo)
-        edit({ type: "startSet", start: { by: "pin", pin: homeStart } });
-      chooseResort(id);
-      if (!origin && !homeGeo && !hotel) setRouteSetup(true);
+      // edit fills in itself; else they are asked. So are they once they cleared the start
+      const filled =
+        (homeGeo || hotel) && !hasDestination && !filledStops.length;
+      edit({
+        type: "resortChosen",
+        id,
+        from: homeGeo ? homeStart : undefined,
+      });
+      if (!origin && !filled) setRouteSetup(true);
     },
     onBusStop: (stop, from) => {
       setExplorePlace(null);
@@ -632,7 +645,12 @@ export function MapShell() {
   };
   const panelsBack = useRef<HTMLButtonElement>(null);
   const heldFocus = useRef(false);
+  // a view asked for once the panel is up, unless the hand, a resort or the field comes first
+  const framing = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a change of either ends the wait
+  useEffect(() => () => window.clearTimeout(framing.current), [area, in3D]);
   const foldAway = () => {
+    window.clearTimeout(framing.current);
     // asked now: some of it is gone, not hidden, once folded
     heldFocus.current ||=
       document.activeElement?.closest("[data-sheet], [data-guide-button]") !=
@@ -649,7 +667,9 @@ export function MapShell() {
     setTodayAsked((n) => n + 1);
     // once the panel is up, for the room it leaves
     if (!area && !handMoved.current)
-      window.setTimeout(frameValley, PANEL_MOVES_MS);
+      framing.current = window.setTimeout(() => {
+        if (!handMoved.current) frameValley();
+      }, PANEL_MOVES_MS);
     layersButton.current?.focus({ preventScroll: true });
   };
   useEffect(() => {

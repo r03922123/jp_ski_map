@@ -13,7 +13,7 @@ import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 const CELLS =
-  "grid grid-cols-[minmax(0,1fr)_5.5rem_2.75rem_3.25rem] items-center gap-x-2";
+  "grid grid-cols-[minmax(0,1fr)_5.5rem_2.75rem_3.25rem] items-center gap-x-2 max-[359px]:gap-x-1";
 
 /** No skiing there now: closed, or no lift running by the resort's own count. */
 const shut = (closed: Set<string>, id: string, snow: ResortSnow | undefined) =>

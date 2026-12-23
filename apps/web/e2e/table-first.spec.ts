@@ -113,11 +113,17 @@ test.describe("where the user is", () => {
     await expect(page.getByText(/from where you are/)).toBeVisible();
     await rows(page).first().getByRole("button").click();
     await page.getByRole("button", { name: "Go here" }).click();
-    await expect(
-      page.getByRole("combobox", { name: /^From/ }),
-    ).toHaveValue("Your location");
+    await expect(page.getByRole("combobox", { name: /^From/ })).toHaveValue(
+      "Your location",
+    );
     await expect(main(page)).not.toHaveAttribute("data-route-points", "0", {
       timeout: 15_000,
     });
+    // Back is out of the trip, start and all
+    await page.goBack();
+    await noPanels(page);
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("from"))
+      .toBeNull();
   });
 });

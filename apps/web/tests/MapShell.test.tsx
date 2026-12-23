@@ -14,6 +14,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapShell } from "@/components/MapShell";
 import type MapView from "@/components/MapView";
@@ -1249,6 +1250,22 @@ describe("MapShell trip rules", () => {
     await waitFor(() => expect(map().origin).toEqual(inn.coord));
     expect(fromBox()).toHaveValue("My hotel · Hotel Hakuba");
     expect(screen.getByRole("main")).not.toHaveAttribute("data-immersed");
+    // which goes with it: out of the trip is the table again, at its bare address
+    fireEvent.click(screen.getByRole("button", { name: "Close directions" }));
+    await waitFor(() => expect(map().selectedResortId).toBeNull());
+    await waitFor(() => expect(map().origin).toBeNull());
+    expect(map().table).toBe(true);
+    expect(screen.getByRole("main")).toHaveAttribute("data-immersed");
+    await waitFor(() => expect(query().get("from")).toBeNull());
+  });
+
+  it("draws no panel before the link is read", () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <MapShell />
+      </QueryClientProvider>,
+    );
+    expect(html).toMatch(/<main[^>]*data-immersed="true"/);
   });
 
   it("with no start in the link, the trip starts from My hotel", async () => {
@@ -1761,6 +1778,7 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
     await waitFor(() => expect(map().region).toBeNull());
     expect(map().valleyAsked).toBe(asked + 1);
+    await waitFor(() => expect(window.location.search).toBe(""));
   });
 
   it("an unknown region in a link is the whole valley", async () => {

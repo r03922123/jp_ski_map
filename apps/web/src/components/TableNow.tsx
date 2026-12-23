@@ -149,12 +149,12 @@ export function TableNow({
             aria-label={parts
               .map((p) => `${p.name} ${`${p.value} ${p.unit}`.trim()}`)
               .join(", ")}
-            className="flex min-h-11 flex-auto items-center justify-center gap-2.5 border-[#7fefff]/20 px-2.5 not-first:border-l hover:bg-[#7fefff]/10"
+            className="flex min-h-11 flex-auto not-first:shrink-0 items-center justify-center gap-2.5 border-[#7fefff]/20 px-2.5 max-[359px]:flex-wrap max-[359px]:gap-x-1.5 max-[359px]:gap-y-0 max-[359px]:px-1.5 not-first:border-l hover:bg-[#7fefff]/10"
           >
             {parts.map(({ Icon, name, value, unit }) => (
               <span
                 key={name}
-                className="flex items-baseline gap-1 whitespace-nowrap"
+                className="flex items-baseline gap-1 whitespace-nowrap max-[359px]:gap-0.5"
               >
                 <Icon
                   size={14}

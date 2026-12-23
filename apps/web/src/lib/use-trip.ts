@@ -33,6 +33,8 @@ export type TripState = {
   originSource: PlaceInput | null;
   // the place id a link gave the start, kept while it has not resolved to a place
   originLinkId: string | null;
+  // the app filled the start in for this trip, so it goes when the trip does (T9)
+  startFilled: boolean;
   // text the app puts in the search box when it sets the origin itself
   searchLabel: string | null;
   // bumped to remount (empty) the From box
@@ -73,7 +75,8 @@ export type TripEvent =
   | { type: "startSet"; start: StartPick }
   | { type: "startCleared" }
   // the resort list, the ranking or the picker
-  | { type: "resortChosen"; id: string }
+  // (`from`: where the user is, the start if the trip has none)
+  | { type: "resortChosen"; id: string; from?: TripPoint }
   // the To box (SPEC-web-app v1.8, BC-T1)
   | {
       type: "destinationChosen";
@@ -112,6 +115,7 @@ const NEW_TRIP: TripState = {
   originName: null,
   originSource: null,
   originLinkId: null,
+  startFilled: false,
   searchLabel: null,
   searchKey: 0,
   focusedSearchKey: null,
@@ -155,7 +159,7 @@ type StartFrom =
 // Sets the start, or clears it (null): the only writer of its fields, which each way of
 // setting it fills in its own way.
 function startAt(last: TripState, from: StartFrom | null): TripState {
-  const trip = { ...last, originLinkId: null };
+  const trip = { ...last, originLinkId: null, startFilled: false };
   if (!from) {
     return {
       ...trip,
@@ -296,9 +300,22 @@ const goesSomewhere = (trip: TripState): boolean =>
   trip.point !== null ||
   trip.stops.length > 0;
 
+/** A trip with no start gets one: where the user is, else My hotel, unless it goes there. */
+function fillStart(
+  trip: TripState,
+  hotel: SavedPlace | undefined,
+  here?: TripPoint,
+): TripState {
+  if (trip.origin) return trip;
+  if (here)
+    return { ...startAt(trip, { by: "pin", pin: here }), startFilled: true };
+  if (!hotel || sameCoord(trip.point?.coord, hotel.coord)) return trip;
+  return { ...startAt(trip, { by: "hotel", place: hotel }), startFilled: true };
+}
+
 /**
  * The trip after one edit, and the panel the edit opens, if any. A trip that had nowhere to go
- * and now has starts from My hotel, unless it has a start.
+ * and now has gets a start, unless it has one.
  */
 export function editTrip(
   trip: TripState,
@@ -313,9 +330,8 @@ export function editTrip(
       event.type === "pointChosen") &&
     !goesSomewhere(trip) &&
     goesSomewhere(next.trip);
-  return hotel && setsOut && !next.trip.origin
-    ? { ...next, trip: startAt(next.trip, { by: "hotel", place: hotel }) }
-    : next;
+  const here = event.type === "resortChosen" ? event.from : undefined;
+  return setsOut ? { ...next, trip: fillStart(next.trip, hotel, here) } : next;
 }
 
 function applyEdit(
@@ -344,7 +360,10 @@ function applyEdit(
     case "tripCancelled":
       return {
         trip: {
-          ...trip,
+          // Bus keeps it: its board is worth having with no destination
+          ...(trip.startFilled && trip.mode === "walk"
+            ? startAt(trip, null)
+            : trip),
           storedBusChoice: null,
           chosenResortId: null,
           point: null,
@@ -489,8 +508,8 @@ export function restoreTrip(
     });
   // the bare link is the table, for everyone (SPEC-hakuba-table T9): My hotel is the start of
   // a trip, and there is none yet
-  return hotel && (goesSomewhere(trip) || trip.mode === "bus")
-    ? startAt(trip, { by: "hotel", place: hotel })
+  return goesSomewhere(trip) || trip.mode === "bus"
+    ? fillStart(trip, hotel)
     : trip;
 }
 
