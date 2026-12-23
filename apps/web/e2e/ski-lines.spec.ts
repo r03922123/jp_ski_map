@@ -97,7 +97,7 @@ test("every run and lift layer sits under the lodging pins and the route", async
     .toEqual([...ours, ...above]);
 });
 
-/** A point on bare map (no panel or marker) where a line of this kind is the top tap target. */
+/** A point on bare map (no panel or marker) where a tap can only mean one named line of this kind. */
 function bareLine(page: Page, kind: "run" | "lift") {
   return page.evaluate(
     ({ kind, layer }) => {
@@ -114,13 +114,16 @@ function bareLine(page: Page, kind: "run" | "lift") {
               c[i][1] + (c[i + 1][1] - c[i][1]) * t,
             ]);
             const el = document.elementFromPoint(p.x, p.y);
-            const top = map.queryRenderedFeatures([p.x, p.y], {
+            const hits = map.queryRenderedFeatures([p.x, p.y], {
               layers: taps,
-            })[0];
+            });
+            const top = hits[0];
             if (
               el?.classList.contains("maplibregl-canvas") &&
               top?.layer.id === "ski-lines-hit" &&
-              top.properties.kind === kind
+              top.properties.kind === kind &&
+              top.properties.name &&
+              hits.every((h) => h.properties.id === top.properties.id)
             )
               return {
                 x: p.x,
@@ -146,7 +149,7 @@ test("a click on a lift opens its card, the start unchanged", async ({
   expect(hit, "a lift on bare map").not.toBeNull();
   if (!hit) return;
   await page.mouse.click(hit.x, hit.y);
-  const title = hit.name?.split(", ")[0] || "Unnamed lift";
+  const title = hit.name?.split(", ")[0] ?? "";
   const card = page.getByRole("group", { name: title });
   await expect(card).toBeVisible();
   await expect(card).toContainText("lift");
@@ -197,7 +200,7 @@ test("a run's card shows its height profile, and a hover over it puts a ring on 
   if (!hit) return;
   await page.mouse.click(hit.x, hit.y);
   const card = page.getByRole("group", {
-    name: hit.name?.split(", ")[0] || "Unnamed run",
+    name: hit.name?.split(", ")[0] ?? "",
   });
   const chart = card.getByRole("slider", { name: "Height profile" });
   await expect(chart).toBeVisible();
@@ -278,7 +281,7 @@ for (const size of [
       else await page.mouse.click(hit.x, hit.y);
       await expect(
         page.getByRole("group", {
-          name: hit.name?.split(", ")[0] || "Unnamed run",
+          name: hit.name?.split(", ")[0] ?? "",
         }),
       ).toBeVisible();
       await expect(async () => {

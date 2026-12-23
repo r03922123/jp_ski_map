@@ -90,7 +90,8 @@ export function MapCard({
   return (
     // data-map-card: the map frames a picked run clear of this card (SPEC-ski-runs v1.5)
     <fieldset
-      data-map-card
+      // "plain": over the table it is dark glass (globals.css); a resort's has its own sky
+      data-map-card="plain"
       aria-labelledby={titleId}
       className="surface fixed right-(--safe-right) bottom-0 left-(--safe-left) z-30 max-h-[75dvh] overflow-y-auto m-0 flex min-w-0 flex-col gap-2 rounded-t-[16px] border-0 px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] md:bottom-[calc(1rem+var(--safe-bottom))] md:right-[calc(1rem+var(--safe-right))] md:left-[calc(26rem+var(--safe-left))] md:max-w-96 md:rounded-[16px] md:pb-3"
     >

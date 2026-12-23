@@ -23,10 +23,15 @@ import {
   panorama,
   regionView,
   TABLE_BEARING,
+  TABLE_EXAGGERATION,
   TABLE_PITCH,
 } from "@/lib/table";
 
 const PANORAMA_EDGE_PX = 24;
+/** As close as a fit goes, on the table and off it. */
+const LINE_MAX_ZOOM = 16;
+/** Room for a picked line's outline, which is wider than the line. */
+const OUTLINE_PX = 12;
 /** How much taller than the window is wide the row of resorts stands up the valley. */
 const UPRIGHT_SHAPE = 1.35;
 const SMALL_PHONE_PX = 640; // where the map's buttons lie in a row (globals.css)
@@ -230,7 +235,9 @@ function run(
       });
       return;
     case "frameSki":
-      if (table && move.region) {
+      // one line keeps the way you were looking; a flat fit would leave out its heights, and
+      // the card then lies over its lower end
+      if (table && (move.region || move.spots)) {
         const canvas = map.getCanvas();
         const padding = cardPaddingOf(map);
         // under the way back to the valley
@@ -241,12 +248,27 @@ function run(
         );
         // and over the credits
         padding.bottom = Math.max(padding.bottom, 56);
+        if (!move.region) {
+          padding.top += OUTLINE_PX;
+          padding.bottom += OUTLINE_PX;
+        }
         map.easeTo({
           ...regionView({
             width: canvas.clientWidth,
             height: canvas.clientHeight,
             padding,
-            region: move.region,
+            region: move.region ?? {
+              spots: move.spots ?? [],
+              bearing: map.getBearing(),
+            },
+            ...(!move.region && {
+              maxZoom: LINE_MAX_ZOOM,
+              ground: (at) => {
+                // 0 where the tile is not there yet; no ground here is at the sea
+                const drawn = map.queryTerrainElevation?.(at);
+                return drawn ? drawn / TABLE_EXAGGERATION : null;
+              },
+            }),
           }),
           padding,
           duration: ms(1400),
@@ -258,7 +280,7 @@ function run(
         padding: cardPaddingOf(map),
         // as the route fit: replaces what an ease left on the map instead of adding to it
         absolutePadding: true,
-        maxZoom: 16,
+        maxZoom: LINE_MAX_ZOOM,
         // the view navigation leaves is tilted
         ...(table ? stand : { pitch: 0 }),
         duration: ms(table ? 1400 : 600),

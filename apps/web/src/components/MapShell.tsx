@@ -1256,6 +1256,7 @@ export function MapShell() {
         sunHours={hours.map((h) => h.sun)}
         airNow={airNow}
         onSelectSkiLine={card.selectLine}
+        onChooseSkiLine={card.chooseLine}
         routeFilter={routeFilter}
         showBusLines={showBusLines}
         onSelectBusStop={card.selectBusStop}

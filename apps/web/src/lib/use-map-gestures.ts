@@ -14,6 +14,7 @@ import {
   skiLineOf,
 } from "@/components/map/SkiLinesLayer";
 import type { Coord } from "@/lib/api";
+import { linesUnder, TIE_PX } from "@/lib/pick-line";
 
 // MapLibre's own double-click needs both clicks well inside this; OSes default to ~500 ms,
 // but a longer wait makes every single pick feel late
@@ -43,6 +44,7 @@ export function useMapGestures({
   onDropPin,
   onMapTap,
   onSelectSkiLine,
+  onChooseSkiLine,
   onSelectBusStop,
 }: {
   piloting: boolean;
@@ -52,6 +54,8 @@ export function useMapGestures({
   onDropPin?: (coord: Coord, name: string | null, id?: string | null) => void;
   onMapTap?: () => void;
   onSelectSkiLine?: (line: SkiLine) => void;
+  /** several lie too close together to tell which was meant */
+  onChooseSkiLine?: (lines: SkiLine[]) => void;
   onSelectBusStop?: (stop: BusStopPick) => void;
 }) {
   // A double-click (double-tap) zooms; its first click must not also drop a pin.
@@ -161,11 +165,28 @@ export function useMapGestures({
         ? skiLineOf(feature.properties)
         : null;
     if (line && onSelectSkiLine) {
-      if (byFinger) onSelectSkiLine(line);
+      // the top one is not always the nearest (v1.6); measured now, before the map can move
+      const hits = (e.features ?? []).filter(
+        (f) => f.layer.id === SKI_HIT_LAYER,
+      );
+      const near =
+        new Set(hits.map((f) => f.properties?.id)).size > 1
+          ? linesUnder(
+              hits,
+              e.point,
+              (at) => e.target.project(at),
+              byFinger ? TIE_PX.finger : TIE_PX.mouse,
+            )
+          : [line];
+      const pick = () => {
+        if (near.length > 1 && onChooseSkiLine) onChooseSkiLine(near);
+        else onSelectSkiLine(near[0]);
+      };
+      if (byFinger) pick();
       else
         pendingPick.current = setTimeout(() => {
           pendingPick.current = null;
-          onSelectSkiLine(line);
+          pick();
         }, DOUBLE_CLICK_MS);
       return;
     }

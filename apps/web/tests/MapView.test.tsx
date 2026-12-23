@@ -6,6 +6,7 @@ import { MAP_STYLE_URL } from "@/lib/map-config";
 import type { Camera } from "@/lib/nav/camera";
 import { type LngLat, mapPadding } from "@/lib/route-geo";
 import type { SavedMarker } from "@/lib/saved-places";
+import { type Padding, regionView } from "@/lib/table";
 import type { CardOnMap } from "@/lib/use-map-card";
 import walkFixture from "./fixtures/route-walk.json";
 
@@ -152,8 +153,11 @@ const pinCard = (at: { lat: number; lng: number }): CardOnMap => ({
   kind: "pin",
   at,
 });
-const runCard = (frame: { key: string; bounds: [LngLat, LngLat] }) =>
-  ({ kind: "line", id: "r1", ring: null, frame }) satisfies CardOnMap;
+const runCard = (frame: {
+  key: string;
+  bounds: [LngLat, LngLat];
+  spots?: [number, number, number][];
+}) => ({ kind: "line", id: "r1", ring: null, frame }) satisfies CardOnMap;
 
 describe("MapView basemap (SPEC-web-app v1.30)", () => {
   it("hands MapLibre the plain style URL on the first render", () => {
@@ -471,6 +475,56 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     expect(pick).not.toHaveBeenCalled();
   });
 
+  // v1.6: the tap targets overlap, and the one drawn on top is not always the nearest
+  it("a tap takes the nearest line, and asks where two are too close to tell", () => {
+    const line = vi.fn();
+    const ask = vi.fn();
+    render(
+      view(
+        null,
+        () => {},
+        {},
+        {
+          onDropPin: () => {},
+          onSelectSkiLine: line,
+          onChooseSkiLine: ask,
+        },
+      ),
+    );
+    const at = (id: string, y: number) => ({
+      ...LIFT,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [0, y],
+          [100, y],
+        ],
+      },
+      properties: { ...LIFT.properties, id },
+    });
+    const tap = (features: unknown[]) =>
+      act(() => {
+        touch("onTouchStart");
+        touch("onTouchEnd");
+        h.props.onClick({
+          features,
+          lngLat: { lng: 0, lat: 0 },
+          point: { x: 50, y: 0 },
+          target: { project: ([x, y]: number[]) => ({ x, y }) },
+          originalEvent: { detail: 1 },
+        });
+      });
+    tap([at("top", 8), at("near", 0)]);
+    expect(line).toHaveBeenCalledWith(expect.objectContaining({ id: "near" }));
+    expect(ask).not.toHaveBeenCalled();
+    tap([at("top", 3), at("near", 0)]);
+    expect(ask).toHaveBeenCalledWith([
+      expect.objectContaining({ id: "near" }),
+      expect.objectContaining({ id: "top" }),
+    ]);
+    expect(line).toHaveBeenCalledTimes(1);
+  });
+
   // a mouse double-click zooms; in a resort most land on a run's 16 px band
   it("a mouse double-click on a run zooms and opens no card", () => {
     const line = vi.fn();
@@ -609,6 +663,96 @@ describe("MapView frames a picked run or resort", () => {
   });
   // past the sheet's 200 ms height transition, when the fit measures the covers
   const settle = () => act(() => vi.advanceTimersByTime(300));
+
+  it("on the table a line is framed by its heights, seen the way you were looking", () => {
+    cover("data-map-card", 500);
+    const spots: [number, number, number][] = [
+      [137.8, 36.7, 1400],
+      [137.81, 36.71, 900],
+    ];
+    const { rerender } = render(view(null, () => {}, {}, { table: true }));
+    act(() => h.props.onLoad({ target: h.map }));
+    settle();
+    h.map.easeTo.mockClear();
+    const frame = { ...RUN, spots };
+    rerender(view(null, () => {}, {}, { table: true, card: runCard(frame) }));
+    settle();
+    expect(h.map.fitBounds).not.toHaveBeenCalled();
+    const [opts] = h.map.easeTo.mock.calls.at(-1) as [
+      {
+        zoom: number;
+        pitch: number;
+        bearing: number;
+        padding: { bottom: number };
+      },
+    ];
+    expect(opts).toMatchObject({ pitch: 60, bearing: h.map.getBearing() });
+    expect(opts.zoom).toBeLessThanOrEqual(16);
+    // the card, and the outline around the line
+    expect(opts.padding.bottom).toBeGreaterThan(800 - 500);
+  });
+
+  it("the drawn ground's height counts in metres, and a tile not there yet for nothing", () => {
+    const spots: [number, number, number][] = [
+      [137.8, 36.7, 1400],
+      [137.81, 36.71, 900],
+    ];
+    const framed = (drawn: (() => number) | undefined) => {
+      Object.assign(h.map, { queryTerrainElevation: drawn });
+      const { rerender, unmount } = render(
+        view(null, () => {}, {}, { table: true }),
+      );
+      act(() => h.props.onLoad({ target: h.map }));
+      settle();
+      h.map.easeTo.mockClear();
+      const card = runCard({ ...RUN, spots });
+      rerender(view(null, () => {}, {}, { table: true, card }));
+      settle();
+      const [{ center, zoom, padding }] = h.map.easeTo.mock.calls.at(-1) as [
+        ReturnType<typeof regionView> & { padding: Padding },
+      ];
+      unmount();
+      return { center, zoom, padding };
+    };
+    try {
+      const { padding, ...own } = framed(undefined);
+      const room = { width: 400, height: 800, padding };
+      const line = { ...room, region: { spots, bearing: 0 }, maxZoom: 16 };
+      // MapLibre answers 0, not null, where no tile has loaded
+      expect(framed(() => 0).center[1]).toBeCloseTo(own.center[1], 4);
+      // and 1.5 times the height where one has
+      const real = regionView({ ...line, ground: () => 1150 });
+      expect(framed(() => 1725)).toMatchObject({
+        center: real.center,
+        zoom: real.zoom,
+      });
+    } finally {
+      Object.assign(h.map, { queryTerrainElevation: undefined });
+    }
+  });
+
+  it("asking which line was meant leaves the region where it was tapped", () => {
+    const region = {
+      resortId: "happo-one",
+      bounds: RUN.bounds,
+      spots: [
+        [137.8, 36.7, 1400],
+        [137.81, 36.71, 900],
+      ] as [number, number, number][],
+      bearing: -90,
+    };
+    const { rerender } = render(
+      view(null, () => {}, {}, { table: true, region }),
+    );
+    act(() => h.props.onLoad({ target: h.map }));
+    settle();
+    expect(h.map.easeTo).toHaveBeenCalled();
+    h.map.easeTo.mockClear();
+    const card: CardOnMap = { kind: "lines", frame: null };
+    rerender(view(null, () => {}, {}, { table: true, region, card }));
+    settle();
+    expect(h.map.easeTo).not.toHaveBeenCalled();
+  });
 
   it("fits a tapped run's whole line once, above its card, after the finger lifts", () => {
     cover("data-map-card", 500); // the card's top edge on the 400 x 800 map

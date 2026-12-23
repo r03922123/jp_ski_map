@@ -101,8 +101,26 @@ describe("shownCard", () => {
             [137.8, 36.7],
             [137.8, 36.71],
           ],
+          // every point of it with a height, for the tilted table
+          spots: skyline.geometry.coordinates.map(([lng, lat]) => [
+            lng,
+            lat,
+            expect.any(Number),
+          ]),
         },
       },
+    });
+  });
+
+  it("several lines under one tap frame nothing: the map stays where it was tapped", () => {
+    const card: Picked = {
+      kind: "lines",
+      lines: [skylineLine, { ...skylineLine, id: "r2" }],
+    };
+    expect(show(card)).toEqual({
+      card,
+      lines: [],
+      onMap: { kind: "lines", frame: null },
     });
   });
 

@@ -148,6 +148,8 @@ export type MapViewProps = {
   onMapTap?: () => void;
   /** A tap or click on a run or lift (SPEC-ski-runs v1.1). */
   onSelectSkiLine?: (line: SkiLine) => void;
+  /** The same where several lie too close to tell apart (v1.6), nearest first. */
+  onChooseSkiLine?: (lines: SkiLine[]) => void;
   /** Tap on a live camera pin. */
   onSelectCam?: (resortId: string) => void;
   /**
@@ -269,6 +271,7 @@ export default function MapView({
   onDropPin,
   onMapTap,
   onSelectSkiLine,
+  onChooseSkiLine,
   onSelectCam,
   showCams = false,
   showSkiLines = true,
@@ -310,6 +313,7 @@ export default function MapView({
     onDropPin,
     onMapTap,
     onSelectSkiLine,
+    onChooseSkiLine,
     onSelectBusStop,
   });
 
@@ -486,6 +490,7 @@ export default function MapView({
         : card && card.kind !== "pin"
           ? card.frame
           : null,
+    hold: card?.kind === "lines",
     follow: cam && { key: camKey, camera: cam },
     table,
     home:

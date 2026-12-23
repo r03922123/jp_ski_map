@@ -37,14 +37,14 @@ export function BusStopCard({
         <div className="flex gap-2 text-sm font-semibold">
           <button
             type="button"
-            className="min-h-11 rounded-xl bg-primary text-white px-3"
+            className="min-h-11 rounded-xl bg-primary text-primary-foreground px-3"
             onClick={() => onRoute(true)}
           >
             {t.busesFromHere}
           </button>
           <button
             type="button"
-            className="min-h-11 rounded-xl bg-sky-50 text-primary px-3"
+            className="min-h-11 rounded-xl bg-secondary text-primary px-3"
             onClick={() => onRoute(false)}
           >
             {t.goHere}

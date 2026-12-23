@@ -1034,6 +1034,10 @@ describe("MapShell ski cards", () => {
           [137.8, 36.7],
           [137.8, 36.7009],
         ],
+        spots: [
+          [137.8, 36.7, expect.any(Number)],
+          [137.8, 36.7009, expect.any(Number)],
+        ],
       }),
     );
     act(() => map().onSelectResort("happo-one"));

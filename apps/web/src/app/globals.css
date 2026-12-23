@@ -713,7 +713,8 @@
 }
 /* the panels over the table, by the tokens they are drawn with. No backdrop-filter on the sheet:
    the header inside it is fixed to the window, and would be to the sheet */
-[data-glass] > [data-sheet] {
+[data-glass] > [data-sheet],
+[data-glass] [data-map-card="plain"] {
   --background: #101925;
   --foreground: #eafcff;
   --card: #0b1018;
@@ -744,6 +745,14 @@
 [data-glass] > [data-sheet] [data-trip-header] input[role="combobox"] {
   background: #101925;
   border-color: #7fefff4d;
+}
+/* black runs and grey lifts need a light ground: the profile's chart, and a line's sample */
+[data-glass] [data-map-card="plain"] [role="slider"] {
+  --foreground: #0b1018;
+  background: #eaf1f7;
+}
+[data-glass] [data-line-swatch] {
+  box-shadow: 0 0 0 1.5px #eafcff;
 }
 /* its layers menu, too; a pressed button keeps the app's blue */
 [data-glass] [data-map-buttons] > fieldset {

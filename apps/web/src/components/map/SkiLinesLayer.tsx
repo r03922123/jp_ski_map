@@ -98,7 +98,8 @@ const RUN_COLOR_BY_DIFFICULTY = [
 // the valley overview (zoom 11) shows every resort's lines (v1.3)
 const MINZOOM = 10;
 
-const width = (at10: number, at16: number): ExpressionSpecification => [
+type Width = number | ExpressionSpecification;
+const width = (at10: Width, at16: Width): ExpressionSpecification => [
   "interpolate",
   ["linear"],
   ["zoom"],
@@ -129,14 +130,29 @@ export function SkiLinesLayer({
   const bold = regionId ? 1.7 : 1;
   const faded = regionId
     ? {
-        "line-opacity": [
-          "case",
-          ["==", ["get", "resortId"], regionId],
-          1,
-          0.3,
-        ] as ExpressionSpecification,
+        "line-opacity": (selectedId
+          ? // the picked line stands out of its own resort's as well (v1.6)
+            [
+              "case",
+              ["==", ["get", "id"], selectedId],
+              1,
+              ["==", ["get", "resortId"], regionId],
+              0.45,
+              0.2,
+            ]
+          : [
+              "case",
+              ["==", ["get", "resortId"], regionId],
+              1,
+              0.3,
+            ]) as ExpressionSpecification,
       }
     : {};
+  // a black run on the dark table is told by its white edge
+  const edge = (px: number, dark: number): Width =>
+    regionId
+      ? ["match", ["get", "difficulty"], ["advanced", "expert"], dark, px]
+      : px;
   const visibility = visible ? "visible" : "none";
   return (
     // MapLibre fetches and parses the URL in its worker; cached an hour by the API
@@ -167,7 +183,7 @@ export function SkiLinesLayer({
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": "#ffffff",
-          "line-width": width(2.5 * bold, 8),
+          "line-width": width(edge(2.5 * bold, 3.3 * bold), edge(8, 9.5)),
           ...faded,
         }}
       />

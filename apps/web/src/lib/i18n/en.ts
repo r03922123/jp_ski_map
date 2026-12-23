@@ -613,6 +613,8 @@ export const en = {
   busNoteFar:
     "Bus guidance works near the start. You're far from it right now.",
   skiWords: {} as Record<string, string>,
+  whichLine: "Which one?",
+  noLineName: "No name on the map",
   heightProfile: "Height profile",
   profileNoPoint: "No point picked: use the arrow keys",
   profileAlong: (at: string, km: string) => `${at}, ${km} km along`,

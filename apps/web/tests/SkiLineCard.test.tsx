@@ -71,9 +71,9 @@ describe("SkiLineCard", () => {
       />,
     );
     expect(
-      screen.getByRole("group", { name: "Unnamed lift" }),
+      screen.getByRole("group", { name: "Chair lift" }),
     ).toBeInTheDocument();
-    expect(kindLine()).toBe("Chair lift · Happo-One");
+    expect(kindLine()).toBe("No name on the map · Happo-One");
   });
 
   it("a run of unknown difficulty says so", () => {
@@ -85,7 +85,9 @@ describe("SkiLineCard", () => {
         onClose={() => {}}
       />,
     );
-    expect(kindLine()).toBe("Run, difficulty unknown · Happo-One");
+    expect(
+      screen.getByRole("group", { name: "Run, difficulty unknown" }),
+    ).toBeInTheDocument();
   });
 
   // SPEC-ski-runs v1.2: OpenSkiMap's numbers, as label and value
@@ -229,7 +231,7 @@ describe("SkiLineCard", () => {
     expect(onPoint).toHaveBeenLastCalledWith(null);
   });
 
-  it("a flat profile's axis names its one real height", () => {
+  it("a profile without any rise or fall is no chart, only a grey block", () => {
     render(
       <SkiLineCard
         line={run}
@@ -237,7 +239,7 @@ describe("SkiLineCard", () => {
           ...full,
           properties: {
             ...full.properties,
-            profile: { heightsM: [1200, 1200, 1200], resolutionM: 50 },
+            profile: { heightsM: [808, 808], resolutionM: 17 },
           },
         }}
         resortName="Happo-One"
@@ -245,7 +247,8 @@ describe("SkiLineCard", () => {
         onClose={() => {}}
       />,
     );
-    expect(screen.getAllByText("1200 m")).toHaveLength(2);
-    expect(screen.queryByText("1199 m")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.queryByText("Ascent")).toBeNull();
+    expect(screen.getByText("Distance")).toBeInTheDocument();
   });
 });

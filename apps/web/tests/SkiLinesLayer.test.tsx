@@ -106,4 +106,22 @@ describe("run colours (SPEC-ski-runs, Japan convention)", () => {
     expect(style(SKI_HIT_LAYER).paint["line-opacity"]).toBe(0);
     expect(style(SKI_HIT_LAYER).paint["line-width"]).toBeGreaterThanOrEqual(16);
   });
+
+  it("close up on the table the picked line is bright, its resort's others and the rest step back", () => {
+    const { container } = render(
+      <SkiLinesLayer regionId="happo-one" selectedId="r1" />,
+    );
+    for (const id of ["ski-runs", "ski-lifts"]) {
+      const { paint } = JSON.parse(
+        container
+          .querySelector(`[data-layer="${id}"]`)
+          ?.getAttribute("data-style") ?? "{}",
+      );
+      const [, picked, bright, , own, rest] = paint["line-opacity"];
+      expect(picked).toEqual(["==", ["get", "id"], "r1"]);
+      expect(bright).toBe(1);
+      expect(own).toBeLessThan(0.6);
+      expect(rest).toBeLessThan(own);
+    }
+  });
 });
