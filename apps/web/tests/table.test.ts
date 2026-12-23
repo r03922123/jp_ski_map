@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type Box,
@@ -9,6 +10,7 @@ import {
   resetTableLookForTests,
   setTableLook,
   tooSlow,
+  useTableLook,
 } from "@/lib/table";
 
 const phone = {
@@ -121,6 +123,18 @@ describe("what the device remembers", () => {
     expect(localStorage.getItem("hakuba:table-look")).toMatch(/^slow@\d+$/);
     setTableLook("flat");
     expect(localStorage.getItem("hakuba:table-look")).toBe("flat");
+  });
+  it("tries the table again a day after the guard's verdict", () => {
+    const lookAfter = (hours: number) => {
+      localStorage.setItem(
+        "hakuba:table-look",
+        `slow@${Date.now() - hours * 3_600_000}`,
+      );
+      resetTableLookForTests();
+      return renderHook(() => useTableLook()).result.current;
+    };
+    expect(lookAfter(23)).toBe("slow");
+    expect(lookAfter(25)).toBe("auto");
   });
 });
 
