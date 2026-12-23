@@ -18,13 +18,20 @@ let ownPops = 0; // pops we caused by taking an entry back
 let latestSearch: string | null = null;
 let listening = false;
 
+/** An empty query has to be written as the bare path: "" would keep the old one. */
+const address = (search: string) => search || window.location.pathname;
+
 function restoreLatest() {
   // the mirror writes no fragment, so a popped-to entry's #import= link is gone too
   if (
     latestSearch !== null &&
     (window.location.search !== latestSearch || window.location.hash !== "")
   ) {
-    window.history.replaceState(window.history.state, "", latestSearch);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      address(latestSearch),
+    );
   }
 }
 
@@ -40,7 +47,7 @@ function onPopState() {
 /** The URL mirror: replace the current entry's query, and remember it. */
 export function mirrorUrl(search: string) {
   latestSearch = search;
-  window.history.replaceState(null, "", search);
+  window.history.replaceState(null, "", address(search));
 }
 
 export function useBackToClose(open: boolean, close: () => void) {

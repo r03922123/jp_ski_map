@@ -291,8 +291,34 @@ const fillOpenStop = (trip: TripState, place: PlaceInput): TripState => {
   return open ? fillStop(trip, open.key, place) : trip;
 };
 
-/** The trip after one edit, and the panel the edit opens, if any. */
+const goesSomewhere = (trip: TripState): boolean =>
+  selectedResortOf(trip) !== null ||
+  trip.point !== null ||
+  trip.stops.length > 0;
+
+/**
+ * The trip after one edit, and the panel the edit opens, if any. A trip that had nowhere to go
+ * and now has starts from My hotel, unless it has a start.
+ */
 export function editTrip(
+  trip: TripState,
+  event: TripEvent,
+  world: TripWorld,
+): { trip: TripState; opens?: TripOpens } {
+  const next = applyEdit(trip, event, world);
+  const hotel = world.savedPlaces.find((p) => p.label === "hotel");
+  const setsOut =
+    (event.type === "resortChosen" ||
+      event.type === "destinationChosen" ||
+      event.type === "pointChosen") &&
+    !goesSomewhere(trip) &&
+    goesSomewhere(next.trip);
+  return hotel && setsOut && !next.trip.origin
+    ? { ...next, trip: startAt(next.trip, { by: "hotel", place: hotel }) }
+    : next;
+}
+
+function applyEdit(
   trip: TripState,
   event: TripEvent,
   world: TripWorld,
@@ -436,7 +462,7 @@ export function editTrip(
 }
 
 /**
- * The trip a link holds. With no start in it, the trip starts from My hotel, like Google
+ * The trip a link holds. A trip with no start in it starts from My hotel, like Google
  * starting from Home.
  */
 export function restoreTrip(
@@ -461,7 +487,11 @@ export function restoreTrip(
       coord: view.origin,
       id: view.originId,
     });
-  return hotel ? startAt(trip, { by: "hotel", place: hotel }) : trip;
+  // the bare link is the table, for everyone (SPEC-hakuba-table T9): My hotel is the start of
+  // a trip, and there is none yet
+  return hotel && (goesSomewhere(trip) || trip.mode === "bus")
+    ? startAt(trip, { by: "hotel", place: hotel })
+    : trip;
 }
 
 const sameCoord = (a: Coord | null | undefined, b: Coord | null) =>

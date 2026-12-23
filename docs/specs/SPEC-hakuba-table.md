@@ -86,7 +86,7 @@ Picked in the layers panel, on the table only. The number on each resort's label
 
 ## T4: the modes
 
-- A start without a destination is a trip too, so someone with "My hotel" saved, which is the start on every visit,
+- (Changed in T9: the bare link has no start.) A start without a destination is a trip too, so someone with "My hotel" saved, which is the start on every visit,
   opens on the field map with the resorts ranked from there. The table is one tap away.
 - `?view=table|field` is written only when it was picked by hand; without it a plan is on the table and a trip on the
   field map. The next change between the two forgets the pick.
@@ -165,11 +165,11 @@ source and time. A number whose oldest part is over 90 minutes old is dimmed, as
 **The panels fold away** (`data-immersed` on `main`), so that the model has the whole screen:
 
 - Pressing the table's button, or moving the model by hand, folds the header, the sheet and the guide's button away. A
-  finger's tap on bare ground does the same, and brings them back (a mouse click there still drops a pin).
+  finger's tap on bare ground does the same (a mouse click there still drops a pin). No tap brings them back.
 - What stays: the map's buttons in dark glass, the line, and "Search · Today", which brings both panels back.
   Escape does too.
-- Opening the app does not fold them: someone who came to ask where to ski today finds the answer first. Nothing folds
-  by itself after a while, because that would take the page from someone reading it.
+- ~~Opening the app does not fold them.~~ Since T9 it opens folded. Nothing folds by itself after a while, because
+  that would take the page from someone reading it.
 - The button frames the valley anew in the larger room. A hand's own move is never followed by one of the camera's.
 - With the screen to itself the model is framed larger: the hills to the east may run out of it, the resorts may not.
 - A folded panel is out of the tab order, and focus that was in it goes to "Search · Today".
@@ -205,3 +205,34 @@ everything is drawn by our own shaders from the valley's data (`apps/web/src/lib
 - Dropped: a plane to slice the model with (we have no data from under the ground), and point clouds.
 
 Tests: `apps/web/tests/table-print.test.ts` and the baselines of T5.
+
+## T9: the table first
+
+The owner, 2026-12-23: the app opens on the table with no panel at all, and not at `?mode=walk`.
+
+**Opening**
+- `/` is the table alone: the model, the map's buttons, the line and "Search · Today". The first paint has no panel
+  either, so none flashes by. The same for everyone, also with "My hotel" saved.
+- The address stays `/`. `mode` is written only once there is a start, a destination or a stop, or for Bus. An old
+  `?mode=walk` opens the table and becomes `/`. A trip's link opens on its trip, as before.
+- "My hotel" is the start of a trip, not of a visit: it is filled in when a destination is chosen with no start. Where
+  the user is comes first, if that is in the valley and they came by the resort's page.
+- A device with the flat map (its owner's choice, or too slow for 3D) has no table to show alone, and keeps the panels.
+
+**What the panel is for.** It answers two questions, so each thing in it has to change one of the answers.
+
+| Question | Kept | Dropped, and why |
+|---|---|---|
+| When does the bus go? | The next one, and "All buses" for the board | The two after it (on the board); the chips "Next bus", "Food nearby", "Ski today" and "My hotel" (each a second way to something already on the screen) |
+| Where to ski today? | Depth as on the resort's label, "+12" when new snow fell, lifts running, the ride | The sort and filters: all ten resorts take the Hakuba Valley pass, five of ten don't say whether they have night skiing, and nobody walks to most of them. The three-day bars and walking time are on the resort's page and in a trip |
+
+- Deepest first. A closed resort, or one with no lift running, is last and says so: on a day with no new snow the old
+  order was in truth "nearest", with a closed resort second. The Walk tab of a trip keeps the ranking and its filters.
+- Picking a resort folds the panel away, so that it is seen on the table and not under a list.
+- Over the table the panels are its own dark glass (`data-glass` on `main`), by the tokens they are drawn with.
+- When the panel comes, the model is framed for the room it leaves. A phone's half sheet hides the button for north
+  (the ring is a compass) and the closed resorts' labels (the list has them).
+- The language is in the layers menu while the table's glass is on.
+
+Tests: `apps/web/e2e/table-first.spec.ts`, `apps/web/tests/SnowToday.test.tsx`, `apps/web/tests/MapShell.test.tsx`,
+`apps/web/tests/use-trip.test.ts`, `apps/web/tests/url-state.test.ts`.

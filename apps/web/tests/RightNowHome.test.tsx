@@ -32,7 +32,7 @@ const ANSWERS: Record<string, unknown> = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("leads each departure with minutes, once the buses have loaded", async () => {
+it("shows the next departure, and the board behind it has the rest", async () => {
   window.localStorage.clear();
   vi.stubGlobal(
     "fetch",
@@ -44,25 +44,25 @@ it("leads each departure with minutes, once the buses have loaded", async () => 
     }),
   );
   const noop = () => {};
+  const onOpenBus = vi.fn();
   const { container } = render(
     <QueryClientProvider client={new QueryClient()}>
       <RightNowHome
         origin={HAKUBA_STATION.coord}
-        usingFallback
+        from="station"
         resorts={[]}
-        myHotel={null}
         onSelectResort={noop}
-        onOpenBus={noop}
-        onOpenSkiToday={noop}
-        onOpenFoodNearby={noop}
-        onOpenMyHotel={noop}
+        onOpenBus={onOpenBus}
       />
     </QueryClientProvider>,
   );
 
   // it hung on "Loading departures…": the unused fallback query never starts
   expect(await screen.findByText(/^in 1[12] min$/)).toBeInTheDocument();
-  expect(container.querySelectorAll("[data-departure-mins]")).toHaveLength(2);
+  expect(container.querySelectorAll("[data-departure-mins]")).toHaveLength(1);
+  expect(screen.getByText("1 min walk · from Hakuba Station")).toBeVisible();
+  screen.getByRole("button", { name: "All buses" }).click();
+  expect(onOpenBus).toHaveBeenCalledOnce();
   expect(screen.queryByText("Loading departures…")).not.toBeInTheDocument();
 });
 

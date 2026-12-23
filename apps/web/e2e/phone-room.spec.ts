@@ -366,6 +366,7 @@ test.describe("on the table, whose layers menu is the longest", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     // the table's menu has the projections; the header has the searched resort
     await open(page, "/");
+    await page.getByRole("button", { name: "Search · Today" }).tap();
     await search(page).fill("goryu");
     await page.getByRole("option", { name: /GORYU/i }).first().tap();
     await expect(page.locator("[data-place-card-resort]")).toBeVisible();

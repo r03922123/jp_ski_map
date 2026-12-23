@@ -44,6 +44,7 @@ test("a hand on the model folds the panels away; the button brings them back", a
   await open(page);
   await tableLit(page);
   const search = page.getByRole("button", { name: "Plan route" });
+  await page.getByRole("button", { name: "Search · Today" }).click();
   await expect(search).toBeInViewport();
   await drag(page);
   await expect(main(page)).toHaveAttribute("data-immersed", "true");
@@ -133,6 +134,7 @@ test("the focus of a panel the wheel folds away goes to its way back", async ({
 }) => {
   await open(page);
   await tableLit(page);
+  await page.getByRole("button", { name: "Search · Today" }).click();
   await page.getByRole("button", { name: "Plan route" }).focus();
   await page.mouse.move(800, 600);
   await page.mouse.wheel(0, -120);

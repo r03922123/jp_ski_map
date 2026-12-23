@@ -40,7 +40,7 @@ type SavedState = { version: 1; lists: SavedList[]; places: SavedPlace[] };
 ## Behaviour
 1. **Save:** a ☆ button on every place card (the searched origin, a selected resort, a POI, a dropped pin, a bus stop) opens a list picker with ticks per list, "+ New list", and "Set as My hotel". The button turns ★ when the place is in any list.
 2. **Saved panel:** a "Saved" chip next to the search box opens the lists, then the places in a list. Tapping a place shows **Start from here** (sets the origin) and **Go here** (sets a generic destination, drive/walk only, `dest=pt:lat,lng`). There are also Edit note, Remove, Move, and Hide list on map.
-3. **My hotel:** if the URL has no `from=` and a place carries the hotel label, the app opens with it as the origin, and the search box shows "My hotel · <name>". Clearing the box doesn't remove the label.
+3. **My hotel:** (since 2026-12-23 only for a link that holds a trip, or when a destination is chosen: SPEC-hakuba-table T9) if the URL has no `from=` and a place carries the hotel label, the app opens with it as the origin, and the search box shows "My hotel · <name>". Clearing the box doesn't remove the label.
 4. **Map:** saved places draw as small icons (their list's icon) above the lodging pins, and tapping one opens its card. Hidden lists aren't drawn.
 5. **Search:** saved places matching the query come first (≤ 3), with their list icon; on focus, before typing, they show above recent searches.
 6. **Share / import:** "Share list" creates `https://<host>/#import=<base64url(JSON)>`. The data lives in the URL **fragment**, so it never reaches the server or its logs. Opening it shows "Add 12 places to 'Want to go'?" with a preview list, and only confirming writes anything. Malformed or oversized imports (> 200 places) are rejected with a message.
@@ -49,7 +49,7 @@ type SavedState = { version: 1; lists: SavedList[]; places: SavedPlace[] };
 - [x] Unit: save/remove/move, one hotel label at most, built-in lists can't be deleted, corrupt storage → empty and kept aside, throwing storage → in-memory fallback, limits enforced.
 - [x] Unit: share encode → decode round-trips; the import validator rejects bad shapes, NaN coords and > 200 places.
 - [x] E2E: star a searched hotel → reload → ★ is still on and it's in Saved; "Go here" draws a route. *("Start from here" is covered by the SavedPanel component test, not e2e.)*
-- [x] E2E: My hotel label → open `/` → the origin is the hotel.
+- [x] E2E: My hotel label → open a trip's link with no start → the origin is the hotel.
 - [x] E2E: open an import link → confirm → the places appear; cancel → nothing is stored.
 - [x] 390 px: picker and panel fit without horizontal scroll; every control has an accessible name.
 

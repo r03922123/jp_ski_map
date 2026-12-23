@@ -170,8 +170,15 @@ describe("setting the start", () => {
     });
   });
 
-  it("with no start in the link the trip starts from My hotel; a linked start wins", () => {
-    expect(restoreTrip(parseViewState("?mode=walk"), inn)).toMatchObject({
+  it("the bare link is no trip, so My hotel is not its start", () => {
+    for (const search of ["", "?mode=walk", "?area=happo-one"])
+      expect(restoreTrip(parseViewState(search), inn).origin).toBeNull();
+  });
+
+  it("a linked trip with no start starts from My hotel; a linked start wins", () => {
+    expect(
+      restoreTrip(parseViewState("?mode=walk&resort=happo-one"), inn),
+    ).toMatchObject({
       origin: inn.coord,
       originName: "Hotel Hakuba",
       originSource: inn,

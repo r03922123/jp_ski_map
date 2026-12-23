@@ -1236,9 +1236,24 @@ describe("MapShell trip rules", () => {
   const anyBusPressed = () =>
     boards().some((b) => b.getAttribute("aria-pressed") === "true");
 
-  it("with no start in the link, the trip starts from My hotel", async () => {
+  it("opens on the table alone, at the bare address, also with My hotel saved", async () => {
     savedStore.update((s) => setHotel(s, inn));
     renderShell("?mode=walk");
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(map().origin).toBeNull();
+    expect(map().table).toBe(true);
+    expect(screen.getByRole("main")).toHaveAttribute("data-immersed");
+    // and it is the start of the first trip
+    act(() => map().onSelectResort("happo-one"));
+    fireEvent.click(await screen.findByRole("button", { name: /Go here/ }));
+    await waitFor(() => expect(map().origin).toEqual(inn.coord));
+    expect(fromBox()).toHaveValue("My hotel · Hotel Hakuba");
+    expect(screen.getByRole("main")).not.toHaveAttribute("data-immersed");
+  });
+
+  it("with no start in the link, the trip starts from My hotel", async () => {
+    savedStore.update((s) => setHotel(s, inn));
+    renderShell("?mode=walk&resort=happo-one");
     await waitFor(() => expect(map().origin).toEqual(inn.coord));
     expect(fromBox()).toHaveValue("My hotel · Hotel Hakuba");
     await waitFor(() => expect(query().get("from")).toBe("36.68000,137.86000"));
@@ -1255,7 +1270,7 @@ describe("MapShell trip rules", () => {
       { ...station, name: "My hotel · Hotel Hakuba" },
     ]);
     savedStore.update((s) => setHotel(s, inn));
-    renderShell("?mode=walk");
+    renderShell("?mode=bus");
     await waitFor(() => expect(map().origin).toEqual(inn.coord));
     await search(/My hotel/);
     fireEvent.click(
@@ -1772,6 +1787,7 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     renderShell();
     await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
     const main = screen.getByRole("main");
+    fireEvent.click(screen.getByRole("button", { name: "Search · Today" }));
     expect(main).not.toHaveAttribute("data-immersed");
     const asked = map().valleyAsked ?? 0;
     act(() => map().onGrab?.());
@@ -1784,15 +1800,15 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     expect(screen.getByRole("button", { name: "Map layers" })).toHaveFocus();
   });
 
-  it("a finger's tap on bare ground folds the panels and brings them back; Escape too", async () => {
+  it("a finger's tap on bare ground folds the panels, but never brings them; Escape does", async () => {
     renderShell();
     await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
     const main = screen.getByRole("main");
     act(() => map().onMapTap?.());
     expect(main).toHaveAttribute("data-immersed");
+    fireEvent.click(screen.getByRole("button", { name: "Search · Today" }));
     act(() => map().onMapTap?.());
-    expect(main).not.toHaveAttribute("data-immersed");
-    act(() => map().onMapTap?.());
+    expect(main).toHaveAttribute("data-immersed");
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(main).not.toHaveAttribute("data-immersed");
   });
