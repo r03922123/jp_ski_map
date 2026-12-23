@@ -169,6 +169,18 @@ No query parameters: the whole valley is 31 KB gzipped.
     most zoom 16, after the finger is up, without motion under `prefers-reduced-motion`.
   - While a ski card is open the route fit waits, so a resort chip tap with a start set frames the resort rather than
     the route to it; closing the card fits the route again.
+- **v1.6 (owner's request, 2026-12-23, after every line was tapped on a laptop, a phone and iOS Simulator).** On a
+  402 × 714 map (an iPhone in Safari) 110 of the 309 lines could not be picked by a tap on their middle, because the
+  16 px tap targets overlap and the one drawn on top won.
+  - **The nearest line is picked** (`lib/pick-line.ts`), not the top one. Lines within 6 px of the nearest for a
+    finger, 3 px for a mouse, can't be told apart, so a card asks "Which one?" and lists them, nearest first, five at
+    most. Dropped: narrower targets, which a finger misses.
+  - **A line without a name is titled by what it is** ("Intermediate run"), with "No name on the map" beside its
+    resort. 109 of the 309 have none in OpenStreetMap. This replaces "Unnamed run".
+  - **A run level from end to end has no chart** and no ascent, descent or steepest slope: a 17 m link was one grey
+    block.
+  - Close up on the table the picked line is framed by its heights, the other lines step back, black runs have a
+    wider white edge, and the card is the table's dark glass (SPEC-hakuba-table T4).
 - Colours follow OpenSkiMap's Japan convention (`difficultyConvention: "japan"`, from its `getRunColorName`):
 
   | Difficulty | Colour |
@@ -237,6 +249,9 @@ map is a Produced Work (ODbL §4.5.b), so the map needs the credit only.
       the resort's lines.
 - [x] v1.5 screenshots on both sizes: the run card open with its whole run in view
       (`docs/screenshots/ski-v1.5-*.png`).
+- [x] v1.6 unit: nearest line, ties, a line cut into tiles, areas; the list names each line and picks the one pressed.
+- [x] v1.6 e2e (`apps/web/e2e/table-lines.spec.ts`): at 402 × 714 a tap on four lifts that lie under a run opens or
+      offers each, and its card leaves the whole lift in view.
 - Always: read the snapshot, never OpenSkiMap, per user request.
 - Ask first: the lift a run starts from, lift-status or grooming data, nordic runs, 3D terrain.
 - Never: use `tiles.openskimap.org` vector tiles in the app (their terms forbid it); download the world files on a

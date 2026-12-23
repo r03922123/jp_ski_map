@@ -2,6 +2,7 @@ import type { Coord } from "@/lib/api";
 import type { Camera } from "@/lib/nav/camera";
 import type { Region } from "@/lib/region";
 import { type LngLat, routeBounds } from "@/lib/route-geo";
+import type { Spot } from "@/lib/table";
 
 /**
  * What the map's parts want the camera to show, read once per commit. A wish's key names
@@ -28,7 +29,15 @@ export type CameraWishes = {
   /** The dropped pin. */
   pin: { key: string; at: LngLat } | null;
   /** The open run, lift or resort card's whole lines (SPEC-ski-runs v1.5), or the region the table is on. */
-  ski: { key: string; bounds: [LngLat, LngLat]; region?: Region } | null;
+  ski: {
+    key: string;
+    bounds: [LngLat, LngLat];
+    region?: Region;
+    /** one line with its heights, which the tilted table needs to keep it in view */
+    spots?: Spot[];
+  } | null;
+  /** A tap is being asked about ("Which one?"): the view stays as it was tapped. */
+  hold?: boolean;
   /** The sheet has had time to settle since the ski card, finger, map or navigation changed. */
   skiSettled: boolean;
   /** Navigation's follow camera, while it follows. */
@@ -74,7 +83,12 @@ export type CameraCommand =
   | { kind: "centre"; at: LngLat }
   | { kind: "fly"; at: LngLat }
   /** with a region, all of it as the table shows it close up */
-  | { kind: "frameSki"; bounds: [LngLat, LngLat]; region?: Region }
+  | {
+      kind: "frameSki";
+      bounds: [LngLat, LngLat];
+      region?: Region;
+      spots?: Spot[];
+    }
   | { kind: "follow"; camera: Camera }
   | { kind: "panorama" }
   /** stand the map up, or lay it flat, where it is */
@@ -95,7 +109,7 @@ export function decideCamera(
   const free = w.mapReady && !w.fingerDown;
   // navigating, the follow camera owns the view (a reroute must not zoom out); with a ski
   // card open its lines do, and closing the card fits the route again
-  const routeYields = w.piloting || w.ski !== null;
+  const routeYields = w.piloting || w.ski !== null || w.hold;
   // a long-pressed pin took the ski card's place, finger still down: the pin's own ease
   // frames it, and a route fit now would start inside the press
   const pinReplacedCard =
@@ -103,7 +117,7 @@ export function decideCamera(
 
   const follow = free && w.follow?.key !== served.follow ? w.follow : null;
   const ski =
-    free && !w.piloting && w.skiSettled && w.ski?.key !== served.ski
+    free && !w.piloting && !w.hold && w.skiSettled && w.ski?.key !== served.ski
       ? w.ski
       : null;
   const pin = free && w.pin?.key !== served.pin ? w.pin : null;
@@ -127,6 +141,7 @@ export function decideCamera(
       kind: "frameSki",
       bounds: ski.bounds,
       ...(ski.region && { region: ski.region }),
+      ...(ski.spots && { spots: ski.spots }),
     }) ||
     (pin && { kind: "centre", at: pin.at }) ||
     (flyTo && { kind: "fly", at: [flyTo.lng, flyTo.lat] }) ||
@@ -141,13 +156,24 @@ export function decideCamera(
       // after a press, or a pause in following, the camera catches up
       follow: w.fingerDown || !w.follow ? "" : (follow?.key ?? served.follow),
       // a closed card or pin is forgotten: picked again, it is framed again
-      ski: w.ski ? (ski?.key ?? served.ski) : "",
+      ski: w.hold
+        ? // a region stays as framed; the run that was open is forgotten with its card
+          served.ski.startsWith("region:")
+          ? served.ski
+          : ""
+        : w.ski
+          ? (ski?.key ?? served.ski)
+          : "",
       pin: w.pin ? (pin?.key ?? served.pin) : "",
       flyTo: w.flyTo,
       lone: lone?.key ?? served.lone,
       // the route is fitted again when it gets the view back
-      route: routeYields ? "" : (route?.key ?? served.route),
-      skiOpen: w.ski?.key ?? "",
+      route: w.hold
+        ? served.route
+        : routeYields
+          ? ""
+          : (route?.key ?? served.route),
+      skiOpen: w.hold ? served.skiOpen : (w.ski?.key ?? ""),
       // under a finger or before the map is there, a turn stays due; the panorama is one
       table: free || home ? w.table : served.table,
       home: w.home ? (home?.key ?? served.home) : "",

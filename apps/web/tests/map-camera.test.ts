@@ -274,4 +274,54 @@ describe("decideCamera", () => {
     expect(step({ valley: { key: "2" }, fingerDown: true })).toBeNull();
     expect(step({ valley: { key: "2" } })?.kind).toBe("panorama");
   });
+
+  // SPEC-ski-runs v1.6: "Which one?" is asked over the view that was tapped
+  describe("while a tap is being asked about", () => {
+    const REGION = { ...RUN, key: "region:happo-one/false" };
+    const REGION_CARD = { ...RUN, key: "region:happo-one/true" };
+
+    it("the region is not framed again, and the picked run is", () => {
+      const next = newCamera();
+      next({ table: true, ski: REGION });
+      expect(next({ table: true, ski: REGION_CARD, hold: true })).toBeNull();
+      expect(next({ table: true, ski: RUN })?.kind).toBe("frameSki");
+    });
+
+    it("closed without a pick, a region with no card open stays as it was", () => {
+      const next = newCamera();
+      next({ table: true, ski: REGION });
+      next({ table: true, ski: REGION_CARD, hold: true });
+      expect(next({ table: true, ski: REGION })).toBeNull();
+    });
+
+    it("from an open run's card no route is fitted until the list closes", () => {
+      const next = newCamera();
+      next({ route: ROUTE, ski: RUN });
+      expect(next({ route: ROUTE, hold: true })).toBeNull();
+      expect(next({ route: ROUTE })?.kind).toBe("fitRoute");
+    });
+
+    it("a pin pressed from the list fits no route under the finger", () => {
+      const next = newCamera();
+      next({ route: ROUTE, ski: RUN });
+      next({ route: ROUTE, hold: true });
+      expect(next({ route: ROUTE, pin: PIN, fingerDown: true })).toBeNull();
+      expect(next({ route: ROUTE, pin: PIN })?.kind).toBe("centre");
+    });
+
+    it("the run that was open, picked again from the list, is framed again", () => {
+      const next = newCamera();
+      next({ table: true, ski: RUN });
+      expect(next({ table: true, ski: REGION_CARD, hold: true })).toBeNull();
+      expect(next({ table: true, ski: RUN })?.kind).toBe("frameSki");
+    });
+
+    it("leaving the region for the valley still moves", () => {
+      const next = newCamera();
+      next({ table: true, ski: REGION });
+      expect(
+        next({ table: true, hold: true, valley: { key: "1" } })?.kind,
+      ).toBe("panorama");
+    });
+  });
 });

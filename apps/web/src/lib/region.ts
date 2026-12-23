@@ -57,7 +57,8 @@ export function regionOf(
   };
 }
 
-function spotsOf({ geometry, properties }: SkiLineFeature): Spot[] {
+/** A run or lift with the height of its ground, point by point. */
+export function spotsOf({ geometry, properties }: SkiLineFeature): Spot[] {
   const line =
     geometry.type === "LineString"
       ? geometry.coordinates

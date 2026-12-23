@@ -158,39 +158,62 @@ function groundAt([lng, lat]: [number, number], spots: Spot[]): number {
 /** The heights are 30 m apart: closer than this the ground is a smooth blur. */
 const REGION_MAX_ZOOM = 14.7;
 
+/** Further from the ground than this, the camera does not turn about what it was given. */
+const OFF_GROUND_M = 40;
+
 /** The camera close up on one resort: its ground fills the clear part of the map. */
 export const regionView = ({
-  region: { spots, bearing },
+  region: { spots: known, bearing },
+  maxZoom,
+  ground,
   ...room
 }: {
   width: number;
   height: number;
   padding: Padding;
   region: { spots: Spot[]; bearing: number };
+  maxZoom?: number;
+  /** The height of the drawn ground, m; null where its tiles are still on their way. */
+  ground?: (at: [lng: number, lat: number]) => number | null;
 }): TableCamera => {
+  const spots = known.map(
+    ([lng, lat, h]): Spot => [lng, lat, ground?.([lng, lat]) ?? h],
+  );
   // the camera turns about the ground at its centre, and that centre moves with the height
   // it is given: halve the resort's own heights until the two agree
   const heights = spots.map((p) => p[2]);
   let [low, high] = [Math.min(...heights), Math.max(...heights)];
-  let view = hold({ ...room, spots, centreM: low, bearing });
+  // the hill between a line's ends may stand above them both, or lie below
+  if (ground) [low, high] = [low - 300, high + 300];
+  const from = (centreM: number, pivot?: Spot) =>
+    fit({ ...room, spots, centreM, bearing, maxZoom, pivot });
+  let best = from(low);
+  let off = 0;
   for (let i = 0; i < 12; i++) {
     const centreM = (low + high) / 2;
-    view = hold({ ...room, spots, centreM, bearing });
-    if (groundAt(view.center, spots) > centreM) low = centreM;
+    best = from(centreM);
+    const under =
+      ground?.(best.view.center) ?? groundAt(best.view.center, spots);
+    if (under > centreM) low = centreM;
     else high = centreM;
+    off = Math.abs(under - centreM);
   }
-  return { ...view, zoom: Math.min(REGION_MAX_ZOOM, view.zoom) };
+  // a run along a ridge can be seen with its middle over the valley behind, where no height
+  // agrees, and one high above that ground leaves the clear part: turn about the point of the
+  // run itself that shows it largest
+  if (ground && (off > OFF_GROUND_M || best.overPx > 2)) {
+    const about = spots.map((pivot) => from(pivot[2], pivot));
+    const whole = about.filter(({ overPx }) => overPx <= 2);
+    best = whole.length
+      ? whole.reduce((a, b) => (b.view.zoom > a.view.zoom ? b : a))
+      : about.reduce((a, b) => (b.overPx < a.overPx ? b : a));
+  }
+  const { view } = best;
+  return { ...view, zoom: Math.min(maxZoom ?? REGION_MAX_ZOOM, view.zoom) };
 };
 
-/** The closest tilted camera with all the spots inside the clear part of the map. */
-function hold({
-  width,
-  height,
-  padding,
-  spots,
-  centreM,
-  bearing,
-}: {
+const STEPS = 24;
+type Fit = {
   width: number;
   height: number;
   padding: Padding;
@@ -198,7 +221,25 @@ function hold({
   /** the height of the ground the camera is over */
   centreM: number;
   bearing: number;
-}): TableCamera {
+  maxZoom?: number;
+  /** The ground to turn about; without one, what puts the spots in the middle. */
+  pivot?: Spot;
+};
+
+/** The closest tilted camera with all the spots inside the clear part of the map. */
+const hold = (room: Fit): TableCamera => fit(room).view;
+
+/** The same, with how far the spots still ran out of it when the search ended, px. */
+function fit({
+  width,
+  height,
+  padding,
+  spots,
+  centreM,
+  bearing,
+  maxZoom = Infinity,
+  pivot,
+}: Fit): { view: TableCamera; overPx: number } {
   const clearW = Math.max(80, width - padding.left - padding.right);
   const clearH = Math.max(80, height - padding.top - padding.bottom);
   const turn = (bearing * Math.PI) / 180;
@@ -212,8 +253,14 @@ function hold({
   }));
   const distance = (0.5 * height) / TAN_HALF_FOV; // camera to centre, px
   let zoom = 10;
-  let at = { e: 0, n: 0 };
-  for (let i = 0; i < 24; i++) {
+  let overPx = 0;
+  let at = pivot
+    ? {
+        e: (pivot[0] - ORIGIN.lng) * metre * cosLat,
+        n: (pivot[1] - ORIGIN.lat) * metre,
+      }
+    : { e: 0, n: 0 };
+  for (let i = 0; i < STEPS; i++) {
     const px = (TILE_PX * 2 ** zoom) / (EARTH_M * cosLat);
     const seen = points.map((p) => {
       const [e, n] = [(p.e - at.e) * px, (p.n - at.n) * px];
@@ -230,8 +277,21 @@ function hold({
       };
     });
     const [xs, ys] = [seen.map((p) => p.x), seen.map((p) => p.y)];
-    const [left, right] = [Math.min(...xs), Math.max(...xs)];
-    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+    let [left, right] = [Math.min(...xs), Math.max(...xs)];
+    let [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+    if (pivot) {
+      // it stays in the middle: as much room on the one side as the other needs
+      [right, bottom] = [Math.max(right, -left), Math.max(bottom, -top)];
+      [left, top] = [-right, -bottom];
+    }
+    // of the last two steps the worse: a search that swings ends on either
+    overPx = Math.max(
+      i < STEPS - 1 ? -Infinity : overPx,
+      right - clearW / 2,
+      -left - clearW / 2,
+      bottom - clearH / 2,
+      -top - clearH / 2,
+    );
     // the clear part's middle is the screen origin here: MapLibre's padding puts it there
     const dx = (left + right) / 2 / px;
     const dy = -(top + bottom) / 2 / px / Math.cos(tilt);
@@ -239,15 +299,21 @@ function hold({
       e: at.e + dx * Math.cos(turn) + dy * Math.sin(turn),
       n: at.n - dx * Math.sin(turn) + dy * Math.cos(turn),
     };
-    zoom += Math.log2(
-      Math.min(clearW / (right - left), clearH / (bottom - top)),
+    // held at every step: a 17 m run sends the zoom so far up that its middle is lost
+    zoom = Math.min(
+      maxZoom,
+      zoom +
+        Math.log2(Math.min(clearW / (right - left), clearH / (bottom - top))),
     );
   }
   return {
-    center: [ORIGIN.lng + at.e / metre / cosLat, ORIGIN.lat + at.n / metre],
-    zoom,
-    pitch: TABLE_PITCH,
-    bearing,
+    view: {
+      center: [ORIGIN.lng + at.e / metre / cosLat, ORIGIN.lat + at.n / metre],
+      zoom,
+      pitch: TABLE_PITCH,
+      bearing,
+    },
+    overPx,
   };
 }
 

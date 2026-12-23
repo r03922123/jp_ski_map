@@ -97,6 +97,8 @@ Picked in the layers panel, on the table only. The number on each resort's label
   apart. Its lines are wider and carry their names, the others' step back, and hotels are left to the field map.
 - `?area=<resort id>` is the region in the link, and opens its card too. Closing the card keeps the region; "Whole
   valley" or the browser's Back leaves it. A run's card in it frames the run, a dropped pin is centred, until closed.
+- A picked run or lift is framed like a region, by its heights, seen the way you were looking and no closer than zoom
+  16. Its resort's other lines fade to 45% and the rest to 20%, and its card is the table's dark glass.
 - Reduced motion jumps there, and the frame guard times that flight like any other. On the flat look a region is the
   same frame from above, with the same link and way back. Someone with "My hotel" gets regions on the table as well.
 

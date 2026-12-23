@@ -9,6 +9,7 @@ import { ResortCard } from "@/components/ResortCard";
 import { ResortSources } from "@/components/ResortSources";
 import { SaveButton } from "@/components/SaveButton";
 import { SkiLineCard } from "@/components/SkiLineCard";
+import { SkiLinePicker } from "@/components/SkiLinePicker";
 import { StampStatus } from "@/components/StampStatus";
 import {
   busMapQuery,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
 import type { CameraWishes } from "@/lib/map-camera";
+import { spotsOf } from "@/lib/region";
 import { routeBounds } from "@/lib/route-geo";
 import { resortSummary } from "@/lib/ski-stats";
 import type { ResortSnow } from "@/lib/snow-contract";
@@ -35,7 +37,10 @@ import type { TripPoint } from "@/lib/use-trip";
  */
 export type Picked =
   | { kind: "pin"; pin: TripPoint }
-  | { kind: "line"; line: SkiLine; ring: Coord | null }
+  // fromCard: picked from the list below, which unmounts with it
+  | { kind: "line"; line: SkiLine; ring: Coord | null; fromCard?: boolean }
+  // several runs or lifts under one tap (SPEC-ski-runs v1.6)
+  | { kind: "lines"; lines: SkiLine[] }
   // fromCard: opened from the run or lift card's resort name, which unmounts with it
   | { kind: "resort"; resortId: string; fromCard: boolean }
   | { kind: "cam"; resortId: string }
@@ -50,6 +55,7 @@ export type Picked =
 export type CardOnMap =
   | { kind: "pin"; at: Coord }
   | { kind: "line"; id: string; ring: Coord | null; frame: SkiFrame | null }
+  | { kind: "lines"; frame: null }
   | { kind: "resort"; id: string; frame: SkiFrame | null };
 
 type SkiFrame = NonNullable<CameraWishes["ski"]>;
@@ -78,6 +84,9 @@ export function shownCard(
       lines: [],
       onMap: { kind: "pin", at: picked.stop.coord },
     };
+  // nothing to frame before one is picked: the map stays where it was tapped
+  if (picked.kind === "lines")
+    return { card: picked, lines: [], onMap: { kind: "lines", frame: null } };
   const id = picked.kind === "line" ? picked.line.id : picked.resortId;
   const own = lines.filter((f) =>
     picked.kind === "line"
@@ -96,6 +105,8 @@ export function shownCard(
                 : f.geometry.coordinates[0],
             ),
           ),
+          // the tilted table frames a line by its heights too (v1.6)
+          ...(picked.kind === "line" && { spots: own.flatMap(spotsOf) }),
         }
       : null;
   return {
@@ -178,6 +189,16 @@ export function useMapCard({
             onClose={close}
           />
         );
+      case "lines":
+        return (
+          <SkiLinePicker
+            lines={card.lines}
+            onPick={(line) =>
+              setPicked({ kind: "line", line, ring: null, fromCard: true })
+            }
+            onClose={close}
+          />
+        );
       case "line":
         return (
           <SkiLineCard
@@ -185,6 +206,7 @@ export function useMapCard({
             key={card.line.id}
             line={card.line}
             full={lines[0]}
+            focusOnOpen={card.fromCard}
             resortName={
               resortOf(card.line.resortId)?.name.en ?? card.line.resortId
             }
@@ -285,6 +307,8 @@ export function useMapCard({
       setPicked({ kind: "pin", pin: { coord, name, id } }),
     selectLine: (line: SkiLine) =>
       setPicked({ kind: "line", line, ring: null }),
+    /** several lines under one tap: ask which */
+    chooseLine: (lines: SkiLine[]) => setPicked({ kind: "lines", lines }),
     /** a tapped resort chip's card, which the trip's rules open */
     openResort: (resortId: string, fromCard = false) =>
       setPicked({ kind: "resort", resortId, fromCard }),
