@@ -425,6 +425,8 @@
    pressed */
 [data-map-view="table"] .maplibregl-marker:has(> .resort-label) {
   pointer-events: none;
+  /* MapLibre fades (inline) what a ridge hides; a name in the air is read over the ridge */
+  opacity: 1 !important;
 }
 [data-map-view="table"] .resort-label {
   pointer-events: auto;
@@ -445,7 +447,7 @@
   text-shadow: none;
 }
 /* ten of them in a phone's half screen; 24 px high, the least a finger needs (WCAG 2.5.8) */
-@media (max-width: 767px) {
+@media (max-width: 767px), (height < 480px) {
   [data-map-view="table"] .resort-label {
     min-height: 24px;
     padding: 3px 6px;
@@ -636,6 +638,25 @@
       border-radius: 999px;
       border-top: 0;
     }
+  }
+}
+/* most phones on their side are wider than md: a row there too, up in the sky (T10) */
+@media (width >= 48rem) and (height < 480px) {
+  [data-map-buttons] {
+    flex-direction: row;
+  }
+  [data-immersed] .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    max-width: calc(100vw - 72px - var(--safe-left) - var(--safe-right));
+    max-height: 62px;
+    overflow-y: auto;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+}
+/* the model alone on a phone has the ring for a compass, and fingers to turn and zoom it */
+@media (width < 48rem), (height < 480px) {
+  [data-immersed] .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-group {
+    display: none;
   }
 }
 /* a phone's compass turns the map back to north: facing north there is nothing to turn.

@@ -172,6 +172,7 @@ source and time. A number whose oldest part is over 90 minutes old is dimmed, as
   that would take the page from someone reading it.
 - The button frames the valley anew in the larger room. A hand's own move is never followed by one of the camera's.
 - With the screen to itself the model is framed larger: the hills to the east may run out of it, the resorts may not.
+  T10 says how.
 - A folded panel is out of the tab order, and focus that was in it goes to "Search · Today".
 - On a phone the line shows only while the panels are folded: beside the home sheet there is no room for it.
 - Any other work (a search result, a trip, the saved list, the flat map) unfolds them. (T9: closing a trip folds them again.)
@@ -237,3 +238,32 @@ The owner, 2026-12-23: the app opens on the table with no panel at all, and not 
 
 Tests: `apps/web/e2e/table-first.spec.ts`, `apps/web/tests/SnowToday.test.tsx`, `apps/web/tests/MapShell.test.tsx`,
 `apps/web/tests/use-trip.test.ts`, `apps/web/tests/url-state.test.ts`.
+
+## T10: edge to edge
+
+The owner, 2026-12-23: the table fills the screen completely, past the bounds of a web app.
+
+**Done** means that at every shape of window below, with the panels folded, the mountains run from the left edge to
+the right, no label lies over another, a button or the line, and none is cut off.
+
+| Window | How the model stands (`apps/web/src/lib/table.ts`) |
+|---|---|
+| Upright phone or tablet | Seen up the valley (5°), so that the ten resorts climb the screen one above the other and the Alps are its left side. Height to spare is sky: under the model there would be bare table |
+| Desktop, tablet on its side | From the east (−72°), the resorts from edge to edge |
+| Phone on its side: under 480 px high, however wide | Further round (−84°, or −76° under 320 px), which takes the model's cut south edge out of the frame. The line is one row at the bottom edge |
+
+- A phone on its side is told by its **height**. The new iPhones are 844 to 956 px wide there, which `md` (768 px) takes
+  for a desk: until T10 their labels lay over one another and the line over the model.
+- **Safe areas.** The model runs on under the camera island. Buttons, the line and the resorts' names do not.
+- **Home screen.** Opened from there the app has the whole display: the sky is under the clock, the table under the home
+  indicator. A Safari tab cannot draw under Safari's own bars (measured on iOS 27.3), so there they are the room's black.
+- **The light comes back.** Loading, or turning the phone, makes any device late for a moment, and the light then left
+  for good. Now frames in the 0.6 s after a turn don't count, and when the light has given way it looks up to three
+  times, 4 s apart, whether frames are on time again. If they are it returns, once. A slow device stays without it.
+- **Labels** no longer fade behind a ridge: a name half gone reads as a fault. A small upright phone keeps more sky
+  for them.
+
+Dropped: a button for the browser's full screen (an iPhone has none for a page), and drawing under Safari's bars by
+scrolling the page (its bars take their colour from the page and show no drawing).
+
+Tests: `apps/web/e2e/full-bleed.spec.ts`, `apps/web/tests/table.test.ts`.

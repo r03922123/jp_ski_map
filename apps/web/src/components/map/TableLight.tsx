@@ -5,6 +5,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import type { Resort, ResortWeather } from "@/lib/api";
 import type { Projection } from "@/lib/projection";
+import { MD_BREAKPOINT_PX, SHORT_SCREEN_PX } from "@/lib/route-geo";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
 import { LIGHT_CHANGED, TABLE_EXAGGERATION } from "@/lib/table";
@@ -27,7 +28,7 @@ import {
   sunTowards,
   windKnown,
 } from "@/lib/table-light/now";
-import { pacer } from "@/lib/table-light/pace";
+import { LATE_MS, pacer } from "@/lib/table-light/pace";
 import {
   createScene,
   seeded,
@@ -42,6 +43,11 @@ const PROBE = "table-light-probe";
 const FRAME_MS = 33;
 const REVEAL_MS = 2_000;
 const REST_WAIT_MS = 5_000;
+const TURN_MS = 600;
+/** After giving way, the light looks this often, this many times, whether frames are on time again. */
+const LOOK_AGAIN_MS = 4_000;
+const LOOKS = 3;
+const LOOK_FRAMES = 40;
 const ALL_BUILT_M = 4_000;
 /** Left alone this long, the light comes to rest, so a map lying on a table costs nothing. */
 const REST_AFTER_MS = 30_000;
@@ -314,7 +320,9 @@ function run(
     ring(u: number, v: number): void;
   }) => void,
 ): () => void {
-  const phone = map.getCanvas().clientWidth < 768;
+  const { clientWidth, clientHeight } = map.getCanvas();
+  const phone =
+    clientWidth < MD_BREAKPOINT_PX || clientHeight < SHORT_SCREEN_PX;
   const still = prefersReducedMotion();
   const scene = createScene(canvas, heights, keyLight(sun.current), phone);
   if (!scene) return () => {};
@@ -359,9 +367,13 @@ function run(
   let aim: { u: number; v: number; power: number } = { ...lamp };
   let pointer: { x: number; y: number } | null = null;
   let size = "";
-  let ratio = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75);
+  let turned = 0; // when the window last changed its shape
+  const sharp = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75);
+  let ratio = sharp;
   let out = false;
-  const pace = pacer((level) => {
+  let looks = LOOKS;
+  let look = 0;
+  const giveWay = (level: 1 | 2) => {
     canvas.dataset.level = String(level);
     if (level === 1) {
       ratio = Math.min(ratio, 0.75);
@@ -373,11 +385,42 @@ function run(
     }
     // the frame guard judges the table as it is from here
     map.fire(LIGHT_CHANGED as "move");
-  });
+    window.clearTimeout(look);
+    if (looks > 0) look = window.setTimeout(lookAgain, LOOK_AGAIN_MS);
+  };
+  let pace = pacer(giveWay);
+  /** A page still loading made it late, not the device: back once, and for good if that holds. */
+  const lookAgain = () => {
+    looks--;
+    let [n, late, was] = [0, 0, 0];
+    const watch = (now: number) => {
+      if (signal.aborted) return;
+      if (was && now - was > LATE_MS) late++;
+      was = now;
+      if (++n < LOOK_FRAMES) {
+        requestAnimationFrame(watch);
+        return;
+      }
+      if (late > 1) {
+        if (looks > 0) look = window.setTimeout(lookAgain, LOOK_AGAIN_MS);
+        return;
+      }
+      looks = 0;
+      ratio = sharp;
+      out = false;
+      scene.setPlain(false);
+      pace = pacer(giveWay);
+      delete canvas.dataset.level;
+      map.triggerRepaint();
+      wake();
+    };
+    requestAnimationFrame(watch);
+  };
 
   const fit = () => {
     const { clientWidth: w, clientHeight: h } = map.getCanvas();
     if (size === `${w}/${h}/${ratio}`) return;
+    if (size && !size.startsWith(`${w}/${h}/`)) turned = performance.now();
     size = `${w}/${h}/${ratio}`;
     scene.resize(w, h, ratio);
   };
@@ -455,7 +498,8 @@ function run(
   let tick = 0;
   let drawn = false; // by the map, since the last tick
   const loop = (now: number) => {
-    if (tick) pace(now - tick);
+    // a phone that is being turned drops frames, however fast it is
+    if (tick && now - turned > TURN_MS) pace(now - tick);
     tick = now;
     // a moving map paints it itself, but not under a finger that rests
     if (now - last >= FRAME_MS - 4 && !drawn && (!still || map.isMoving()))
@@ -588,6 +632,7 @@ function run(
   return () => {
     off.abort();
     cancelAnimationFrame(raf);
+    window.clearTimeout(look);
     map.off("render", moved);
     map.off("webglcontextlost", lost);
     map.off("webglcontextrestored", restored);

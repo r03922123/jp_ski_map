@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { type RefObject, useEffect } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { BASE_SOURCE } from "@/lib/map-config";
+import { safeInsets } from "@/lib/safe-insets";
 import {
   type Box,
   LIGHT_CHANGED,
@@ -97,10 +98,17 @@ function raiseLabels(map: MapLibreMap): () => void {
     const { clientWidth, clientHeight } = map.getCanvas();
     // what the last camera move left clear of the panels
     const pad = map.getPadding();
+    // with the panels folded away the names may stand in the sky, between the buttons
+    const insets = safeInsets();
+    const top = document.querySelector("[data-immersed]")
+      ? insets.top + 4
+      : (pad.top ?? 0) - 20;
+    // the camera island ends 11 px before the inset it asks for
+    const [left, right] = [(insets.left ?? 0) - 8, (insets.right ?? 0) - 8];
     const places = placeLabels(at, buttons, {
-      left: Math.max(4, (pad.left ?? 0) - 12),
-      right: clientWidth - 4,
-      top: Math.max(4, (pad.top ?? 0) - 20),
+      left: Math.max(4, left, (pad.left ?? 0) - 12),
+      right: clientWidth - Math.max(4, right),
+      top: Math.max(4, top),
       bottom: clientHeight - (pad.bottom ?? 0),
     });
     for (const el of labels) {

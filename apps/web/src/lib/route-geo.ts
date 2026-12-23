@@ -89,7 +89,7 @@ const TRIP_CARD_PX = 118;
 export const MARKER_PX = 48;
 // a landscape phone: 120 px of card (106 since v1.27: kept as an overestimate) + its 4 px frame + 4 px + a marker, and the
 // bottom margin shrinks, so the markers still fit between the panels
-const SHORT_SCREEN_PX = 480;
+export const SHORT_SCREEN_PX = 480;
 const SHORT_SCREEN_TOP_PX = 120 + 4 + 4 + MARKER_PX;
 // a landscape phone with a route: the collapsed sheet is only its ETA + Start row
 // (BottomSheet's slim height: the 22 px handle and the 61 px row; change them together)

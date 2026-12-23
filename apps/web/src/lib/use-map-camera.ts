@@ -13,6 +13,7 @@ import {
   MARKER_PX,
   MD_BREAKPOINT_PX,
   mapPadding,
+  SHORT_SCREEN_PX,
 } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import {
@@ -26,6 +27,9 @@ import {
 } from "@/lib/table";
 
 const PANORAMA_EDGE_PX = 24;
+/** How much taller than the window is wide the row of resorts stands up the valley. */
+const UPRIGHT_SHAPE = 1.35;
+const SMALL_PHONE_PX = 640; // where the map's buttons lie in a row (globals.css)
 // BottomSheet's `duration-200` height transition, and a frame to spare
 export const SHEET_SETTLE_MS = 250;
 
@@ -118,11 +122,11 @@ function showValley(
     return;
   }
   const canvas = map.getCanvas();
-  const padding = document.querySelector("[data-immersed]")
-    ? wholeScreen()
-    : cardPaddingOf(map);
+  const alone = document.querySelector("[data-immersed]") !== null;
+  const padding = alone ? wholeScreen(canvas) : cardPaddingOf(map);
   // from md the home panel is a small card in the corner, over the dark room, not the table
   if (
+    !alone &&
     document.querySelector("[data-sheet][data-state=low], [data-panel=hidden]")
   )
     padding.left = Math.min(padding.left, PANORAMA_EDGE_PX);
@@ -130,7 +134,7 @@ function showValley(
   if (
     canvas.clientWidth < MD_BREAKPOINT_PX &&
     canvas.clientHeight > canvas.clientWidth &&
-    !document.querySelector("[data-immersed]")
+    !alone
   ) {
     padding.left = padding.right = 0;
     const buttons = controlsBox()?.bottom ?? 0;
@@ -144,7 +148,7 @@ function showValley(
     height: canvas.clientHeight,
     padding,
     across,
-    alone: document.querySelector("[data-immersed]") !== null,
+    alone,
   });
   if (visit === "back") {
     map.easeTo({
@@ -297,9 +301,31 @@ const paddingOf = (map: MapRef, slimSheet = false) => {
   return pad;
 };
 /** With the panels folded away (SPEC-hakuba-table T7): under their button, over the line. */
-const wholeScreen = () => {
-  const safe = safeInsets();
-  return { top: safe.top + 72, right: 0, bottom: safe.bottom + 104, left: 0 };
+const wholeScreen = ({
+  clientWidth: width,
+  clientHeight: height,
+}: HTMLCanvasElement) => {
+  const { top, bottom, left = 0, right = 0 } = safeInsets();
+  // on its side a phone has the buttons in its corners: the skyline stands between them, and
+  // the mountains run on under the camera island, which the buttons and names have to clear
+  if (height < SHORT_SCREEN_PX)
+    return {
+      top: top + 8,
+      right: (right * 4) / 5,
+      bottom: Math.max(8, bottom) + 46,
+      left: (left * 4) / 5,
+    };
+  const under = bottom + 104;
+  if (width >= height) return { top: top + 72, right, bottom: under, left };
+  // upright, the names of the far resorts stand in the sky, and height to spare is sky too:
+  // under the model there would be bare table
+  const names = height < SMALL_PHONE_PX ? 140 : 100;
+  return {
+    top: Math.max(top + names, height - under - UPRIGHT_SHAPE * width),
+    right,
+    bottom: under,
+    left,
+  };
 };
 /** Padding for the map above the open card, and on a phone the sheet under it (v1.5). */
 const cardPaddingOf = (map: MapRef) => {
