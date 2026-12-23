@@ -5,7 +5,17 @@ import type { Resort, ResortWeather } from "@/lib/api";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 vi.mock("react-map-gl/maplibre", () => ({
-  Marker: ({ children }: { children: React.ReactNode }) => children,
+  Marker: ({
+    children,
+    style,
+  }: {
+    children: React.ReactNode;
+    style?: React.CSSProperties;
+  }) => (
+    <div data-testid="marker" style={style}>
+      {children}
+    </div>
+  ),
 }));
 
 const happo = {
@@ -54,4 +64,23 @@ it("marks a closed resort in words too, not by colour alone", () => {
   expect(name).toBe(
     "Hakuba Happo-One Snow Resort, Closed, Reported depth 70 cm",
   );
+});
+
+it("leaves the stacking to the table while it is on it", () => {
+  const stack = (onTable: boolean) => {
+    const view = render(
+      <ResortMarkers
+        resorts={[happo]}
+        selectedResortId={null}
+        piloting={false}
+        onTable={onTable}
+        onSelectResort={() => {}}
+      />,
+    );
+    const { zIndex } = screen.getByTestId("marker").style;
+    view.unmount();
+    return zIndex;
+  };
+  expect(stack(true)).toBe("");
+  expect(stack(false)).toBe("1");
 });

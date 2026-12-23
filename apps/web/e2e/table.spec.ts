@@ -52,6 +52,37 @@ test.describe("on a device that keeps up", () => {
       use(tableSeen(new URL(baseURL ?? "").origin, "full")),
   });
 
+  test.describe("with a finger", () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test("a tap opens the resort whose label is under it, whatever lies beneath", async ({
+      page,
+    }) => {
+      devOnly("reads the map's camera");
+      await open(page);
+      await still(page);
+      const labels = page.locator("[data-resort-marker]");
+      await expect(labels).toHaveCount(10);
+      // a label stands above its own place on the map, often over another resort's
+      const at = await labels.evaluateAll((all) =>
+        all.map((label) => {
+          const { x, y, width, height } = label.getBoundingClientRect();
+          const hit = document.elementsFromPoint(x + width / 2, y + height / 2);
+          return {
+            pressed: hit[0]?.closest("[data-resort-marker]") === label,
+            others: hit.filter(
+              (el) => el.matches(".maplibregl-marker") && !el.contains(label),
+            ).length,
+          };
+        }),
+      );
+      expect(at).toEqual(Array(10).fill({ pressed: true, others: 0 }));
+
+      await page.locator("[data-resort-marker='happo-one']").tap();
+      await expect(page).toHaveURL(/area=happo-one/);
+    });
+  });
+
   test("planning is on the table, and picking a resort to go to opens the field map", async ({
     page,
   }) => {
