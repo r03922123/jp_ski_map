@@ -1,5 +1,6 @@
 # Spec: resort-ranking
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: resort-catalog, routing, snow-conditions. Consumed by: web-app (🚶 Walk tab).
 
 *2026-11-25: Drive mode removed. The travel-time key is `walk_time` (a walk matrix; measured 0.042 s median, n=5, local, vs 0.05 s for the road matrix), and `maxDriveMin` is `maxWalkMin`.*
@@ -113,7 +114,7 @@ factor values and the crowd reasons, but no source links and no weights (checked
 - No new dependency: the URL-to-link split is a small regex in the component.
 
 **Done when.**
-- [ ] pytest: for the two crowd fixtures in SPEC-crowd-level, `sum(c.weight for c in contributions)`, rounded
+- [ ] pytest: for the two crowd fixtures in [SPEC-crowd-level](https://github.com/r03922123/jp_ski_map/blob/f2d6a83/docs/specs/SPEC-crowd-level.md), `sum(c.weight for c in contributions)`, rounded
   and clamped, equals `score`, and every weight equals its `CrowdConfig` or `crowd_periods.json` value.
 - [ ] pytest: Jigatake (prior 0) has no prior entry; two overlapping peak periods give one counted entry and one
   weight-0 entry; `contributions` labels == `reasons`.
@@ -123,7 +124,7 @@ factor values and the crowd reasons, but no source links and no weights (checked
   URL in `statsSource` with the exact href, the Open-Meteo and OSM links, and each crowd weight with its sign;
   a `javascript:` string in `statsSource` renders as text, not a link.
 - [ ] Screenshot of one opened row at phone width (375 px), list height unchanged while closed.
-- [ ] All CI checks in CLAUDE.md pass for services/api, services/mcp and apps/web.
+- [ ] All CI checks (`make check`, `make test`) pass for services/api, services/mcp and apps/web.
 
 **Commands.** `uv run --directory services/api --frozen pytest -q`, then `ruff check`, `ruff format --check`,
 `pyright`; `pnpm --dir apps/web gen:api` (API on :8010), `pnpm --dir apps/web test tests/ResortList.test.tsx`,

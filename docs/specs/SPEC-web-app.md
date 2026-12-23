@@ -1,5 +1,6 @@
 # Spec: web-app
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on all backend modules **through the HTTP API only**.
 
 ## Objective

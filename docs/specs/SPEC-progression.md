@@ -1,5 +1,6 @@
 # Spec: progression
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: `resort-catalog` (access points), `snow-conditions` (fresh snow),
 > `pilot` (trip arrival and distance). Consumed by: `web-app`.
 > Added 2026-10-31 (v1.6). Decisions: stored on this device only (like saved-places); no accounts, server

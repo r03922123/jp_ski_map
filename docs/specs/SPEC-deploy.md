@@ -1,5 +1,6 @@
 # Spec: deploy
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: every server module (it hosts them). Consumed by: friends' browsers.
 > Added 2026-10-31 (v1.5); Phase B replaced 2026-11-09 (v1.6). Decisions: zero cost; **Phase A** =
 > this Mac + Tailscale Funnel now, **Phase B** = Vercel Hobby, with Valhalla inside the API, when it must stay up

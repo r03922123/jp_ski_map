@@ -1,5 +1,6 @@
 # Spec: ski-runs
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: `resort-catalog` (resort ids). Consumed by: `web-app`. Proposed 2026-11-23,
 > the owner's first pick from the UX reference review (OpenSkiMap).
 

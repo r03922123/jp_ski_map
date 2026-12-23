@@ -1,6 +1,7 @@
 # Maintenance handoff
 
-**Maintenance Mode · 2026-12-19.** Active development is closed. Preserve the supported
+**Maintenance Mode · 2026-12-19.** Active development is closed, except the [Hakuba table](specs/SPEC-hakuba-table.md),
+which is still in progress. Preserve the supported
 demo, investigate regressions and refresh seasonal data when verified sources change.
 [Architecture](ARCHITECTURE.md) explains the runtime. [Experiment summary](EXPERIMENT_SUMMARY.md)
 records the evidence. [Open limitations](../tasks/todo.md) are deferred, not a sprint plan.

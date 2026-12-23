@@ -1,5 +1,6 @@
 # Spec: Hakuba Ski Map (jp_ski_map)
 
+> Status: current.
 > Root spec. Holds the approved capability map and everything shared across modules.
 > Each module has its own spec: `SPEC-<module-id>.md`. The map below is the index.
 > Build status lives in [tasks/todo.md](../../tasks/todo.md). The checkboxes in the SPECs are not kept
@@ -29,7 +30,6 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `place-search` | Search hotels/places → origin coordinate | — |
 | `routing` | Valhalla wrapper: walk and bus-road route, ETA, one-to-many matrix | — |
 | `snow-conditions` | Snow depth (resort reports first, then the Open-Meteo model) + new-snow forecast per resort | `resort-catalog` |
-| ~~`crowd-level`~~ | Removed 2026-11-26 ([ADR-0011](../adr/0011-remove-crowd-estimate.md)): a hand-weighted crowd score with no grounded source or ground truth | — |
 | `bus-schedules` | Timetable ingestion (detect → transcribe → validate → git) + "next bus to resorts" query | `resort-catalog`, `routing` |
 | `resort-ranking` | Single-criterion ranking of resorts from an origin | `resort-catalog`, `routing`, `snow-conditions` |
 | `saved-places` | Starred/saved places and lists in browser storage, "My hotel" label, share links *(added v1.3, 2026-10-30)* | — (browser only) |
@@ -41,7 +41,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `agent-tools` | Read-only MCP server so an LLM agent can plan a ski day with the API's tools (`services/mcp`) *(added 2026-11-11)* | all server modules (via HTTP API only) |
 | `pipeline` | Rebuild every data artifact from the shuttle-bus URL with no human step: stage DAG, snapshot store, lock file, automatic verification *(proposed 2026-11-18, ADR-0007)* | every data-producing module |
 | `ask-maps` | Ask the map a question: a bounded tool loop over the agent-tools, cited answers, cited places pinned *(proposed 2026-11-18, ADR-0007)* | `agent-tools` |
-| `ski-runs` | Runs and lifts of the 10 resorts on the map, coloured by difficulty (OpenSkiMap snapshot) *(proposed 2026-11-23)* | `resort-catalog` |
+| `ski-runs` | Runs and lifts of the 10 resorts on the map, coloured by difficulty (OpenSkiMap snapshot) *(added 2026-11-23)* | `resort-catalog` |
 | `hakuba-table` | The valley as a bounded terrain model: baked elevation, camera moves, projection layers, Table and Field modes *(in progress, 2026-12-22)* | `web-app`, `ski-runs`, `bus-schedules` (contracts only) |
 
 **Build order:** `resort-catalog` → `place-search`, `routing` → `web-app` (🚶 + 🚗 route) → `snow-conditions` → `resort-ranking` → `bus-schedules` + 🚌 tab
@@ -99,31 +99,15 @@ uv run --project services/api python -m hakuba_api.bus.check_sources          # 
 ## Project Structure
 
 ```
-apps/web/                     Next.js app (web-app module)
-  src/app/                    routes (single map page + layout)
-  src/components/             map, search box, mode tabs, panels
-  src/lib/                    api client, generated api-types.ts, formatters
-  tests/                      vitest unit/component tests
-  e2e/                        playwright tests
-services/api/                 FastAPI service
-  src/hakuba_api/
-    main.py                   app + router registration
-    catalog/ places/ routing/ snow/ bus/ ranking/   ← one package per module id
-    common/                   shared helpers: cache, geo, models, params, rate limit, upstream errors
-    data/                     loaders + validate entrypoint
-  tests/                      pytest, mirrors package layout; tests/fixtures/ for recorded HTTP
-data/
-  resorts.json                resort-catalog
-  bus_stops.json              resort-catalog
-  lodging_osm.json            place-search: Overpass lodging snapshot (refreshed by script)
-  bus/sources.json            bus-schedules: watched asset URLs + sha256
-  bus/timetables/<season>/<line>-<period>.json
-  bus/raw/<season>/           downloaded source images/PDFs (gitignored, re-fetchable)
-infra/
-  docker-compose.yml          valhalla only (the API and web run as local processes; see SPEC-deploy)
-  valhalla/                   custom_files volume (tiles, gitignored)
-SPEC.md, SPEC-<module>.md     specs
-tasks/plan.md, tasks/todo.md  plan + task list (created in the Plan phase)
+apps/web/            Next.js app: src/app (routes), src/components, src/lib (API client, generated api-types.ts), tests, e2e
+services/api/        FastAPI: src/hakuba_api has one package per module id, plus common/ and data/ (loaders, validate)
+services/mcp/        MCP server, /ask, and the agent evals
+services/search-worker/  BGE-M3 embeddings on Workers AI
+data/                versioned JSON: resorts, stops, lodging, ski lines; bus/ holds sources, timetables and estimates
+pipeline/            offline data rebuild
+ml/search, ml/timetable_vlm  offline experiments
+infra/               Valhalla and Meilisearch
+docs/, tasks/        specs, decisions, evidence, open limitations (SPEC-repo-structure.md)
 ```
 
 ## Code Style

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: keep the MCP connector token out of the transcript and out of git.
+"""Pre-tool hook: keep the MCP connector token out of the transcript and out of git.
 
 The token is the secret part of the production `/mcp/<token>` path (SPEC-agent-tools v2). It lives
 only in Vercel's env and the owner's mcp-connector-url.txt, and the repo is public. Denies:
@@ -7,7 +7,9 @@ only in Vercel's env and the owner's mcp-connector-url.txt, and the repo is publ
   `git` command (so `git grep` or a commit message may mention the name), and a Read or Grep of
   either (reading the file prints the token);
 - a Bash `git commit` while the tracked changes add an `/mcp/<token>`-shaped path.
-Reads the hook JSON on stdin; prints a deny decision on stdout, or nothing to allow.
+Reads the hook JSON on stdin; prints a deny decision on stdout, or nothing to allow. The optional
+argument names whose hook format to use: none for Claude Code (.claude/settings.json), `gemini`
+(.gemini/settings.json) or `antigravity` (.agents/hooks.json).
 Tested by scripts/test-guard-mcp-token.sh (run in CI).
 """
 
@@ -27,14 +29,22 @@ GIT_COMMIT = re.compile(r"\bgit\b[^;&|]*\bcommit\b")
 GIT_DASH_C = re.compile(r"\bgit\s+-C\s+(\S+)[^;&|]*\bcommit\b")
 
 
+AGENT = sys.argv[1] if len(sys.argv) > 1 else "claude"
+SHELL_TOOLS = {"Bash", "run_shell_command", "run_command"}
+READ_TOOLS = {"Read", "Grep", "read_file", "read_many_files", "grep_search", "view_file"}
+PATH_KEYS = ("file_path", "path", "dir_path", "include", "Path", "AbsolutePath", "SearchPath")
+
+
 def deny(reason: str) -> None:
-    out = {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
+    out: dict = {"decision": "deny", "reason": reason}
+    if AGENT == "claude":
+        out = {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            }
         }
-    }
     print(json.dumps(out))
 
 
@@ -63,15 +73,20 @@ def added_token_lines(cwd: str) -> list[str]:
 
 def main() -> None:
     event = json.load(sys.stdin)
-    tool = event.get("tool_name", "")
-    tool_input = event.get("tool_input") or {}
+    if AGENT == "antigravity":
+        tool, tool_input = event["toolCall"]["name"], event["toolCall"].get("args") or {}
+    else:
+        tool, tool_input = event.get("tool_name", ""), event.get("tool_input") or {}
     cwd = event.get("cwd") or "."
+    # Gemini CLI's shell tool can start in another folder; Cwd covers the same idea in Antigravity.
+    folder = tool_input.get("dir_path") or tool_input.get("Cwd") or ""
 
-    if tool == "Bash":
-        command = tool_input.get("command", "")
+    if tool in SHELL_TOOLS:
+        command = tool_input.get("command") or tool_input.get("CommandLine") or ""
+        cwd = os.path.join(cwd, os.path.expanduser(folder))
         # shortcut: splits on shell operators without parsing quotes; a quoted `;` only adds a segment.
         segments = (seg.strip() for seg in SEGMENT_SPLIT.split(command))
-        if any(
+        if SECRET_DIR in cwd or any(
             not seg.startswith("git ") and (SECRET_FILE in seg or SECRET_DIR in seg)
             for seg in segments
         ):
@@ -89,11 +104,16 @@ def main() -> None:
                 "(find it with `git diff HEAD | grep /mcp/`), then commit."
             )
             return
-    elif tool in ("Read", "Grep"):
-        path = tool_input.get("file_path") or tool_input.get("path") or ""
-        if SECRET_FILE in path or SECRET_DIR in path:
+    elif tool in READ_TOOLS:
+        paths = str([tool_input.get(key) for key in PATH_KEYS])
+        if SECRET_FILE in paths or SECRET_DIR in paths:
             deny(f"{SECRET_FILE} holds the MCP connector token; don't read it. Ask the owner.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:  # Gemini CLI and Antigravity run the tool when a hook crashes
+        if AGENT == "claude":
+            raise
+        deny(f"The MCP-token guard failed ({type(error).__name__}: {error}); fix the hook first.")

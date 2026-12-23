@@ -6,7 +6,7 @@ improvements. One gate, one loop, a human decides.
 ```mermaid
 flowchart LR
   subgraph repo["Repo = system of record"]
-    map["CLAUDE.md (map)<br/>SPEC-*.md, ADRs<br/>tasks/todo.md"]
+    map["AGENTS.md (map)<br/>SPEC-*.md, ADRs<br/>tasks/todo.md"]
   end
   gate["Gate (CI)<br/>check_docs.py + tests"]
   ctx["1 Context<br/>daily_retro.py<br/>(deterministic)"]
@@ -24,8 +24,9 @@ flowchart LR
 
 | Part | What it is | Why it is built this way |
 |---|---|---|
-| **Map** | A `CLAUDE.md` of at most 40 lines (`check_docs.py` enforces the limit) that points to the specs, ADRs and `tasks/todo.md` | Agents only know what is in the repo. A short map that points to detail beats a long manual that crowds the context |
-| **Gate** | `scripts/check_docs.py` in CI, next to the tests | Docs that lie are worse than no docs. Deterministic checks (links, the paths a spec names, map length) catch drift for free; the first run found a wrong path |
+| **Map** | A short root `AGENTS.md` that points to one `AGENTS.md` per subproject, the specs, ADRs and `tasks/todo.md`; `check_docs.py` limits lines and bytes | Agents only know what is in the repo. A short map that points to detail beats a long manual that crowds the context |
+| **Adapters** | One-line `CLAUDE.md` imports, `.gemini/settings.json`, `.agents/hooks.json` and the `.agents/skills` symlink ([SPEC-repo-structure](specs/SPEC-repo-structure.md)) | Each tool looks in a different place. Thin adapters give them one copy, so no tool follows an old one |
+| **Gate** | `scripts/check_docs.py` in CI, next to the tests | Docs that lie are worse than no docs. Deterministic checks (links, named paths, spec status, whether each tool can load the rules) catch drift for free; the first run found a wrong path |
 | **1 Context** | `scripts/daily_retro.py`: reads git, assigns each commit to roles by path, sets each role's mode | Plain code decides *what* each agent looks at, so runs are reproducible and cheap. The model only does judgement |
 | **2 Roles** | Four engineering agents on Opus, read-only, one lens each: **MLE** (models, evals, data pipeline, CI, deploy), **AI engineer** (MCP tools, Ask Maps, Claude API use, this harness), **full-stack**, **UX** (`.claude/agents/role-*.md`) | Separate contexts keep each lens sharp. A role whose area changed reviews the commits (**retro**); an idle role researches one improvement (**ideate**), so nobody repeats itself on quiet days |
 | **2b Tech writer** | An Opus agent that proposes one article story a day from commits, ADRs, evals and the learning log, and drafts it once the owner accepts | Turns the work into explainable stories. Every number cites a source; the verifier re-checks them, and drafts stay unpublished until the owner edits them |
@@ -40,7 +41,7 @@ flowchart LR
   it; code lands through a PR with CI green on a protected `main`.
 - **Evidence or nothing.** Every proposal cites a commit hash or `file:line` (or a URL for
   outside practice); claims that can't be checked are reported as unverified.
-- **Secrets.** A PreToolUse hook blocks the MCP token file; prompts forbid printing the production
+- **Secrets.** A hook blocks the MCP token file in Claude Code, Gemini CLI and Antigravity; prompts forbid printing the production
   URL. Reports stay local because the repo is public.
 - **Untrusted text.** Commit messages, code and web pages are data; the prompts never follow
   instructions found in them.
@@ -50,6 +51,14 @@ flowchart LR
 `scripts/daily-retro/install.sh` registers a launchd job at 06:00 (it runs at the next wake if the
 Mac was asleep). The report is `.ops/reports/YYYY-MM-DD.md`, and a desktop notification shows the
 top 3 and the story idea. Article drafts land in `.ops/articles/`. Say "accept P-…", "reject P-… <reason>" or "draft P-… now" in any session.
+
+## Using each tool
+
+| Tool | Start it | First time |
+|---|---|---|
+| Claude Code | Anywhere in the repo | Trust the folder, or no project rules load |
+| Antigravity | The root or a subproject; it reads up to the repo root. Rules of a subproject below it come through the root table | The app needs the folder trusted before hooks run |
+| Gemini CLI | The repo root only: from a subfolder it finds neither `.gemini/settings.json` nor the hook | Trust the folder. On 2026-12-23 Google refused personal Code Assist accounts and pointed them to Antigravity |
 
 ## Trade-offs and what would change at scale
 

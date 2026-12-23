@@ -198,15 +198,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: MCP-token hook denies the secret file and token-shaped commits
+      - name: MCP-token hook denies the secret file and token-shaped commits, for each agent
         run: scripts/test-guard-mcp-token.sh
 
   docs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Docs stay a true map (links, paths named in SPECs, CLAUDE.md length)
-        run: python3 scripts/check_docs.py
+      - name: Docs stay a true map (links, named paths, spec status, rules every agent loads)
+        run: |
+          python3 scripts/check_docs.py
+          python3 scripts/test_check_docs.py
 
   # SPEC-deploy Phase C (ADR-0009): stage a production build, smoke-test it, then point the domain at
   # it. A failed step leaves production on its last good build. Pull requests never get here.
