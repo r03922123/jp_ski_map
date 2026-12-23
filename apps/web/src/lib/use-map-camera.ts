@@ -10,6 +10,7 @@ import { HAKUBA_VIEW } from "@/lib/map-config";
 import {
   cardPadding,
   type LngLat,
+  MARKER_PX,
   MD_BREAKPOINT_PX,
   mapPadding,
 } from "@/lib/route-geo";
@@ -277,12 +278,19 @@ function run(
 
 const paddingOf = (map: MapRef, slimSheet = false) => {
   const canvas = map.getCanvas();
-  return mapPadding({
-    width: canvas.clientWidth,
+  const width = canvas.clientWidth;
+  const pad = mapPadding({
+    width,
     height: canvas.clientHeight,
     slimSheet,
     safe: safeInsets(),
   });
+  // v1.38: on an upright phone the strip of buttons has the right edge, and an end marker
+  // under it could be neither seen nor tapped. A row is under the trip card: as before
+  const strip = width < MD_BREAKPOINT_PX ? controlsBox() : null;
+  if (strip && !strip.row && canvas.clientHeight > width)
+    pad.right = Math.max(pad.right, width - strip.left + MARKER_PX / 2 + 4);
+  return pad;
 };
 /** Padding for the map above the open card, and on a phone the sheet under it (v1.5). */
 const cardPaddingOf = (map: MapRef) => {
@@ -311,16 +319,26 @@ const cardPaddingOf = (map: MapRef) => {
     safe: safeInsets(),
   });
 };
-/** The map's right-hand buttons as one box: the column's own box also holds the gaps beside them. */
+/**
+ * The map's right-hand buttons as one box: the column's own box also holds the gaps beside
+ * them. A location error is no button: it is wider, and stays until the next try.
+ */
 function controlsBox() {
   const rects = Array.from(
-    document.querySelectorAll("[data-map-controls] > *"),
+    document.querySelectorAll(
+      "[data-map-controls] > *:not([data-locate-error])",
+    ),
     (el) => el.getBoundingClientRect(),
   ).filter((r) => r.width > 0 && r.height > 0);
   if (rects.length === 0) return null;
+  const left = Math.min(...rects.map((r) => r.left));
+  const bottom = Math.max(...rects.map((r) => r.bottom));
   return {
-    left: Math.min(...rects.map((r) => r.left)),
-    bottom: Math.max(...rects.map((r) => r.bottom)),
+    left,
+    bottom,
+    row:
+      Math.max(...rects.map((r) => r.right)) - left >
+      bottom - Math.min(...rects.map((r) => r.top)),
   };
 }
 /** Whether a point already shows in the part of the map the panels leave clear. */

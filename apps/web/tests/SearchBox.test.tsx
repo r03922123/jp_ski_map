@@ -12,9 +12,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SearchBox } from "@/components/SearchBox";
-import type { Suggestion } from "@/lib/api";
+import { CategoryChips, SearchBox } from "@/components/SearchBox";
+import type { SearchCategory, Suggestion } from "@/lib/api";
 import * as api from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
 import { ja } from "@/lib/i18n/ja";
@@ -741,4 +742,104 @@ it("a chip alone asks for the nearest places, not for its own name", async () =>
     </QueryClientProvider>,
   );
   await waitFor(() => expect(ask).toHaveBeenCalledWith("", NEAR, "stops"));
+});
+
+describe("SearchBox with the categories in its panel (v1.38)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q === "(width < 48rem)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    vi.spyOn(api, "fetchSuggestions").mockResolvedValue([hotelHakuba]);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  // the shell's part: the category lives outside, and home shows the chips in their own row
+  function Shell({ folded }: { folded: boolean }) {
+    const [category, setCategory] = useState<SearchCategory | null>(null);
+    return (
+      <I18nProvider>
+        {!folded && (
+          <CategoryChips category={category} onChange={setCategory} />
+        )}
+        <SearchBox
+          onSelect={() => {}}
+          restoreOnBlur
+          categoriesInPanel={folded}
+          category={category}
+          onCategoryChange={setCategory}
+        />
+        <output data-testid="category">{category ?? "none"}</output>
+      </I18nProvider>
+    );
+  }
+  const ui = (folded: boolean, client: QueryClient) => (
+    <QueryClientProvider client={client}>
+      <Shell folded={folded} />
+    </QueryClientProvider>
+  );
+  const start = (folded: boolean) => {
+    const client = new QueryClient();
+    const view = render(ui(folded, client));
+    return { fold: () => view.rerender(ui(true, client)) };
+  };
+  const box = () => screen.getByRole("combobox");
+  const chip = () => screen.getByRole("button", { name: "Food & drink" });
+  const chosen = () => screen.getByTestId("category").textContent;
+
+  it("a category picked at home goes as the row folds, and the panel does not open", async () => {
+    const { fold } = start(false);
+    fireEvent.click(chip());
+    expect(await screen.findByRole("option")).toBeInTheDocument();
+    fold();
+    expect(chosen()).toBe("none");
+    expect(screen.queryByRole("button", { name: "Food & drink" })).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("focus moving from the box to a chip keeps the panel; leaving both closes it", () => {
+    start(true);
+    act(() => box().focus());
+    act(() => chip().focus());
+    expect(chip()).toHaveFocus();
+    fireEvent.click(chip());
+    expect(chosen()).toBe("food");
+    expect(box()).toHaveFocus();
+    act(() => box().blur());
+    expect(chosen()).toBe("none");
+    expect(screen.queryByRole("button", { name: "Food & drink" })).toBeNull();
+  });
+
+  it("switching a chip off again keeps the panel open", () => {
+    start(true);
+    act(() => box().focus());
+    fireEvent.click(chip());
+    fireEvent.click(chip());
+    expect(chosen()).toBe("none");
+    expect(chip()).toBeInTheDocument();
+  });
+
+  it("Back and Escape, from the box or a chip, close it and drop the category", async () => {
+    start(true);
+    const leaveBy = [
+      () => fireEvent.click(screen.getByRole("button", { name: "Back" })),
+      () => fireEvent.keyDown(box(), { key: "Escape" }),
+      () => {
+        act(() => chip().focus());
+        // handled: an open card must not close on the same key
+        expect(fireEvent.keyDown(chip(), { key: "Escape" })).toBe(false);
+      },
+    ];
+    for (const leave of leaveBy) {
+      act(() => box().blur());
+      act(() => box().focus());
+      fireEvent.click(chip());
+      await screen.findByRole("option");
+      leave();
+      expect(chosen()).toBe("none");
+      expect(screen.queryByRole("button", { name: "Food & drink" })).toBeNull();
+    }
+  });
 });

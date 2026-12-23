@@ -108,15 +108,6 @@ export function ResortCard({
     profile ?? (loading ? null : straightProfile(baseM, summitM, name.en));
   const isOpen = weather?.isOpen ?? null;
   const lifts = snow?.lifts ?? null;
-  const running = isOpen === true && lifts?.open !== 0;
-  const partly = running && lifts !== null && lifts.open < lifts.total;
-  const status = partly
-    ? t.partlyOpen
-    : running
-      ? t.openNow
-      : isOpen
-        ? t.noLiftsRunning // in season, but the resort's own count is 0
-        : t.closedNow;
   const today = skiDays?.days[0];
   const depth = headlineDepth(snow);
   const now = useNow(60_000);
@@ -130,32 +121,11 @@ export function ResortCard({
       full={full}
       sky={
         <>
-          {isOpen !== null && (
-            <p
-              data-resort-status
-              className={cn(
-                "mx-5 mt-2 mb-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-none font-semibold",
-                partly
-                  ? "bg-[#fff4d6] text-[#694700]"
-                  : running
-                    ? "bg-[#dff3e4] text-[#125c2a]"
-                    : "bg-[#e4e8ee] text-[#3a475c]",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "size-2 rounded-full",
-                  partly
-                    ? "bg-[#c98a00]"
-                    : running
-                      ? "bg-run-easy"
-                      : "bg-[#8390a3]",
-                )}
-              />
-              {status}
-            </p>
-          )}
+          <ResortStatus
+            isOpen={isOpen}
+            lifts={lifts}
+            className="mx-5 mt-2 py-1 text-[13px]"
+          />
           <div
             data-resort-snow={snow?.resortId}
             className="flex items-end gap-6 px-5 pt-3"
@@ -229,7 +199,7 @@ export function ResortCard({
               <button
                 type="button"
                 onClick={onDirections}
-                className="flex min-h-12 flex-2 items-center justify-center gap-1.5 rounded-[14px] bg-primary px-4 font-bold text-primary-foreground hover:bg-primary/90"
+                className="flex min-h-12 flex-auto items-center justify-center gap-1.5 rounded-[14px] bg-primary px-3 font-bold whitespace-nowrap max-[359px]:text-sm text-primary-foreground hover:bg-primary/90"
               >
                 <CornerUpRight aria-hidden="true" className="size-4" />
                 {t.goHere}
@@ -241,7 +211,7 @@ export function ResortCard({
                 type="button"
                 aria-expanded={full}
                 onClick={() => onFullChange(!full)}
-                className="min-h-12 flex-1 rounded-[14px] bg-[#e3edf9] px-3 font-bold whitespace-nowrap text-[#134c9f] hover:bg-[#d3e2f6]"
+                className="min-h-12 flex-auto rounded-[14px] bg-[#e3edf9] px-3 font-bold whitespace-nowrap max-[359px]:text-sm text-[#134c9f] hover:bg-[#d3e2f6]"
               >
                 {full ? t.lessWord : t.fullReport}
               </button>
@@ -373,6 +343,51 @@ export function ResortCard({
         )}
       </div>
     </MapCard>
+  );
+}
+
+/** Open, partly open or closed, by the season and the resort's own lift count. */
+export function ResortStatus({
+  isOpen,
+  lifts,
+  className,
+}: {
+  isOpen: boolean | null;
+  lifts: ResortSnow["lifts"] | null;
+  className?: string;
+}) {
+  const { t } = useI18n();
+  if (isOpen === null) return null;
+  const running = isOpen && lifts?.open !== 0;
+  const partly = running && lifts != null && lifts.open < lifts.total;
+  return (
+    <span
+      data-resort-status
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 leading-none font-semibold",
+        partly
+          ? "bg-[#fff4d6] text-[#694700]"
+          : running
+            ? "bg-[#dff3e4] text-[#125c2a]"
+            : "bg-[#e4e8ee] text-[#3a475c]",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-2 rounded-full",
+          partly ? "bg-[#c98a00]" : running ? "bg-run-easy" : "bg-[#8390a3]",
+        )}
+      />
+      {partly
+        ? t.partlyOpen
+        : running
+          ? t.openNow
+          : isOpen
+            ? t.noLiftsRunning // in season, but the resort's own count is 0
+            : t.closedNow}
+    </span>
   );
 }
 

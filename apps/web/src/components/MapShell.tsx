@@ -39,7 +39,7 @@ import {
 } from "@/components/RightNowHome";
 import { SaveButton } from "@/components/SaveButton";
 import { SavedPanel } from "@/components/SavedPanel";
-import { SearchBox } from "@/components/SearchBox";
+import { CategoryChips, SearchBox } from "@/components/SearchBox";
 import { StampMoment } from "@/components/StampMoment";
 import {
   AddDestinationButton,
@@ -82,6 +82,7 @@ import { useMapCard } from "@/lib/use-map-card";
 import { useModeDurations, useRoutes } from "@/lib/use-routes";
 import { pinPlace, type TripEvent, useTrip } from "@/lib/use-trip";
 import { useViewUrl } from "@/lib/use-view-url";
+import { cn } from "@/lib/utils";
 
 // MapLibre needs WebGL and `window`, so the map is rendered in the browser only.
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
@@ -222,6 +223,16 @@ export function MapShell() {
   const layersButton = useRef<HTMLButtonElement>(null);
   const [style, setStyle] = useState("Alpine");
   useBackToClose(layersOpen, () => setLayersOpen(false));
+  // the open menu lies over the search panel on a phone: a search closes it
+  useEffect(() => {
+    if (!layersOpen) return;
+    const onFocus = (e: FocusEvent) => {
+      if ((e.target as Element).matches("[role=combobox]"))
+        setLayersOpen(false);
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, [layersOpen]);
   const [showCams, setShowCams] = useState(false);
   const [showSkiLines, setShowSkiLines] = useState(true);
   const [showBusLines, setShowBusLines] = useState(false);
@@ -420,6 +431,8 @@ export function MapShell() {
     snowByResort,
     piloting,
     onResortDirections: (id) => {
+      // its page may stand over the same resort's search result
+      setExplorePlace(null);
       chooseResort(id);
       if (!origin) setRouteSetup(true);
     },
@@ -484,6 +497,13 @@ export function MapShell() {
       );
     },
   });
+  // the search panel's resort line opens that resort's page, which takes the focus; the line
+  // is not there while a phone's card is open, and has the focus back when it closes
+  const openedFromLine = useRef(false);
+  const openFromLine = (id: string) => {
+    openedFromLine.current = true;
+    card.openResort(id, true);
+  };
   // the Right-now home's start: where the user is, else the station
   const homeStart = homeGeo
     ? { coord: homeGeo, name: t.yourLocation }
@@ -500,6 +520,21 @@ export function MapShell() {
 
   const noStart = origin === null && !routeSetup && filledStops.length === 0;
   const atHome = !savedOpen && noStart && !showToBox;
+  // phones (v1.38): what is open below needs the room, so the top gives up what can wait
+  const cardOpen = card.view !== null;
+  useEffect(() => {
+    if (cardOpen || !openedFromLine.current) return;
+    openedFromLine.current = false;
+    document
+      .querySelector<HTMLElement>("[data-place-card-resort]")
+      ?.focus({ preventScroll: true });
+  }, [cardOpen]);
+  const quietTop = !atHome || cardOpen || explorePlace !== null;
+  // From and To show no chips: a category picked before would filter From out of sight
+  const twoBoxes = routeSetup || showToBox;
+  useEffect(() => {
+    if (twoBoxes) setSearchCategory(null);
+  }, [twoBoxes]);
   // plan on the table; a chosen place or a trip is for the field. A pick by hand holds
   // until the next such change
   // (hasDestination, so that a linked resort counts before the resorts have loaded)
@@ -623,15 +658,21 @@ export function MapShell() {
                   placeholder={
                     routeSetup || showToBox ? t.searchFrom : t.searchPlaces
                   }
-                  clearLabel={t.clearStart}
+                  clearLabel={
+                    explorePlace ? t.closeSelectedPlace : t.clearStart
+                  }
                   restoreOnBlur
                   searchIcon={!routeSetup && !showToBox}
+                  categoriesInPanel={
+                    quietTop && !routeSetup && !showToBox && !destinationLoading
+                  }
                   category={searchCategory}
                   onCategoryChange={setSearchCategory}
                   // the top card reads From → To (BC-L1): never blank while there is a start
                   label={
                     explorePlace?.name ?? searchLabel ?? fromPlace?.name ?? null
                   }
+                  labelId={explorePlace?.id}
                   onSelect={(place) => {
                     setMapEndpoint(null);
                     if (routeSetup || showToBox || destinationLoading) {
@@ -645,8 +686,10 @@ export function MapShell() {
                     setFlyTo(place.coord);
                   }}
                   onClear={() => {
-                    if (explorePlace) setExplorePlace(null);
-                    else edit({ type: "startCleared" });
+                    if (explorePlace) {
+                      setExplorePlace(null);
+                      focusTripHeader();
+                    } else edit({ type: "startCleared" });
                   }}
                   near={near}
                 />
@@ -671,45 +714,19 @@ export function MapShell() {
               }
               saveDestination={toPlace && <SaveButton place={toPlace} />}
               categories={
-                <fieldset
-                  aria-label={t.categoriesLabel}
-                  data-search-categories
-                  // a phone on its side has no room for this row once a start's actions
-                  // show: it pushed the header over the map credits
-                  className={`m-0 flex gap-1 overflow-x-auto border-0 p-0 pb-0.5 ${origin ? "max-md:[@media(max-height:479px)]:hidden" : ""}`}
-                >
-                  {(
-                    [
-                      ["resorts", t.catResorts],
-                      ["stops", t.catStops],
-                      ["food", t.catFood],
-                      ["stays", t.catStays],
-                      ["onsen", t.catOnsen],
-                    ] as const
-                  ).map(([slug, catLabel]) => {
-                    const activeCat = searchCategory === slug;
-                    return (
-                      <button
-                        key={slug}
-                        type="button"
-                        aria-pressed={activeCat}
-                        data-category-chip={slug}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() =>
-                          setSearchCategory(activeCat ? null : slug)
-                        }
-                        className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                          activeCat
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-background/95 text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        {catLabel}
-                      </button>
-                    );
-                  })}
-                </fieldset>
+                <CategoryChips
+                  category={searchCategory}
+                  onChange={setSearchCategory}
+                  className={cn(
+                    // a phone on its side has no room for this row once a start's actions
+                    // show: it pushed the header over the map credits
+                    origin && "max-md:[@media(max-height:479px)]:hidden",
+                    // v1.38: away from home they are in the search panel
+                    quietTop && "max-md:hidden",
+                  )}
+                />
               }
+              hidePlaceCardOnPhone={cardOpen}
               placeCard={(() => {
                 const weatherById = new Map(
                   weather.data?.resorts.map((w) => [w.resortId, w]) ?? [],
@@ -743,10 +760,7 @@ export function MapShell() {
                           ? (weatherById.get(matched.id)?.isOpen ?? null)
                           : null
                       }
-                      onClose={() => {
-                        setExplorePlace(null);
-                        focusTripHeader();
-                      }}
+                      onDetails={() => matched && openFromLine(matched.id)}
                       onBus={
                         explorePlace.kind === "stop"
                           ? () => {
@@ -794,6 +808,7 @@ export function MapShell() {
                           ? (weatherById.get(matched.id)?.isOpen ?? null)
                           : null
                       }
+                      onDetails={() => matched && openFromLine(matched.id)}
                       onDirections={() => edit({ type: "directions" })}
                     />
                   );
@@ -1167,28 +1182,36 @@ export function MapShell() {
         />
       )}
       {!piloting && (
-        // only the buttons take pointers: the column's box (gaps, and the room beside the
+        // only the buttons take pointers: the rest of the column's box (the room beside the
         // narrower buttons) is map, which a touch there should pan or long-press
-        // below 760 px of height the column reached the raised credits (the ⓘ sat under 3D
-        // at 375×667 once 3D joined it, #208): a row under the trip header, wrapping at 320
-        // under the trip header and sheet (z-10), so their suggestion lists cover the row
+        // below 640 px of height the column reached the raised credits: a row under the trip
+        // header, under it and the sheet (z-10), so their suggestion lists cover the row
         <div
           data-map-controls
-          className="pointer-events-none fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] [&>*]:pointer-events-auto right-[max(0.625rem,var(--safe-right))] z-[5] flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:759px)]:flex-row max-md:[@media(max-height:759px)]:items-center max-md:[@media(max-height:759px)]:flex-wrap max-md:[@media(max-height:759px)]:justify-end max-md:[@media(max-height:759px)]:max-w-[calc(100vw-1.25rem)] max-md:[@media(max-height:759px)]:[&>*]:shrink-0 md:top-4 md:right-4"
+          className={cn(
+            "pointer-events-none fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] [&>*]:pointer-events-auto right-[max(0.625rem,var(--safe-right))] flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:639px)]:flex-row max-md:[@media(max-height:639px)]:flex-wrap max-md:[@media(max-height:639px)]:justify-end max-md:[@media(max-height:639px)]:max-w-[calc(100vw-1.25rem)] md:top-4 md:right-4",
+            // an open menu may reach down over a short phone's sheet (z-10) and card (z-30)
+            layersOpen ? "z-[5] max-md:z-[35]" : "z-[5]",
+          )}
           style={
             { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
           }
         >
           <div
-            className="surface pointer-events-none! grid size-11 place-items-center rounded-full"
+            // v1.38: only a picture, so on a short phone it gives its place to the map
+            className="surface pointer-events-none! grid size-11 place-items-center rounded-full max-md:[@media(max-height:759px)]:hidden"
             data-rider-badge=""
           >
             <Hero pose="idle" alt="Rider avatar" scale={1.5} />
           </div>
-          <div className={layersOpen ? "relative z-10" : "relative"}>
+          {/* v1.38: on a phone the map's buttons are one strip (globals.css) */}
+          <div
+            data-map-buttons
+            className={cn("relative", layersOpen && "z-10")}
+          >
             <button
               type="button"
-              className="surface grid size-11 place-items-center rounded-full text-slate-800"
+              className="surface relative grid size-11 place-items-center rounded-full text-slate-800"
               ref={layersButton}
               aria-label={t.mapLayers}
               aria-expanded={layersOpen}
@@ -1206,7 +1229,7 @@ export function MapShell() {
               )}
             </button>
             {layersOpen && (
-              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:759px)]:top-12 max-md:[@media(max-height:759px)]:-right-26 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] overflow-auto">
+              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:639px)]:top-13 max-md:[@media(max-height:639px)]:right-0 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] max-md:[@media(min-height:480px)]:max-h-[min(60dvh,calc(100dvh-var(--trip-header-height)-var(--safe-top)-var(--safe-bottom)-5rem))] overflow-auto">
                 <legend className="sr-only">{t.mapLayers}</legend>
                 {[
                   {
@@ -1314,46 +1337,59 @@ export function MapShell() {
                     </button>
                   ))}
                 </div>
+                {quietTop && (
+                  <div className="col-span-2 mt-1 flex justify-end md:hidden">
+                    <LanguageToggle compact />
+                  </div>
+                )}
               </fieldset>
             )}
+            <button
+              type="button"
+              data-view-switch={in3D ? "table" : "field"}
+              aria-label={in3D ? t.toField : t.toTable}
+              onClick={() => {
+                const next = in3D ? "field" : "table";
+                // asking for the table on a device that was given the flat map
+                if (!in3D && (tableLook === "slow" || tableLook === "flat"))
+                  setTableLook("full");
+                setPickedView(
+                  next === (planning ? "table" : "field") ? null : next,
+                );
+                setLayersOpen(false);
+              }}
+              className="surface flex size-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold leading-none text-slate-800"
+            >
+              {in3D ? (
+                <MapIcon size={18} aria-hidden />
+              ) : (
+                <Mountain size={18} aria-hidden />
+              )}
+              {in3D ? t.viewField : t.viewTable}
+            </button>
+            <button
+              type="button"
+              aria-label={t.useMyLocation}
+              disabled={locating}
+              onClick={locateMe}
+              className="flex size-11 items-center justify-center rounded-full border border-border bg-card/95 text-card-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card disabled:opacity-60"
+            >
+              <LocateFixed aria-hidden="true" className="size-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            data-view-switch={in3D ? "table" : "field"}
-            aria-label={in3D ? t.toField : t.toTable}
-            onClick={() => {
-              const next = in3D ? "field" : "table";
-              // asking for the table on a device that was given the flat map
-              if (!in3D && (tableLook === "slow" || tableLook === "flat"))
-                setTableLook("full");
-              setPickedView(
-                next === (planning ? "table" : "field") ? null : next,
-              );
-              setLayersOpen(false);
-            }}
-            className="surface flex size-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold leading-none text-slate-800"
-          >
-            {in3D ? (
-              <MapIcon size={18} aria-hidden />
-            ) : (
-              <Mountain size={18} aria-hidden />
-            )}
-            {in3D ? t.viewField : t.viewTable}
-          </button>
-          <button
-            type="button"
-            aria-label={t.useMyLocation}
-            disabled={locating}
-            onClick={locateMe}
-            className="flex size-11 items-center justify-center rounded-full border border-border bg-card/95 text-card-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card disabled:opacity-60"
-          >
-            <LocateFixed aria-hidden="true" className="size-4" />
-          </button>
-          <LanguageToggle compact />
+          <div className={cn("flex", quietTop && "max-md:hidden")}>
+            <LanguageToggle compact />
+          </div>
           {locateError && (
-            <output className="max-w-44 rounded-lg border bg-card/95 px-2.5 py-1 text-right text-xs text-destructive shadow-md">
-              {locateError}
-            </output>
+            // its own line, also where the buttons are a row
+            <div
+              data-locate-error
+              className="pointer-events-none! flex w-full justify-end"
+            >
+              <output className="max-w-44 rounded-lg border bg-card/95 px-2.5 py-1 text-right text-xs text-destructive shadow-md">
+                {locateError}
+              </output>
+            </div>
           )}
         </div>
       )}

@@ -1,10 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { PlaceCard } from "@/components/PlaceCard";
-import { ResortCard } from "@/components/ResortCard";
-import { SnowSummaryBlock } from "@/components/SnowSummaryBlock";
+import { ResortCard, ResortStatus } from "@/components/ResortCard";
 import type { Resort } from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
@@ -52,84 +51,6 @@ describe("In-destination UI surfaces (T1–T2)", () => {
     window.localStorage.clear();
   });
 
-  it("renders frozen ResortSnow with labels, source, as-of, and null as —", () => {
-    render(
-      <I18nProvider>
-        <SnowSummaryBlock snow={SAMPLE_SNOW} isOpen={true} />
-      </I18nProvider>,
-    );
-    expect(screen.getByText("235 cm")).toBeInTheDocument();
-    expect(screen.getByText("115 cm")).toBeInTheDocument();
-    expect(screen.getByText("—")).toBeInTheDocument();
-    expect(screen.getByText("-7°C")).toBeInTheDocument();
-    expect(screen.getByText(/1840 m/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/^Depth: Open-Meteo model estimate/),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Open")).toBeInTheDocument();
-  });
-
-  // Sanosaka and Cortina, 2026-12-22: "0 cm" on its own reads as a snowless open resort
-  it("says Closed right beside the depth, and leaves the number alone", () => {
-    const { container } = render(
-      <I18nProvider>
-        <SnowSummaryBlock
-          snow={reportedSnow({ reportedDepthCm: 0, reportedDepthAt: null })}
-          isOpen={false}
-        />
-      </I18nProvider>,
-    );
-    const depth = container.querySelector("[data-snow-depth]");
-    expect(depth?.textContent).toBe("Reported depth: 0 cmClosed");
-  });
-
-  it("says every model number is an estimate and the temperature a forecast", () => {
-    const { container } = render(
-      <I18nProvider>
-        <SnowSummaryBlock snow={modelSnow()} />
-      </I18nProvider>,
-    );
-    const text = container.textContent;
-    expect(text).toContain("Summit depth (model est.): 299 cm");
-    expect(text).toContain("Base depth (model est.): 41 cm");
-    expect(text).toContain("New snow 24 h (model est.): 46 cm");
-    expect(text).toContain("Forecast temp (1837 m): -7°C");
-    expect(text).toContain("Temp: Weathernews forecast");
-  });
-
-  it("shows a reported depth with its place and time, never as base or summit", () => {
-    const { container } = render(
-      <I18nProvider>
-        <SnowSummaryBlock snow={reportedSnow()} />
-      </I18nProvider>,
-    );
-    const text = container.textContent;
-    expect(text).toContain("Reported depth (Kurobishi): 70 cm");
-    expect(text).toContain("Reported by the resort (hakubavalley.com)");
-    expect(text).toContain("06:05");
-    expect(text).not.toMatch(/Summit depth|Base depth/);
-  });
-
-  it("shows — and no source time when no depth is known", () => {
-    const { container } = render(
-      <I18nProvider>
-        <SnowSummaryBlock
-          snow={modelSnow({
-            baseDepthCm: null,
-            summitDepthCm: null,
-            newSnowCm: null,
-            temperatureC: null,
-            depthSource: null,
-            source: "No depth data",
-          })}
-        />
-      </I18nProvider>,
-    );
-    expect(screen.getAllByText("—")).toHaveLength(4);
-    expect(container.textContent).not.toMatch(/\b0 cm|\b0°C/);
-    expect(container.querySelector("[data-snow-as-of]")).toBeNull();
-  });
-
   it("renders ResortCard with lift count, base/summit elevation, vertical drop from catalog stats", () => {
     render(
       <I18nProvider>
@@ -163,37 +84,73 @@ describe("In-destination UI surfaces (T1–T2)", () => {
     expect(screen.getByText(/1071 m/)).toBeInTheDocument();
   });
 
-  it("enriches PlaceCard with lifts, elevation, vertical, and snow when place is a resort", () => {
-    render(
-      <I18nProvider>
-        <PlaceCard
-          place={{
-            id: "happo-one",
-            name: SAMPLE_RESORT.name.en,
-            kind: "resort",
-            coord: { lat: 36.701, lng: 137.837 },
-          }}
-          resort={SAMPLE_RESORT}
-          snow={SAMPLE_SNOW}
-          isOpen={true}
-          onDirections={() => {}}
-          onStart={() => {}}
-          onClose={() => {}}
-        />
-      </I18nProvider>,
+  // SPEC-web-app v1.38 rule 7: the searched resort's card is one line; the rest is on its page
+  const placeCard = (over: Partial<ComponentProps<typeof PlaceCard>> = {}) => (
+    <I18nProvider>
+      <PlaceCard
+        place={{
+          id: "happo-one",
+          name: SAMPLE_RESORT.name.en,
+          kind: "resort",
+          coord: { lat: 36.701, lng: 137.837 },
+        }}
+        resort={SAMPLE_RESORT}
+        snow={SAMPLE_SNOW}
+        isOpen={true}
+        onDirections={() => {}}
+        onStart={() => {}}
+        {...over}
+      />
+    </I18nProvider>
+  );
+  const line = (c: HTMLElement) =>
+    c.querySelector("[data-place-card-resort]")?.textContent;
+
+  it("a resort's place card: status, one depth and the summit's temperature, no tables", () => {
+    const onDetails = vi.fn();
+    const { container } = render(placeCard({ onDetails }));
+    // the model's number says so; the resort card shows the same depth
+    expect(line(container)).toContain("235 cm Summit depth · est.");
+    expect(line(container)).toContain("−7° Summit");
+    expect(line(container)).toContain("Open");
+    expect(container.textContent).not.toMatch(
+      /Lifts|Vertical|elevation|Base depth|New snow|JST/,
     );
-    expect(screen.getByText("22")).toBeInTheDocument();
-    expect(screen.getByText("760 m")).toBeInTheDocument();
-    expect(screen.getByText("1831 m")).toBeInTheDocument();
-    expect(screen.getByText(/1071 m/)).toBeInTheDocument();
-    expect(screen.getByText("235 cm")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Full report/ }));
+    expect(onDetails).toHaveBeenCalledOnce();
+  });
+
+  it("a reported depth is not called an estimate, and 0 cm stands beside Closed", () => {
+    const { container } = render(
+      placeCard({
+        snow: reportedSnow({ reportedDepthCm: 0, reportedDepthAt: null }),
+        isOpen: false,
+      }),
+    );
+    expect(line(container)).toContain("0 cm Snow depth");
+    expect(line(container)).toContain("Closed");
+    expect(line(container)).not.toContain("est.");
+  });
+
+  it("an unknown depth and temperature are left out, never 0", () => {
+    const { container } = render(
+      placeCard({
+        snow: modelSnow({
+          baseDepthCm: null,
+          summitDepthCm: null,
+          temperatureC: null,
+          depthSource: null,
+        }),
+      }),
+    );
+    expect(line(container)).not.toMatch(/cm|°/);
   });
 
   it("toggles EN ⇄ 日本語 and persists choice to localStorage", () => {
     render(
       <I18nProvider>
         <LanguageToggle />
-        <SnowSummaryBlock snow={SAMPLE_SNOW} isOpen={true} />
+        <ResortStatus isOpen lifts={null} />
       </I18nProvider>,
     );
     expect(screen.getByText("Open")).toBeInTheDocument();

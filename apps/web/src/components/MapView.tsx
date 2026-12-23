@@ -556,6 +556,12 @@ export default function MapView({
         }
       }}
       onDragStart={() => pilot?.onUserMove()}
+      // a phone's compass is there only to turn the map back (globals.css, v1.38)
+      onRotate={(e) =>
+        e.target
+          .getContainer()
+          .toggleAttribute("data-turned", Math.abs(e.viewState.bearing) >= 0.5)
+      }
       // wired when the map is created, so a press during loading counts too
       onMouseDown={press}
       onTouchStart={(e) => {
