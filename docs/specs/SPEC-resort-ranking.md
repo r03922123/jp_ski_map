@@ -114,7 +114,7 @@ factor values and the crowd reasons, but no source links and no weights (checked
 - No new dependency: the URL-to-link split is a small regex in the component.
 
 **Done when.**
-- [ ] pytest: for the two crowd fixtures in SPEC-crowd-level, `sum(c.weight for c in contributions)`, rounded
+- [ ] pytest: for the two crowd fixtures in [SPEC-crowd-level](https://github.com/r03922123/jp_ski_map/blob/f2d6a83/docs/specs/SPEC-crowd-level.md), `sum(c.weight for c in contributions)`, rounded
   and clamped, equals `score`, and every weight equals its `CrowdConfig` or `crowd_periods.json` value.
 - [ ] pytest: Jigatake (prior 0) has no prior entry; two overlapping peak periods give one counted entry and one
   weight-0 entry; `contributions` labels == `reasons`.

@@ -21,4 +21,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Run `build` only in a worktree.
 - `src/lib/api-types.ts` is generated from the API (`pnpm --dir apps/web gen:api`): don't edit it by hand.
 - After a UI change, look at your own dev server on a phone-sized viewport. The Playwright MCP in `.mcp.json` (Claude
-  Code) does that; its screenshots go to the gitignored `.playwright-mcp/`.
+  Code) does that; its screenshots go to the gitignored `.playwright-mcp/`. Use Claude in Chrome only
+  for other sites.

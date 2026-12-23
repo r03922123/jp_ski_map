@@ -52,6 +52,14 @@ flowchart LR
 Mac was asleep). The report is `.ops/reports/YYYY-MM-DD.md`, and a desktop notification shows the
 top 3 and the story idea. Article drafts land in `.ops/articles/`. Say "accept P-…", "reject P-… <reason>" or "draft P-… now" in any session.
 
+## Using each tool
+
+| Tool | Start it | First time |
+|---|---|---|
+| Claude Code | Anywhere in the repo | Trust the folder, or no project rules load |
+| Antigravity | The root or a subproject; it reads up to the repo root. Rules of a subproject below it come through the root table | The app needs the folder trusted before hooks run |
+| Gemini CLI | The repo root only: from a subfolder it finds neither `.gemini/settings.json` nor the hook | Trust the folder. On 2026-12-23 Google refused personal Code Assist accounts and pointed them to Antigravity |
+
 ## Trade-offs and what would change at scale
 
 | Choice here | Why it fits now | At team scale |

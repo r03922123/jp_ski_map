@@ -70,6 +70,10 @@ check deny "read_many_files" "$(gemini_call read_many_files "$MANY")" gemini
 check deny "grep_search in the folder" "$(gemini_call grep_search '{"pattern":"mcp","dir_path":"/x/.config/jp_ski_map"}')" gemini
 check deny "commit -a of a token path" "$(gemini_call run_shell_command '{"command":"git commit -am x"}')" gemini
 check allow "ordinary command" "$(gemini_call run_shell_command '{"command":"ls -la"}')" gemini
+IN_SECRET='{"command":"cat *","dir_path":"/x/.config/jp_ski_map"}'
+check deny "shell started in the secret folder" "$(gemini_call run_shell_command "$IN_SECRET")" gemini
+IN_REPO="{\"command\":\"git commit -am x\",\"dir_path\":\"$REPO\"}"
+check deny "commit in another folder by dir_path" "$(gemini_call run_shell_command "$IN_REPO" | sed "s|\"cwd\": \"[^\"]*\"|\"cwd\": \"/\"|")" gemini
 check deny "run_command cat of the file" "$(agy_call run_command "{\"CommandLine\":\"cat $SECRET\"}")" antigravity
 check deny "read_file" "$(agy_call read_file "{\"Path\":\"$SECRET\"}")" antigravity
 check deny "commit -a of a token path" "$(agy_call run_command '{"CommandLine":"git commit -am x"}')" antigravity

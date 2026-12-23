@@ -38,7 +38,8 @@ tasks/todo.md             open limitations and release notes
 
 Antigravity can't load a subproject's rules by itself, so the root table names each file and says to read it first.
 
-**Spec status** is one of `current` (describes shipped behaviour), `in progress`, or `record` (a finished study).
+**Spec status** is one of `current` (describes shipped behaviour), `in progress`,
+`paused` (partly built, no work planned), or `record` (a finished study).
 
 ## Removed
 
@@ -60,11 +61,16 @@ Text stays at commit f2d6a83.
   about 100 code comments name the current paths.
 - **A copy of the rules per tool.** Copies drift: problem 3 is that failure.
 
+## Limits
+
+Gemini CLI's model calls were refused for the owner's account (docs/harness.md), so its root rules, hook and skills
+are checked from its debug log and `gemini skills list`; loading a subproject's rules follows its docs, untested.
+
 ## Pass or fail
 
 1. In a clean checkout every tool loads the root rules and lists the three skills, reaches each subproject's rules
    (Claude Code and Gemini CLI by loading them, Antigravity through the root table), and has the guard configured.
-2. `scripts/check_docs.py` fails when an adapter, a status or a doc named in code is missing, or the rules files
+2. `scripts/check_docs.py` fails when an adapter, a status or a doc named in code or rules is missing, or the rules files
    outgrow their limits. `scripts/test_check_docs.py` has a failing case for each.
 3. Navigation is no worse: 10 questions from merged PRs, asked of fresh agents that can only read, glob and grep.
    Baseline: mean file recall 0.86, right command 7 of 10. Fail if mean recall drops by more than 0.10 or the

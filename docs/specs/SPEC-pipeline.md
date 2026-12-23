@@ -1,6 +1,6 @@
 # Spec: pipeline (rebuild everything from one URL)
 
-> Status: current.
+> Status: paused. Only the P1 experiment (`crawl`, `timetables`) is built; nothing the app serves comes from it.
 > Module of [SPEC.md](SPEC.md). Depends on: every data-producing module (resort-catalog, place-search,
 > bus-schedules, routing). Consumed by: CI, deploy. Drafted 2026-11-18, revised
 > after a fresh-context review the same day.

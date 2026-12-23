@@ -78,12 +78,15 @@ def main() -> None:
     else:
         tool, tool_input = event.get("tool_name", ""), event.get("tool_input") or {}
     cwd = event.get("cwd") or "."
+    # Gemini CLI's shell tool can start in another folder; Cwd covers the same idea in Antigravity.
+    folder = tool_input.get("dir_path") or tool_input.get("Cwd") or ""
 
     if tool in SHELL_TOOLS:
         command = tool_input.get("command") or tool_input.get("CommandLine") or ""
+        cwd = os.path.join(cwd, os.path.expanduser(folder))
         # shortcut: splits on shell operators without parsing quotes; a quoted `;` only adds a segment.
         segments = (seg.strip() for seg in SEGMENT_SPLIT.split(command))
-        if any(
+        if SECRET_DIR in cwd or any(
             not seg.startswith("git ") and (SECRET_FILE in seg or SECRET_DIR in seg)
             for seg in segments
         ):

@@ -9,7 +9,23 @@ from pathlib import Path
 
 import check_docs
 
-HOOK = json.dumps({"hooks": "python3 .claude/hooks/guard_mcp_token.py"})
+GUARD = "python3 .claude/hooks/guard_mcp_token.py"
+
+
+def hook(event, matcher, command, **extra):
+    groups = [{"matcher": matcher, "hooks": [{"type": "command", "command": command}]}]
+    return json.dumps({"hooks": {event: groups}, **extra})
+
+
+CLAUDE = hook("PreToolUse", "Bash|Read|Grep", GUARD)
+CONTEXT = {"context": {"fileName": ["AGENTS.md"]}}
+GEMINI = hook(
+    "BeforeTool",
+    "run_shell_command|read_file|read_many_files|grep_search",
+    f"{GUARD} gemini",
+    **CONTEXT,
+)
+AGY = hook("PreToolUse", "run_command|read_file|view_file|grep_search", f"{GUARD} antigravity")
 
 
 class CheckDocs(unittest.TestCase):
@@ -30,10 +46,9 @@ class CheckDocs(unittest.TestCase):
         self.write("docs/ml-tour.md", "")
         self.write("src/a.py", "# see docs/ml-tour.md\n")
         self.write(".claude/skills/deploy/SKILL.md", "x")
-        self.write(".claude/settings.json", HOOK)
-        self.write(".agents/hooks.json", HOOK)
-        gemini = {"context": {"fileName": ["AGENTS.md"]}, "hooks": "guard_mcp_token.py"}
-        self.write(".gemini/settings.json", json.dumps(gemini))
+        self.write(".claude/settings.json", CLAUDE)
+        self.write(".agents/hooks.json", AGY)
+        self.write(".gemini/settings.json", GEMINI)
         (self.root / ".agents/skills").symlink_to("../.claude/skills")
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
 
@@ -50,6 +65,7 @@ class CheckDocs(unittest.TestCase):
             + check_docs.rules_problems()
             + check_docs.adapter_problems()
             + check_docs.specs_without_status()
+            + check_docs.missing_pages_in_rules()
             + check_docs.missing_docs_in_code()
         )
 
@@ -78,7 +94,7 @@ class CheckDocs(unittest.TestCase):
         self.assertIn("must name `ml/AGENTS.md`", self.problems())
 
     def test_gemini_context_file(self):
-        self.write(".gemini/settings.json", HOOK)
+        self.write(".gemini/settings.json", GEMINI.replace("AGENTS.md", "GEMINI.md"))
         self.assertIn("context.fileName", self.problems())
 
     def test_copied_skills(self):
@@ -86,11 +102,43 @@ class CheckDocs(unittest.TestCase):
         self.write(".agents/skills/deploy/SKILL.md", "x")
         self.assertIn("must be a symlink", self.problems())
 
-    def test_missing_guard(self):
-        for name in (".claude/settings.json", ".agents/hooks.json"):
-            with self.subTest(name):
-                self.write(name, "{}")
-                self.assertIn(f"{name}: the guard", self.problems())
+    def test_broken_guard(self):
+        good = {
+            ".claude/settings.json": CLAUDE,
+            ".gemini/settings.json": GEMINI,
+            ".agents/hooks.json": AGY,
+        }
+        for name, text in good.items():
+            breaks = {
+                "gone": "{}",
+                "event": text.replace("PreToolUse", "PostToolUse").replace(
+                    "BeforeTool", "AfterTool"
+                ),
+                "matcher": text.replace("Read|", "").replace("read_file|", ""),
+                "agent": text.replace(" gemini", "").replace(" antigravity", "")
+                if name != ".claude/settings.json"
+                else text.replace("token.py", "token.py gemini"),
+            }
+            for what, broken in breaks.items():
+                with self.subTest(f"{name}: {what}"):
+                    self.write(name, broken)
+                    self.assertIn(f"{name}: the guard", self.problems())
+            self.write(name, text)
+
+    def test_claude_file_with_its_own_rules(self):
+        self.write("ml/CLAUDE.md", "@AGENTS.md\nAnother rule\n")
+        self.assertIn("ml/AGENTS.md: needs a CLAUDE.md", self.problems())
+
+    def test_deleted_rules_file(self):
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)
+        (self.root / "ml/AGENTS.md").unlink()
+        self.assertIn("AGENTS.md: `ml/AGENTS.md` does not exist", self.problems())
+
+    def test_rules_name_a_missing_page(self):
+        for page in ("docs/gone.md", "tasks/gone.md", "docs/gone/"):
+            with self.subTest(page):
+                self.write("ml/AGENTS.md", f"See `{page}`.\n")
+                self.assertIn(f"`{page}` does not exist", self.problems())
 
     def test_spec_without_status(self):
         self.write("docs/specs/SPEC-a.md", "# A\n")

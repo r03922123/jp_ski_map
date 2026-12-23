@@ -24,8 +24,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MAX_LINES = 40
 MAX_BYTES = 6000  # long lines would slip past a line limit
-GUARD = "guard_mcp_token.py"
-STATUS_RE = re.compile(r"Status: (current|in progress|record)\b")
+# settings file -> hook event, tools its matcher must name, how the command must end
+GUARDS = {
+    ".claude/settings.json": ("PreToolUse", {"Bash", "Read", "Grep"}, "guard_mcp_token.py"),
+    ".gemini/settings.json": (
+        "BeforeTool",
+        {"run_shell_command", "read_file", "read_many_files", "grep_search"},
+        "guard_mcp_token.py gemini",
+    ),
+    ".agents/hooks.json": (
+        "PreToolUse",
+        {"run_command", "read_file", "grep_search"},
+        "guard_mcp_token.py antigravity",
+    ),
+}
+STATUS_RE = re.compile(r"Status: (current|in progress|paused|record)\b")
+PAGE_IN_RULES_RE = re.compile(r"`((?:(?:docs|tasks)/[^`\s]*)|[^`\s]*AGENTS\.md)`")
 DOC_IN_CODE_RE = re.compile(r"(?<![\w/.-])((?:docs|tasks)/[\w./-]+\.md)\b")
 ALLOW_FILE = ROOT / "docs" / "doc-check-allow.txt"
 PATH_RE = re.compile(r"`((?:apps|services|ml|pipeline|scripts|data|infra)/[A-Za-z0-9_./-]+)`")
@@ -68,9 +82,11 @@ def _allowed() -> dict[str, str]:
 
 def missing_paths() -> list[str]:
     allow, used, bad = _allowed(), set(), []
-    for doc in sorted((ROOT / "docs" / "specs").glob("SPEC*.md")) + [
-        ROOT / "docs" / f for f in ("ARCHITECTURE.md", "ml-tour.md")
-    ] + rules_files():
+    for doc in (
+        sorted((ROOT / "docs" / "specs").glob("SPEC*.md"))
+        + [ROOT / "docs" / f for f in ("ARCHITECTURE.md", "ml-tour.md")]
+        + rules_files()
+    ):
         for p in sorted(set(PATH_RE.findall(doc.read_text()))):
             if any(c in p for c in "*<{"):
                 continue
@@ -106,8 +122,8 @@ def rules_problems() -> list[str]:
                 "move detail into a SPEC, doc or skill"
             )
         claude = f.with_name("CLAUDE.md")
-        if not claude.is_file() or "@AGENTS.md" not in claude.read_text().splitlines():
-            bad.append(f"{name}: needs a CLAUDE.md beside it with the line @AGENTS.md (Claude Code)")
+        if not claude.is_file() or claude.read_text().strip() != "@AGENTS.md":
+            bad.append(f"{name}: needs a CLAUDE.md beside it holding only @AGENTS.md")
         if f != root_rules and f"`{name}`" not in root_text:
             bad.append(f"AGENTS.md must name `{name}`: Antigravity doesn't load it by itself")
     return bad
@@ -127,22 +143,45 @@ def adapter_problems() -> list[str]:
         bad.append(".gemini/settings.json: context.fileName must list AGENTS.md (Gemini CLI)")
     if (ROOT / ".agents/skills").resolve() != (ROOT / ".claude/skills").resolve():
         bad.append(".agents/skills must be a symlink to ../.claude/skills, not a copy")
-    for name in (".claude/settings.json", ".gemini/settings.json", ".agents/hooks.json"):
-        if GUARD not in json.dumps(_json(name)):
-            bad.append(f"{name}: the {GUARD} hook is missing")
+    for name, (event, tools, command) in GUARDS.items():
+        found = any(
+            tools <= set(group.get("matcher", "").split("|"))
+            and any(
+                re.sub(r'["\']', "", h.get("command", "")).endswith(command)
+                for h in group.get("hooks", [])
+            )
+            for config in _json(name).values()
+            if isinstance(config, dict)
+            for group in config.get(event, [])
+        )
+        if not found:
+            bad.append(
+                f"{name}: the guard needs a {event} hook on {sorted(tools)} running {command}"
+            )
     return bad
 
 
 def specs_without_status() -> list[str]:
     return [
-        f"{f.name}: say `Status: current`, `in progress` or `record` in the first 12 lines"
+        f"{f.name}: say `Status: current`, `in progress`, `paused` or `record` in the first 12 lines"
         for f in sorted((ROOT / "docs" / "specs").glob("SPEC*.md"))
         if not STATUS_RE.search("\n".join(f.read_text().splitlines()[:12]))
     ]
 
 
+def missing_pages_in_rules() -> list[str]:
+    return [
+        f"{f.relative_to(ROOT).as_posix()}: `{page}` does not exist"
+        for f in rules_files()
+        for page in PAGE_IN_RULES_RE.findall(f.read_text())
+        if "*" not in page and not (ROOT / page).exists()
+    ]
+
+
 def missing_docs_in_code() -> list[str]:
-    out = _git("grep", "-InE", r"(docs|tasks)/.*\.md", "--", ".", ":!*.md", ":!scripts/test_check_docs.py")
+    out = _git(
+        "grep", "-InE", r"(docs|tasks)/.*\.md", "--", ".", ":!*.md", ":!scripts/test_check_docs.py"
+    )
     bad = []
     for line in out.stdout.splitlines():
         where, number, text = line.split(":", 2)
@@ -159,6 +198,7 @@ def main() -> int:
         + rules_problems()
         + adapter_problems()
         + specs_without_status()
+        + missing_pages_in_rules()
         + missing_docs_in_code()
     )
     print("\n".join(problems + [f"check_docs: {len(problems)} problem(s)"]))

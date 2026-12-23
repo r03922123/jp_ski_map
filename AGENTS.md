@@ -11,7 +11,7 @@ resolved). Work on defects, seasonal data and what the owner asks for. The one m
 | Folder | Rules | Covers |
 |---|---|---|
 | `apps/web/` | `apps/web/AGENTS.md` | Next 16, MapLibre worker, dev server and e2e traps |
-| `services/`, `data/` | `services/AGENTS.md` | API contract, data checks, MCP token, semantic search |
+| `services/`, `data/`, `infra/`, `scripts/` | `services/AGENTS.md` | API contract, data checks, MCP token, search, Valhalla, deploy script |
 | `ml/` | `ml/AGENTS.md` | One model at a time, eval discipline |
 | `pipeline/` | `pipeline/AGENTS.md` | Allowed sources, replay |
 
