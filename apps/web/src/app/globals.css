@@ -404,16 +404,18 @@
   white-space: nowrap;
 }
 /* on the table a resort is projected, not pinned: a lit ring on the model, a beam up from it
-   (--lift: use-table-stage.ts) and a small solid plate, so that its number stays readable */
+   (--lift: use-table-stage.ts) and its name in the air. Amber is for the picked one alone */
 [data-map-view="table"] .resort-label {
   position: relative;
   transform: translate(var(--slide, 0px), calc(-1 * var(--lift, 0px)));
   transition: transform 200ms ease-out;
-  border-color: #ffd9a68c;
+  border-color: transparent;
   border-radius: 3px;
-  background: #10151d;
-  color: #fff6e8;
-  box-shadow: 0 0 12px #ffb76540;
+  /* no box: the words hang in the air, on just enough dark to be read over snow */
+  background: linear-gradient(90deg, #050c16b3, #050c16d9 14% 86%, #050c16b3);
+  color: #eafcff;
+  box-shadow: none;
+  text-shadow: 0 0 9px #29e6ff8c;
 }
 /* every pin stands over the table's light; the resorts' own z-index is inline */
 [data-map-view="table"] .maplibregl-marker {
@@ -429,18 +431,18 @@
 }
 @media (hover: hover) {
   [data-map-view="table"] .resort-label:hover {
-    border-color: #ffd9a6;
-    box-shadow: 0 0 22px #ffb76599;
+    border-color: #29e6ff;
+    box-shadow: 0 0 22px #29e6ff80;
   }
 }
 [data-map-view="table"] .resort-label[data-closed] {
-  border-color: #8390a380;
   color: #b9c3d1;
-  box-shadow: none;
+  text-shadow: none;
 }
 [data-map-view="table"] .resort-label[aria-pressed="true"] {
   background: #ffd9a6;
   color: #14181f;
+  text-shadow: none;
 }
 /* ten of them in a phone's half screen; 24 px high, the least a finger needs (WCAG 2.5.8) */
 @media (max-width: 767px) {
@@ -463,12 +465,12 @@
     radial-gradient(
       closest-side,
       #fff 0 18%,
-      #ffb76559 22% 62%,
-      #ffd9a6 72% 88%,
+      #29e6ff4d 22% 62%,
+      #8ff3ff 72% 88%,
       transparent
     )
     50% 100% / 18px 9px no-repeat,
-    linear-gradient(#ffd9a6, #ffd9a673) 50% 0 / 1px calc(100% - 4px) no-repeat;
+    linear-gradient(#8ff3ff, #29e6ff73) 50% 0 / 1px calc(100% - 4px) no-repeat;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -544,7 +546,7 @@
 [data-map-view="table"]
   .resort-label[aria-pressed="false"]
   :is([data-snow-badge], [data-projected]) {
-  color: #ffd08a;
+  color: #7fefff;
 }
 [data-map-view="table"]
   .resort-label[aria-pressed="false"]
@@ -653,15 +655,15 @@
 [data-immersed] [data-map-buttons],
 [data-immersed] [data-region-back] {
   background: #0b1018d9;
-  border: 1px solid #ffd9a64d;
+  border: 1px solid #7fefff4d;
   box-shadow:
-    0 0 18px #ffb76526,
+    0 0 18px #29e6ff26,
     0 6px 24px #00000080;
   backdrop-filter: blur(10px);
 }
 [data-immersed] [data-map-buttons] > button,
 [data-immersed] [data-region-back] {
-  color: #fff6e8;
+  color: #eafcff;
 }
 .table-glass [data-stale] {
   opacity: 0.62;
@@ -714,10 +716,10 @@
 /* the map's own controls in the same glass, and away what the model doesn't need */
 [data-immersed] .maplibregl-ctrl-group {
   background: #0b1018d9;
-  box-shadow: 0 0 0 1px #ffd9a64d;
+  box-shadow: 0 0 0 1px #7fefff4d;
 }
 [data-immersed] .maplibregl-ctrl-group button + button {
-  border-color: #ffd9a633;
+  border-color: #7fefff33;
 }
 [data-immersed] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
   filter: invert(1);
@@ -731,14 +733,14 @@
 /* what the projection's card says, on the same glass */
 [data-immersed] [data-projection-legend] {
   --card: #0b1018e6;
-  --color-ink: #fff6e8;
+  --color-ink: #eafcff;
   --color-mute: #b9c3d1;
-  --primary: #ffd9a6;
+  --primary: #7fefff;
   --primary-foreground: #14233b;
-  border: 1px solid #ffd9a64d;
+  border: 1px solid #7fefff4d;
   backdrop-filter: blur(10px);
 }
 /* hairlines, not rules, between the strip's buttons */
 [data-immersed] [data-map-buttons] > * {
-  border-color: #ffd9a633;
+  border-color: #7fefff33;
 }

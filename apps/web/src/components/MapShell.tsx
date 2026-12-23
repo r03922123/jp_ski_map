@@ -1205,6 +1205,7 @@ export function MapShell() {
         }}
         // under the sunlight projection, the hour picked there
         sun={projection === "sun" ? (hours[hour]?.sun ?? null) : sun}
+        sunHours={hours.map((h) => h.sun)}
         airNow={airNow}
         onSelectSkiLine={card.selectLine}
         routeFilter={routeFilter}

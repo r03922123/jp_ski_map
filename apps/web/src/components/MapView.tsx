@@ -83,6 +83,7 @@ addPmtiles();
 
 /** From the base map's first tile, how long to wait for the rest before showing it. */
 /** the same each time, so that nothing is made anew for it */
+const NO_SUN: Sun[] = [];
 const NO_WEATHER: ResortWeather[] = [];
 const TILES_WAIT_MS = 1500;
 
@@ -157,6 +158,8 @@ export type MapViewProps = {
   weather?: WeatherSnapshot | null;
   /** what the table's light shows of this hour (SPEC-hakuba-table T7) */
   sun?: Sun | null;
+  /** The sun hour by hour, for its way over the table (T8). */
+  sunHours?: Sun[];
   airNow?: ResortWeather[];
   /** a hand moved the map */
   onGrab?: () => void;
@@ -280,6 +283,7 @@ export default function MapView({
   slimSheet = false,
   weather = null,
   sun = null,
+  sunHours = NO_SUN,
   airNow = NO_WEATHER,
   onGrab,
   snowByResort,
@@ -662,6 +666,7 @@ export default function MapView({
           resorts={resorts}
           snowByResort={snowByResort}
           sun={sun}
+          sunHours={sunHours}
           weather={airNow}
           projection={projection}
           selectedId={

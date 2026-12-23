@@ -313,19 +313,19 @@ insertAt("waterway_tunnel", [
 ]);
 insertAt("waterway_line_label", [
   fill("table-top", "room", "#07090d"),
-  fill("table-glow", "glow", fade(0, "#1f1c1c", 0.35, "#2d241b", 1, "#07090d")),
+  fill("table-glow", "glow", fade(0, "#0f1a20", 0.35, "#0e232b", 1, "#07090d")),
   fill("table-glass", "glass", "#111824"),
   // the block's own light on the glass around it
   fill("table-shine", "shine", fade(0, "#3b424e", 1, "#111824")),
-  line("table-ticks", "ticks", "#ffdcae", 1.2, { "line-opacity": 0.6 }),
+  line("table-ticks", "ticks", "#aeeef7", 1.2, { "line-opacity": 0.6 }),
   fill("table-frame", "band", "#2b3340"),
   fill("table-skirt", "skirt", "#151a22"),
-  line("table-foot", "foot", "#ff9d3f", 1.6, { "line-opacity": 0.8 }),
-  line("table-inner", "inner", "#ffcf94", 1, { "line-opacity": 0.6 }),
-  line("table-rim", "rim", "#ffc27a", 2.5, { "line-blur": 0.5 }),
+  line("table-foot", "foot", "#1f8fa3", 1.6, { "line-opacity": 0.8 }),
+  line("table-inner", "inner", "#7fe3f0", 1, { "line-opacity": 0.6 }),
+  line("table-rim", "rim", "#8ff3ff", 2.5, { "line-blur": 0.5 }),
   // the wall takes its colour from the strip of ground at its top
-  line("table-cut", "edge", "#1a2230", ground(4)),
-  line("table-crest", "edge", "#fff3df", edge(1.4), {
+  line("table-cut", "edge", "#12242c", ground(4)),
+  line("table-crest", "edge", "#e4fdff", edge(1.4), {
     "line-offset": edge(-2.6),
     "line-blur": edge(0.4),
     "line-opacity": 0.95,

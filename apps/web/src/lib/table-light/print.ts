@@ -1,0 +1,245 @@
+import type { Sun } from "@/lib/table-light/now";
+
+/**
+ * What is printed on the table and hangs over it (SPEC-hakuba-table T8): the survey's name
+ * and scale, the compass's letters, and the sun's way. Places are in the block's units.
+ */
+
+const SPAN_M = [25_480, 33_240] as const;
+/** The model is 1.5 times as tall as the valley: what is round has to be drawn flatter. */
+const TALLER = 1.5;
+export const COMPASS_RADIUS_M = 15_500;
+export const COMPASS_Z = 4_700;
+const ORBIT_M = 19_500;
+/** Of the survey's colours, from the violet foot to the yellow top. */
+export const SURVEY_M = [500, 3_000] as const;
+
+/** Where a place of the sun is on the dome over the table. */
+export function onOrbit({
+  azimuthDeg,
+  altitudeDeg,
+}: Sun): [number, number, number] {
+  const [az, alt] = [azimuthDeg, altitudeDeg].map((d) => (d * Math.PI) / 180);
+  const flat = ORBIT_M * Math.cos(alt);
+  return [
+    0.5 + (flat * Math.sin(az)) / SPAN_M[0],
+    0.5 - (flat * Math.cos(az)) / SPAN_M[1],
+    (ORBIT_M * Math.sin(alt)) / TALLER,
+  ];
+}
+
+const PER_HOUR = 6;
+/** The sun's way from hour to hour while it is up, smooth through the hours the API gives. */
+export function orbitSpots(
+  hours: Sun[],
+): { hour: number; at: [number, number, number] }[] {
+  const spots: { hour: number; at: [number, number, number] }[] = [];
+  // counted on, so that north is no jump
+  const az = hours.map((h) => h.azimuthDeg);
+  for (let i = 1; i < az.length; i++)
+    az[i] = az[i - 1] + ((((az[i] - az[i - 1]) % 360) + 540) % 360) - 180;
+  const smooth = (of: number[], i: number, f: number) => {
+    const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(
+      (k) => of[Math.min(of.length - 1, Math.max(0, k))],
+    );
+    return (
+      b +
+      0.5 *
+        f *
+        (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+    );
+  };
+  const alt = hours.map((h) => h.altitudeDeg);
+  for (let i = 0; i + 1 < hours.length; i++)
+    for (let k = 0; k < PER_HOUR; k++) {
+      const altitudeDeg = smooth(alt, i, k / PER_HOUR);
+      if (altitudeDeg > 0)
+        spots.push({
+          hour: i + k / PER_HOUR,
+          at: onOrbit({ azimuthDeg: smooth(az, i, k / PER_HOUR), altitudeDeg }),
+        });
+    }
+  return spots;
+}
+
+const [SHEET_W, SHEET_H, ROW] = [1024, 512, 64];
+const LINES = [
+  "TERRAIN SURVEY   HAKUBA VALLEY",
+  "COPERNICUS DEM 30 M   HEIGHT x1.5",
+  "N",
+  "E",
+  "S",
+  "W",
+  `${SURVEY_M[1]} M`,
+  `${SURVEY_M[0]} M`,
+] as const;
+/** Half of each row is for the print, half for a solid patch and the hatching. */
+const LETTERS_FROM = 2;
+
+/** The print as a picture; null where a page may not draw one. */
+export function drawPrint(): HTMLCanvasElement | null {
+  const sheet = document.createElement("canvas");
+  sheet.width = SHEET_W;
+  sheet.height = SHEET_H;
+  const g = sheet.getContext("2d");
+  if (!g) return null;
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, SHEET_W, SHEET_H);
+  g.fillStyle = "#fff";
+  g.textBaseline = "middle";
+  g.font = "600 40px ui-monospace, Menlo, Consolas, monospace";
+  LINES.forEach((line, i) => {
+    g.fillText(line, 8, ROW * (i + 0.5));
+  });
+  // the hatching at the end of a letter's row
+  for (let x = 0; x < 240; x += 16) {
+    g.beginPath();
+    g.moveTo(768 + x, ROW * 3 - 12);
+    g.lineTo(776 + x, ROW * 3 - 12);
+    g.lineTo(788 + x, ROW * 2 + 12);
+    g.lineTo(780 + x, ROW * 2 + 12);
+    g.fill();
+  }
+  g.fillRect(768, ROW * 3 + 8, 240, ROW - 16);
+  return sheet;
+}
+
+type Print = {
+  at: number[];
+  within: number[];
+  stand: number[];
+  color: number[];
+};
+type Rgba = readonly [number, number, number, number];
+const LIME: Rgba = [0.97, 0.9, 0.16, 0.85];
+const CYAN: Rgba = [0.16, 0.9, 1, 0.8];
+
+/** Every piece of print as triangles. */
+export function printed(): Print {
+  const print: Print = { at: [], within: [], stand: [], color: [] };
+  /** Corners from the top left round to the bottom left. */
+  const piece = (
+    at: number[][],
+    stand: number[][],
+    [x, y, w, h]: number[],
+    color: Rgba | Rgba[],
+  ) => {
+    const within = [
+      [x, y],
+      [x + w, y],
+      [x + w, y + h],
+      [x, y + h],
+    ];
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      print.at.push(...at[i]);
+      print.stand.push(...stand[i]);
+      print.within.push(within[i][0] / SHEET_W, within[i][1] / SHEET_H);
+      const own = Array.isArray(color[0])
+        ? (color as Rgba[])[i]
+        : (color as Rgba);
+      print.color.push(...own);
+    }
+  };
+  const lying = Array.from({ length: 4 }, () => [0, 0]);
+  const HATCH = [768, ROW * 2, 240, ROW];
+  const SOLID = [780, ROW * 3 + 20, 200, 20];
+  // along the east edge, read from the east, and along the south one, read from the south
+  const edges: ((along: number, out: number) => number[])[] = [
+    (along, out) => [1 + out / SPAN_M[0], 1 - along / SPAN_M[1], 6],
+    (along, out) => [along / SPAN_M[0], 1 + out / SPAN_M[1], 6],
+  ];
+  // a phone looks north and its screen begins further along that edge
+  for (const [k, edge] of edges.entries()) {
+    const start = k === 0 ? 1_200 : 6_000;
+    const flat = (
+      from: number,
+      out: number,
+      long: number,
+      tall: number,
+      box: number[],
+      color: Rgba,
+    ) =>
+      piece(
+        [
+          edge(from, out),
+          edge(from + long, out),
+          edge(from + long, out + tall),
+          edge(from, out + tall),
+        ],
+        lying,
+        box,
+        color,
+      );
+    flat(start, 260, 2_600, 300, HATCH, CYAN);
+    flat(start, 580, 7_600, 610, [0, 0, 800, ROW], LIME);
+    flat(start, 1_090, 7_600, 610, [0, ROW, 800, ROW], LIME);
+  }
+
+  // the compass's letters
+  ["N", "E", "S", "W"].forEach((_, i) => {
+    const a = (i * Math.PI) / 2;
+    const far = COMPASS_RADIUS_M * 1.06;
+    const at = [
+      0.5 + (Math.sin(a) * far) / SPAN_M[0],
+      0.5 - (Math.cos(a) * far) / SPAN_M[1],
+      COMPASS_Z,
+    ];
+    piece(
+      [at, at, at, at],
+      [
+        [-380, 480],
+        [380, 480],
+        [380, -480],
+        [-380, -480],
+      ],
+      [0, ROW * (LETTERS_FROM + i), 40, ROW],
+      CYAN,
+    );
+  });
+
+  // the survey's scale: a post beside the block, as tall as the heights it stands for
+  const post = [1.045, -0.03];
+  const steps: [number, Rgba][] = [
+    [500, [0.3, 0.13, 0.85, 1]],
+    [1_000, [0.1, 0.36, 1, 1]],
+    [1_625, [0.08, 0.88, 0.66, 1]],
+    [2_200, [0.45, 0.95, 0.2, 1]],
+    [3_000, [1, 0.92, 0.12, 1]],
+  ];
+  for (let i = 0; i + 1 < steps.length; i++) {
+    const [[low, dark], [high, bright]] = [steps[i], steps[i + 1]];
+    const [a, b] = [
+      [...post, high],
+      [...post, low],
+    ];
+    piece(
+      [a, a, b, b],
+      [
+        [-190, 0],
+        [190, 0],
+        [190, 0],
+        [-190, 0],
+      ],
+      SOLID,
+      [bright, bright, dark, dark],
+    );
+  }
+  for (const [row, z] of [
+    [6, SURVEY_M[1]],
+    [7, SURVEY_M[0]],
+  ]) {
+    const at = [...post, z];
+    piece(
+      [at, at, at, at],
+      [
+        [330, 330],
+        [2_330, 330],
+        [2_330, -330],
+        [330, -330],
+      ],
+      [0, ROW * row, 200, ROW],
+      CYAN,
+    );
+  }
+  return print;
+}
