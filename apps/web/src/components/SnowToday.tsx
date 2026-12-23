@@ -71,7 +71,7 @@ export function SnowToday({
     <div>
       <div
         aria-hidden="true"
-        className={cn(CELLS, "text-[11px] font-semibold text-mute")}
+        className={cn(CELLS, "text-[11px] leading-4 font-semibold text-mute")}
       >
         <span />
         <span className="text-right">{t.sortDepth}</span>
