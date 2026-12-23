@@ -97,42 +97,6 @@ export async function loadHeights(signal: AbortSignal): Promise<Heights> {
   return { width, height, m };
 }
 
-/** How open to the light each place is, 0 (dark) to 255. */
-export type Shadows = { width: number; height: number; open: Uint8Array };
-
-/**
- * How much of a low light reaches each pixel, 0 to 1: walks from it towards the light and
- * finds how far the highest ridge on the way stands over the ray. A wide lamp, so the edge of a
- * shadow softens with its distance from the ridge.
- */
-export function castShadows(
-  h: Heights,
-  toLight: { east: number; north: number; rise: number },
-  spanM: readonly [number, number],
-): Shadows {
-  const { width, height, m } = h;
-  // half as fine as the heights: a quarter of the work, and its edges are soft anyway
-  const [w, d] = [Math.ceil(width / 2), Math.ceil(height / 2)];
-  const stepM = spanM[0] / width;
-  const [dx, dy] = [toLight.east, -toLight.north];
-  const out = new Uint8Array(w * d);
-  for (let y = 0; y < height; y += 2)
-    for (let x = 0; x < width; x += 2) {
-      const from = m[y * width + x];
-      let open = 1;
-      for (let i = 2; i < 110; i += i < 24 ? 1 : 3) {
-        const [sx, sy] = [Math.round(x + dx * i), Math.round(y + dy * i)];
-        if (sx < 0 || sy < 0 || sx >= width || sy >= height) break;
-        const far = i * stepM;
-        const over = m[sy * width + sx] - from - far * toLight.rise;
-        open = Math.min(open, 1 - (over / far) * 9);
-        if (open <= 0) break;
-      }
-      out[(y / 2) * w + x / 2] = 255 * Math.max(0, Math.min(1, open));
-    }
-  return { width: w, height: d, open: out };
-}
-
 // --- matrices, column by column as WebGL has them ---
 
 export function multiply(a: ArrayLike<number>, b: ArrayLike<number>): number[] {

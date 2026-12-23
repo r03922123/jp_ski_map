@@ -208,8 +208,9 @@ for (const [name, viewport, url, sheet, zoomButtons] of [
       await expect(osmLink(page)).toBeHidden({ timeout: 10_000 });
 
       const compass = page.locator(".maplibregl-ctrl-compass");
-      await expectOnTop(compass);
       expect(await bearing(page, 45)).toBe(45);
+      // v1.38: a phone shows it only while the map is turned
+      await expectOnTop(compass);
       await compass.tap();
       await expect.poll(() => bearing(page)).toBe(0);
       const zoomIn = page.locator(".maplibregl-ctrl-zoom-in");

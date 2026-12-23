@@ -404,38 +404,50 @@
   white-space: nowrap;
 }
 /* on the table a resort is projected, not pinned: a lit ring on the model, a beam up from it
-   (--lift: use-table-stage.ts) and a small solid plate, so that its number stays readable */
+   (--lift: use-table-stage.ts) and its name in the air. Amber is for the picked one alone */
 [data-map-view="table"] .resort-label {
   position: relative;
   transform: translate(var(--slide, 0px), calc(-1 * var(--lift, 0px)));
   transition: transform 200ms ease-out;
-  border-color: #ffd9a68c;
+  border-color: transparent;
   border-radius: 3px;
-  background: #10151d;
-  color: #fff6e8;
-  box-shadow: 0 0 12px #ffb76540;
+  /* no box: the words hang in the air, on just enough dark to be read over snow */
+  background: linear-gradient(90deg, #050c16b3, #050c16d9 14% 86%, #050c16b3);
+  color: #eafcff;
+  box-shadow: none;
+  text-shadow: 0 0 9px #29e6ff8c;
 }
 /* every pin stands over the table's light; the resorts' own z-index is inline */
 [data-map-view="table"] .maplibregl-marker {
   z-index: 1;
 }
+/* a raised label leaves its marker's empty box behind, under other labels: only what shows is
+   pressed */
+[data-map-view="table"] .maplibregl-marker:has(> .resort-label) {
+  pointer-events: none;
+  /* MapLibre fades (inline) what a ridge hides; a name in the air is read over the ridge */
+  opacity: 1 !important;
+}
+[data-map-view="table"] .resort-label {
+  pointer-events: auto;
+}
 @media (hover: hover) {
   [data-map-view="table"] .resort-label:hover {
-    border-color: #ffd9a6;
-    box-shadow: 0 0 22px #ffb76599;
+    border-color: #29e6ff;
+    box-shadow: 0 0 22px #29e6ff80;
   }
 }
 [data-map-view="table"] .resort-label[data-closed] {
-  border-color: #8390a380;
   color: #b9c3d1;
-  box-shadow: none;
+  text-shadow: none;
 }
 [data-map-view="table"] .resort-label[aria-pressed="true"] {
   background: #ffd9a6;
   color: #14181f;
+  text-shadow: none;
 }
 /* ten of them in a phone's half screen; 24 px high, the least a finger needs (WCAG 2.5.8) */
-@media (max-width: 767px) {
+@media (max-width: 767px), (height < 480px) {
   [data-map-view="table"] .resort-label {
     min-height: 24px;
     padding: 3px 6px;
@@ -455,12 +467,12 @@
     radial-gradient(
       closest-side,
       #fff 0 18%,
-      #ffb76559 22% 62%,
-      #ffd9a6 72% 88%,
+      #29e6ff4d 22% 62%,
+      #8ff3ff 72% 88%,
       transparent
     )
     50% 100% / 18px 9px no-repeat,
-    linear-gradient(#ffd9a6, #ffd9a673) 50% 0 / 1px calc(100% - 4px) no-repeat;
+    linear-gradient(#8ff3ff, #29e6ff73) 50% 0 / 1px calc(100% - 4px) no-repeat;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -536,7 +548,7 @@
 [data-map-view="table"]
   .resort-label[aria-pressed="false"]
   :is([data-snow-badge], [data-projected]) {
-  color: #ffd08a;
+  color: #7fefff;
 }
 [data-map-view="table"]
   .resort-label[aria-pressed="false"]
@@ -588,4 +600,244 @@
   .maplibregl-map .maplibregl-canvas {
     transition: none;
   }
+}
+
+/* v1.38: the map's own buttons. Phones: one strip, so three buttons read as one thing and
+   cover less map; a row where a column would reach the credits. From md: apart, as before */
+[data-map-buttons] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+@media (width < 48rem) {
+  [data-map-buttons] {
+    gap: 0;
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow:
+      0 4px 20px #1634491f,
+      0 1px 4px #10334c21;
+  }
+  [data-map-buttons] > button {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  [data-map-buttons] > button + button,
+  [data-map-buttons] > fieldset + button {
+    border-radius: 0 0 22px 22px;
+    border-top: 1px solid var(--border);
+  }
+  @media (height < 640px) {
+    [data-map-buttons] {
+      flex-direction: row;
+    }
+    [data-map-buttons] > button + button,
+    [data-map-buttons] > fieldset + button {
+      border-radius: 999px;
+      border-top: 0;
+    }
+  }
+}
+/* most phones on their side are wider than md: a row there too, up in the sky (T10) */
+@media (width >= 48rem) and (height < 480px) {
+  [data-map-buttons] {
+    flex-direction: row;
+  }
+  [data-immersed] .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    max-width: calc(100vw - 72px - var(--safe-left) - var(--safe-right));
+    max-height: 62px;
+    overflow-y: auto;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+}
+/* the model alone on a phone has the ring for a compass, and fingers to turn and zoom it */
+@media (width < 48rem), (height < 480px) {
+  [data-immersed] .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-group {
+    display: none;
+  }
+}
+/* a phone's compass turns the map back to north: facing north there is nothing to turn.
+   Where a sheet has already sent the zoom buttons away, its empty frame goes too */
+@media (width < 48rem) and (pointer: coarse) {
+  .maplibregl-map:not([data-turned]) .maplibregl-ctrl-compass,
+  :has(> [data-sheet]:not([data-phone-hidden]))
+    .maplibregl-map:not([data-turned])
+    .maplibregl-ctrl-bottom-right
+    > .maplibregl-ctrl-group {
+    display: none;
+  }
+}
+
+/* the table has a compass of its own, the ring; over the half sheet the button would lie on the
+   resorts' labels (T9) */
+@media (width < 48rem) {
+  main[data-map-view="table"]:has(
+      > [data-sheet][data-home][data-state="collapsed"]
+    )
+    .maplibregl-ctrl-bottom-right
+    > .maplibregl-ctrl-group {
+    display: none;
+  }
+}
+
+/* the table's own plates (SPEC-hakuba-table T7): dark glass with the frame's warm edge */
+.table-glass,
+[data-glass] [data-map-buttons],
+[data-glass] [data-region-back] {
+  background: #0b1018d9;
+  border: 1px solid #7fefff4d;
+  box-shadow:
+    0 0 18px #29e6ff26,
+    0 6px 24px #00000080;
+  backdrop-filter: blur(10px);
+}
+[data-glass] [data-map-buttons] > button,
+[data-glass] [data-region-back] {
+  color: #eafcff;
+}
+.table-glass [data-stale] {
+  opacity: 0.62;
+}
+@media (width >= 48rem) {
+  [data-glass] [data-map-buttons] {
+    border-radius: 24px;
+    gap: 0;
+  }
+  [data-glass] [data-map-buttons] > button {
+    background: none;
+    box-shadow: none;
+  }
+}
+/* the panels over the table, by the tokens they are drawn with. No backdrop-filter on the sheet:
+   the header inside it is fixed to the window, and would be to the sheet */
+[data-glass] > [data-sheet] {
+  --background: #101925;
+  --foreground: #eafcff;
+  --card: #0b1018;
+  --card-foreground: #eafcff;
+  --popover: #101925;
+  --popover-foreground: #eafcff;
+  --muted: #1b2a3a;
+  --muted-foreground: #a9bdd0;
+  --secondary: #1b2a3a;
+  --secondary-foreground: #eafcff;
+  --accent: #17384a;
+  --accent-foreground: #eafcff;
+  --primary: #7fefff;
+  --primary-foreground: #0b1a26;
+  --ring: #7fefff;
+  --border: #7fefff2e;
+  --input: #7fefff4d;
+  --destructive: #ff9d94;
+  --color-ink: #eafcff;
+  --color-mute: #a9bdd0;
+  color-scheme: dark;
+  color: var(--foreground);
+  border: 1px solid #7fefff33;
+  box-shadow:
+    0 0 24px #29e6ff1f,
+    0 8px 32px #00000099;
+}
+[data-glass] > [data-sheet] [data-trip-header] input[role="combobox"] {
+  background: #101925;
+  border-color: #7fefff4d;
+}
+/* its layers menu, too; a pressed button keeps the app's blue */
+[data-glass] [data-map-buttons] > fieldset {
+  --background: #101925;
+  --foreground: #eafcff;
+  --card: #0b1018;
+  --muted: #1b2a3a;
+  --muted-foreground: #a9bdd0;
+  --border: #7fefff4d;
+  color-scheme: dark;
+  color: #eafcff;
+  border: 1px solid #7fefff33;
+}
+/* the chosen bus line, on the layers button */
+[data-glass] [data-map-buttons] > button .text-primary {
+  color: #7fefff;
+}
+[data-glass]
+  [data-map-buttons]
+  > fieldset
+  .bg-slate-100:not([aria-pressed="true"]) {
+  background: #1b2a3a;
+}
+/* a phone's half sheet lists every resort with its depth: over it the model stands clear */
+@media (width < 48rem) {
+  [data-glass]:not([data-immersed]):has(> [data-sheet][data-state="collapsed"])
+    .resort-label[aria-pressed="false"] {
+    display: none;
+  }
+}
+/* folded away: out past the edge they came from, and out of the tab order */
+[data-immersed] > [data-sheet],
+[data-immersed] > [data-sheet] > button,
+[data-immersed] > [data-sheet] [data-trip-header] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    translate 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    bottom 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 260ms,
+    visibility 0s 320ms;
+}
+@media (width < 48rem) {
+  /* not moved by a transform: the header inside is fixed to the window, and would be to it */
+  [data-immersed] > [data-sheet] {
+    bottom: -52dvh;
+  }
+  [data-immersed] > [data-sheet] [data-trip-header] {
+    translate: 0 -120%;
+  }
+  /* nothing to stand over any more */
+  main[data-immersed]:has(> [data-sheet]) .maplibregl-ctrl-bottom-right {
+    transform: none !important;
+  }
+}
+@media (width >= 48rem) {
+  [data-immersed] > [data-sheet] {
+    translate: calc(-100% - 2rem) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-immersed] > [data-sheet],
+  [data-immersed] > [data-sheet] [data-trip-header] {
+    transition: none;
+  }
+}
+/* the map's own controls in the same glass, and away what the model doesn't need */
+[data-glass] .maplibregl-ctrl-group {
+  background: #0b1018d9;
+  box-shadow: 0 0 0 1px #7fefff4d;
+}
+[data-glass] .maplibregl-ctrl-group button + button {
+  border-color: #7fefff33;
+}
+[data-glass] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+[data-glass] .maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: #b9c3d1;
+}
+[data-glass] :is([data-rider-badge], [data-language]) {
+  display: none;
+}
+/* what the projection's card says, on the same glass */
+[data-glass] [data-projection-legend] {
+  --card: #0b1018e6;
+  --color-ink: #eafcff;
+  --color-mute: #b9c3d1;
+  --primary: #7fefff;
+  --primary-foreground: #14233b;
+  border: 1px solid #7fefff4d;
+  backdrop-filter: blur(10px);
+}
+/* hairlines, not rules, between the strip's buttons */
+[data-glass] [data-map-buttons] > * {
+  border-color: #7fefff33;
 }

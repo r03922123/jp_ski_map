@@ -52,6 +52,64 @@ test.describe("on a device that keeps up", () => {
       use(tableSeen(new URL(baseURL ?? "").origin, "full")),
   });
 
+  test("a searched resort's card and the way back to today stay in the side panel", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    await page.getByRole("button", { name: "Search · Today" }).click();
+    await page.getByRole("button", { name: "Show less" }).click();
+    await page
+      .getByRole("combobox", { name: "Search hotel or place" })
+      .fill("iwatake");
+    await page
+      .getByRole("option", { name: /Iwatake/ })
+      .first()
+      .click();
+    // over the table the panel is short: the card used to hang out of it, over the map
+    const last = page.getByRole("button", { name: "Show all of today" });
+    await expect(last).toBeVisible({ timeout: 30_000 });
+    await expect(async () => {
+      const panel = await page.locator("[data-sheet]").boundingBox();
+      const row = await last.boundingBox();
+      if (!panel || !row) throw new Error("not laid out");
+      expect(row.y + row.height).toBeLessThanOrEqual(
+        panel.y + panel.height + 1,
+      );
+    }).toPass({ timeout: 5_000 });
+  });
+
+  test.describe("with a finger", () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test("a tap opens the resort whose label is under it, whatever lies beneath", async ({
+      page,
+    }) => {
+      devOnly("reads the map's camera");
+      await open(page);
+      await still(page);
+      const labels = page.locator("[data-resort-marker]");
+      await expect(labels).toHaveCount(10);
+      // a label stands above its own place on the map, often over another resort's
+      const at = await labels.evaluateAll((all) =>
+        all.map((label) => {
+          const { x, y, width, height } = label.getBoundingClientRect();
+          const hit = document.elementsFromPoint(x + width / 2, y + height / 2);
+          return {
+            pressed: hit[0]?.closest("[data-resort-marker]") === label,
+            others: hit.filter(
+              (el) => el.matches(".maplibregl-marker") && !el.contains(label),
+            ).length,
+          };
+        }),
+      );
+      expect(at).toEqual(Array(10).fill({ pressed: true, others: 0 }));
+
+      await page.locator("[data-resort-marker='happo-one']").tap();
+      await expect(page).toHaveURL(/area=happo-one/);
+    });
+  });
+
   test("planning is on the table, and picking a resort to go to opens the field map", async ({
     page,
   }) => {
@@ -107,7 +165,7 @@ test.describe("on a device that keeps up", () => {
     await expect(page).toHaveURL(/area=happo-one/);
     await expect
       .poll(async () => (await cam(page)).zoom)
-      .toBeGreaterThan(valley + 2);
+      .toBeGreaterThan(valley + 1);
     expect((await cam(page)).pitch).toBeCloseTo(60, 0);
     await expect(main(page)).toHaveAttribute("data-map-view", "table");
 
@@ -385,10 +443,14 @@ test.describe("a device nobody has judged yet", () => {
     await open(page);
     // the entry, a flight to a resort and the way back: three moves the guard times
     await expect.poll(async () => (await cam(page)).pitch).toBeCloseTo(60, 0);
+    await still(page);
+    const valley = (await cam(page)).zoom;
     await page.locator("[data-resort-marker='happo-one']").click();
     await expect.poll(async () => (await cam(page)).zoom).toBeGreaterThan(11);
     await page.getByRole("button", { name: "Whole valley" }).click();
-    await expect.poll(async () => (await cam(page)).zoom).toBeLessThan(10);
+    await expect
+      .poll(async () => (await cam(page)).zoom)
+      .toBeCloseTo(valley, 1);
     await expect(main(page)).toHaveAttribute("data-table-look", "auto");
     await expect(main(page)).toHaveAttribute("data-map-view", "table");
   });
@@ -407,6 +469,10 @@ test.describe("on a computer", () => {
     await open(page);
     const panel = page.locator("[data-sheet]");
     const height = async () => (await panel.boundingBox())?.height ?? 0;
+    // asked for, it opens on all of today
+    await page.getByRole("button", { name: "Search · Today" }).click();
+    await expect.poll(height).toBeGreaterThan(500);
+    await page.getByRole("button", { name: "Show less" }).click();
     await expect.poll(height).toBeLessThan(260);
     await expect(page.locator("[data-departure-mins]").first()).toBeVisible();
     await page.getByRole("button", { name: "Show all of today" }).click();

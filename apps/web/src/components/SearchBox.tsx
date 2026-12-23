@@ -14,6 +14,7 @@ import { type Messages, useI18n } from "@/lib/i18n";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { cn } from "@/lib/utils";
 
 import { findGuide } from "@/lib/village";
 
@@ -87,6 +88,58 @@ function Row({ s }: { s: Suggestion }) {
   );
 }
 
+/** The category chips: one row, in the top card or leading the search panel. */
+export function CategoryChips({
+  category,
+  onChange,
+  className,
+}: {
+  category: SearchCategory | null;
+  onChange: (next: SearchCategory | null) => void;
+  className?: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset
+      aria-label={t.categoriesLabel}
+      data-search-categories
+      className={cn(
+        "m-0 flex gap-1 overflow-x-auto border-0 p-0 pb-0.5",
+        className,
+      )}
+    >
+      {(
+        [
+          ["resorts", t.catResorts],
+          ["stops", t.catStops],
+          ["food", t.catFood],
+          ["stays", t.catStays],
+          ["onsen", t.catOnsen],
+        ] as const
+      ).map(([slug, label]) => (
+        <button
+          key={slug}
+          type="button"
+          aria-pressed={category === slug}
+          data-category-chip={slug}
+          // the search box keeps its focus, and its list stays open
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onChange(category === slug ? null : slug)}
+          className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+            category === slug
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-background/95 text-foreground hover:bg-muted"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+const onPhone = () => window.matchMedia?.("(width < 48rem)").matches ?? false;
+
 /**
  * Search-as-you-type over our own place index (hotels, stops, resorts),
  * with Photon behind it and pasted Google Maps links handled by the API.
@@ -96,6 +149,7 @@ export function SearchBox({
   onClear,
   near = null,
   label,
+  labelId,
   ariaLabel = "Search hotel or place",
   placeholder = "Search or paste a Maps link",
   clearLabel = "Clear starting point",
@@ -104,7 +158,7 @@ export function SearchBox({
   disabled = false,
   restoreOnBlur = false,
   searchIcon = false,
-  showCategories = false,
+  categoriesInPanel = false,
   category: controlledCategory,
   onCategoryChange,
 }: {
@@ -115,6 +169,8 @@ export function SearchBox({
   near?: Coord | null;
   /** Text the app puts in the box when it sets the origin itself (e.g. My hotel). */
   label?: string | null;
+  /** What the label names: two places may share a name, and the box's text is set for each. */
+  labelId?: string | null;
   /** The box's accessible name (default: the starting-point search). */
   ariaLabel?: string;
   placeholder?: string;
@@ -131,8 +187,8 @@ export function SearchBox({
   restoreOnBlur?: boolean;
   /** A magnifier inside the box: the one bar shows it, the two bars have the rail. */
   searchIcon?: boolean;
-  /** Show Google-Maps-style category chips under the search bar. */
-  showCategories?: boolean;
+  /** Phones: the category chips lead the open search panel, for when their own row is folded. */
+  categoriesInPanel?: boolean;
   /** Controlled category filter when chips are rendered outside the input container. */
   category?: SearchCategory | null;
   onCategoryChange?: (next: SearchCategory | null) => void;
@@ -149,8 +205,15 @@ export function SearchBox({
     onCategoryChange?.(next);
   };
   const [open, setOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (controlledCategory) setOpen(true);
+    // the chip opened the list without focusing the box: without the chip, nothing holds it
+    else if (
+      controlledCategory === null &&
+      document.activeElement !== inputRef.current
+    )
+      setOpen(false);
   }, [controlledCategory]);
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState<Suggestion[]>([]);
@@ -168,13 +231,14 @@ export function SearchBox({
   // what the box last committed to (the app's label or the last pick): the draft rule
   // restores this, so a pick is never undone while the app catches up
   const committed = useRef(label ?? "");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another place of the same name
   useEffect(() => {
     committed.current = label ?? "";
     setTyped(false);
     if (label) setText(label);
     // a box that mirrors the app (the To box) empties when the app clears it
     else if (restoreOnBlur) setText("");
-  }, [label, restoreOnBlur]);
+  }, [label, labelId, restoreOnBlur]);
 
   // a chip alone lists its nearest places: an empty query, not a search for its name
   const asking = live !== "" || category !== null;
@@ -231,7 +295,14 @@ export function SearchBox({
   // T2: a Back action while the search surface is open, as in Google Maps
   const surfaceOpen = showList || showRecent || searching;
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // a chip nobody can see must not go on filtering: it goes when its row folds, and when the
+  // panel that holds the chips closes
+  const dropFoldedCategory = () => {
+    if (categoriesInPanel && category && onPhone()) setCategory(null);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as the row folds
+  useEffect(dropFoldedCategory, [categoriesInPanel]);
 
   function choose(s: Suggestion) {
     // committed first: on touch the blur() below runs the draft rule, which must keep the pick
@@ -250,8 +321,15 @@ export function SearchBox({
   }
 
   function restoreDraft() {
+    dropFoldedCategory();
     setTyped(false);
     setText(committed.current);
+    setOpen(false);
+    setActive(-1);
+  }
+
+  function leave() {
+    if (restoreOnBlur) return restoreDraft();
     setOpen(false);
     setActive(-1);
   }
@@ -261,6 +339,7 @@ export function SearchBox({
     // blur first: on iOS a blur mid-composition commits the kana, and that change must not
     // land after the reset and reopen the list
     inputRef.current?.blur();
+    dropFoldedCategory();
     setText(committed.current);
     setTyped(false);
     setOpen(false);
@@ -326,14 +405,11 @@ export function SearchBox({
         // leaving the box closes its list, as Google's does (BC-T1). The list's mousedown
         // keeps focus, so a pick never blurs first; on touch, choose() blurs after
         // onSelect and its own setText(s.name) wins
-        onBlur={
-          restoreOnBlur
-            ? restoreDraft
-            : () => {
-                setOpen(false);
-                setActive(-1);
-              }
-        }
+        onBlur={(e) => {
+          // Tab onto a chip in the panel is still in the search
+          if (panelRef.current?.contains(e.relatedTarget)) return;
+          leave();
+        }}
         onKeyDown={onKeyDown}
       />
       {surfaceOpen ? (
@@ -359,6 +435,96 @@ export function SearchBox({
           />
         )
       )}
+      {open && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: hears focus leave the chips inside it
+        <div
+          ref={panelRef}
+          className={cn(
+            "absolute left-0 top-full z-20 mt-1 flex min-w-full max-w-[calc(100vw-1rem)] flex-col gap-1 sm:min-w-[26rem] sm:w-max",
+            // the box is narrower than the screen: the chips need the top card's whole width
+            categoriesInPanel && "max-md:w-[calc(100vw-1.5rem)] max-md:min-w-0",
+          )}
+          onBlur={(e) => {
+            if (
+              e.relatedTarget !== inputRef.current &&
+              !e.currentTarget.contains(e.relatedTarget)
+            )
+              leave();
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            // ours: an open card must not close on it too
+            e.preventDefault();
+            goBack();
+          }}
+        >
+          {categoriesInPanel && (
+            <CategoryChips
+              category={category}
+              onChange={(next) => {
+                setCategory(next);
+                setActive(-1);
+                // the arrow keys pick a row from the box
+                inputRef.current?.focus();
+              }}
+              className="rounded-xl bg-background p-1 shadow-lg md:hidden"
+            />
+          )}
+          {searching && !failed && (
+            <output className="block rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
+              {t.searching}
+            </output>
+          )}
+          {(showList || showRecent) && !failed && (
+            <div
+              id={listId}
+              role="listbox"
+              aria-label={
+                showRecent
+                  ? savedRows.length > 0
+                    ? t.savedAndRecentPlaces
+                    : t.recentSearches
+                  : "Search results"
+              }
+              className="max-h-80 overflow-y-auto rounded-xl border bg-background py-1 shadow-lg"
+              // keep input focus on any press in the list (a row, the heading, the padding):
+              // a blur would close the list before the click lands
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              {showRecent && (
+                <p className="px-4 pt-1 pb-0.5 text-xs text-muted-foreground">
+                  {savedRows.length > 0 ? t.savedAndRecent : t.recent}
+                </p>
+              )}
+              {rows.length === 0 ? (
+                <p className="px-4 py-2 text-sm text-muted-foreground">
+                  {touch ? t.noMatchesTouch : t.noMatches}
+                </p>
+              ) : (
+                rows.map((s, i) => (
+                  // Combobox pattern: focus stays in the input (aria-activedescendant),
+                  // which owns the keyboard handling; options only take pointer clicks.
+                  // biome-ignore lint/a11y/useKeyWithClickEvents: keys handled on the input
+                  <div
+                    key={s.id}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={i === active}
+                    className="cursor-pointer px-3 py-2 text-sm aria-selected:bg-muted hover:bg-muted"
+                    onClick={() => {
+                      setCategory(null);
+                      choose(s);
+                    }}
+                  >
+                    <Row s={s} />
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {(text || alwaysClearable) && (
         <button
           type="button"
@@ -379,100 +545,6 @@ export function SearchBox({
         <p role="alert" className="mt-1 px-2 text-xs text-destructive">
           {t.searchUnavailable}
         </p>
-      )}
-      {searching && !failed && (
-        <output className="absolute left-0 top-full z-20 mt-1 block min-w-full sm:min-w-[26rem] max-w-[calc(100vw-1rem)] rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
-          {t.searching}
-        </output>
-      )}
-      {(showList || showRecent) && !failed && (
-        <div
-          id={listId}
-          role="listbox"
-          aria-label={
-            showRecent
-              ? savedRows.length > 0
-                ? t.savedAndRecentPlaces
-                : t.recentSearches
-              : "Search results"
-          }
-          className="absolute left-0 top-full z-20 mt-1 max-h-80 min-w-full sm:min-w-[26rem] sm:w-max max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border bg-background py-1 shadow-lg"
-          // keep input focus on any press in the list (a row, the heading, the padding):
-          // a blur would close the list before the click lands
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          {showRecent && (
-            <p className="px-4 pt-1 pb-0.5 text-xs text-muted-foreground">
-              {savedRows.length > 0 ? t.savedAndRecent : t.recent}
-            </p>
-          )}
-          {rows.length === 0 ? (
-            <p className="px-4 py-2 text-sm text-muted-foreground">
-              {touch ? t.noMatchesTouch : t.noMatches}
-            </p>
-          ) : (
-            rows.map((s, i) => (
-              // Combobox pattern: focus stays in the input (aria-activedescendant),
-              // which owns the keyboard handling; options only take pointer clicks.
-              // biome-ignore lint/a11y/useKeyWithClickEvents: keys handled on the input
-              <div
-                key={s.id}
-                id={`${listId}-${i}`}
-                role="option"
-                tabIndex={-1}
-                aria-selected={i === active}
-                className="cursor-pointer px-3 py-2 text-sm aria-selected:bg-muted hover:bg-muted"
-                onClick={() => {
-                  setCategory(null);
-                  choose(s);
-                }}
-              >
-                <Row s={s} />
-              </div>
-            ))
-          )}
-        </div>
-      )}
-      {showCategories && (
-        <fieldset
-          aria-label={t.categoriesLabel}
-          data-search-categories
-          className="m-0 mt-1.5 flex gap-1.5 overflow-x-auto border-0 p-0 pb-0.5"
-        >
-          {(
-            [
-              ["resorts", t.catResorts],
-              ["stops", t.catStops],
-              ["food", t.catFood],
-              ["stays", t.catStays],
-              ["onsen", t.catOnsen],
-            ] as const
-          ).map(([slug, catLabel]) => {
-            const activeCat = category === slug;
-            return (
-              <button
-                key={slug}
-                type="button"
-                aria-pressed={activeCat}
-                data-category-chip={slug}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  const next = activeCat ? null : slug;
-                  setCategory(next);
-                  setOpen(Boolean(next));
-                  setActive(-1);
-                }}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                  activeCat
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background/95 text-foreground hover:bg-muted"
-                }`}
-              >
-                {catLabel}
-              </button>
-            );
-          })}
-        </fieldset>
       )}
     </div>
   );

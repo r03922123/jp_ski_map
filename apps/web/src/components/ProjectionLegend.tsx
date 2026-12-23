@@ -1,6 +1,7 @@
-import { X } from "lucide-react";
+import { Pause, Play, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { SourceLabel } from "@/components/SourceLabel";
-import type { HourForecast, Resort } from "@/lib/api";
+import type { HourForecast, Resort, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import {
   compassPoint,
@@ -13,6 +14,8 @@ import {
 import { shortResortName } from "@/lib/resort-name";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { oldestBySource } from "@/lib/snow-source";
+import { cn } from "@/lib/utils";
+import { span, valleyNow } from "@/lib/valley-now";
 import { weatherKindOf } from "@/lib/weather-ui";
 
 /**
@@ -22,6 +25,9 @@ import { weatherKindOf } from "@/lib/weather-ui";
 export function ProjectionLegend({
   shown,
   snow,
+  weather,
+  weatherAt,
+  weatherOld = false,
   hours,
   hour,
   onHour,
@@ -32,6 +38,10 @@ export function ProjectionLegend({
 }: {
   shown: Projection;
   snow: ResortSnow[];
+  weather: ResortWeather[];
+  weatherAt: string | null;
+  /** over 90 minutes old: dimmed, as on the table's line */
+  weatherOld?: boolean;
   /** the forecast hours the sunlight can be set to, and the one it is at */
   hours: HourForecast[];
   hour: number;
@@ -44,6 +54,19 @@ export function ProjectionLegend({
 }) {
   const { locale, t } = useI18n();
   const now = hours[hour];
+  // the day in fast motion: an hour each step, and the light runs on between them
+  const [plays, setPlays] = useState(false);
+  const step = useRef(() => {});
+  step.current = () => {
+    if (hour + 1 < hours.length) onHour(hour + 1);
+    else setPlays(false);
+  };
+  useEffect(() => {
+    if (!plays) return;
+    const timer = setInterval(() => step.current(), HOUR_STEP_MS);
+    return () => clearInterval(timer);
+  }, [plays]);
+  const { kind, windMs } = valleyNow(weather, snow);
   return (
     <section
       aria-label={t.projections[shown]}
@@ -102,11 +125,46 @@ export function ProjectionLegend({
           />
         </>
       )}
+      {shown === "air" && (
+        <>
+          <p className={cn("font-medium", weatherOld && "opacity-60")} data-air>
+            {[kind && t.weatherKind[kind], windMs && t.windRange(span(windMs))]
+              .filter(Boolean)
+              .join(" · ") || "—"}
+          </p>
+          <p className="mt-1 text-mute">{t.airNote}</p>
+          <Sources
+            of={[
+              // what `weatherCode` and the wind of /api/weather are: Weathernews's fcst_v2
+              { source: "Weathernews forecast", at: weatherAt },
+              ...snow.map((s) => ({
+                source: s.temperatureSource,
+                at: s.temperatureAsOf,
+              })),
+            ]}
+          />
+        </>
+      )}
       {shown === "buses" && <p className="text-mute">{t.busPulseNote}</p>}
       {shown === "sun" &&
         (now ? (
           <>
-            <label className="mt-1 flex items-center gap-2">
+            <div className="mt-1 flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={plays ? t.stopDay : t.playDay}
+                onClick={() => {
+                  if (!plays && hour + 1 >= hours.length) onHour(0);
+                  setPlays(!plays);
+                }}
+                className="-ml-1 grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+              >
+                {plays ? (
+                  <Pause size={18} aria-hidden />
+                ) : (
+                  <Play size={18} aria-hidden />
+                )}
+              </button>
               <span className="w-10 shrink-0 text-sm font-semibold tabular-nums">
                 {fmtClock(now.at)}
               </span>
@@ -117,10 +175,13 @@ export function ProjectionLegend({
                 min={0}
                 max={hours.length - 1}
                 value={hour}
-                onChange={(e) => onHour(Number(e.target.value))}
+                onChange={(e) => {
+                  setPlays(false);
+                  onHour(Number(e.target.value));
+                }}
                 className="h-11 min-w-0 flex-1 accent-(--primary)"
               />
-            </label>
+            </div>
             <p className="font-medium" data-sun-position>
               {now.sun.altitudeDeg > 0
                 ? t.sunAt(
@@ -147,6 +208,8 @@ export function ProjectionLegend({
     </section>
   );
 }
+
+const HOUR_STEP_MS = 500;
 
 function Swatches({ items }: { items: { color: string; label: string }[] }) {
   return (

@@ -53,6 +53,7 @@ export function TripCard({
   saved,
   saveDestination,
   placeCard,
+  hidePlaceCardOnPhone = false,
   planRoute,
   categories,
 }: {
@@ -68,6 +69,8 @@ export function TripCard({
   saveDestination: ReactNode;
   /** under the one bar once there is a start (v1.13 rule 2) */
   placeCard: ReactNode;
+  /** a card is open at the bottom: one place at a time (v1.38) */
+  hidePlaceCardOnPhone?: boolean;
   /** full-width category chips row under the single search bar */
   categories?: ReactNode;
 }) {
@@ -123,7 +126,11 @@ export function TripCard({
         )}
       </div>
       {!twoBars && categories}
-      {!twoBars && placeCard}
+      {!twoBars && placeCard && (
+        <div className={hidePlaceCardOnPhone ? "max-md:hidden" : undefined}>
+          {placeCard}
+        </div>
+      )}
     </div>
   );
 }

@@ -286,8 +286,8 @@ export function useMapCard({
     selectLine: (line: SkiLine) =>
       setPicked({ kind: "line", line, ring: null }),
     /** a tapped resort chip's card, which the trip's rules open */
-    openResort: (resortId: string) =>
-      setPicked({ kind: "resort", resortId, fromCard: false }),
+    openResort: (resortId: string, fromCard = false) =>
+      setPicked({ kind: "resort", resortId, fromCard }),
     openCam: (resortId: string) => setPicked({ kind: "cam", resortId }),
     selectBusStop: (stop: BusStopPick) => setPicked({ kind: "busStop", stop }),
     /** a bus stop's card is open (it closes with the bus layer) */

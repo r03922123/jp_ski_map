@@ -187,6 +187,34 @@ describe("cardPadding", () => {
     expect(p.top).toBeGreaterThanOrEqual(190);
     expect(p.right).toBe(cardPadding(at).right);
     expect(667 - p.top - p.bottom).toBeGreaterThanOrEqual(16);
+    // v1.38: three buttons reach less than half way across, and are a row all the same
+    const short = cardPadding({
+      ...at,
+      controls: { left: 232, bottom: 112, row: true },
+    });
+    expect(short.right).toBe(cardPadding(at).right);
+    expect(short.top).toBeGreaterThanOrEqual(112);
+  });
+
+  it("from md a row moves the top down too: beside the panel there is no width to spare", () => {
+    const pad = cardPadding({
+      width: 844,
+      height: 390,
+      coverTop: 390,
+      controls: { left: 694, bottom: 60, row: true },
+    });
+    expect(pad.right).toBe(60);
+    expect(pad.top).toBeGreaterThanOrEqual(68);
+  });
+
+  it("on its side a phone has width to spare: a row there moves the right edge in", () => {
+    const at = { width: 740, height: 360, coverTop: 200 };
+    const p = cardPadding({
+      ...at,
+      controls: { left: 550, bottom: 160, row: true },
+    });
+    expect(p.right).toBeGreaterThanOrEqual(740 - 550);
+    expect(p.top).toBe(cardPadding(at).top);
   });
 
   it("moves the top by the status bar's inset", () => {

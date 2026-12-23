@@ -1,10 +1,9 @@
 "use client";
 
-import { type RankedRow, ResortList } from "@/components/ResortList";
+import { ResortList } from "@/components/ResortList";
 import { SortControls } from "@/components/SortControls";
-import type { Coord, RankedResort, Resort } from "@/lib/api";
+import type { Coord, RankedResort } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { useResortSnow } from "@/lib/snow-contract";
 import type { RankOptions } from "@/lib/url-state";
 import { nextRides, useNearbyBuses } from "@/lib/use-nearby-buses";
 
@@ -68,36 +67,5 @@ export function RankingPanel({
           />
         ))}
     </div>
-  );
-}
-
-/**
- * With no ranking (offline, or routing is down) the saved snow still puts the resorts in
- * order: deepest new snow first, without a walk time.
- */
-export function SnowOrder({
-  resorts,
-  onSelectResort,
-}: {
-  resorts: Resort[];
-  onSelectResort: (resortId: string) => void;
-}) {
-  const { byResort } = useResortSnow();
-  const newSnow = (r: Resort) => byResort.get(r.id)?.newSnowCm ?? -1;
-  const rows: RankedRow[] = [...resorts]
-    .sort((a, b) => newSnow(b) - newSnow(a))
-    .map((r, i) => ({
-      resortId: r.id,
-      name: r.name.en,
-      rank: i + 1,
-      walkS: null,
-      accessPointId: r.accessPoints[0].id,
-    }));
-  return (
-    <ResortList
-      resorts={rows}
-      selectedId={null}
-      onSelect={(id) => onSelectResort(id)}
-    />
   );
 }

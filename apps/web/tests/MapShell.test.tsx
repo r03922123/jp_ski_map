@@ -14,6 +14,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapShell } from "@/components/MapShell";
 import type MapView from "@/components/MapView";
@@ -1236,12 +1237,81 @@ describe("MapShell trip rules", () => {
   const anyBusPressed = () =>
     boards().some((b) => b.getAttribute("aria-pressed") === "true");
 
-  it("with no start in the link, the trip starts from My hotel", async () => {
+  it("opens on the table alone, at the bare address, also with My hotel saved", async () => {
     savedStore.update((s) => setHotel(s, inn));
     renderShell("?mode=walk");
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(map().origin).toBeNull();
+    expect(map().table).toBe(true);
+    expect(screen.getByRole("main")).toHaveAttribute("data-immersed");
+    // and it is the start of the first trip
+    act(() => map().onSelectResort("happo-one"));
+    fireEvent.click(await screen.findByRole("button", { name: /Go here/ }));
+    await waitFor(() => expect(map().origin).toEqual(inn.coord));
+    expect(fromBox()).toHaveValue("My hotel · Hotel Hakuba");
+    expect(screen.getByRole("main")).not.toHaveAttribute("data-immersed");
+    // which goes with it: out of the trip is the table again, at its bare address
+    fireEvent.click(screen.getByRole("button", { name: "Close directions" }));
+    await waitFor(() => expect(map().selectedResortId).toBeNull());
+    await waitFor(() => expect(map().origin).toBeNull());
+    expect(map().table).toBe(true);
+    expect(screen.getByRole("main")).toHaveAttribute("data-immersed");
+    await waitFor(() => expect(query().get("from")).toBeNull());
+  });
+
+  it("draws no panel before the link is read", () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <MapShell />
+      </QueryClientProvider>,
+    );
+    expect(html).toMatch(/<main[^>]*data-immersed="true"/);
+  });
+
+  it("with no start in the link, the trip starts from My hotel", async () => {
+    savedStore.update((s) => setHotel(s, inn));
+    renderShell("?mode=walk&resort=happo-one");
     await waitFor(() => expect(map().origin).toEqual(inn.coord));
     expect(fromBox()).toHaveValue("My hotel · Hotel Hakuba");
     await waitFor(() => expect(query().get("from")).toBe("36.68000,137.86000"));
+  });
+
+  const search = async (option: RegExp) => {
+    fireEvent.change(fromBox(), { target: { value: "hakuba" } });
+    fireEvent.click(await screen.findByRole("option", { name: option }));
+  };
+
+  it("the search's ✕ gives the start its name back, and the focus a place", async () => {
+    // the searched place has the start's own name: the box's text has to come back all the same
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      { ...station, name: "My hotel · Hotel Hakuba" },
+    ]);
+    savedStore.update((s) => setHotel(s, inn));
+    renderShell("?mode=bus");
+    await waitFor(() => expect(map().origin).toEqual(inn.coord));
+    await search(/My hotel/);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Close selected place/ }),
+    );
+    expect(fromBox()).toHaveValue("My hotel · Hotel Hakuba");
+    // not on the button that has just gone
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+
+  it("a searched resort's page takes the focus, and hands it back to the line it opened from", async () => {
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      { ...station, id: happo.id, kind: "resort", name: happo.name.en },
+    ]);
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    await search(/Happo-One/);
+    const line = () => document.querySelector("[data-place-card-resort]");
+    fireEvent.click(line() as Element);
+    const close = document.activeElement as HTMLElement;
+    expect(close).toHaveAccessibleName(/Close/);
+    fireEvent.click(close);
+    expect(line()).not.toBeNull();
+    expect(document.activeElement).toBe(line());
   });
 
   it("a start in the link wins over My hotel", async () => {
@@ -1708,6 +1778,7 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
     await waitFor(() => expect(map().region).toBeNull());
     expect(map().valleyAsked).toBe(asked + 1);
+    await waitFor(() => expect(window.location.search).toBe(""));
   });
 
   it("an unknown region in a link is the whole valley", async () => {
@@ -1728,6 +1799,51 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     expect(layers).toHaveFocus(); // the panel with the pressed button is gone
     act(() => map().onSelectResort("happo-one"));
     await waitFor(() => expect(map().projectionNamed).toBe(false));
+  });
+
+  it("the model takes the whole screen when a hand moves it, and gives it back", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const main = screen.getByRole("main");
+    fireEvent.click(screen.getByRole("button", { name: "Search · Today" }));
+    expect(main).not.toHaveAttribute("data-immersed");
+    const asked = map().valleyAsked ?? 0;
+    act(() => map().onGrab?.());
+    expect(main).toHaveAttribute("data-immersed");
+    const back = screen.getByRole("button", { name: "Search · Today" });
+    fireEvent.click(back);
+    expect(main).not.toHaveAttribute("data-immersed");
+    // the hand's own view stays: the camera was never asked for the valley
+    expect(map().valleyAsked).toBe(asked);
+    expect(screen.getByRole("button", { name: "Map layers" })).toHaveFocus();
+  });
+
+  it("a finger's tap on bare ground folds the panels, but never brings them; Escape does", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const main = screen.getByRole("main");
+    act(() => map().onMapTap?.());
+    expect(main).toHaveAttribute("data-immersed");
+    fireEvent.click(screen.getByRole("button", { name: "Search · Today" }));
+    act(() => map().onMapTap?.());
+    expect(main).toHaveAttribute("data-immersed");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(main).not.toHaveAttribute("data-immersed");
+  });
+
+  it("the table's button gives the model the whole screen, and the field takes it away", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const main = screen.getByRole("main");
+    fireEvent.click(screen.getByRole("button", { name: "Flat field map" }));
+    expect(main).not.toHaveAttribute("data-immersed");
+    fireEvent.click(
+      screen.getByRole("button", { name: "3D table of the valley" }),
+    );
+    expect(main).toHaveAttribute("data-immersed");
+    act(() => map().onSelectResort("happo-one"));
+    // a resort keeps the room; the way back to the panels waits behind its own
+    expect(main).toHaveAttribute("data-immersed");
   });
 
   it("a slow device plans on the flat map; its owner can ask for 3D", async () => {

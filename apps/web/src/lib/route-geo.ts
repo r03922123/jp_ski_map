@@ -89,7 +89,7 @@ const TRIP_CARD_PX = 118;
 export const MARKER_PX = 48;
 // a landscape phone: 120 px of card (106 since v1.27: kept as an overestimate) + its 4 px frame + 4 px + a marker, and the
 // bottom margin shrinks, so the markers still fit between the panels
-const SHORT_SCREEN_PX = 480;
+export const SHORT_SCREEN_PX = 480;
 const SHORT_SCREEN_TOP_PX = 120 + 4 + 4 + MARKER_PX;
 // a landscape phone with a route: the collapsed sheet is only its ETA + Start row
 // (BottomSheet's slim height: the 22 px handle and the 61 px row; change them together)
@@ -168,9 +168,10 @@ export function cardPadding({
   coverTop: number;
   /**
    * The map's buttons on the right (Cams, Lift lines, 3D, my location), as one box in
-   * page px: a narrow column moves the right edge in, a row (short phones) the top down
+   * page px: a narrow column moves the right edge in, a row (short phones) the top down,
+   * except on a phone on its side below `md`, which has width to spare and no height
    */
-  controls?: { left: number; bottom: number } | null;
+  controls?: { left: number; bottom: number; row?: boolean } | null;
   safe?: SafeInsets;
 }) {
   const bottom = Math.min(
@@ -191,7 +192,8 @@ export function cardPadding({
           left: 16 + (safe.left ?? 0),
         };
   if (controls) {
-    if (width - controls.left <= width / 2)
+    const row = controls.row && (width < height || width >= MD_BREAKPOINT_PX);
+    if (!row && width - controls.left <= width / 2)
       pad.right = Math.max(
         pad.right,
         Math.min(

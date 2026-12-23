@@ -16,6 +16,8 @@ look and the camera change; every number still comes from the API and stays on a
 | T4 modes | Three stages: the valley on the table, one resort close up on it (a region), and Field (flat, big buttons, offline, one hand), which only "Go here" or a route opens | The stage is in the URL and a link reopens it; the user can switch by hand; every resort is in frame |
 | T5 acceptance | Visual baselines (3 views, 390 px, offline terrain), the frame-rate fallback tested, the original 9 e2e pass in Field | All green |
 | T6 light | Side light with real shadows, a glowing cut, reflection, haze, shafts, dust; an entry that builds the model; light that answers the pointer (owner, 2026-12-22) | It moves while the terrain is not drawn again; rests when left alone; stands still with reduced motion; gives way on a slow device before the table does |
+| T7 now | The table shows this hour: real sun, this hour's wind and snowfall, running lifts, in one slim line; the panels fold away for it (owner, 2026-12-23) | The key light stands where the API's sun is; nothing is drawn from a missing or old report; every number has its source one tap away; one tap brings the panels back |
+| T8 hologram | The table looks like a projected survey: woven green and ice ground, a height scan, a compass, the sun's path, depth columns, projectors in the rim (owner, 2026-12-23) | Every new shape is a real quantity or listed as decoration; 60 frames a second in the open on the Mac; under a projection only its own colours are on the ground |
 
 ## T1: the terrain files
 
@@ -32,7 +34,8 @@ approval under Survey Act article 30 and is not used; no file made from it enter
 | `hakuba-dem-v1.pmtiles` | 8–12 | 1.21 MB | Heights to 0.25 m, zero outside the block, which makes the cut |
 | `hakuba-shade-v1.pmtiles` | 8–12 around the valley, 13–14 on the block | 5.55 MB | The shaded ground: three lights and ambient occlusion |
 
-- **6.8 MB, all of it in the offline pack** (it was 2.9 MB of Terrain Tiles). `public/sw.js` keeps the whole files and
+- **6.8 MB, all of it in the offline pack** (it was 2.9 MB of Terrain Tiles). `public/sw.js` keeps the whole files (a file that ends before its
+  header says is not kept) and
   cuts out the bytes the map asks for.
 - **Heights stop at zoom 12**, not 15 as first planned: at Hakuba that is 30.6 m a pixel, the source's own detail.
   Zoom 13, 14 and 15 would add about 2.9, 7.1 and 21.9 MB (12 sampled tiles each) of the same data enlarged, which
@@ -71,7 +74,7 @@ Picked in the layers panel, on the table only. The number on each resort's label
 | New snow | `newSnowCm` of `/api/snow/resorts`, a model's estimate and labelled so | A glow over each resort's own runs, five steps, brighter with more snow; the dimmest grey when there is no number |
 | Lifts | `lifts {open, total}` of the same | Each resort's lift lines lit green, amber or out; only a running resort glows. Resorts publish how many run, not which, so all of one resort's lines share a light |
 | Shuttles | `/api/bus/map` | Lights along the roads. They are not bus positions, which nobody publishes, and the card says so |
-| Sunlight | `sun` in each hour of `/api/snow/ski-days` | Slopes lit from the sun's direction. A clear sky is assumed, and peaks throw no shadow on other slopes; the card says both |
+| Sunlight | `sun` in each hour of `/api/snow/ski-days` | Slopes lit from the sun's direction, the ridges' shadows over the valley (T7), and a button that plays 24 hours. A clear sky is assumed, and a slow device draws no shadows of the ridges; the card says both |
 
 - On a phone the table turns side-on (−74°) while a projection is up, because up the valley the slopes are under the
   labels, and back when it is closed.
@@ -83,7 +86,7 @@ Picked in the layers panel, on the table only. The number on each resort's label
 
 ## T4: the modes
 
-- A start without a destination is a trip too, so someone with "My hotel" saved, which is the start on every visit,
+- (Changed in T9: the bare link has no start.) A start without a destination is a trip too, so someone with "My hotel" saved, which is the start on every visit,
   opens on the field map with the resorts ranked from there. The table is one tap away.
 - `?view=table|field` is written only when it was picked by hand; without it a plan is on the table and a trip on the
   field map. The next change between the two forgets the pick.
@@ -114,8 +117,8 @@ light behind the ridge, and dust in the beam.
 - The scene (`apps/web/src/lib/table-light/scene.ts`, `apps/web/src/lib/table-light/shaders.ts`) has the block's own
   heights, zoom 11 of the T1 file (`apps/web/src/lib/table-light/heights.ts`), so mountains throw shadows and hide
   what is behind them.
-- **It is decoration.** The side light is no real sun: under the sunlight projection it goes out, so that only the
-  API's sun shows, and under the others it dims, so that their colours still match the legend. Dust is amber and rises.
+- **What is decoration**: the shafts, the dust and the lamp of the room. The side light has been the hour's sun since T7;
+  under the snow, lift and shuttle projections it dims, so that their colours still match the legend. Dust rises.
   White snow falls only under the new-snow projection, over resorts with a number, more of it with more snow.
 - **It answers.** A warm lamp follows the mouse or a pressed finger and brings out finer contours; a tap, or picking a
   resort, sends a ring of light over the ground; a resort's beam brightens under its label.
@@ -127,3 +130,141 @@ light behind the ridge, and dust in the beam.
   has the map draw for about a second if the flight is over by then. Reduced motion gets one still picture. Without WebGL2 or the file the table stands as in T2.
 - Tests: `apps/web/tests/table-light.test.ts` (arithmetic), `apps/web/e2e/table-light.spec.ts` (behaviour), and the
   baselines of T5.
+
+## T7: now
+
+What the table should feel like: a window on the valley this hour, with nothing in front of it.
+
+**The hour, on the model** (`apps/web/src/lib/table-light/now.ts` turns the API's numbers into light)
+
+| Shows | Reads | Draws |
+|---|---|---|
+| Sun | `sun` of `/api/snow/ski-days`, which is for the middle of each hour: a curve through three hours, on 23 December at most 0.3° (height) and 0.5° (direction) off the almanac | The key light and the ridges' shadows, from its true direction and height; its colour is what the air leaves of white light (Rayleigh scattering over Kasten and Young's air mass), so redder when low; cold and dim below the horizon. Without this hour in the data, T6's lamp |
+| Sky | `weatherCode` of `/api/weather` | The larger the share of resorts with a cloudy, wet or snowy hour, the softer the shadows and the thicker the haze |
+| Snow, rain | the same, for each resort | Flakes or drops over that resort only, drifting with its wind |
+| Wind | `windSpeedMs`, `windDirDeg` | Ribbons of air over the ground, faster with speed, 300 times as fast as real. At the resorts the wind is the forecast's; between them it is worked out (below). Calm air has none |
+| Open | `isOpen` | A closed resort's beam is out |
+
+- **The wind between the resorts** (`apps/web/src/lib/table-light/wind.ts`): the forecasts are spread by distance, then
+  corrected as little as possible so that no air is made or lost over the ground (a mass-consistent model, the kind
+  the US Forest Service's WindNinja runs). So it speeds up over ridges and turns towards passes. It knows no heat, no
+  eddies and no time: a picture of the forecast, not a second forecast. The card says it is worked out.
+- **Shadows** are marched on the graphics card from the height file (`SHADOW` in `shaders.ts`) each time the sun
+  moves 0.12°, so an hour picked by hand sweeps them over the valley. When the model has been built the light goes
+  from sunrise to now; with reduced motion it stands at now.
+- **Weather is a forecast for this hour**, not a measurement: that is what the API has (`fcst_v2` of Weathernews), and
+  the card says so. Lift counts are reported. A weather answer older than 90 minutes draws no weather at all.
+- The observed rain radar the API also names is not drawn: its tiles are another company's pictures.
+- A projection still shows one thing: under snow, lifts, shuttles and sunlight there is no wind, sky or weather.
+- "Weather" is a fifth projection: each label shows its summit's temperature, and the card the range of wind.
+
+**The line** (`apps/web/src/components/TableNow.tsx`): the clock, the sky and the sun's height, then three buttons with the
+valley's temperature and wind, its lifts running and its most new snow. Each opens its projection, whose card has the
+source and time. A number whose oldest part is over 90 minutes old is dimmed, as on the labels.
+
+**The panels fold away** (`data-immersed` on `main`), so that the model has the whole screen:
+
+- Pressing the table's button, or moving the model by hand, folds the header, the sheet and the guide's button away. A
+  finger's tap on bare ground does the same (a mouse click there still drops a pin). No tap brings them back.
+- What stays: the map's buttons in dark glass, the line, and "Search · Today", which brings both panels back.
+  Escape does too.
+- ~~Opening the app does not fold them.~~ Since T9 it opens folded. Nothing folds by itself after a while, because
+  that would take the page from someone reading it.
+- The button frames the valley anew in the larger room. A hand's own move is never followed by one of the camera's.
+- With the screen to itself the model is framed larger: the hills to the east may run out of it, the resorts may not.
+  T10 says how.
+- A folded panel is out of the tab order, and focus that was in it goes to "Search · Today".
+- On a phone the line shows only while the panels are folded: beside the home sheet there is no room for it.
+- Any other work (a search result, a trip, the saved list, the flat map) unfolds them. (T9: closing a trip folds them again.)
+- Data is asked for again every ten minutes while the page is in view.
+
+Tests: `apps/web/tests/table-now.test.ts`, `apps/web/tests/table-wind.test.ts`,
+`apps/web/tests/TableNow.test.tsx`, `apps/web/e2e/table-now.spec.ts`.
+
+## T8: the hologram
+
+The owner's reference is a film's holographic command table. We take its techniques, not its pictures, words or names:
+everything is drawn by our own shaders from the valley's data (`apps/web/src/lib/table-light/print.ts`, `shaders.ts`).
+
+| On the table | What it says | Reads |
+|---|---|---|
+| Ground | Forest green below the snow line, ice above it, woven of lines that keep their distance on the screen | The height file |
+| The scan: violet, blue, green, yellow | Height, 500 to 3000 m. Its front runs over the valley in 11 s when the model stands, and again every 26 s | The height file; the post at the table's north-east corner is its scale, as tall as the heights it names |
+| Ring above | A compass: true bearings, a tick every 10°, figures every 30°, north the brightest | Nothing: it turns with the table |
+| Amber line and disc | The sun's way over the next 24 hours, a mark for each hour, and where it is now | `hours[].sun` of `/api/snow/ski-days` |
+| Column beside a resort | Its reported depth, a block for each 10 cm; dimmed over 90 minutes old; none without a report | The number on its label |
+| Print on the glass | What the model is made from and how much taller it is drawn | T1, T2 |
+
+- **Decoration**: the light running round the ring, the projectors' lenses and beams in the rim, the drift of the lines.
+- **Colour**: cyan and ice for the table and its words. Amber is for the sun and the picked resort alone.
+- **Labels** have no frame: the name and number stand in the air, on just enough dark to be read over snow.
+- **Night**: the ground keeps only its own faint glow, and the light on it is T7's cold lamp; a low sun reddens it.
+- **Projections come first**: under any but "Weather" and "Sunlight" the scan and its scale go, and the
+  ground steps back. Under every projection the columns go, because the label's number is then another one.
+- **Close up**, and round each resort in the whole view, the ground's colour steps back, so that the runs can be read.
+- Reduced motion has the scan standing half way. A slow device loses all of it with the light (T6).
+- Dropped: a plane to slice the model with (we have no data from under the ground), and point clouds.
+
+Tests: `apps/web/tests/table-print.test.ts` and the baselines of T5.
+
+## T9: the table first
+
+The owner, 2026-12-23: the app opens on the table with no panel at all, and not at `?mode=walk`.
+
+**Opening**
+- `/` is the table alone: the model, the map's buttons, the line and "Search · Today". The first paint has no panel
+  either, so none flashes by. The same for everyone, also with "My hotel" saved.
+- The address stays `/`. `mode` is written only once there is a start, a destination or a stop, or for Bus. An old
+  `?mode=walk` opens the table and becomes `/`. A trip's link opens on its trip, as before.
+- "My hotel" is the start of a trip, not of a visit: it is filled in when a destination is chosen with no start. Where
+  the user is comes first, if that is in the valley and they came by the resort's page. A start filled in like this
+  goes with the trip: Back, or closing the trip, is the table alone again. A trip to "My hotel" itself doesn't start there.
+- A device with the flat map (its owner's choice, or too slow for 3D) has no table to show alone, and keeps the panels.
+
+**What the panel is for.** It answers two questions, so each thing in it has to change one of the answers.
+
+| Question | Kept | Dropped, and why |
+|---|---|---|
+| When does the bus go? | The next one, and "All buses" for the board | The two after it (on the board); the chips "Next bus", "Food nearby", "Ski today" and "My hotel" (each a second way to something already on the screen) |
+| Where to ski today? | Depth as on the resort's label, "+12" when new snow fell, lifts running, the ride | The sort and filters: all ten resorts take the Hakuba Valley pass, five of ten don't say whether they have night skiing, and nobody walks to most of them. The three-day bars and walking time are on the resort's page and in a trip |
+
+- Deepest first. A closed resort, or one with no lift running, is last and says so: on a day with no new snow the old
+  order was in truth "nearest", with a closed resort second. The Walk tab of a trip keeps the ranking and its filters.
+- Picking a resort folds the panel away, so that it is seen on the table and not under a list.
+- Over the table the panels are its own dark glass (`data-glass` on `main`), by the tokens they are drawn with.
+- When the panel comes, the model is framed for the room it leaves. A phone's half sheet hides the button for north
+  (the ring is a compass) and the resorts' labels (the list has them all, with the same numbers).
+- The language is in the layers menu while the table's glass is on.
+
+Tests: `apps/web/e2e/table-first.spec.ts`, `apps/web/tests/SnowToday.test.tsx`, `apps/web/tests/MapShell.test.tsx`,
+`apps/web/tests/use-trip.test.ts`, `apps/web/tests/url-state.test.ts`.
+
+## T10: edge to edge
+
+The owner, 2026-12-23: the table fills the screen completely, past the bounds of a web app.
+
+**Done** means that at every shape of window below, with the panels folded, the mountains run from the left edge to
+the right, no label lies over another, a button or the line, and none is cut off. (A desktop window dragged very low
+and wide, such as 1600 × 500, may show the table at its left.)
+
+| Window | How the model stands (`apps/web/src/lib/table.ts`) |
+|---|---|
+| Upright phone or tablet | Seen up the valley (5°), so that the ten resorts climb the screen one above the other and the Alps are its left side. Height to spare is sky: under the model there would be bare table |
+| Desktop, tablet on its side | From the east (−72°), the resorts from edge to edge |
+| Phone on its side: under 480 px high, however wide | Further round (−84°, or −76° under 320 px), which takes the model's cut south edge out of the frame. The line is one row at the bottom edge |
+
+- A phone on its side is told by its **height**. The new iPhones are 844 to 956 px wide there, which `md` (768 px) takes
+  for a desk: until T10 their labels lay over one another and the line over the model.
+- **Safe areas.** The model runs on under the camera island. Buttons, the line and the resorts' names do not.
+- **Home screen.** Opened from there the app has the whole display: the sky is under the clock, the table under the home
+  indicator. A Safari tab cannot draw under Safari's own bars (measured on iOS 27.3), so there they are the room's black.
+- **The light comes back.** Loading, or turning the phone, makes any device late for a moment, and the light then left
+  for good. Now frames in the 0.6 s after a turn don't count, and when the light has given way it looks up to three
+  times, 4 s apart, whether frames are on time again. If they are it returns, once. A slow device stays without it.
+- **Labels** no longer fade behind a ridge: a name half gone reads as a fault. A small upright phone keeps more sky
+  for them.
+
+Dropped: a button for the browser's full screen (an iPhone has none for a page), and drawing under Safari's bars by
+scrolling the page (its bars take their colour from the page and show no drawing).
+
+Tests: `apps/web/e2e/full-bleed.spec.ts`, `apps/web/tests/table.test.ts`.

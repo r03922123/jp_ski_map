@@ -10,8 +10,10 @@ import { HAKUBA_VIEW } from "@/lib/map-config";
 import {
   cardPadding,
   type LngLat,
+  MARKER_PX,
   MD_BREAKPOINT_PX,
   mapPadding,
+  SHORT_SCREEN_PX,
 } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import {
@@ -25,6 +27,9 @@ import {
 } from "@/lib/table";
 
 const PANORAMA_EDGE_PX = 24;
+/** How much taller than the window is wide the row of resorts stands up the valley. */
+const UPRIGHT_SHAPE = 1.35;
+const SMALL_PHONE_PX = 640; // where the map's buttons lie in a row (globals.css)
 // BottomSheet's `duration-200` height transition, and a frame to spare
 export const SHEET_SETTLE_MS = 250;
 
@@ -117,16 +122,19 @@ function showValley(
     return;
   }
   const canvas = map.getCanvas();
-  const padding = cardPaddingOf(map);
+  const alone = document.querySelector("[data-immersed]") !== null;
+  const padding = alone ? wholeScreen(canvas, across) : cardPaddingOf(map);
   // from md the home panel is a small card in the corner, over the dark room, not the table
   if (
+    !alone &&
     document.querySelector("[data-sheet][data-state=low], [data-panel=hidden]")
   )
     padding.left = Math.min(padding.left, PANORAMA_EDGE_PX);
   // an upright phone gives the table its whole width, beside and below the map's buttons
   if (
     canvas.clientWidth < MD_BREAKPOINT_PX &&
-    canvas.clientHeight > canvas.clientWidth
+    canvas.clientHeight > canvas.clientWidth &&
+    !alone
   ) {
     padding.left = padding.right = 0;
     const buttons = controlsBox()?.bottom ?? 0;
@@ -140,6 +148,7 @@ function showValley(
     height: canvas.clientHeight,
     padding,
     across,
+    alone,
   });
   if (visit === "back") {
     map.easeTo({
@@ -277,12 +286,47 @@ function run(
 
 const paddingOf = (map: MapRef, slimSheet = false) => {
   const canvas = map.getCanvas();
-  return mapPadding({
-    width: canvas.clientWidth,
+  const width = canvas.clientWidth;
+  const pad = mapPadding({
+    width,
     height: canvas.clientHeight,
     slimSheet,
     safe: safeInsets(),
   });
+  // v1.38: on an upright phone the strip of buttons has the right edge, and an end marker
+  // under it could be neither seen nor tapped. A row is under the trip card: as before
+  const strip = width < MD_BREAKPOINT_PX ? controlsBox() : null;
+  if (strip && !strip.row && canvas.clientHeight > width)
+    pad.right = Math.max(pad.right, width - strip.left + MARKER_PX / 2 + 4);
+  return pad;
+};
+/** With the panels folded away (SPEC-hakuba-table T7): under their button, over the line. */
+const wholeScreen = (
+  { clientWidth: width, clientHeight: height }: HTMLCanvasElement,
+  across = false,
+) => {
+  const { top, bottom, left = 0, right = 0 } = safeInsets();
+  // on its side a phone has the buttons in its corners: the skyline stands between them, and
+  // the mountains run on under the camera island, which the buttons and names have to clear
+  if (height < SHORT_SCREEN_PX)
+    return {
+      top: top + 8,
+      right: (right * 4) / 5,
+      bottom: Math.max(8, bottom) + 46,
+      left: (left * 4) / 5,
+    };
+  const under = bottom + 104;
+  if (width >= height || across)
+    return { top: top + 72, right, bottom: under, left };
+  // upright, the names of the far resorts stand in the sky, and height to spare is sky too:
+  // under the model there would be bare table
+  const names = height < SMALL_PHONE_PX ? 140 : 100;
+  return {
+    top: Math.max(top + names, height - under - UPRIGHT_SHAPE * width),
+    right,
+    bottom: under,
+    left,
+  };
 };
 /** Padding for the map above the open card, and on a phone the sheet under it (v1.5). */
 const cardPaddingOf = (map: MapRef) => {
@@ -290,10 +334,9 @@ const cardPaddingOf = (map: MapRef) => {
   const phone = canvas.clientWidth < MD_BREAKPOINT_PX;
   // from md the sheet is the side panel, which the padding's left already clears, and so
   // is a card over it, however high that card reaches
-  const panelRight = phone
-    ? 0
-    : (document.querySelector("[data-sheet]")?.getBoundingClientRect().right ??
-      0);
+  // (where it is laid out: folded away (T7) it is drawn off the screen, the card is not)
+  const sheet = document.querySelector<HTMLElement>("[data-sheet]");
+  const panelRight = phone || !sheet ? 0 : sheet.offsetLeft + sheet.offsetWidth;
   const covers = Array.from(
     document.querySelectorAll(
       phone
@@ -311,16 +354,26 @@ const cardPaddingOf = (map: MapRef) => {
     safe: safeInsets(),
   });
 };
-/** The map's right-hand buttons as one box: the column's own box also holds the gaps beside them. */
+/**
+ * The map's right-hand buttons as one box: the column's own box also holds the gaps beside
+ * them. A location error is no button: it is wider, and stays until the next try.
+ */
 function controlsBox() {
   const rects = Array.from(
-    document.querySelectorAll("[data-map-controls] > *"),
+    document.querySelectorAll(
+      "[data-map-controls] > *:not([data-locate-error])",
+    ),
     (el) => el.getBoundingClientRect(),
   ).filter((r) => r.width > 0 && r.height > 0);
   if (rects.length === 0) return null;
+  const left = Math.min(...rects.map((r) => r.left));
+  const bottom = Math.max(...rects.map((r) => r.bottom));
   return {
-    left: Math.min(...rects.map((r) => r.left)),
-    bottom: Math.max(...rects.map((r) => r.bottom)),
+    left,
+    bottom,
+    row:
+      Math.max(...rects.map((r) => r.right)) - left >
+      bottom - Math.min(...rects.map((r) => r.top)),
   };
 }
 /** Whether a point already shows in the part of the map the panels leave clear. */

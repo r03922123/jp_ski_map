@@ -21,8 +21,19 @@ test("offline, the saved terrain is drawn and the banner dates the data", async 
     .poll(
       () =>
         page.evaluate(async (name) => {
-          const saved = await (await caches.open("hakuba-tiles-v3")).keys();
-          return saved.filter((r) => r.url.endsWith(name)).length;
+          const cache = await caches.open("hakuba-tiles-v3");
+          const saved = (await cache.keys()).filter((r) =>
+            r.url.endsWith(name),
+          );
+          const sizes = saved.map(async (r) => {
+            const file = await (await cache.match(r))?.blob();
+            const real = await fetch(r.url, {
+              method: "HEAD",
+              cache: "no-store",
+            });
+            return file?.size === Number(real.headers.get("content-length"));
+          });
+          return (await Promise.all(sizes)).filter(Boolean).length;
         }, TERRAIN),
       { timeout: 40_000 },
     )

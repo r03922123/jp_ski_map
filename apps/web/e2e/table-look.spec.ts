@@ -56,7 +56,7 @@ test.describe("390 px", () => {
   const ready = async (page: Page) => {
     await open(page);
     await tableLit(page);
-    await expect(page.locator("[data-departure-mins]").first()).toBeVisible();
+    await expect(page.locator("[data-table-now]")).toBeVisible();
     // the phone folds the map's credits after five seconds
     await expect(page.locator(".maplibregl-compact-show")).toHaveCount(0, {
       timeout: 10_000,
@@ -93,5 +93,10 @@ test.describe("390 px", () => {
       await settled(page);
       await shot(page, id);
     }
+    // ten hours on the sun is well down: no slope may look lit by it
+    await page.getByRole("slider").fill("10");
+    await page.waitForTimeout(500);
+    await settled(page);
+    await shot(page, "night");
   });
 });

@@ -89,11 +89,11 @@ function seedSaved(page: import("@playwright/test").Page) {
   }, JSON.stringify(state));
 }
 
-test("the app opens from My hotel when the link has no starting point", async ({
+test("a trip opens from My hotel when the link has no starting point", async ({
   page,
 }) => {
   await seedSaved(page);
-  await page.goto("/");
+  await page.goto("/?mode=walk&resort=happo-one");
   await expect(page).toHaveURL(/from=36\.69711%2C137\.85393/);
   await expect(page.getByRole("combobox", { name: /search/i })).toHaveValue(
     "My hotel · Hotel Hakuba",
@@ -176,7 +176,7 @@ test.describe("mobile", () => {
     page,
   }) => {
     await seedSaved(page);
-    await page.goto("/");
+    await page.goto("/?from=36.69711,137.85393&mode=walk");
     const noHorizontalScroll = () =>
       page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

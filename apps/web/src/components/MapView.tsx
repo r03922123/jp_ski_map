@@ -48,6 +48,7 @@ import type {
   HourForecast,
   Place,
   Resort,
+  ResortWeather,
   Route,
   WeatherSnapshot,
 } from "@/lib/api";
@@ -65,11 +66,17 @@ import { addPmtiles } from "@/lib/pmtiles";
 import type { Projection } from "@/lib/projection";
 import type { Region } from "@/lib/region";
 import type { RideStopMark } from "@/lib/ride-stops";
-import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
+import {
+  type LngLat,
+  MD_BREAKPOINT_PX,
+  mapPadding,
+  SHORT_SCREEN_PX,
+} from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
+import type { Sun } from "@/lib/table-light/now";
 import { useCompactCredits } from "@/lib/use-compact-credits";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
@@ -80,6 +87,9 @@ setWorkerUrl(MAPLIBRE_WORKER_URL);
 addPmtiles();
 
 /** From the base map's first tile, how long to wait for the rest before showing it. */
+/** the same each time, so that nothing is made anew for it */
+const NO_SUN: Sun[] = [];
+const NO_WEATHER: ResortWeather[] = [];
 const TILES_WAIT_MS = 1500;
 
 /** How strong the relief is in each look of the layers panel. */
@@ -151,6 +161,13 @@ export type MapViewProps = {
   slimSheet?: boolean;
   /** Live resort weather, snow quality, and radar tiles (/api/weather). */
   weather?: WeatherSnapshot | null;
+  /** what the table's light shows of this hour (SPEC-hakuba-table T7) */
+  sun?: Sun | null;
+  /** The sun hour by hour, for its way over the table (T8). */
+  sunHours?: Sun[];
+  airNow?: ResortWeather[];
+  /** a hand moved the map */
+  onGrab?: () => void;
   /** Frozen ResortSnow contract map keyed by resortId. */
   snowByResort?: Map<string, ResortSnow>;
   /** Turn-by-turn mode (SPEC-pilot): follow camera, position puck, covered part grey. */
@@ -270,6 +287,10 @@ export default function MapView({
   card = null,
   slimSheet = false,
   weather = null,
+  sun = null,
+  sunHours = NO_SUN,
+  airNow = NO_WEATHER,
+  onGrab,
   snowByResort,
   pilot = null,
 }: MapViewProps) {
@@ -397,7 +418,8 @@ export default function MapView({
 
   // on a phone a projection turns the table until the row of resorts faces you
   const mapWidth = Number(canvasSize.split("x")[0]);
-  const across = projection !== null && mapWidth < MD_BREAKPOINT_PX;
+  const across =
+    projection !== null && projection !== "air" && mapWidth < MD_BREAKPOINT_PX;
 
   // the relief steps back while a route or the bus lines are read
   // and gives way to the sunlight of the chosen hour, which draws its own
@@ -510,7 +532,11 @@ export default function MapView({
       attributionControl={{
         customAttribution: MAP_ATTRIBUTION,
         // MapLibre's own cut-off is 640 px, but the sheet covers the corner up to `md`
-        compact: window.innerWidth < MD_BREAKPOINT_PX || undefined,
+        // and on its side a phone has no line to spare for them
+        compact:
+          window.innerWidth < MD_BREAKPOINT_PX ||
+          window.innerHeight < SHORT_SCREEN_PX ||
+          undefined,
       }}
       interactiveLayerIds={[
         LODGING_LAYER,
@@ -556,6 +582,17 @@ export default function MapView({
         }
       }}
       onDragStart={() => pilot?.onUserMove()}
+      onMoveStart={(e) => {
+        if (e.originalEvent) onGrab?.();
+      }}
+      // MapLibre names no event of the hand's for a wheel's move
+      onWheel={() => onGrab?.()}
+      // a phone's compass is there only to turn the map back (globals.css, v1.38)
+      onRotate={(e) =>
+        e.target
+          .getContainer()
+          .toggleAttribute("data-turned", Math.abs(e.viewState.bearing) >= 0.5)
+      }
       // wired when the map is created, so a press during loading counts too
       onMouseDown={press}
       onTouchStart={(e) => {
@@ -571,12 +608,15 @@ export default function MapView({
       onDblClick={() => gestures.cancelPick()}
     >
       <NavigationControl position="bottom-right" />
-      <WeatherParticles
-        mapRef={mapRef}
-        mapReady={mapReady}
-        resorts={resorts}
-        weather={weather}
-      />
+      {/* the table has its own weather, in its light */}
+      {!table && (
+        <WeatherParticles
+          mapRef={mapRef}
+          mapReady={mapReady}
+          resorts={resorts}
+          weather={weather}
+        />
+      )}
       {pin && (
         <Marker
           longitude={pin.lng}
@@ -636,6 +676,9 @@ export default function MapView({
           mapRef={mapRef}
           resorts={resorts}
           snowByResort={snowByResort}
+          sun={sun}
+          sunHours={sunHours}
+          weather={airNow}
           projection={projection}
           selectedId={
             region?.resortId ?? (card?.kind === "resort" ? card.id : null)

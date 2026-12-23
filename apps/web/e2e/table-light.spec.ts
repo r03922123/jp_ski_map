@@ -16,7 +16,7 @@ type DevMap = { on(name: string, then: () => void): void };
 const light = (page: Page) => page.locator("canvas[data-table-light]");
 /** A piece of the table with neither a label nor a card on it. */
 const look = (page: Page) =>
-  page.screenshot({ clip: { x: 420, y: 380, width: 300, height: 160 } });
+  page.screenshot({ clip: { x: 420, y: 340, width: 300, height: 160 } });
 
 test("it moves while the terrain under it is not drawn again", async ({
   page,

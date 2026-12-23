@@ -6,6 +6,7 @@ import { shortResortName } from "@/lib/resort-name";
 import { fmtCm, type ResortSnow } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
+import { span } from "@/lib/valley-now";
 
 /**
  * A resort on the map: its name and the depth it reports, nothing else. A closed one is grey
@@ -55,7 +56,15 @@ export function ResortMarkers({
                 name: t.liftsRunning,
                 value: s?.lifts ? `${s.lifts.open}/${s.lifts.total}` : "—",
               }
-            : null;
+            : projection === "air"
+              ? {
+                  name: t.summitTemps,
+                  value:
+                    s?.temperatureC == null
+                      ? "—"
+                      : `${span({ low: s.temperatureC, high: s.temperatureC })}°`,
+                }
+              : null;
 
       return (
         <Marker
@@ -65,7 +74,8 @@ export function ResortMarkers({
           anchor={
             (selected || cardOpen) && !onTable ? "bottom-right" : "bottom"
           }
-          style={{ zIndex: selected || cardOpen ? 2 : 1 }}
+          // on the table use-table-stage.ts stacks them: a render must not undo that mid-press
+          style={onTable ? undefined : { zIndex: selected || cardOpen ? 2 : 1 }}
           onClick={(e) => {
             e.originalEvent.stopPropagation();
             if (!piloting) onSelectResort(r.id);
