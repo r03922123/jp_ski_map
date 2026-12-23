@@ -618,13 +618,16 @@ export function MapShell() {
   };
   const panelsBack = useRef<HTMLButtonElement>(null);
   const heldFocus = useRef(false);
-  const fold = (away: boolean) => {
+  const foldAway = () => {
     // asked now: some of it is gone, not hidden, once folded
-    heldFocus.current =
-      away &&
+    heldFocus.current ||=
       document.activeElement?.closest("[data-sheet], [data-guide-button]") !=
-        null;
-    setFolded(away);
+      null;
+    setFolded(true);
+  };
+  const fold = (away: boolean) => {
+    if (away) foldAway();
+    else setFolded(false);
     if (away) setLayersOpen(false);
     if (!area && !handMoved.current) frameValley();
   };
@@ -636,9 +639,13 @@ export function MapShell() {
     if (!immersed) return;
     // what is folded away can't hold the focus
     if (heldFocus.current) panelsBack.current?.focus({ preventScroll: true });
+    heldFocus.current = false;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !busy.current)
-        unfoldRef.current();
+      if (e.key !== "Escape" || e.defaultPrevented || cardUp.current) return;
+      if (menuUp.current) {
+        setLayersOpen(false);
+        layersButton.current?.focus({ preventScroll: true });
+      } else unfoldRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -646,8 +653,10 @@ export function MapShell() {
   const unfoldRef = useRef(unfold);
   unfoldRef.current = unfold;
   // Escape is first for what is open over the model
-  const busy = useRef(false);
-  busy.current = card.view !== null || layersOpen;
+  const cardUp = useRef(false);
+  cardUp.current = card.view !== null;
+  const menuUp = useRef(false);
+  menuUp.current = layersOpen;
 
   // the whole valley on the table is no place looked at: search from the village, as on the
   // map's opening view
@@ -1227,7 +1236,7 @@ export function MapShell() {
         }}
         onGrab={() => {
           handMoved.current = true;
-          if (mayFold && !card.view && !area) setFolded(true);
+          if (mayFold && !card.view && !area) foldAway();
         }}
         // under the sunlight projection, the hour picked there
         sun={projection === "sun" ? (hours[hour]?.sun ?? null) : sun}
