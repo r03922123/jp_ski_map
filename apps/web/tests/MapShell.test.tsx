@@ -1,5 +1,5 @@
 /**
- * Characterization tests for MapShell's state transitions (SPEC-refactor R3.1): they pin
+ * Characterization tests for MapShell's state transitions: they pin
  * today's behaviour so W2/W3 can split the component without changing it. Only the
  * edges are faked: the map (WebGL), the network (lib/api fetchers) and the pointer
  * media query; everything between them is the real MapShell.

@@ -1,5 +1,6 @@
 # Spec: agent-tools
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: the HTTP API (place-search, resort-ranking, bus-schedules, routing, snow-conditions). Consumed by: any MCP client (Claude Code, Claude Desktop). Code: [services/mcp/](../../services/mcp/README.md).
 
 ## Objective

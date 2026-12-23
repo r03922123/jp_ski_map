@@ -1,6 +1,6 @@
 # Maintenance Mode · 2026-12-19
 
-Active development is closed. The current takeover phase remains **tidy** because
+Active development is closed, except the [Hakuba table](../docs/specs/SPEC-hakuba-table.md). The current takeover phase remains **tidy** because
 the [catalogue follow-up](../docs/ARCHITECTURE.md#follow-ups) is incomplete.
 Use the [handoff](../docs/HANDOFF.md) for release checks and recovery. The
 [pre-closeout backlog](https://github.com/r03922123/jp_ski_map/blob/34796a8/tasks/todo.md)
@@ -41,9 +41,8 @@ These are limitations and maintenance triggers. No additional development is sch
 - [x] Verify village categories, directions and shop sources.
 - [x] Review, smoke-test and publish.
 
-Production build `c6b7b1e` went live via the direct Vercel production script.
-It is on the local winter branch. A deploy from main can replace it until the
-changes land there. All five deployed smoke checks and six winter journeys
+Production build `c6b7b1e` went live via the direct Vercel production script and
+is now in main. All five deployed smoke checks and six winter journeys
 passed. Locally, 723 unit tests and 28 selected browser checks passed across
 runs, including separate reruns for resort details and the sheet handle.
 The venue pilot uses five approximate pins. A physical phone walk and the
@@ -56,8 +55,8 @@ proposed first-time user study remain unverified.
 
 Production build `53d15e5` includes the winter map and anonymous MCP. All seven
 tools answered a credential-free SDK client. Five deployed smoke tests and the
-phone connector test passed. The MCP suite passed 439 tests. This branch is
-local. A later deploy from main can replace both releases.
+phone connector test passed. The MCP suite passed 439 tests. Both releases
+are now in main.
 
 ## Directory publication · tidy
 

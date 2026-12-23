@@ -1,5 +1,6 @@
 # Spec: snow-presentation
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, ski-runs, resort-catalog. Consumed by: web-app.
 
 What each card shows, where its source goes, and what it says with no data. Colours and sizes: `DESIGN.md`.

@@ -1,5 +1,6 @@
 # Spec: maps-ios-ux (a layout study of the Google Maps iOS app)
 
+> Status: record.
 > A study, not an app module. It extends [docs/ux/rea-benchmark-workflow.md](../ux/rea-benchmark-workflow.md)
 > (same loop, same boundaries) from interaction behaviour to **screen layout** on the iPhone. Drafted 2026-11-20.
 

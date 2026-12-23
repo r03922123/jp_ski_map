@@ -1,5 +1,6 @@
 # Spec: routing
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: — . Consumed by: bus-schedules, resort-ranking, web-app.
 
 ## Objective

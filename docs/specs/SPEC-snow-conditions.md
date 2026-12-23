@@ -1,5 +1,6 @@
 # Spec: snow-conditions
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: resort-catalog. Consumed by: resort-ranking, web-app.
 
 ## Objective

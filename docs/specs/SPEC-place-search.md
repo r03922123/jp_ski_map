@@ -1,5 +1,6 @@
 # Spec: place-search
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: — . Consumed by: web-app.
 
 ## Objective

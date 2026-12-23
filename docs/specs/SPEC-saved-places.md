@@ -1,5 +1,6 @@
 # Spec: saved-places
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: nothing on the server (browser storage). Consumed by: `web-app`.
 > Added 2026-10-30 (v1.3). Decisions: stored on this device + share link (no login, no database).
 

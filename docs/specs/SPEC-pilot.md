@@ -1,5 +1,6 @@
 # Spec: pilot (turn-by-turn navigation)
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: `routing` (routes, reroutes), `bus-schedules` (bus journey).
 > Consumed by: `web-app`. Added 2026-10-30 (v1.3).
 > Decisions: no fake traffic (say so plainly); test on a phone over HTTPS on home Wi-Fi; simulated GPS in tests.

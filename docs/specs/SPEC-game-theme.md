@@ -1,5 +1,6 @@
 # Spec: game-theme
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: nothing (browser only). Consumed by: `web-app`.
 > Added 2026-10-31 (v1.6). Decisions: a game skin over the real planner; the real map restyled, not
 > replaced; original art and sound made in code; replaces today's look (no toggle). Since v2 (2026-11-20) the UI

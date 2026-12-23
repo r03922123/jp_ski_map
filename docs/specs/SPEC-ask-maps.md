@@ -1,5 +1,6 @@
 # Spec: ask-maps (ask the map a question)
 
+> Status: current.
 > Module of [SPEC.md](SPEC.md). Depends on: agent-tools (the five tools in `services/mcp`), the HTTP
 > API. Consumed by: web-app. Drafted 2026-11-18.
 
