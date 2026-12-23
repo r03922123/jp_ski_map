@@ -111,6 +111,37 @@ test("Escape closes the card first, then brings the panels back", async ({
   await expect(main(page)).not.toHaveAttribute("data-immersed");
 });
 
+test("Escape closes the layers menu before it brings the panels back", async ({
+  page,
+}) => {
+  await open(page);
+  await tableLit(page);
+  await drag(page);
+  const layers = page.getByRole("button", { name: "Map layers" });
+  await layers.click();
+  await expect(layers).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(layers).toHaveAttribute("aria-expanded", "false");
+  await expect(layers).toBeFocused();
+  await expect(main(page)).toHaveAttribute("data-immersed", "true");
+  await page.keyboard.press("Escape");
+  await expect(main(page)).not.toHaveAttribute("data-immersed");
+});
+
+test("the focus of a panel the wheel folds away goes to its way back", async ({
+  page,
+}) => {
+  await open(page);
+  await tableLit(page);
+  await page.getByRole("button", { name: "Plan route" }).focus();
+  await page.mouse.move(800, 600);
+  await page.mouse.wheel(0, -120);
+  await expect(main(page)).toHaveAttribute("data-immersed", "true");
+  await expect(
+    page.getByRole("button", { name: "Search · Today" }),
+  ).toBeFocused();
+});
+
 test("the sun's step wakes the light only for as long as it takes", async ({
   page,
 }) => {

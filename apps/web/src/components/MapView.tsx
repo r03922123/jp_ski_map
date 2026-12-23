@@ -576,6 +576,8 @@ export default function MapView({
       onMoveStart={(e) => {
         if (e.originalEvent) onGrab?.();
       }}
+      // MapLibre names no event of the hand's for a wheel's move
+      onWheel={() => onGrab?.()}
       // a phone's compass is there only to turn the map back (globals.css, v1.38)
       onRotate={(e) =>
         e.target
