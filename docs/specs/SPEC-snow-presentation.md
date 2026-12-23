@@ -17,11 +17,12 @@ The API does every sum and every rule; the web only draws what it is given.
 | Hour by hour | Temperature | Snow, wind | Above the strip | The strip is left out |
 | Map pin | Name and one number, the reported depth (never a model's) | A grey dot when closed | On the resort page | "—" |
 | Ranking row (64px) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Under the list | "—" |
+| Home row (48px) | Snow depth, the number on its map pin | New snow when there is some, lifts n/m, ride time of the next bus; "Closed" in words | Under the list | "—" |
 | Departure row (56px) | Minutes until it leaves | Line, where to, clock time | – | A bus that has left fades to 40% |
 | Chosen trip | Whole time (32px) | One bar, a coloured piece a leg | – | A leg with no time gets an even share |
 
 The resort opens as a half sheet (snow depth, summit, slope); "Full report" gives the whole page. The home sheet has
-three stages: 18% the next departure, 52% the board, 92% the ranking. From 768 px wide all of it stands in one
+three stages: 18% the next departure, 52% and 92% that and today's snow ([T9](SPEC-hakuba-table.md)). From 768 px wide all of it stands in one
 380 px column beside the map. Offline, a 28 px strip on top gives the time of the data, and countdowns become the
 saved clock times, marked "cached".
 

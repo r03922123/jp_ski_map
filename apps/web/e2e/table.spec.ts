@@ -57,6 +57,8 @@ test.describe("on a device that keeps up", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page);
+    await page.getByRole("button", { name: "Search · Today" }).click();
+    await page.getByRole("button", { name: "Show less" }).click();
     await page
       .getByRole("combobox", { name: "Search hotel or place" })
       .fill("iwatake");
@@ -441,10 +443,14 @@ test.describe("a device nobody has judged yet", () => {
     await open(page);
     // the entry, a flight to a resort and the way back: three moves the guard times
     await expect.poll(async () => (await cam(page)).pitch).toBeCloseTo(60, 0);
+    await still(page);
+    const valley = (await cam(page)).zoom;
     await page.locator("[data-resort-marker='happo-one']").click();
     await expect.poll(async () => (await cam(page)).zoom).toBeGreaterThan(11);
     await page.getByRole("button", { name: "Whole valley" }).click();
-    await expect.poll(async () => (await cam(page)).zoom).toBeLessThan(10);
+    await expect
+      .poll(async () => (await cam(page)).zoom)
+      .toBeCloseTo(valley, 1);
     await expect(main(page)).toHaveAttribute("data-table-look", "auto");
     await expect(main(page)).toHaveAttribute("data-map-view", "table");
   });
@@ -463,6 +469,10 @@ test.describe("on a computer", () => {
     await open(page);
     const panel = page.locator("[data-sheet]");
     const height = async () => (await panel.boundingBox())?.height ?? 0;
+    // asked for, it opens on all of today
+    await page.getByRole("button", { name: "Search · Today" }).click();
+    await expect.poll(height).toBeGreaterThan(500);
+    await page.getByRole("button", { name: "Show less" }).click();
     await expect.poll(height).toBeLessThan(260);
     await expect(page.locator("[data-departure-mins]").first()).toBeVisible();
     await page.getByRole("button", { name: "Show all of today" }).click();

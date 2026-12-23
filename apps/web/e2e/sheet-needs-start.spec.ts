@@ -29,7 +29,7 @@ test.describe("phone", () => {
   }) => {
     await openMap(page, "/");
     await expect(searchBox(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Next bus" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "All buses" })).toBeVisible();
     await expect(page.getByRole("tab", { name: /Walk/ })).toHaveCount(0);
   });
 
@@ -78,10 +78,12 @@ test.describe("phone", () => {
   }) => {
     await openMap(page, "/");
     await page.getByRole("button", { name: "Saved places" }).tap();
-    await expect(page.getByRole("button", { name: "Next bus" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "All buses" })).toHaveCount(
+      0,
+    );
 
     await page.getByRole("button", { name: "Saved places" }).tap();
-    await expect(page.getByRole("button", { name: "Next bus" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "All buses" })).toBeVisible();
   });
 });
 

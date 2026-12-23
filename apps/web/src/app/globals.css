@@ -650,10 +650,22 @@
   }
 }
 
+/* the table has a compass of its own, the ring; over the half sheet the button would lie on the
+   resorts' labels (T9) */
+@media (width < 48rem) {
+  main[data-map-view="table"]:has(
+      > [data-sheet][data-home][data-state="collapsed"]
+    )
+    .maplibregl-ctrl-bottom-right
+    > .maplibregl-ctrl-group {
+    display: none;
+  }
+}
+
 /* the table's own plates (SPEC-hakuba-table T7): dark glass with the frame's warm edge */
 .table-glass,
-[data-immersed] [data-map-buttons],
-[data-immersed] [data-region-back] {
+[data-glass] [data-map-buttons],
+[data-glass] [data-region-back] {
   background: #0b1018d9;
   border: 1px solid #7fefff4d;
   box-shadow:
@@ -661,21 +673,84 @@
     0 6px 24px #00000080;
   backdrop-filter: blur(10px);
 }
-[data-immersed] [data-map-buttons] > button,
-[data-immersed] [data-region-back] {
+[data-glass] [data-map-buttons] > button,
+[data-glass] [data-region-back] {
   color: #eafcff;
 }
 .table-glass [data-stale] {
   opacity: 0.62;
 }
 @media (width >= 48rem) {
-  [data-immersed] [data-map-buttons] {
+  [data-glass] [data-map-buttons] {
     border-radius: 24px;
     gap: 0;
   }
-  [data-immersed] [data-map-buttons] > button {
+  [data-glass] [data-map-buttons] > button {
     background: none;
     box-shadow: none;
+  }
+}
+/* the panels over the table, by the tokens they are drawn with. No backdrop-filter on the sheet:
+   the header inside it is fixed to the window, and would be to the sheet */
+[data-glass] > [data-sheet] {
+  --background: #101925;
+  --foreground: #eafcff;
+  --card: #0b1018;
+  --card-foreground: #eafcff;
+  --popover: #101925;
+  --popover-foreground: #eafcff;
+  --muted: #1b2a3a;
+  --muted-foreground: #a9bdd0;
+  --secondary: #1b2a3a;
+  --secondary-foreground: #eafcff;
+  --accent: #17384a;
+  --accent-foreground: #eafcff;
+  --primary: #7fefff;
+  --primary-foreground: #0b1a26;
+  --ring: #7fefff;
+  --border: #7fefff2e;
+  --input: #7fefff4d;
+  --destructive: #ff9d94;
+  --color-ink: #eafcff;
+  --color-mute: #a9bdd0;
+  color-scheme: dark;
+  color: var(--foreground);
+  border: 1px solid #7fefff33;
+  box-shadow:
+    0 0 24px #29e6ff1f,
+    0 8px 32px #00000099;
+}
+[data-glass] > [data-sheet] [data-trip-header] input[role="combobox"] {
+  background: #101925;
+  border-color: #7fefff4d;
+}
+/* its layers menu, too; a pressed button keeps the app's blue */
+[data-glass] [data-map-buttons] > fieldset {
+  --background: #101925;
+  --foreground: #eafcff;
+  --card: #0b1018;
+  --muted: #1b2a3a;
+  --muted-foreground: #a9bdd0;
+  --border: #7fefff4d;
+  color-scheme: dark;
+  color: #eafcff;
+  border: 1px solid #7fefff33;
+}
+/* the chosen bus line, on the layers button */
+[data-glass] [data-map-buttons] > button .text-primary {
+  color: #7fefff;
+}
+[data-glass]
+  [data-map-buttons]
+  > fieldset
+  .bg-slate-100:not([aria-pressed="true"]) {
+  background: #1b2a3a;
+}
+/* a phone's half sheet lists every resort with its depth: over it the model stands clear */
+@media (width < 48rem) {
+  [data-glass]:not([data-immersed]):has(> [data-sheet][data-state="collapsed"])
+    .resort-label[aria-pressed="false"] {
+    display: none;
   }
 }
 /* folded away: out past the edge they came from, and out of the tab order */
@@ -715,24 +790,24 @@
   }
 }
 /* the map's own controls in the same glass, and away what the model doesn't need */
-[data-immersed] .maplibregl-ctrl-group {
+[data-glass] .maplibregl-ctrl-group {
   background: #0b1018d9;
   box-shadow: 0 0 0 1px #7fefff4d;
 }
-[data-immersed] .maplibregl-ctrl-group button + button {
+[data-glass] .maplibregl-ctrl-group button + button {
   border-color: #7fefff33;
 }
-[data-immersed] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+[data-glass] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
   filter: invert(1);
 }
-[data-immersed] .maplibregl-ctrl-attrib.maplibregl-compact {
+[data-glass] .maplibregl-ctrl-attrib.maplibregl-compact {
   background-color: #b9c3d1;
 }
-[data-immersed] :is([data-rider-badge], [data-language]) {
+[data-glass] :is([data-rider-badge], [data-language]) {
   display: none;
 }
 /* what the projection's card says, on the same glass */
-[data-immersed] [data-projection-legend] {
+[data-glass] [data-projection-legend] {
   --card: #0b1018e6;
   --color-ink: #eafcff;
   --color-mute: #b9c3d1;
@@ -742,6 +817,6 @@
   backdrop-filter: blur(10px);
 }
 /* hairlines, not rules, between the strip's buttons */
-[data-immersed] [data-map-buttons] > * {
+[data-glass] [data-map-buttons] > * {
   border-color: #7fefff33;
 }

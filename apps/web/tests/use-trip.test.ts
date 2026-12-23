@@ -170,8 +170,15 @@ describe("setting the start", () => {
     });
   });
 
-  it("with no start in the link the trip starts from My hotel; a linked start wins", () => {
-    expect(restoreTrip(parseViewState("?mode=walk"), inn)).toMatchObject({
+  it("the bare link is no trip, so My hotel is not its start", () => {
+    for (const search of ["", "?mode=walk", "?area=happo-one"])
+      expect(restoreTrip(parseViewState(search), inn).origin).toBeNull();
+  });
+
+  it("a linked trip with no start starts from My hotel; a linked start wins", () => {
+    expect(
+      restoreTrip(parseViewState("?mode=walk&resort=happo-one"), inn),
+    ).toMatchObject({
       origin: inn.coord,
       originName: "Hotel Hakuba",
       originSource: inn,
@@ -183,6 +190,43 @@ describe("setting the start", () => {
       originSource: null,
       searchLabel: null,
     });
+  });
+});
+
+describe("a start the app fills in (SPEC-hakuba-table T9)", () => {
+  const home = { ...world, savedPlaces: [{ ...inn, label: "hotel" as const }] };
+  const here = { coord: { lat: 36.7, lng: 137.86 }, name: "Your location" };
+  const go = (trip: TripState, from?: typeof here) =>
+    editTrip(trip, { type: "resortChosen", id: "happo-one", from }, home).trip;
+
+  it("is where the user is, else My hotel, and never replaces a start", () => {
+    expect(go(link(""), here).origin).toEqual(here.coord);
+    expect(go(link("")).origin).toEqual(inn.coord);
+    expect(go(link(`?from=${from}`), here).origin).toEqual(fromCoord);
+  });
+
+  it("goes with the trip; a start of the user's own stays", () => {
+    const cancel = (trip: TripState) =>
+      editTrip(trip, { type: "tripCancelled" }, home).trip;
+    expect(cancel(go(link(""))).origin).toBeNull();
+    expect(cancel(go(link(""), here)).origin).toBeNull();
+    expect(cancel(go(link(`?from=${from}`))).origin).toEqual(fromCoord);
+    const chosen = edit(go(link("")), {
+      type: "startSet",
+      start: { by: "pin", pin: here },
+    });
+    expect(cancel(chosen).origin).toEqual(here.coord);
+  });
+
+  it("is not My hotel on the way to My hotel", () => {
+    const point = { coord: inn.coord, name: inn.name };
+    expect(
+      editTrip(link(""), { type: "pointChosen", point }, home).trip.origin,
+    ).toBeNull();
+    const at = `${inn.coord.lat},${inn.coord.lng}`;
+    expect(
+      restoreTrip(parseViewState(`?mode=walk&dest=pt:${at}`), inn).origin,
+    ).toBeNull();
   });
 });
 

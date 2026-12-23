@@ -9,7 +9,12 @@ import {
   type RankOptions,
   serializeViewState,
 } from "@/lib/url-state";
-import { originIdOf, selectedResortOf, type Trip } from "@/lib/use-trip";
+import {
+  originIdOf,
+  restoreTrip,
+  selectedResortOf,
+  type Trip,
+} from "@/lib/use-trip";
 import { guide } from "@/lib/village";
 
 /** A link's place ids, resolved: the village guide's own places locally, the rest by the API. */
@@ -75,9 +80,10 @@ export function useViewUrl({
     }
     setImportCode(readImportHash(window.location.hash));
     setRankOptions(view.rank);
-    // a start (My hotel is one on every visit) is for the field map, a region for the table
+    // a start is for the field map, a region for the table
     setView(
-      view.view ?? (view.area && (view.origin || hotel) ? "table" : null),
+      view.view ??
+        (view.area && restoreTrip(view, hotel).origin ? "table" : null),
     );
     setArea(view.area);
     setReady(true);

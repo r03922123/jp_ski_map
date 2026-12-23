@@ -224,7 +224,9 @@ describe("the map's mode (SPEC-hakuba-table T4)", () => {
   it("is in the link only when picked by hand, and survives the round trip", () => {
     const plain = parseViewState("?mode=walk");
     expect(plain.view).toBeNull();
-    expect(serializeViewState(plain)).toBe("?mode=walk");
+    // nowhere to go yet: the app's own address stays bare (SPEC-hakuba-table T9)
+    expect(serializeViewState(plain)).toBe("");
+    expect(serializeViewState({ ...plain, mode: "bus" })).toBe("?mode=bus");
     for (const view of ["table", "field"] as const)
       expect(parseViewState(serializeViewState({ ...plain, view })).view).toBe(
         view,

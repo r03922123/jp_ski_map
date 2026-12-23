@@ -1,0 +1,104 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SnowToday } from "@/components/SnowToday";
+import type { Resort } from "@/lib/api";
+import { modelSnow, reportedSnow } from "./fixtures/snow";
+
+const resort = (id: string) =>
+  ({ id, name: { en: id, ja: id } }) as unknown as Resort;
+const lifts = (open: number) => ({
+  open,
+  total: 9,
+  asOf: new Date().toISOString(),
+  source: "Reported by the resort (hakubavalley.com)",
+});
+const now = new Date().toISOString();
+const ANSWERS: Record<string, unknown> = {
+  "/api/weather": {
+    asOf: now,
+    radar: null,
+    resorts: [{ resortId: "deep-closed", isOpen: false }],
+  },
+  "/api/snow/resorts": [
+    reportedSnow({ resortId: "thin", reportedDepthCm: 20, asOf: now }),
+    reportedSnow({ resortId: "deep-closed", reportedDepthCm: 300, asOf: now }),
+    reportedSnow({
+      resortId: "no-lifts",
+      reportedDepthCm: 200,
+      lifts: lifts(0),
+      asOf: now,
+    }),
+    // the model has a depth: never shown as if a resort had reported it
+    modelSnow({ resortId: "no-report", newSnowCm: 0 }),
+    reportedSnow({
+      resortId: "deep",
+      reportedDepthCm: 115,
+      newSnowCm: 12,
+      lifts: lifts(3),
+      asOf: "2026-01-12T06:05:00+09:00",
+    }),
+  ],
+};
+
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const path = String(url).split("?")[0];
+      return new Response(JSON.stringify(ANSWERS[path] ?? {}), {
+        status: path in ANSWERS ? 200 : 404,
+      });
+    }),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const show = async (onSelect = vi.fn()) => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SnowToday
+        resorts={["thin", "deep-closed", "no-lifts", "no-report", "deep"].map(
+          resort,
+        )}
+        rides={new Map([["deep", 23 * 60]])}
+        onSelect={onSelect}
+      />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Closed");
+  await screen.findByText("115");
+  return screen.getAllByRole("listitem");
+};
+
+it("puts the deepest first, and where nobody can ski last", async () => {
+  const rows = await show();
+  expect(rows.map((r) => r.dataset.snowRow)).toEqual([
+    "deep",
+    "thin",
+    "no-report",
+    "deep-closed",
+    "no-lifts",
+  ]);
+  expect(rows[3]).toHaveTextContent("Closed");
+  expect(rows[4]).toHaveTextContent("0/9");
+});
+
+it("shows the label's depth, new snow only when there is some, lifts and the ride", async () => {
+  const rows = await show();
+  expect(rows[0]).toHaveTextContent(/\+12.*115 cm.*3\/9.*23 min/);
+  expect(rows[2].querySelector("[data-depth]")).toHaveTextContent("—");
+  expect(rows[2]).not.toHaveTextContent("+");
+});
+
+it("dims a depth over 90 minutes old, and opens the tapped resort", async () => {
+  const onSelect = vi.fn();
+  const rows = await show(onSelect);
+  expect(rows[0].querySelector("[data-depth]")).toHaveAttribute("data-stale");
+  expect(rows[1].querySelector("[data-depth]")).not.toHaveAttribute(
+    "data-stale",
+  );
+  fireEvent.click(within(rows[0]).getByRole("button"));
+  expect(onSelect).toHaveBeenCalledWith("deep");
+});

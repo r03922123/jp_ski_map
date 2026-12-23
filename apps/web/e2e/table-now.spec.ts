@@ -44,6 +44,7 @@ test("a hand on the model folds the panels away; the button brings them back", a
   await open(page);
   await tableLit(page);
   const search = page.getByRole("button", { name: "Plan route" });
+  await page.getByRole("button", { name: "Search · Today" }).click();
   await expect(search).toBeInViewport();
   await drag(page);
   await expect(main(page)).toHaveAttribute("data-immersed", "true");
@@ -133,6 +134,7 @@ test("the focus of a panel the wheel folds away goes to its way back", async ({
 }) => {
   await open(page);
   await tableLit(page);
+  await page.getByRole("button", { name: "Search · Today" }).click();
   await page.getByRole("button", { name: "Plan route" }).focus();
   await page.mouse.move(800, 600);
   await page.mouse.wheel(0, -120);
@@ -181,3 +183,29 @@ test("the shadows go over the valley with the hour", async ({ page }) => {
   expect(apart(eight, await at(0))).toBeLessThan(1);
   expect(apart(eight, eleven)).toBeGreaterThan(4);
 });
+
+test("a cold, windy day still fits its plate on every phone", async ({
+  page,
+}) => {
+  await open(page);
+  const parts = page.locator("[data-table-now] button > span");
+  await expect(parts).toHaveCount(4);
+  await parts.nth(0).locator("span").first().evaluate(longest, "−18…−12");
+  await parts.nth(1).locator("span").first().evaluate(longest, "12…18");
+  for (const width of [320, 360, 390, 402]) {
+    await page.setViewportSize({ width, height: 700 });
+    const over = await parts.evaluateAll(
+      (all) =>
+        all.filter((el) => {
+          const box = el.closest("[data-table-now]")?.getBoundingClientRect();
+          const { left, right } = el.getBoundingClientRect();
+          return !box || left < box.left || right > box.right;
+        }).length,
+    );
+    expect(over, `${width} px`).toBe(0);
+  }
+});
+
+function longest(el: Element, text: string) {
+  el.textContent = text;
+}

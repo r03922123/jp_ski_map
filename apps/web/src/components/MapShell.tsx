@@ -69,6 +69,7 @@ import { usePilotSession } from "@/lib/nav/use-pilot-session";
 import { firstSunnyHour, PROJECTIONS, type Projection } from "@/lib/projection";
 import { useRegion } from "@/lib/region";
 import {
+  hotelOf,
   kindFromSuggestion,
   placeAt,
   useSaved,
@@ -93,6 +94,8 @@ import { cn } from "@/lib/utils";
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
 const SUN_RESORT = "happo-one";
 const NO_PINS: ReturnType<typeof useLodging> = [];
+/** Until a sheet that was asked for stands still: BottomSheet's transition, 200 ms. */
+const PANEL_MOVES_MS = 260;
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
@@ -160,8 +163,16 @@ export function MapShell() {
     setRouteSetup(false);
     setMapEndpoint(null);
     if (reason === "cancel") edit({ type: "tripCancelled" });
+    // out of the trip is the table as the app opens (T9), framed anew for its panel later; a
+    // map with panels keeps them
+    handMoved.current = false;
+    setFolded(true);
     requestAnimationFrame(() => {
-      (planRouteButton.current ?? tripHeader.current)?.focus();
+      (
+        panelsBack.current ??
+        planRouteButton.current ??
+        tripHeader.current
+      )?.focus();
     });
   }
   const trip = useTrip();
@@ -421,6 +432,9 @@ export function MapShell() {
     pickingFirstDestination || (hasDestination && toEmptiedSinceLink.current),
     () => {
       if (pickingFirstDestination) setMapEndpoint(null);
+      // with a start the app filled in, back to before the trip, not to half of it
+      else if (trip.startFilled && filledStops.length === 0)
+        closeRouteSetup("cancel");
       else clearTo();
     },
   );
@@ -437,8 +451,16 @@ export function MapShell() {
     onResortDirections: (id) => {
       // its page may stand over the same resort's search result
       setExplorePlace(null);
-      chooseResort(id);
-      if (!origin) setRouteSetup(true);
+      // the start the home panel counts from: where the user is, else My hotel, which the
+      // edit fills in itself; else they are asked. So are they once they cleared the start
+      const filled =
+        (homeGeo || hotel) && !hasDestination && !filledStops.length;
+      edit({
+        type: "resortChosen",
+        id,
+        from: homeGeo ? homeStart : undefined,
+      });
+      if (!origin && !filled) setRouteSetup(true);
     },
     onBusStop: (stop, from) => {
       setExplorePlace(null);
@@ -508,14 +530,17 @@ export function MapShell() {
     openedFromLine.current = true;
     card.openResort(id, true);
   };
-  // the Right-now home's start: where the user is, else the station
+  // the Right-now home's start: where the user is, else My hotel, else the station
+  const hotel = hotelOf(savedState);
   const homeStart = homeGeo
     ? { coord: homeGeo, name: t.yourLocation }
-    : {
-        id: HAKUBA_STATION.id,
-        coord: HAKUBA_STATION.coord,
-        name: locale === "ja" ? HAKUBA_STATION.nameJa : HAKUBA_STATION.name,
-      };
+    : hotel
+      ? { id: hotel.id, coord: hotel.coord, name: hotel.name }
+      : {
+          id: HAKUBA_STATION.id,
+          coord: HAKUBA_STATION.coord,
+          name: locale === "ja" ? HAKUBA_STATION.nameJa : HAKUBA_STATION.name,
+        };
   const savedMarkers = useMemo(() => visibleMarkers(savedState), [savedState]);
   const addStopRef = useRef<HTMLButtonElement>(null);
   // the sheet shows DirectionsPanel, whose sticky ETA + Start row is the landscape bar
@@ -597,9 +622,10 @@ export function MapShell() {
   );
   const sun = in3D ? sunNow(hours, now) : null;
 
-  // the model has the whole screen while the panels are folded away (T7); any other work
-  // unfolds them for good
-  const [folded, setFolded] = useState(false);
+  // the model has the whole screen while the panels are folded away (T7), as they are when the
+  // app opens (T9); any other work unfolds them for good
+  const [folded, setFolded] = useState(true);
+  const [todayAsked, setTodayAsked] = useState(0);
   const mayFold =
     in3D &&
     linkRead &&
@@ -608,8 +634,11 @@ export function MapShell() {
     !explorePlace &&
     !mapEndpoint &&
     !twoBoxes;
-  if (folded && !mayFold) setFolded(false);
-  const immersed = folded && mayFold;
+  if (folded && linkRead && !mayFold) setFolded(false);
+  // until the link is read, too: panels shown for a moment would only slide away again
+  const immersed = folded && (mayFold || !linkRead);
+  // at home on the table everything over it is the table's own dark glass
+  const glass = immersed || (in3D && atHome && !explorePlace);
   // a camera of the hand's own stays where it is
   const handMoved = useRef(false);
   const frameValley = () => {
@@ -618,21 +647,31 @@ export function MapShell() {
   };
   const panelsBack = useRef<HTMLButtonElement>(null);
   const heldFocus = useRef(false);
+  // a view asked for once the panel is up, unless the hand, a resort or the field comes first
+  const framing = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a change of either ends the wait
+  useEffect(() => () => window.clearTimeout(framing.current), [area, in3D]);
   const foldAway = () => {
+    window.clearTimeout(framing.current);
     // asked now: some of it is gone, not hidden, once folded
     heldFocus.current ||=
       document.activeElement?.closest("[data-sheet], [data-guide-button]") !=
       null;
     setFolded(true);
   };
-  const fold = (away: boolean) => {
-    if (away) foldAway();
-    else setFolded(false);
-    if (away) setLayersOpen(false);
+  const fold = () => {
+    foldAway();
+    setLayersOpen(false);
     if (!area && !handMoved.current) frameValley();
   };
   const unfold = () => {
-    fold(false);
+    setFolded(false);
+    setTodayAsked((n) => n + 1);
+    // once the panel is up, for the room it leaves
+    if (!area && !handMoved.current)
+      framing.current = window.setTimeout(() => {
+        if (!handMoved.current) frameValley();
+      }, PANEL_MOVES_MS);
     layersButton.current?.focus({ preventScroll: true });
   };
   useEffect(() => {
@@ -695,6 +734,7 @@ export function MapShell() {
       data-route-layers={routeLayers}
       data-lodging-pins={lodgingPins.length}
       data-immersed={immersed || undefined}
+      data-glass={glass || undefined}
       data-piloting={piloting}
       data-map-ride-stops={mapRide?.stops.length ?? 0}
     >
@@ -715,7 +755,7 @@ export function MapShell() {
                   ref={planRouteButton}
                   type="button"
                   disabled={!linkRead}
-                  className="inline-flex min-h-11 items-center justify-center gap-1 shrink-0 rounded-xl px-3 text-sm font-semibold bg-primary text-white hover:bg-blue-800"
+                  className="inline-flex min-h-11 items-center justify-center gap-1 shrink-0 rounded-xl px-3 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
                   onClick={() => {
                     setSavedOpen(false);
                     setExplorePlace(null);
@@ -915,7 +955,7 @@ export function MapShell() {
           }
           collapseKey={destinationKey}
           revealKey={routeKey && `${routeKey}|${activeRoute}`}
-          raiseKey={`${savedOpen}|${mode}|${routeSetup}`}
+          raiseKey={`${savedOpen}|${mode}|${routeSetup}|${todayAsked}`}
           // a destination with no start: the sheet would hold only the hint on how to set one
           hiddenOnPhone={noStart && !savedOpen && showToBox}
           slim={slimSheet}
@@ -951,22 +991,13 @@ export function MapShell() {
             // would take a tap that the link's trip then throws away
             linkRead && (
               <RightNowHome
-                origin={homeGeo ?? HAKUBA_STATION.coord}
-                usingFallback={homeGeo === null}
+                origin={homeStart.coord}
+                from={homeGeo ? "here" : hotel ? "hotel" : "station"}
                 resorts={resorts.data ?? []}
-                myHotel={
-                  savedState.places.find((p) => p.label === "hotel") ?? null
-                }
-                onSelectResort={(id) => card.openResort(id)}
-                onOpenSkiToday={() => {
-                  edit({
-                    type: "startSet",
-                    start: {
-                      by: "pin",
-                      pin: homeStart,
-                    },
-                  });
-                  edit({ type: "modeChanged", mode: "walk" });
+                onSelectResort={(id) => {
+                  // the resort is looked at on the table, not under the list
+                  foldAway();
+                  card.openResort(id, true);
                 }}
                 onOpenBus={() => {
                   edit({
@@ -977,26 +1008,6 @@ export function MapShell() {
                     },
                   });
                   edit({ type: "modeChanged", mode: "bus" });
-                }}
-                onOpenFoodNearby={() => {
-                  const chip = document.querySelector<HTMLButtonElement>(
-                    '[data-category-chip="food"]',
-                  );
-                  chip?.click();
-                }}
-                onOpenMyHotel={() => {
-                  const hotel = savedState.places.find(
-                    (p) => p.label === "hotel",
-                  );
-                  if (hotel) {
-                    edit({
-                      type: "startSet",
-                      start: { by: "saved", place: hotel },
-                    });
-                    setFlyTo(hotel.coord);
-                  } else {
-                    setSavedOpen(true);
-                  }
                 }}
                 onPickDeparture={(opt) => {
                   edit({
@@ -1229,8 +1240,10 @@ export function MapShell() {
         card={card.onMap}
         onDropPin={mapEndpoint ? pickEndpoint : card.dropPin}
         onMapTap={() => {
-          // a finger's tap on bare ground: closes what is open, else folds the panels
-          if (mayFold && !card.view && !area && !layersOpen) fold(!immersed);
+          // a finger's tap on bare ground closes what is open, else folds the panels away. It
+          // never brings them: they come when asked for
+          if (mayFold && !immersed && !card.view && !area && !layersOpen)
+            fold();
           card.close();
           setLayersOpen(false);
         }}
@@ -1429,8 +1442,13 @@ export function MapShell() {
                     </button>
                   ))}
                 </div>
-                {quietTop && (
-                  <div className="col-span-2 mt-1 flex justify-end md:hidden">
+                {(quietTop || glass) && (
+                  <div
+                    className={cn(
+                      "col-span-2 mt-1 flex justify-end",
+                      !glass && "md:hidden",
+                    )}
+                  >
                     <LanguageToggle compact />
                   </div>
                 )}
@@ -1491,7 +1509,7 @@ export function MapShell() {
           )}
         </div>
       )}
-      {immersed && !area && !card.view && (
+      {immersed && linkRead && !area && !card.view && (
         <button
           type="button"
           ref={panelsBack}

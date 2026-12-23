@@ -146,7 +146,10 @@ export function serializeViewState({
     params.set("from", `${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}`);
   }
   if (origin && parseId(originId)) params.set("fromId", originId as string);
-  params.set("mode", mode);
+  // Walk is the default: with nowhere to go yet there is no way of going, and the app's own
+  // address stays bare
+  if (mode !== "walk" || origin || resortId || point || stops.length > 0)
+    params.set("mode", mode);
   if (resortId) params.set("resort", resortId);
   if (stops.length > 0) {
     params.set(
@@ -165,5 +168,5 @@ export function serializeViewState({
   if (rank.hvPass) params.set("hvPass", "1");
   if (view) params.set("view", view);
   if (parseId(area)) params.set("area", area as string);
-  return `?${params}`;
+  return params.size > 0 ? `?${params}` : "";
 }

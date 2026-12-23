@@ -495,7 +495,7 @@ for (const device of DEVICES) {
       await page.goto("/?mode=bus");
       // with nothing chosen the home screen takes the tabs' place
       await expect(
-        page.getByRole("button", { name: "Next bus" }),
+        page.getByRole("button", { name: "All buses" }),
       ).toBeVisible();
       await expect(toBox(page)).toHaveCount(0);
     });
