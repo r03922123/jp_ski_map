@@ -165,7 +165,8 @@ test("a click on a resort chip opens its card, and the report has the resort's n
     name: "Hakuba Happo-One Snow Resort",
   });
   // v1.37: the card is the snow; the run and lift counts are on the resort's page
-  await expect(card).toContainText("New snow, 24 h");
+  // live snow: "Summit depth" is the model's, when no report is out
+  await expect(card).toContainText(/Snow depth|Summit depth/);
   await card.getByRole("button", { name: "Full report" }).click();
   await expect(card).toContainText("Downhill runs");
   // the lift counts are the resort's own (the catalogue), not the lines OpenSkiMap has
@@ -309,7 +310,7 @@ for (const size of [
       else await chip.click();
       await expect(
         page.getByRole("group", { name: "Hakuba Happo-One Snow Resort" }),
-      ).toContainText("New snow, 24 h");
+      ).toContainText(/Snow depth|Summit depth/);
       await expect(async () => {
         expect(await hiddenVertices(page, { resortId: "happo-one" })).toEqual(
           [],

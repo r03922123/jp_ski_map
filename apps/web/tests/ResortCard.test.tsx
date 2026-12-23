@@ -171,11 +171,13 @@ describe("ResortCard", () => {
   const text = (root: ParentNode, selector: string) =>
     root.querySelector(selector)?.textContent;
 
-  it("leads with new snow and the summit's temperature, each over its own source", () => {
+  it("leads with the depth its map label shows and the summit's temperature, each over its own source", () => {
     const root = page({ full: false, onDirections: () => {} });
-    expect(text(root, "[data-snow-new]")).toBe(
-      "New snow, 24 h46cmModel estimate · Open-Meteo · 07:00",
+    expect(text(root, "[data-snow-depth]")).toBe(
+      "Snow depth · Kurobishi70cmReported · hakubavalley.com · 06:05",
     );
+    // two snow numbers side by side read as a contradiction: 60 cm on the map, 0 cm here
+    expect(root.textContent).not.toContain("New snow");
     expect(text(root, "[data-snow-temp]")).toBe(
       "Summit−7°Forecast · Weathernews · 07:00",
     );
@@ -183,6 +185,22 @@ describe("ResortCard", () => {
     expect(root.querySelector("[data-elevation-profile]")).not.toBeNull();
     // the half sheet stops at the slope
     expect(root.querySelector("[data-lift-status]")).toBeNull();
+  });
+
+  it("names a model's depth as the summit's, and shows — with no depth at all", () => {
+    const model = page({ full: false, snow: modelSnow() });
+    expect(text(model, "[data-snow-depth]")).toBe(
+      "Summit depth299cmModel estimate · Open-Meteo · 07:00",
+    );
+    const none = page({
+      full: false,
+      snow: modelSnow({
+        summitDepthCm: null,
+        depthSource: null,
+        source: "No depth data",
+      }),
+    });
+    expect(text(none, "[data-snow-depth]")).toBe("Snow depth—");
   });
 
   it("pins each number to its height, the reported one by its place's name", () => {
