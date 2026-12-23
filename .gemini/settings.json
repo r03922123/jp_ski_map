@@ -1,0 +1,19 @@
+{
+  "context": {
+    "fileName": ["AGENTS.md"]
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command|read_file|read_many_files|grep_search",
+        "hooks": [
+          {
+            "name": "guard-mcp-token",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR\"/.claude/hooks/guard_mcp_token.py gemini"
+          }
+        ]
+      }
+    ]
+  }
+}

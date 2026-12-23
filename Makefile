@@ -4,8 +4,9 @@
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-docs: ## Validate markdown links, spec paths, and CLAUDE.md length
+docs: ## Validate links, named paths, spec status and agent rules
 	python3 scripts/check_docs.py
+	python3 scripts/test_check_docs.py
 
 validate-data: ## Validate all JSON datasets in data/
 	uv run --directory services/api --frozen python -m hakuba_api.data.validate

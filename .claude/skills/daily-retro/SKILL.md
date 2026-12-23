@@ -15,14 +15,14 @@ never pushes. The owner turns accepted proposals into tasks.
 its paths changed since the last run, else `ideate`), its commits with only its files, the specs it
 owns, and its past proposals. For `tech-writer` it prints every commit's subject, the story sources
 that changed, the backlog sources, and `draft_requests` (an accepted story without a draft yet, which
-sets `mode: draft`). `unassigned` lists commits that touched no role's paths (todo, CLAUDE.md, docs):
+sets `mode: draft`). `unassigned` lists commits that touched no role's paths (todo, AGENTS.md, docs):
 the PM step reads those.
 
 ## 2. Roles (in parallel)
 
 Call the five agents (all on Opus) in one message, each with its own slice of the JSON, not the
 whole thing: `role-mle`, `role-ai-engineer`, `role-fullstack`, `role-ux`, `role-tech-writer`. Add
-today's date and "read CLAUDE.md first".
+today's date and "read AGENTS.md first".
 
 ## 3. PM: verify, merge, pick
 

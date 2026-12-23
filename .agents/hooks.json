@@ -1,0 +1,15 @@
+{
+  "guard-mcp-token": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|read_file|view_file|grep_search",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.claude/hooks/guard_mcp_token.py\" antigravity"
+          }
+        ]
+      }
+    ]
+  }
+}
