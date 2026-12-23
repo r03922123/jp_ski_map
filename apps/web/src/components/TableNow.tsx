@@ -1,0 +1,170 @@
+"use client";
+
+import {
+  CableCar,
+  Cloud,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  type LucideIcon,
+  Moon,
+  Snowflake,
+  Sun as SunIcon,
+  Wind,
+} from "lucide-react";
+import type { ResortWeather } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import type { Projection } from "@/lib/projection";
+import type { ResortSnow } from "@/lib/snow-contract";
+import { isStale } from "@/lib/snow-source";
+import type { Sun } from "@/lib/table-light/now";
+import { span, valleyNow } from "@/lib/valley-now";
+import type { WeatherKind } from "@/lib/weather-ui";
+
+const SKY: Record<WeatherKind, LucideIcon> = {
+  clear: SunIcon,
+  "partly-cloudy": CloudSun,
+  cloudy: Cloud,
+  rain: CloudRain,
+  snow: CloudSnow,
+};
+
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tokyo",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/**
+ * The valley this hour, in one line under the table (SPEC-hakuba-table T7). Each number opens
+ * the projection that shows it resort by resort, with its source and time.
+ */
+export function TableNow({
+  now,
+  sun,
+  weather,
+  weatherAt,
+  snow,
+  onShow,
+}: {
+  now: Date;
+  sun: Sun | null;
+  weather: ResortWeather[];
+  weatherAt: string | null;
+  snow: ResortSnow[];
+  onShow: (projection: Projection) => void;
+}) {
+  const { t } = useI18n();
+  const v = valleyNow(weather, snow);
+  const night = sun !== null && sun.altitudeDeg <= 0;
+  const Sky = v.kind === "clear" && night ? Moon : SKY[v.kind ?? "cloudy"];
+  const old = (times: (string | null | undefined)[]) =>
+    times.some((at) => isStale(at, now));
+  const weatherOld = old([weatherAt]);
+  const cells: {
+    shows: Projection;
+    old: boolean;
+    parts: { Icon: LucideIcon; name: string; value: string; unit: string }[];
+  }[] = [
+    {
+      shows: "air",
+      old: weatherOld || old(snow.map((s) => s.temperatureAsOf)),
+      parts: [
+        {
+          Icon: Sky,
+          name: t.summitTemps,
+          value: v.summitC ? span(v.summitC) : "—",
+          unit: v.summitC ? "°" : "",
+        },
+        {
+          Icon: Wind,
+          name: t.wind,
+          value: v.windMs ? span(v.windMs) : "—",
+          unit: v.windMs ? "m/s" : "",
+        },
+      ],
+    },
+    {
+      shows: "lifts",
+      old: old(snow.map((s) => s.lifts?.asOf)),
+      parts: [
+        {
+          Icon: CableCar,
+          name: t.projectionTitle.lifts,
+          value: v.lifts ? String(v.lifts.open) : "—",
+          unit: v.lifts ? `/ ${v.lifts.total}` : "",
+        },
+      ],
+    },
+    {
+      shows: "snow",
+      old: old(snow.map((s) => s.newSnowAsOf)),
+      parts: [
+        {
+          Icon: Snowflake,
+          name: t.mostNewSnow,
+          value: v.newSnowCm === null ? "—" : String(Math.round(v.newSnowCm)),
+          unit: v.newSnowCm === null ? "" : "cm",
+        },
+      ],
+    },
+  ];
+  return (
+    <section
+      aria-label={t.valleyNow}
+      data-table-now
+      className="table-glass pointer-events-auto rounded-md text-[#fff6e8]"
+    >
+      <p className="flex items-baseline gap-2 px-3 pt-2 text-[11px] text-[#c9bfae] tabular-nums">
+        {now.getTime() > 0 && (
+          <time
+            dateTime={now.toISOString()}
+            className="text-sm font-semibold text-[#ffd08a]"
+          >
+            {clock.format(now)}
+          </time>
+        )}
+        {v.kind && !weatherOld && <span>{t.weatherKind[v.kind]}</span>}
+        {sun && (
+          <span className="ml-auto" data-now-sun>
+            {night ? t.sunDown : t.sunUp(Math.round(sun.altitudeDeg))}
+          </span>
+        )}
+      </p>
+      <div className="flex">
+        {cells.map(({ shows, old, parts }) => (
+          <button
+            type="button"
+            key={shows}
+            data-now={shows}
+            data-stale={old || undefined}
+            onClick={() => onShow(shows)}
+            aria-label={parts
+              .map((p) => `${p.name} ${`${p.value} ${p.unit}`.trim()}`)
+              .join(", ")}
+            className="flex min-h-11 flex-auto items-center justify-center gap-2.5 border-[#ffd9a6]/20 px-2.5 not-first:border-l hover:bg-[#ffd9a6]/10"
+          >
+            {parts.map(({ Icon, name, value, unit }) => (
+              <span
+                key={name}
+                className="flex items-baseline gap-1 whitespace-nowrap"
+              >
+                <Icon
+                  size={14}
+                  aria-hidden
+                  className="shrink-0 self-center text-[#ffd08a]"
+                />
+                <span className="text-[15px] font-semibold tabular-nums">
+                  {value}
+                </span>
+                {unit && (
+                  <span className="text-[11px] text-[#c9bfae]">{unit}</span>
+                )}
+              </span>
+            ))}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

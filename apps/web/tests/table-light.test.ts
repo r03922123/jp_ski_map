@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BLOCK, tooSlow } from "@/lib/table";
 import {
-  castShadows,
   type Heights,
   heightAt,
   inBlock,
@@ -96,24 +95,6 @@ describe("heights", () => {
     expect(heightAt(h, 0.5, 0.5)).toBe(50);
     expect(heightAt(h, 0, 0.5)).toBe(0);
     expect(heightAt(h, 2, 0.5)).toBe(100);
-  });
-});
-
-describe("shadows", () => {
-  // a wall 1,000 m high across the middle, 100 m a pixel, light from the west
-  const wall = grid(40, 4, (x) => (x === 20 ? 1000 : 0));
-  const light = { east: -1, north: 0, rise: 1 };
-  const { width, open } = castShadows(wall, light, [4000, 400]);
-  const at = (x: number) => open[width + x / 2];
-
-  it("falls behind the wall as far as the light's height says", () => {
-    expect(at(24)).toBe(0); // 400 m behind it
-    expect(at(28)).toBe(0);
-    expect(at(36)).toBe(255); // 1,600 m: past the 1,000 m shadow
-  });
-
-  it("leaves the side of the light open", () => {
-    expect(at(10)).toBe(255);
   });
 });
 

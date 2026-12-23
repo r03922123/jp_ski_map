@@ -67,6 +67,7 @@ export const resortSnowQuery = {
   queryKey: ["resort-snow"],
   queryFn: loadSnow,
   staleTime: CACHE_TTL_MS,
+  refetchInterval: CACHE_TTL_MS, // while the page is in view
   gcTime: 30 * 60 * 1000,
   retry: 1,
 };

@@ -57,6 +57,24 @@ const valley = (frame: number): Spot[] => [
   [BLOCK.west, BLOCK.south, 2700],
   [BLOCK.west, BLOCK.north, 2900],
 ];
+/** The resorts and the Alps behind them: the hills to the east may run out of the screen. */
+const HEART: Record<"wide" | "upright", Spot[]> = {
+  wide: [
+    [BLOCK.west + 0.012, BLOCK.south + 0.012, 0],
+    [BLOCK.west + 0.012, BLOCK.north - 0.012, 0],
+    [137.915, BLOCK.south + 0.012, 500],
+    [137.915, BLOCK.north - 0.012, 500],
+    [BLOCK.west, BLOCK.south, 2700],
+    [BLOCK.west, BLOCK.north, 2900],
+  ],
+  // up the valley: the crest on the left edge, the last resort on the right one
+  upright: [
+    [137.735, BLOCK.south + 0.02, 500],
+    [137.895, BLOCK.south + 0.02, 500],
+    [137.735, 36.82, 2700],
+    [137.905, 36.82, 800],
+  ],
+};
 const ORIGIN = { lng: 137.85, lat: 36.69 };
 /** About the height of the ground at the middle of that view, which MapLibre's camera is over. */
 const CENTRE_ELEVATION_M = 900;
@@ -70,12 +88,15 @@ export function panorama({
   height,
   padding,
   across = false,
+  alone = false,
 }: {
   width: number;
   height: number;
   padding: Padding;
   /** From the side on a phone too: the slopes face you, for what is projected on them. */
   across?: boolean;
+  /** Nothing else on the screen (T7): the frame may run out of it, for a bigger model. */
+  alone?: boolean;
 }): TableCamera {
   // by the window, not the clear part: a card that opens must not turn the table
   const upright = width < height;
@@ -83,7 +104,9 @@ export function panorama({
     width,
     height,
     padding,
-    spots: valley(upright ? UPRIGHT_FRAME : 1),
+    spots: alone
+      ? HEART[upright && !across ? "upright" : "wide"]
+      : valley(upright ? UPRIGHT_FRAME : 1),
     centreM: CENTRE_ELEVATION_M,
     bearing: upright && !across ? UPRIGHT_BEARING : TABLE_BEARING,
   });

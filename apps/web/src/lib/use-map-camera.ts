@@ -118,7 +118,9 @@ function showValley(
     return;
   }
   const canvas = map.getCanvas();
-  const padding = cardPaddingOf(map);
+  const padding = document.querySelector("[data-immersed]")
+    ? wholeScreen()
+    : cardPaddingOf(map);
   // from md the home panel is a small card in the corner, over the dark room, not the table
   if (
     document.querySelector("[data-sheet][data-state=low], [data-panel=hidden]")
@@ -127,7 +129,8 @@ function showValley(
   // an upright phone gives the table its whole width, beside and below the map's buttons
   if (
     canvas.clientWidth < MD_BREAKPOINT_PX &&
-    canvas.clientHeight > canvas.clientWidth
+    canvas.clientHeight > canvas.clientWidth &&
+    !document.querySelector("[data-immersed]")
   ) {
     padding.left = padding.right = 0;
     const buttons = controlsBox()?.bottom ?? 0;
@@ -141,6 +144,7 @@ function showValley(
     height: canvas.clientHeight,
     padding,
     across,
+    alone: document.querySelector("[data-immersed]") !== null,
   });
   if (visit === "back") {
     map.easeTo({
@@ -292,16 +296,20 @@ const paddingOf = (map: MapRef, slimSheet = false) => {
     pad.right = Math.max(pad.right, width - strip.left + MARKER_PX / 2 + 4);
   return pad;
 };
+/** With the panels folded away (SPEC-hakuba-table T7): under their button, over the line. */
+const wholeScreen = () => {
+  const safe = safeInsets();
+  return { top: safe.top + 72, right: 0, bottom: safe.bottom + 104, left: 0 };
+};
 /** Padding for the map above the open card, and on a phone the sheet under it (v1.5). */
 const cardPaddingOf = (map: MapRef) => {
   const canvas = map.getCanvas();
   const phone = canvas.clientWidth < MD_BREAKPOINT_PX;
   // from md the sheet is the side panel, which the padding's left already clears, and so
   // is a card over it, however high that card reaches
-  const panelRight = phone
-    ? 0
-    : (document.querySelector("[data-sheet]")?.getBoundingClientRect().right ??
-      0);
+  // (where it is laid out: folded away (T7) it is drawn off the screen, the card is not)
+  const sheet = document.querySelector<HTMLElement>("[data-sheet]");
+  const panelRight = phone || !sheet ? 0 : sheet.offsetLeft + sheet.offsetWidth;
   const covers = Array.from(
     document.querySelectorAll(
       phone

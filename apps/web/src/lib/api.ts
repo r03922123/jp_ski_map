@@ -209,6 +209,7 @@ export const weatherQuery = queryOptions({
   queryFn: () =>
     getJsonCached<WeatherSnapshot>("/api/weather", "hakuba:cache:weather"),
   staleTime: 10 * 60 * 1000,
+  refetchInterval: 10 * 60 * 1000, // while the page is in view
   retry: 1,
 });
 
@@ -224,6 +225,7 @@ export const skiDaysQuery = queryOptions({
   queryKey: ["ski-days"],
   queryFn: () => getJson<ResortSkiDays[]>("/api/snow/ski-days"),
   staleTime: 10 * 60_000,
+  refetchInterval: 10 * 60_000,
 });
 
 export const fetchResortSnow = () => getJson<ResortSnow[]>("/api/snow/resorts");

@@ -10,6 +10,7 @@ import {
   Map as MapIcon,
   Mountain,
   Route,
+  Search,
   Video,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -41,6 +42,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { SavedPanel } from "@/components/SavedPanel";
 import { CategoryChips, SearchBox } from "@/components/SearchBox";
 import { StampMoment } from "@/components/StampMoment";
+import { TableNow } from "@/components/TableNow";
 import {
   AddDestinationButton,
   SavedButton,
@@ -73,12 +75,15 @@ import {
   visibleMarkers,
 } from "@/lib/saved-places";
 import { useResortSnow } from "@/lib/snow-contract";
+import { isStale } from "@/lib/snow-source";
 import { setTableLook, useTableLook } from "@/lib/table";
+import { sunNow } from "@/lib/table-light/now";
 import { shownTrip } from "@/lib/trip-places";
 import { DEFAULT_RANK, type MapMode, type RankOptions } from "@/lib/url-state";
 import { useBusTrip } from "@/lib/use-bus-trip";
 import { useLodging, useRanking } from "@/lib/use-lists";
 import { useMapCard } from "@/lib/use-map-card";
+import { useNow } from "@/lib/use-now";
 import { useModeDurations, useRoutes } from "@/lib/use-routes";
 import { pinPlace, type TripEvent, useTrip } from "@/lib/use-trip";
 import { useViewUrl } from "@/lib/use-view-url";
@@ -189,7 +194,6 @@ export function MapShell() {
   // what is thrown onto the table, one at a time (T3)
   const [projection, setProjection] = useState<Projection | null>(null);
   const [pickedHour, setPickedHour] = useState<number | null>(null);
-  const skiDays = useQuery({ ...skiDaysQuery, enabled: projection === "sun" });
   const resorts = useQuery(resortsQuery);
   // the resort the table is close up on (SPEC-hakuba-table T4)
   const [area, setArea] = useState<string | null>(null);
@@ -562,11 +566,65 @@ export function MapShell() {
   // an old phone, or one whose owner said so, gets the flat map in both
   const in3D =
     mapView === "table" && (tableLook === "auto" || tableLook === "full");
+
+  // this hour on the table (T7): where the sun is, and the weather unless it is old
+  const skiDays = useQuery({ ...skiDaysQuery, enabled: in3D });
+  const now = useNow(in3D ? 60_000 : null);
   const forecast =
     skiDays.data?.find((d) => d.resortId === SUN_RESORT) ?? skiDays.data?.[0];
   // an answer kept offline from before the API sent the sun has none
   const hours = (forecast?.hours ?? []).filter((h) => h.sun);
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
+  const weatherAt = weather.data?.asOf ?? null;
+  const weatherOld = isStale(weatherAt, now);
+  const airNow = useMemo(
+    () => (weatherOld ? [] : (weather.data?.resorts ?? [])),
+    [weatherOld, weather.data],
+  );
+  const sun = in3D ? sunNow(hours, now) : null;
+
+  // the model has the whole screen while the panels are folded away (T7); any other work
+  // unfolds them for good
+  const [folded, setFolded] = useState(false);
+  const mayFold =
+    in3D &&
+    linkRead &&
+    planning &&
+    atHome &&
+    !explorePlace &&
+    !mapEndpoint &&
+    !twoBoxes;
+  if (folded && !mayFold) setFolded(false);
+  const immersed = folded && mayFold;
+  // a camera of the hand's own stays where it is
+  const handMoved = useRef(false);
+  const frameValley = () => {
+    handMoved.current = false;
+    setValleyAsked((n) => n + 1);
+  };
+  const panelsBack = useRef<HTMLButtonElement>(null);
+  const fold = (away: boolean) => {
+    setFolded(away);
+    if (away) setLayersOpen(false);
+    if (!area && !handMoved.current) frameValley();
+  };
+  const unfold = () => {
+    fold(false);
+    layersButton.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!immersed) return;
+    // what is folded away can't hold the focus
+    if (document.activeElement?.closest("[data-sheet], [data-guide-button]"))
+      panelsBack.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) unfoldRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [immersed]);
+  const unfoldRef = useRef(unfold);
+  unfoldRef.current = unfold;
 
   // the whole valley on the table is no place looked at: search from the village, as on the
   // map's opening view
@@ -579,14 +637,21 @@ export function MapShell() {
   // and so are they
   const legend =
     in3D && !card.view && !savedOpen && !explorePlace ? projection : null;
+  const line =
+    in3D &&
+    linkRead &&
+    planning &&
+    atHome &&
+    !explorePlace &&
+    !card.view &&
+    !area;
 
+  const headerRoom = `${immersed ? 0 : tripHeaderHeight}px`;
   return (
     <main
       className="fixed inset-0"
       aria-labelledby="app-title"
-      style={
-        { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
-      }
+      style={{ "--trip-header-height": headerRoom } as CSSProperties}
       data-map-loaded={loaded}
       data-map-tiles={tiles}
       data-theme={style}
@@ -597,6 +662,7 @@ export function MapShell() {
       data-route-points={routeData?.geometry.coordinates.length ?? 0}
       data-route-layers={routeLayers}
       data-lodging-pins={lodgingPins.length}
+      data-immersed={immersed || undefined}
       data-piloting={piloting}
       data-map-ride-stops={mapRide?.stops.length ?? 0}
     >
@@ -1128,9 +1194,18 @@ export function MapShell() {
         card={card.onMap}
         onDropPin={mapEndpoint ? pickEndpoint : card.dropPin}
         onMapTap={() => {
+          // a finger's tap on bare ground: closes what is open, else folds the panels
+          if (mayFold && !card.view && !area && !layersOpen) fold(!immersed);
           card.close();
           setLayersOpen(false);
         }}
+        onGrab={() => {
+          handMoved.current = true;
+          if (mayFold && !card.view && !area) setFolded(true);
+        }}
+        // under the sunlight projection, the hour picked there
+        sun={projection === "sun" ? (hours[hour]?.sun ?? null) : sun}
+        airNow={airNow}
         onSelectSkiLine={card.selectLine}
         routeFilter={routeFilter}
         showBusLines={showBusLines}
@@ -1176,9 +1251,7 @@ export function MapShell() {
             // an open menu may reach down over a short phone's sheet (z-10) and card (z-30)
             layersOpen ? "z-[5] max-md:z-[35]" : "z-[5]",
           )}
-          style={
-            { "--trip-header-height": `${tripHeaderHeight}px` } as CSSProperties
-          }
+          style={{ "--trip-header-height": headerRoom } as CSSProperties}
         >
           <div
             // v1.38: only a picture, so on a short phone it gives its place to the map
@@ -1340,6 +1413,9 @@ export function MapShell() {
                   next === (planning ? "table" : "field") ? null : next,
                 );
                 setLayersOpen(false);
+                // asked for, the model gets the whole screen
+                setFolded(next === "table" && planning && atHome);
+                handMoved.current = false;
               }}
               className="surface flex size-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold leading-none text-slate-800"
             >
@@ -1360,7 +1436,10 @@ export function MapShell() {
               <LocateFixed aria-hidden="true" className="size-4" />
             </button>
           </div>
-          <div className={cn("flex", quietTop && "max-md:hidden")}>
+          <div
+            data-language
+            className={cn("flex", quietTop && "max-md:hidden")}
+          >
             <LanguageToggle compact />
           </div>
           {locateError && (
@@ -1375,6 +1454,18 @@ export function MapShell() {
             </div>
           )}
         </div>
+      )}
+      {immersed && !area && !card.view && (
+        <button
+          type="button"
+          ref={panelsBack}
+          data-panels-back
+          onClick={unfold}
+          className="table-glass fixed top-[calc(1rem+var(--safe-top))] left-[max(0.75rem,var(--safe-left))] z-[5] flex min-h-11 items-center gap-2 rounded-md px-3.5 text-sm font-semibold text-[#fff6e8]"
+        >
+          <Search size={17} aria-hidden />
+          {t.panelsBack}
+        </button>
       )}
       {area && (
         <button
@@ -1423,6 +1514,7 @@ export function MapShell() {
           !!mapEndpoint ||
           savedOpen ||
           !!explorePlace ||
+          immersed ||
           (in3D && projection !== null)
         }
         onRoute={(place, at) => {
@@ -1436,20 +1528,59 @@ export function MapShell() {
           setMeeting(at ? { at, name: place.name } : null);
         }}
       />
+      {line && !projection && (
+        <div
+          className={cn(
+            "pointer-events-none fixed z-[4] max-md:right-15 max-md:left-2 max-md:bottom-[calc(var(--safe-bottom)+0.75rem)] md:bottom-14",
+            immersed
+              ? "md:left-1/2 md:-translate-x-1/2"
+              : "max-md:hidden md:left-[27rem]",
+          )}
+        >
+          <TableNow
+            now={now}
+            sun={sun}
+            weather={weather.data?.resorts ?? []}
+            weatherAt={weatherAt}
+            snow={[...snowByResort.values()]}
+            onShow={(p) => {
+              setProjection(p);
+              // its card stands where the button was
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLElement>("[data-projection-legend] button")
+                  ?.focus({ preventScroll: true }),
+              );
+            }}
+          />
+        </div>
+      )}
       {legend && (
         <div
-          className={`pointer-events-none fixed z-[4] ${atHome ? "max-md:bottom-[calc(max(18dvh,112px)+var(--safe-bottom)+0.5rem)]" : "max-md:bottom-[calc(40dvh+var(--safe-bottom)+0.5rem)]"} max-md:left-2 max-md:w-[calc(100vw-4.75rem)] md:bottom-14 md:left-[27rem] md:w-80`}
+          className={`pointer-events-none fixed z-[4] ${immersed ? "max-md:bottom-[calc(var(--safe-bottom)+0.75rem)]" : atHome ? "max-md:bottom-[calc(max(18dvh,112px)+var(--safe-bottom)+0.5rem)]" : "max-md:bottom-[calc(40dvh+var(--safe-bottom)+0.5rem)]"} max-md:left-2 max-md:w-[calc(100vw-4.75rem)] md:bottom-14 md:left-[27rem] md:w-80`}
         >
           <ProjectionLegend
             shown={legend}
             snow={[...snowByResort.values()]}
+            weather={weather.data?.resorts ?? []}
+            weatherAt={weatherAt}
             hours={hours}
             hour={hour}
             onHour={setPickedHour}
             hoursSource={forecast?.hoursSource ?? null}
             hoursAsOf={forecast?.hoursAsOf ?? null}
             hoursAt={resorts.data?.find((r) => r.id === forecast?.resortId)}
-            onClose={() => setProjection(null)}
+            onClose={() => {
+              const was = projection;
+              setProjection(null);
+              // back to the number that opened it, if it has one
+              requestAnimationFrame(() =>
+                (
+                  document.querySelector<HTMLElement>(`[data-now="${was}"]`) ??
+                  layersButton.current
+                )?.focus({ preventScroll: true }),
+              );
+            }}
           />
         </div>
       )}

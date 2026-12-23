@@ -3,14 +3,13 @@
 import type { CustomLayerInterface, Map as MapLibreMap } from "maplibre-gl";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
-import type { Resort } from "@/lib/api";
+import type { Resort, ResortWeather } from "@/lib/api";
 import type { Projection } from "@/lib/projection";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { LIGHT_CHANGED, TABLE_EXAGGERATION } from "@/lib/table";
 import {
   BLOCK_ORIGIN,
   BLOCK_SPAN,
-  castShadows,
   type Heights,
   heightAt,
   inBlock,
@@ -19,13 +18,21 @@ import {
   multiply,
   pick,
 } from "@/lib/table-light/heights";
+import {
+  airOver,
+  cloudShare,
+  keyLight,
+  type Sun,
+  sunTowards,
+} from "@/lib/table-light/now";
 import { pacer } from "@/lib/table-light/pace";
 import {
   createScene,
-  KEY_ON_GROUND,
+  seeded,
   type TableScene,
   type Wave,
 } from "@/lib/table-light/scene";
+import { streamlines, windField } from "@/lib/table-light/wind";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
 
 const PROBE = "table-light-probe";
@@ -39,22 +46,35 @@ const EARTH_M = 40_075_016.686;
 const LATITUDE_COS = Math.cos((36.695 * Math.PI) / 180);
 /** Snow that fills the air over a resort, cm in 24 h. */
 const HEAVY_SNOW_CM = 30;
+/** How full it is when it snows this hour: the API says that it does, not how much. */
+const FALLING_NOW = 0.6;
+/** The sun is put this far on before the shadows are drawn again: half a minute of it. */
+const SUN_STEP_DEG = 0.12;
+/** Where the light comes up when the model has been built, on its way to the sun. */
+const EAST: Sun = { azimuthDeg: 105, altitudeDeg: 0 };
 
 /**
  * Light, haze and dust over the table (SPEC-hakuba-table T6), on a canvas of its own: the
  * terrain under it is not drawn again for them. It knows the mountains' shape, so they hide
- * what is behind them. Decoration only: what it shows of a number comes from the contract.
+ * what is behind them. The sun, the weather and the open resorts in it are this hour's, from
+ * the API (T7); the rest is decoration.
  */
 export function TableLight({
   mapRef,
   resorts,
   snowByResort,
+  sun,
+  weather,
   projection,
   selectedId,
 }: {
   mapRef: RefObject<MapRef | null>;
   resorts: Resort[];
   snowByResort?: Map<string, ResortSnow>;
+  /** where the sun is; null if the data doesn't say */
+  sun: Sun | null;
+  /** this hour's, none if it is old */
+  weather: ResortWeather[];
   projection: Projection | null;
   selectedId: string | null;
 }) {
@@ -63,6 +83,7 @@ export function TableLight({
     scene: TableScene;
     heights: Heights;
     wake(): void;
+    phone: boolean;
     /** a ring of light over the ground, from a place in the block */
     ring(u: number, v: number): void;
   }>(null);
@@ -90,7 +111,38 @@ export function TableLight({
   // counts the canvases: a new one after the system took the last one's graphics away
   const [life, setLife] = useState(0);
   const side = useRef(1);
-  side.current = projection === "sun" ? 0 : projection ? 0.5 : 1;
+  // the projection of the weather is what the table shows anyway
+  const now = !projection || projection === "air";
+  side.current = now || projection === "sun" ? 1 : 0.5;
+  const sky = useRef(0);
+  sky.current = now ? cloudShare(weather) : 0;
+  const goal = useRef(sun);
+  goal.current = sun;
+  // the light goes there by itself, if it is awake
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new place of the sun
+  useEffect(() => live.current?.wake(), [sun?.azimuthDeg, sun?.altitudeDeg]);
+  const blow = useRef<() => void>(() => {});
+  blow.current = () => {
+    if (!live.current) return;
+    const { scene, heights, wake, phone } = live.current;
+    const field = windField(
+      now
+        ? resorts.map((r) => {
+            const { lng, lat } = r.accessPoints[0].coord;
+            const [u, v] = inBlock(lng, lat);
+            const here = weather.find((w) => w.resortId === r.id);
+            return { u, v, wind: airOver(here).wind };
+          })
+        : [],
+      heights,
+    );
+    scene.setWind(
+      streamlines(field, phone ? 130 : 280, phone ? 20 : 26, seeded(5)),
+    );
+    wake();
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what the wind is made of
+  useEffect(() => blow.current(), [resorts, weather, now]);
   const beacons = useRef<() => void>(() => {});
   beacons.current = () => {
     if (!live.current) return;
@@ -100,14 +152,28 @@ export function TableLight({
         const { lng, lat } = r.accessPoints[0].coord; // where its label stands
         const [u, v] = inBlock(lng, lat);
         const cm = snowByResort?.get(r.id)?.newSnowCm;
+        const here = weather.find((w) => w.resortId === r.id);
+        const { wind, falls } = airOver(now ? here : undefined);
         return {
           u,
           v,
           elevationM: heightAt(heights, u, v),
           power:
-            r.id === selectedId || r.id === near ? 1 : selectedId ? 0.22 : 0.55,
-          snow:
-            projection === "snow" && cm ? Math.min(1, cm / HEAVY_SNOW_CM) : 0,
+            r.id === selectedId || r.id === near
+              ? 1
+              : here?.isOpen === false
+                ? 0
+                : selectedId
+                  ? 0.22
+                  : 0.55,
+          falling:
+            projection === "snow" && cm
+              ? Math.min(1, cm / HEAVY_SNOW_CM)
+              : falls
+                ? FALLING_NOW
+                : 0,
+          rain: falls === "rain",
+          wind,
         };
       }),
     );
@@ -116,7 +182,7 @@ export function TableLight({
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the beacons are made of
   useEffect(
     () => beacons.current(),
-    [resorts, snowByResort, projection, selectedId, near],
+    [resorts, snowByResort, weather, projection, selectedId, near],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: life: a new canvas starts anew
@@ -130,10 +196,18 @@ export function TableLight({
     Promise.all([loadHeights(stop.signal), atRest(map, stop.signal)])
       .then(([heights]) => {
         if (stop.signal.aborted) return;
-        undo = run(map, canvas, heights, side, setNear, (scene, wake, ring) => {
-          live.current = { scene, heights, wake, ring };
-          beacons.current();
-        });
+        undo = run(
+          map,
+          canvas,
+          heights,
+          { side, sky, sun: goal },
+          setNear,
+          (on) => {
+            live.current = { heights, ...on };
+            beacons.current();
+            blow.current();
+          },
+        );
       })
       // no file or no WebGL2: the table stands without it
       .catch((error) => {
@@ -177,23 +251,26 @@ function run(
   map: MapLibreMap,
   canvas: HTMLCanvasElement,
   heights: Heights,
-  side: RefObject<number>,
+  {
+    side,
+    sky,
+    sun,
+  }: {
+    side: RefObject<number>;
+    sky: RefObject<number>;
+    sun: RefObject<Sun | null>;
+  },
   onNear: (resortId: string | null) => void,
-  ready: (
-    scene: TableScene,
-    wake: () => void,
-    ring: (u: number, v: number) => void,
-  ) => void,
+  ready: (live: {
+    scene: TableScene;
+    wake(): void;
+    phone: boolean;
+    ring(u: number, v: number): void;
+  }) => void,
 ): () => void {
   const phone = map.getCanvas().clientWidth < 768;
   const still = prefersReducedMotion();
-  const spanM = [BLOCK_SPAN[0] * EARTH_M * LATITUDE_COS, 0] as const;
-  const scene = createScene(
-    canvas,
-    heights,
-    castShadows(heights, KEY_ON_GROUND, spanM),
-    phone,
-  );
+  const scene = createScene(canvas, heights, keyLight(sun.current), phone);
   if (!scene) return () => {};
   const off = new AbortController();
   const { signal } = off;
@@ -266,10 +343,34 @@ function run(
       inverse && pick(inverse, heights, (at.x / w) * 2 - 1, 1 - (at.y / h) * 2)
     );
   };
+  let shown: Sun | null = null;
+  let cast: Sun | null = null; // the one the shadows were drawn for
+  /** Moves the light on towards the sun; an hour picked by hand sweeps over the valley. */
+  const shine = (dt: number, built: boolean) => {
+    const goal = sun.current;
+    if (!goal) {
+      if (cast) scene.setKey(keyLight(null));
+      shown = cast = null;
+      return;
+    }
+    shown ??= still || goal.altitudeDeg <= 0 ? goal : EAST;
+    if (still) shown = goal;
+    else if (built) shown = sunTowards(shown, goal, 1 - Math.exp(-dt * 1.5));
+    const off = (a: Sun, b: Sun) =>
+      Math.max(
+        Math.abs(a.azimuthDeg - b.azimuthDeg),
+        Math.abs(a.altitudeDeg - b.altitudeDeg),
+      );
+    if (off(shown, goal) < SUN_STEP_DEG) shown = goal;
+    if (cast && (cast === shown || off(cast, shown) < SUN_STEP_DEG)) return;
+    cast = shown;
+    scene.setKey(keyLight(shown));
+  };
   const paint = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (out) return;
+    shine(dt, now - born > REVEAL_MS * 0.7);
     if (!still) {
       const rest = Math.max(0, (now - touched - REST_AFTER_MS) / 2_000);
       clock += dt * Math.max(0, 1 - rest);
@@ -295,6 +396,8 @@ function run(
       bearingDeg: map.getBearing(),
       close: Math.min(1, Math.max(0, (map.getZoom() - 11.2) / 1.6)),
       side: side.current,
+      sky: sky.current,
+      still,
       lamp,
       waves,
     });
@@ -412,10 +515,15 @@ function run(
     signal,
   });
   onNear(null); // a canvas that replaces a lost one starts with no label under the pointer
-  ready(scene, wake, (u, v) => {
-    if (still || out) return;
-    waves.push({ u, v, bornS: clock });
-    wake();
+  ready({
+    scene,
+    wake,
+    phone,
+    ring(u, v) {
+      if (still || out) return;
+      waves.push({ u, v, bornS: clock });
+      wake();
+    },
   });
   map.triggerRepaint();
   wake();
