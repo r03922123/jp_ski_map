@@ -50,15 +50,20 @@ export function orbitSpots(
     );
   };
   const alt = hours.map((h) => h.altitudeDeg);
-  for (let i = 0; i + 1 < hours.length; i++)
-    for (let k = 0; k < PER_HOUR; k++) {
-      const altitudeDeg = smooth(alt, i, k / PER_HOUR);
-      if (altitudeDeg > 0)
-        spots.push({
-          hour: i + k / PER_HOUR,
-          at: onOrbit({ azimuthDeg: smooth(az, i, k / PER_HOUR), altitudeDeg }),
-        });
-    }
+  // the first hour as `sunNow` has it, so that the sun is on its way in it too
+  const first = ([a, b, c]: number[], x: number) =>
+    (a * (x - 1) * (x - 2)) / 2 - b * x * (x - 2) + (c * x * (x - 1)) / 2;
+  // each hour's place is its middle's: the first begins half an hour before it
+  const from = hours.length < 3 ? 0 : -PER_HOUR / 2;
+  for (let step = from; step <= (hours.length - 1) * PER_HOUR; step++) {
+    const x = step / PER_HOUR;
+    const i = Math.floor(x);
+    const at = (of: number[]) =>
+      x < 1 && hours.length >= 3 ? first(of, x) : smooth(of, i, x - i);
+    const altitudeDeg = at(alt);
+    if (altitudeDeg > 0)
+      spots.push({ hour: x, at: onOrbit({ azimuthDeg: at(az), altitudeDeg }) });
+  }
   return spots;
 }
 
@@ -120,8 +125,8 @@ type Print = {
   color: number[];
 };
 type Rgba = readonly [number, number, number, number];
-const LIME: Rgba = [0.97, 0.9, 0.16, 0.85];
 const CYAN: Rgba = [0.16, 0.9, 1, 0.8];
+const ICE: Rgba = [0.62, 0.93, 1, 0.85];
 const WHITE: Rgba = [0.92, 1, 1, 1];
 const FAINT: Rgba = [0.16, 0.9, 1, 0.55];
 
@@ -182,8 +187,8 @@ export function printed(): Print {
         color,
       );
     flat(start, 260, 2_600, 300, HATCH, CYAN);
-    flat(start, 580, 7_600, 610, [0, 0, 800, ROW], LIME);
-    flat(start, 1_090, 7_600, 610, [0, ROW, 800, ROW], LIME);
+    flat(start, 580, 7_600, 610, [0, 0, 800, ROW], ICE);
+    flat(start, 1_090, 7_600, 610, [0, ROW, 800, ROW], ICE);
   }
 
   // the compass's letters, north the brightest, and its bearings in between

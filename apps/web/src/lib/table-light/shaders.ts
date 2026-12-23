@@ -151,12 +151,14 @@ void main() {
     whole *= mix(0.42, 1.0, smoothstep(1500.0, 3600.0, near));
     if (whole > 0.0) {
       float lines = weave(dot(ground, u_look));
-      float body = 0.2 + 1.1 * key + 0.3 * max(n.z - 0.6, 0.0);
+      // in the sun's own colour, and at night only the glow of the thing itself
+      vec3 body = vec3(0.2 + 0.3 * max(n.z - 0.6, 0.0)) * (1.0 - 0.45 * u_night)
+        + 1.1 * key * (1.0 + 1.1 * low * low) * u_tint;
       vec3 wood = mix(vec3(0.03, 0.34, 0.17), vec3(0.10, 0.52, 0.30), noise(ground / 420.0));
-      vec3 self = mix(wood, vec3(0.66, 0.97, 1.0) * (0.9 + 0.5 * key), snow) * body;
+      vec3 self = mix(wood, vec3(0.70, 0.90, 1.12) * (0.9 + 0.5 * key * (1.0 - u_night)), snow) * body;
       float at = dot(uv - 0.5, u_look * SPAN / length(u_look * SPAN)) / 1.42 + 0.5;
       float past = u_survey.x - at;
-      float seen = smoothstep(0.0, 0.01, past) * smoothstep(0.62, 0.30, past) * u_survey.y;
+      float seen = smoothstep(0.0, 0.01, past) * (1.0 - smoothstep(0.30, 0.62, past)) * u_survey.y;
       // the bands of the survey drift with the height, so that the slopes read as slopes
       float bands = 0.8 + 0.2 * sin(h / 19.0 + noise(ground / 900.0) * 5.0);
       self = mix(self, survey(h) * (0.34 + 0.6 * body) * bands, seen * 0.88);
@@ -569,9 +571,9 @@ out vec4 o;
 void main() {
   float d = v_in.y;
   float px = fwidth(d);
-  float band = smoothstep(0.30 - px, 0.30 + px, d) * smoothstep(0.62 + px, 0.62 - px, d);
+  float band = smoothstep(0.30 - px, 0.30 + px, d) * (1.0 - smoothstep(0.62 - px, 0.62 + px, d));
   float tens = v_in.x * 36.0;
-  float tick = smoothstep(0.045, 0.02, abs(fract(tens + 0.5) - 0.5)) * step(d, 0.25);
+  float tick = (1.0 - smoothstep(0.02, 0.045, abs(fract(tens + 0.5) - 0.5))) * step(d, 0.25);
   float hair = smoothstep(0.0, px, d - 0.94) * step(d, 0.99);
   float dash = step(0.5, fract(v_in.x * 180.0));
   float behind = fract(u_time * 0.045 - v_in.x);
@@ -613,7 +615,7 @@ out vec4 o;
 void main() {
   float d = abs(v_across - 0.5) * 2.0;
   float line = exp(-d * d * 7.0);
-  float hour = smoothstep(0.06, 0.03, abs(fract(v_hour + 0.5) - 0.5)) * smoothstep(1.0, 0.9, d);
+  float hour = (1.0 - smoothstep(0.03, 0.06, abs(fract(v_hour + 0.5) - 0.5))) * (1.0 - smoothstep(0.9, 1.0, d));
   float on = smoothstep(1500.0, 3300.0, u_reveal) * (1.0 - min(1.0, u_close * 2.5));
   o = vec4(mix(AMBER, vec3(1.0, 0.6, 0.12), 0.6) * (line * 0.6 + hour * 0.8) * on, 0.0);
 }`,
@@ -635,7 +637,7 @@ uniform float u_close;
 out vec4 o;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
-  float a = smoothstep(0.24, 0.18, d) + exp(-d * d * 9.0) * 0.55 * smoothstep(1.0, 0.6, d);
+  float a = (1.0 - smoothstep(0.18, 0.24, d)) + exp(-d * d * 9.0) * 0.55 * (1.0 - smoothstep(0.6, 1.0, d));
   o = vec4(mix(u_tint, vec3(1.0), 0.35) * a * smoothstep(1500.0, 3300.0, u_reveal) * (1.0 - min(1.0, u_close * 2.5)), 0.0);
 }`,
 ] as const;
@@ -670,7 +672,7 @@ void main() {
   float at = v_in.y * v_blocks;
   float built = smoothstep(2400.0, 3300.0, u_reveal) * v_blocks;
   float gap = step(0.18, fract(at)) * step(at, built);
-  float edge = smoothstep(0.0, 0.08, v_in.x) * smoothstep(1.0, 0.92, v_in.x);
+  float edge = smoothstep(0.0, 0.08, v_in.x) * (1.0 - smoothstep(0.92, 1.0, v_in.x));
   float scan = 0.82 + 0.18 * sin(at * 9.0 - u_time * 3.0 + v_kind.y * 20.0);
   vec3 c = mix(CYAN * vec3(0.9, 0.85, 0.8), vec3(0.85, 1.0, 1.0), smoothstep(0.0, 12.0, at));
   float a = gap * edge * scan * v_kind.x * (1.0 - u_close);

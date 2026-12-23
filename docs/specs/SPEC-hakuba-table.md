@@ -197,6 +197,7 @@ everything is drawn by our own shaders from the valley's data (`apps/web/src/lib
 - **Decoration**: the light running round the ring, the projectors' lenses and beams in the rim, the drift of the lines.
 - **Colour**: cyan and ice for the table and its words. Amber is for the sun and the picked resort alone.
 - **Labels** have no frame: the name and number stand in the air, on just enough dark to be read over snow.
+- **Night**: the ground keeps only its own faint glow, and the light on it is T7's cold lamp; a low sun reddens it.
 - **Projections come first**: under any but "Weather" and "Sunlight" the scan and its scale go, and the
   ground steps back. Under every projection the columns go, because the label's number is then another one.
 - **Close up**, and round each resort in the whole view, the ground's colour steps back, so that the runs can be read.

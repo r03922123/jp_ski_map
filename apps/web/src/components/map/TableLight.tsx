@@ -36,6 +36,7 @@ import {
 } from "@/lib/table-light/scene";
 import { streamlines, windField } from "@/lib/table-light/wind";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
+import { useNow } from "@/lib/use-now";
 
 const PROBE = "table-light-probe";
 const FRAME_MS = 33;
@@ -162,6 +163,12 @@ export function TableLight({
   const hoursKey = sunHours.map((h) => h.azimuthDeg).join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: the hours by what they say
   useEffect(() => circle.current(), [hoursKey]);
+  // a report grows old while nobody touches the page, and its column with it
+  const minute = useNow(60_000);
+  const old = resorts
+    .filter((r) => isStale(snowByResort?.get(r.id)?.asOf, minute))
+    .map((r) => r.id)
+    .join();
   const beacons = useRef<() => void>(() => {});
   beacons.current = () => {
     if (!live.current) return;
@@ -194,7 +201,7 @@ export function TableLight({
           rain: falls === "rain",
           // the number on its label, when that is the depth
           depthCm: projection ? null : snowByResort?.get(r.id)?.reportedDepthCm,
-          old: isStale(snowByResort?.get(r.id)?.asOf, new Date()),
+          old: isStale(snowByResort?.get(r.id)?.asOf, minute),
           wind,
         };
       }),
@@ -204,7 +211,7 @@ export function TableLight({
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the beacons are made of
   useEffect(
     () => beacons.current(),
-    [resorts, snowByResort, weather, projection, selectedId, near],
+    [resorts, snowByResort, weather, projection, selectedId, near, old],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: life: a new canvas starts anew
