@@ -68,13 +68,24 @@ export const en = {
   wholeValley: "Whole valley",
   toField: "Flat field map",
   projection: "On the table",
+  valleyNow: "The valley now",
+  summitTemps: "Summit temperatures",
+  wind: "Wind",
+  mostNewSnow: "Most new snow, past 24 h",
+  sunUp: (deg: number) => `Sun ${deg}° up`,
+  panelsBack: "Search · Today",
+  windRange: (ms: string) => `Wind ${ms} m/s`,
+  airNote:
+    "The forecast for this hour. Between the resorts the wind is worked out from the shape of the ground. Snow or rain falls only where it is forecast now.",
   projections: {
+    air: "Weather",
     snow: "New snow",
     lifts: "Lifts running",
     buses: "Shuttles",
     sun: "Sunlight",
   },
   projectionTitle: {
+    air: "Weather this hour",
     snow: "New snow, past 24 h",
     lifts: "Lifts running now",
     buses: "Shuttle roads",
@@ -95,7 +106,9 @@ export const en = {
   sunAt: (deg: number, from: string) => `Sun ${deg}° up in the ${from}`,
   sunDown: "Sun below the horizon",
   sunNote:
-    "Computed for a clear sky. Shadows that peaks cast on other slopes are not drawn.",
+    "Computed for a clear sky. A slow device draws no shadows of the ridges.",
+  playDay: "Play 24 hours",
+  stopDay: "Stop",
   compass: {
     N: "north",
     NE: "north-east",

@@ -647,3 +647,99 @@
     display: none;
   }
 }
+
+/* the table's own plates (SPEC-hakuba-table T7): dark glass with the frame's warm edge */
+.table-glass,
+[data-immersed] [data-map-buttons],
+[data-immersed] [data-region-back] {
+  background: #0b1018d9;
+  border: 1px solid #ffd9a64d;
+  box-shadow:
+    0 0 18px #ffb76526,
+    0 6px 24px #00000080;
+  backdrop-filter: blur(10px);
+}
+[data-immersed] [data-map-buttons] > button,
+[data-immersed] [data-region-back] {
+  color: #fff6e8;
+}
+.table-glass [data-stale] {
+  opacity: 0.62;
+}
+@media (width >= 48rem) {
+  [data-immersed] [data-map-buttons] {
+    border-radius: 24px;
+    gap: 0;
+  }
+  [data-immersed] [data-map-buttons] > button {
+    background: none;
+    box-shadow: none;
+  }
+}
+/* folded away: out past the edge they came from, and out of the tab order */
+[data-immersed] > [data-sheet],
+[data-immersed] > [data-sheet] > button,
+[data-immersed] > [data-sheet] [data-trip-header] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    translate 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    bottom 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 260ms,
+    visibility 0s 320ms;
+}
+@media (width < 48rem) {
+  /* not moved by a transform: the header inside is fixed to the window, and would be to it */
+  [data-immersed] > [data-sheet] {
+    bottom: -52dvh;
+  }
+  [data-immersed] > [data-sheet] [data-trip-header] {
+    translate: 0 -120%;
+  }
+  /* nothing to stand over any more */
+  main[data-immersed]:has(> [data-sheet]) .maplibregl-ctrl-bottom-right {
+    transform: none !important;
+  }
+}
+@media (width >= 48rem) {
+  [data-immersed] > [data-sheet] {
+    translate: calc(-100% - 2rem) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-immersed] > [data-sheet],
+  [data-immersed] > [data-sheet] [data-trip-header] {
+    transition: none;
+  }
+}
+/* the map's own controls in the same glass, and away what the model doesn't need */
+[data-immersed] .maplibregl-ctrl-group {
+  background: #0b1018d9;
+  box-shadow: 0 0 0 1px #ffd9a64d;
+}
+[data-immersed] .maplibregl-ctrl-group button + button {
+  border-color: #ffd9a633;
+}
+[data-immersed] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+[data-immersed] .maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: #b9c3d1;
+}
+[data-immersed] :is([data-rider-badge], [data-language]) {
+  display: none;
+}
+/* what the projection's card says, on the same glass */
+[data-immersed] [data-projection-legend] {
+  --card: #0b1018e6;
+  --color-ink: #fff6e8;
+  --color-mute: #b9c3d1;
+  --primary: #ffd9a6;
+  --primary-foreground: #14233b;
+  border: 1px solid #ffd9a64d;
+  backdrop-filter: blur(10px);
+}
+/* hairlines, not rules, between the strip's buttons */
+[data-immersed] [data-map-buttons] > * {
+  border-color: #ffd9a633;
+}

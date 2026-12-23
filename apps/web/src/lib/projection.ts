@@ -5,8 +5,14 @@ import type { ResortSnow } from "@/lib/snow-contract";
  * What is thrown onto the table, one at a time (SPEC-hakuba-table T3). Each reads numbers
  * the API sends; this file only gives them colours.
  */
-export type Projection = "snow" | "lifts" | "buses" | "sun";
-export const PROJECTIONS: Projection[] = ["snow", "lifts", "buses", "sun"];
+export type Projection = "air" | "snow" | "lifts" | "buses" | "sun";
+export const PROJECTIONS: Projection[] = [
+  "air",
+  "snow",
+  "lifts",
+  "buses",
+  "sun",
+];
 
 /** The dimmest: nothing known must not look like something. */
 export const NO_DATA = "#3f4756";

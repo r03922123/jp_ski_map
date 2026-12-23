@@ -1768,6 +1768,50 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     await waitFor(() => expect(map().projectionNamed).toBe(false));
   });
 
+  it("the model takes the whole screen when a hand moves it, and gives it back", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const main = screen.getByRole("main");
+    expect(main).not.toHaveAttribute("data-immersed");
+    const asked = map().valleyAsked ?? 0;
+    act(() => map().onGrab?.());
+    expect(main).toHaveAttribute("data-immersed");
+    const back = screen.getByRole("button", { name: "Search · Today" });
+    fireEvent.click(back);
+    expect(main).not.toHaveAttribute("data-immersed");
+    // the hand's own view stays: the camera was never asked for the valley
+    expect(map().valleyAsked).toBe(asked);
+    expect(screen.getByRole("button", { name: "Map layers" })).toHaveFocus();
+  });
+
+  it("a finger's tap on bare ground folds the panels and brings them back; Escape too", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const main = screen.getByRole("main");
+    act(() => map().onMapTap?.());
+    expect(main).toHaveAttribute("data-immersed");
+    act(() => map().onMapTap?.());
+    expect(main).not.toHaveAttribute("data-immersed");
+    act(() => map().onMapTap?.());
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(main).not.toHaveAttribute("data-immersed");
+  });
+
+  it("the table's button gives the model the whole screen, and the field takes it away", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts.length).toBeGreaterThan(0));
+    const main = screen.getByRole("main");
+    fireEvent.click(screen.getByRole("button", { name: "Flat field map" }));
+    expect(main).not.toHaveAttribute("data-immersed");
+    fireEvent.click(
+      screen.getByRole("button", { name: "3D table of the valley" }),
+    );
+    expect(main).toHaveAttribute("data-immersed");
+    act(() => map().onSelectResort("happo-one"));
+    // a resort keeps the room; the way back to the panels waits behind its own
+    expect(main).toHaveAttribute("data-immersed");
+  });
+
   it("a slow device plans on the flat map; its owner can ask for 3D", async () => {
     renderShell();
     await waitFor(() => expect(mapProps?.table).toBe(true));

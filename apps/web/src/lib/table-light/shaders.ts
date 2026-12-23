@@ -60,6 +60,9 @@ uniform sampler2D u_heights;
 uniform sampler2D u_shadow;
 uniform vec3 u_eye;
 uniform vec3 u_key;
+uniform vec3 u_tint;
+uniform float u_night;
+uniform float u_sky;
 uniform vec4 u_lamp;
 uniform vec4 u_waves[4];
 uniform float u_close;
@@ -101,12 +104,17 @@ void main() {
     float snow = smoothstep(900.0, 1900.0, h);
 
     // a low warm key from the side, and what it does not reach in cold shade
-    float key = lit * smoothstep(0.12, 0.85, facing) * u_side;
-    light += IVORY * vec3(1.0, 0.86, 0.68) * key * (0.10 + 0.26 * snow) * mix(1.0, 0.6, u_close);
+    // under cloud both are softer: the light comes from the whole sky
+    float key = lit * smoothstep(0.12, 0.85, facing) * u_side * (1.0 - 0.5 * u_sky);
+    // the redder the sun, the more the snow glows against the shade: alpenglow
+    float low = 1.0 - u_tint.b;
+    light += u_tint * key * (1.0 + 1.1 * low * low) * (0.10 + 0.26 * snow) * mix(1.0, 0.6, u_close);
     // close up the runs and their names lie on it, and must stay easy to read; at the
     // outline the map's own mountain is a little larger, and a shade beyond it would show
     float outline = smoothstep(0.02, 0.3, dot(n, toEye));
-    shade = (1.0 - lit * smoothstep(0.0, 0.4, facing)) * mix(0.42, 0.16, u_close) * outline * u_side;
+    shade = (1.0 - lit * smoothstep(0.0, 0.4, facing)) * mix(0.42, 0.16, u_close) * outline * u_side * (1.0 - 0.4 * u_sky);
+    // by night the whole ground is dark, and what light there is lies on the snow
+    shade = max(shade, u_night * mix(0.5, 0.3, u_close) * outline);
     light += ICE * vec3(0.10, 0.16, 0.34) * shade * 0.55;
 
     // ridges against the dark: light from behind
@@ -115,7 +123,7 @@ void main() {
 
     // snow: a broad sheen, and single crystals that flash as the view or the hour moves
     vec3 half_ = normalize(u_key + toEye);
-    light += IVORY * pow(max(dot(n, half_), 0.0), 26.0) * snow * lit * mix(0.42, 0.2, u_close) * u_side;
+    light += u_tint * pow(max(dot(n, half_), 0.0), 26.0) * snow * lit * mix(0.42, 0.2, u_close) * u_side * (1.0 - 0.6 * u_sky);
     vec2 grain = ground / mix(95.0, 24.0, u_close);
     float crystal = hash(floor(grain));
     float flash = pow(0.5 + 0.5 * sin(crystal * 91.0 + u_time * (0.5 + crystal) + dot(toEye.xy, vec2(41.0, 57.0))), 24.0);
@@ -232,6 +240,9 @@ void main() {
 uniform vec4 u_table;
 uniform float u_front;
 uniform float u_close;
+uniform vec3 u_tint;
+uniform float u_night;
+uniform float u_sky;
 in vec2 v_screen;
 out vec4 o;
 void main() {
@@ -241,8 +252,16 @@ void main() {
   if (u_front < 0.5) {
     float behind = exp(-dot(p * vec2(0.85, 1.5), p * vec2(0.85, 1.5)));
     float air = 0.7 + 0.5 * cloud(p * 1.6 + vec2(u_time * 0.02, -u_time * 0.012));
-    light += vec3(0.20, 0.29, 0.52) * behind * air * 0.52;
-    light += AMBER * exp(-dot(p * vec2(1.3, 3.4), p * vec2(1.3, 3.4))) * 0.13;
+    // the sky behind the ridge takes the sun's colour while the sun is low
+    vec3 dusk = mix(vec3(0.20, 0.29, 0.52), u_tint * vec3(0.5, 0.42, 0.62), clamp(1.15 - u_tint.b * 1.7, 0.0, 0.8) * (1.0 - u_night));
+    light += dusk * behind * air * mix(0.52, 0.34, u_night);
+    // a clear night has its stars; they are the room's, not a chart of the sky
+    vec2 cell = gl_FragCoord.xy / 5.0;
+    float star = hash(floor(cell));
+    float shine = pow(max(0.0, 1.0 - length(fract(cell) - 0.5) * 2.6), 2.0);
+    light += vec3(0.8, 0.88, 1.0) * step(0.9955, star) * shine * u_night * (1.0 - u_sky) * smoothstep(-0.2, 0.7, p.y)
+      * (0.45 + 0.55 * sin(u_time * (0.4 + star * 1.7) + star * 900.0));
+    light += AMBER * (1.0 - 0.6 * u_night) * exp(-dot(p * vec2(1.3, 3.4), p * vec2(1.3, 3.4))) * 0.13;
   }
   // shafts from a lamp above the table, off to one side
   vec2 from = p - vec2(-0.75, 3.1);
@@ -254,7 +273,7 @@ void main() {
   float cone = exp(-pow((angle - 0.24) * 2.7, 2.0));
   float fall = smoothstep(-0.7, 0.5, p.y) * smoothstep(3.2, 0.9, p.y);
   light += mix(AMBER, IVORY, 0.55) * smoothstep(0.40, 0.85, rays) * cone * fall
-    * mix(0.15, 0.06, u_front);
+    * mix(0.15, 0.06, u_front) * (1.0 - 0.7 * u_night);
   }
   float on = smoothstep(200.0, 2600.0, u_reveal) * (1.0 - min(1.0, u_close * 1.8));
   o = vec4(max(light * on + grain * step(0.001, on) * 0.5, 0.0), 0.0);
@@ -268,6 +287,7 @@ export const HAZE = [
 uniform sampler2D u_heights;
 uniform vec4 u_lamp;
 uniform float u_close;
+uniform float u_sky;
 in vec3 v_at;
 in vec2 v_in;
 out vec4 o;
@@ -280,7 +300,7 @@ void main() {
   float edge = smoothstep(0.0, 0.05, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
   float thick = smoothstep(0.36, 0.78, body - v_in.x * 0.16) * smoothstep(0.0, 170.0, clear) * edge;
   float lamp = exp(-pow(length((uv - u_lamp.xy) * SPAN) / (u_lamp.z * 1.3), 2.0)) * u_lamp.w;
-  float a = thick * 0.062 * (1.0 - 0.92 * u_close) * smoothstep(1500.0, 3200.0, u_reveal);
+  float a = thick * 0.062 * (1.0 + 1.8 * u_sky) * (1.0 - 0.92 * u_close) * smoothstep(1500.0, 3200.0, u_reveal);
   o = vec4((mix(vec3(0.50, 0.60, 0.80), AMBER, 0.24) + AMBER * lamp * 2.4) * a, a * 0.5);
 }`,
 ] as const;
@@ -316,7 +336,7 @@ void main() {
 
 /**
  * Motes over the table, and snow over a resort. Dust rises, glows and is amber: it is the
- * projector's, not weather. Snow falls only where the snow projection has a number.
+ * projector's, not weather. Snow and rain fall only where the API has them.
  */
 export const MOTES = [
   `${HEAD}
@@ -324,14 +344,17 @@ uniform float u_size;
 uniform float u_snow;
 in vec4 a_mote;
 in vec2 a_kind;
+in vec3 a_at; // the wind: metres it carries one flake, east and south; 1 in z for rain
 out float v_glow;
 out float v_soft;
 void main() {
   float seed = a_mote.w;
   vec3 at = a_mote.xyz;
   if (u_snow > 0.5) {
-    float fall = fract(at.z - u_time * (0.045 + 0.03 * seed));
-    at.xy += vec2(sin(u_time * 0.7 + seed * 40.0), cos(u_time * 0.5 + seed * 31.0)) * 90.0 / SPAN;
+    float rain = a_at.z;
+    float fall = fract(at.z - u_time * (0.045 + 0.03 * seed) * mix(1.0, 9.0, rain));
+    at.xy += vec2(sin(u_time * 0.7 + seed * 40.0), cos(u_time * 0.5 + seed * 31.0)) * 90.0 * (1.0 - rain) / SPAN;
+    at.xy += a_at.xy * (0.5 - fall) / SPAN;
     at.z = a_kind.y + fall * 1500.0;
     v_glow = smoothstep(0.0, 0.12, fall) * smoothstep(1.0, 0.7, fall) * a_kind.x;
   } else {
@@ -360,5 +383,93 @@ void main() {
   float dot_ = mix(exp(-d * d * 4.5), smoothstep(1.0, 0.82, d) * (0.55 + 0.45 * d), v_soft);
   vec3 c = mix(mix(AMBER, IVORY, 0.35), vec3(0.93, 0.97, 1.0), u_snow);
   o = vec4(c * dot_ * v_glow, 0.0);
+}`,
+] as const;
+
+/**
+ * The ridges' shadows for one place of the sun, into a texture: from each spot a walk towards
+ * the light, and how far the highest ridge on the way stands over the ray. A wide lamp, so the
+ * edge of a shadow softens with its distance from the ridge.
+ */
+export const SHADOW = [
+  `${HEAD}
+in vec3 a_at;
+out vec2 v_uv;
+void main() {
+  v_uv = a_at.xy * 0.5 + 0.5;
+  gl_Position = vec4(a_at.xy, 0.0, 1.0);
+}`,
+  `${HEAD}
+uniform sampler2D u_heights;
+uniform vec3 u_ground; // the way to the light, east and south, and its rise over a metre
+in vec2 v_uv;
+out vec4 o;
+void main() {
+  float from = texture(u_heights, v_uv).r;
+  float open = 1.0;
+  float far = 90.0;
+  for (int i = 0; i < 90; i++) {
+    vec2 at = v_uv + u_ground.xy * far / SPAN;
+    if (min(at.x, at.y) < 0.0 || max(at.x, at.y) > 1.0) break;
+    float over = texture(u_heights, at).r - from - far * u_ground.z;
+    open = min(open, 1.0 - over / far * 9.0);
+    if (open <= 0.0) break;
+    far += 45.0 + far * 0.035;
+  }
+  o = vec4(clamp(open, 0.0, 1.0));
+}`,
+] as const;
+
+/**
+ * The wind of this hour: light running along the air's own paths (wind.ts), close over the
+ * ground. a_at: a spot of the path and when the air is there, s; a_in: which edge of the
+ * ribbon, and the path's seed; a_beam: the next spot, how long the path takes, and its m/s.
+ */
+export const WIND = [
+  `${HEAD}
+uniform sampler2D u_heights;
+uniform vec2 u_view;
+uniform float u_size;
+uniform float u_still;
+in vec3 a_at;
+in vec2 a_in;
+in vec4 a_beam;
+out float v_across;
+out float v_glow;
+out float v_head;
+vec4 over(vec2 at) {
+  float h = textureLod(u_heights, at, 0.0).r + 160.0 + 480.0 * hash(vec2(a_in.y, 4.4));
+  return u_matrix * vec4(at, h, 1.0);
+}
+void main() {
+  vec4 here = over(a_at.xy);
+  vec4 next = over(a_beam.xy);
+  // as wide on the screen near and far, or the far ones would be lost
+  vec2 run = (next.xy / max(next.w, 1e-4) - here.xy / max(here.w, 1e-4)) * u_view;
+  vec2 side = normalize(vec2(-run.y, run.x) + 1e-5);
+  float strong = clamp(a_beam.w / 12.0, 0.0, 1.0);
+  gl_Position = here;
+  gl_Position.xy += side * (a_in.x - 0.5) * mix(3.0, 5.0, strong) * u_size * 2.0 / u_view * here.w;
+  float whole = a_beam.z;
+  float round_ = whole + 2.5 + 3.0 * a_in.y;
+  float head = fract(u_time / round_ + a_in.y * 7.0) * round_;
+  float age = head - a_at.z;
+  float comet = smoothstep(-0.25, 0.0, age) * exp(-max(age, 0.0) * 1.25);
+  v_head = smoothstep(-0.25, 0.0, age) * exp(-max(age, 0.0) * 7.0);
+  float ends = smoothstep(0.0, 1.0, a_at.z) * smoothstep(0.0, 1.0, whole - a_at.z);
+  // the whole path stands faintly, so that the shape of the flow shows
+  v_glow = ends * mix(0.42, 1.0, strong) * mix(0.09 + comet, 0.5, u_still);
+  v_across = a_in.x;
+}`,
+  `${HEAD}
+uniform float u_close;
+in float v_across;
+in float v_glow;
+in float v_head;
+out vec4 o;
+void main() {
+  float d = abs(v_across - 0.5) * 2.0;
+  float a = (exp(-d * d * 5.0)) * v_glow * smoothstep(2600.0, 3300.0, u_reveal);
+  o = vec4(mix(ICE * vec3(0.8, 0.95, 1.0), vec3(1.0), v_head) * a * mix(1.0, 0.7, u_close), 0.0);
 }`,
 ] as const;

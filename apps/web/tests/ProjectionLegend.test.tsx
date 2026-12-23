@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProjectionLegend } from "@/components/ProjectionLegend";
-import type { HourForecast } from "@/lib/api";
+import type { HourForecast, ResortWeather } from "@/lib/api";
 import type { ResortSnow } from "@/lib/snow-contract";
 
 const AT = "2026-12-23T08:00:00+09:00";
@@ -23,11 +23,15 @@ const hour = (at: string, altitudeDeg: number): HourForecast => ({
   sun: { azimuthDeg: 134, altitudeDeg },
 });
 
-function legend(shown: "snow" | "lifts" | "buses" | "sun", at = 0) {
+function legend(shown: "air" | "snow" | "lifts" | "buses" | "sun", at = 0) {
   render(
     <ProjectionLegend
       shown={shown}
       snow={snow}
+      weather={[
+        { weatherCode: 400, windSpeedMs: 4, windDirDeg: 300 } as ResortWeather,
+      ]}
+      weatherAt={AT}
       // UTC, as another server might write it: the card shows Hakuba's clock
       hours={[hour("2026-12-22T23:00:00Z", 13.6), hour(AT, -4)]}
       hour={at}
@@ -51,6 +55,13 @@ describe("the table's legend (SPEC-hakuba-table T3)", () => {
     const card = legend("lifts");
     expect(card).toHaveTextContent("No report");
     expect(card).not.toHaveTextContent("hakubavalley.com");
+  });
+
+  it("says that the weather is a forecast, and whose", () => {
+    const card = legend("air");
+    expect(card).toHaveTextContent("snow · Wind 4 m/s");
+    expect(card).toHaveTextContent("forecast for this hour");
+    expect(card).toHaveTextContent("Weathernews");
   });
 
   it("says that the lights are not buses", () => {

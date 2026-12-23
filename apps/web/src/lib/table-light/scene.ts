@@ -1,4 +1,5 @@
-import { type Heights, invert, type Shadows } from "@/lib/table-light/heights";
+import { type Heights, invert } from "@/lib/table-light/heights";
+import type { KeyLight, Wind } from "@/lib/table-light/now";
 import {
   BEAM,
   CURTAIN,
@@ -9,17 +10,22 @@ import {
   MODEL,
   MOTES,
   ROOM,
+  SHADOW,
+  WIND,
 } from "@/lib/table-light/shaders";
+import { STEP_S, type Streamline } from "@/lib/table-light/wind";
 
-/** A resort as light: where its base stands, and what the snow projection says of it. */
+/** A resort as light: where its base stands, and what falls and blows over it. */
 export type Beacon = {
   u: number;
   v: number;
   elevationM: number;
   /** 0 to 1; 1 is the picked one */
   power: number;
-  /** 0 to 1 of falling snow; 0 without a number */
-  snow: number;
+  /** 0 to 1 of falling snow or rain; 0 without a number */
+  falling: number;
+  rain?: boolean;
+  wind?: Wind | null;
 };
 export type Wave = { u: number; v: number; bornS: number };
 export type Frame = {
@@ -33,18 +39,14 @@ export type Frame = {
   close: number;
   /** how much of the side light and its shade: less under a projection, none under its sun */
   side: number;
+  /** the share of the sky under cloud, 0 to 1 */
+  sky: number;
+  /** one picture for reduced motion: whole paths, no running lights */
+  still: boolean;
   lamp: { u: number; v: number; power: number };
   waves: Wave[];
 };
 
-/** The low key light: out of the south-west, over the ridge. In the block's axes, v is south. */
-const KEY = [-0.62, 0.5, 0.42] as const;
-export const KEY_ON_GROUND = {
-  east: KEY[0] / Math.hypot(KEY[0], KEY[1]),
-  north: -KEY[1] / Math.hypot(KEY[0], KEY[1]),
-  // of the true heights, which stand 1.5 times taller here
-  rise: KEY[2] / Math.hypot(KEY[0], KEY[1]) / 1.5,
-};
 const WAVE_M_PER_S = 5200;
 const WAVE_LIFE_S = 4.2;
 const HAZE_SHEETS = 9;
@@ -83,7 +85,8 @@ function onScreen(m: ArrayLike<number>): [number, number, number, number] {
   ];
 }
 
-const random = (seed: number) => {
+/** The same numbers each time, so that the table looks the same each time. */
+export const seeded = (seed: number) => {
   let s = seed;
   return () => {
     s = (s * 16_807) % 2_147_483_647;
@@ -95,6 +98,9 @@ export type TableScene = {
   draw(frame: Frame): void;
   clear(): void;
   setBeacons(beacons: Beacon[]): void;
+  setWind(lines: Streamline[]): void;
+  /** the sun has moved on, and the ridges' shadows with it */
+  setKey(light: KeyLight): void;
   /** no haze, shafts or mirror: for a device that is getting slow */
   setPlain(plain: boolean): void;
   resize(width: number, height: number, ratio: number): void;
@@ -104,7 +110,7 @@ export type TableScene = {
 export function createScene(
   canvas: HTMLCanvasElement,
   heights: Heights,
-  shadow: Shadows,
+  light: KeyLight,
   phone: boolean,
 ): TableScene | null {
   const gl = canvas.getContext("webgl2", {
@@ -159,6 +165,8 @@ export function createScene(
     beam: program(BEAM),
     motes: program(MOTES),
     room: program(ROOM),
+    wind: program(WIND),
+    shadow: program(SHADOW),
   };
 
   const select = (p: Program) => {
@@ -335,7 +343,7 @@ export function createScene(
     }),
   );
   const dust = (() => {
-    const next = random(7);
+    const next = seeded(7);
     const n = phone ? 420 : 1000;
     const data = new Float32Array(n * 4);
     for (let i = 0; i < n; i++)
@@ -350,6 +358,7 @@ export function createScene(
   })();
   let beams: ReturnType<typeof mesh> | null = null;
   let snow: ReturnType<typeof mesh> | null = null;
+  let wind: ReturnType<typeof mesh> | null = null;
 
   const texture = (unit: number, upload: () => void) => {
     const tex = gl.createTexture();
@@ -387,27 +396,96 @@ export function createScene(
         gl.TEXTURE_2D,
         0,
         gl.R8,
-        shadow.width,
-        shadow.height,
+        width,
+        height,
         0,
         gl.RED,
         gl.UNSIGNED_BYTE,
-        shadow.open,
+        null,
       ),
     ),
   ];
 
+  /** A ribbon along each of the air's paths. */
+  const ribbons = (lines: Streamline[]) => {
+    const next = seeded(41);
+    const [spots, within, way]: number[][] = [[], [], []];
+    for (const { points, speedMs } of lines) {
+      const seed = next();
+      const whole = (points.length - 1) * STEP_S;
+      const push = (i: number, side: number) => {
+        const [u, v] = points[i];
+        // the last spot has no next one: it goes on as the way there went
+        const [a, b] =
+          i + 1 < points.length
+            ? points[i + 1]
+            : [2 * u - points[i - 1][0], 2 * v - points[i - 1][1]];
+        spots.push(u, v, i * STEP_S);
+        within.push(side, seed);
+        way.push(a, b, whole, speedMs);
+      };
+      for (let i = 0; i + 1 < points.length; i++)
+        for (const [k, side] of [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+          [1, 1],
+          [0, 1],
+        ])
+          push(i + k, side);
+    }
+    return spots.length
+      ? mesh([
+          { slot: 0, size: 3, data: new Float32Array(spots) },
+          { slot: 1, size: 2, data: new Float32Array(within) },
+          { slot: 2, size: 4, data: new Float32Array(way) },
+        ])
+      : null;
+  };
+
+  const shadows = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadows);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    textures[1],
+    0,
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let shadowsDue = true;
+  /** Once for each place of the sun, not for each frame. */
+  const cast = () => {
+    shadowsDue = false;
+    const { east, north, rise } = light.ground;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadows);
+    // it is drawn into, so it can't be read from
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.viewport(0, 0, width, height);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.colorMask(true, true, true, true);
+    select(programs.shadow);
+    gl.uniform1i(programs.shadow.at.u_heights, 0);
+    gl.uniform3f(programs.shadow.at.u_ground, east, -north, rise);
+    gl.bindVertexArray(screen.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, screen.count);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, textures[1]);
+  };
+
   let plain = false;
   let ratio = 1;
-  const key = (() => {
-    const n = Math.hypot(...KEY);
-    return KEY.map((k) => k / n);
-  })();
+  const unit = (v: readonly number[]) => v.map((k) => k / Math.hypot(...v));
+  let key = unit(light.key);
 
   function draw(f: Frame) {
     if (!gl || gl.isContextLost()) return;
     const inverse = invert(f.matrix);
     if (!inverse) return;
+    if (shadowsDue) cast();
     // where every ray meets: the camera
     const eye = [8, 9, 10].map((i) => inverse[i] / inverse[11]);
     const pass = (
@@ -425,6 +503,7 @@ export function createScene(
       gl.uniform1i(p.at.u_heights, 0);
       gl.uniform1i(p.at.u_shadow, 1);
       gl.uniform1f(p.at.u_close, f.close);
+      gl.uniform1f(p.at.u_sky, f.sky);
       gl.uniform4f(
         p.at.u_lamp,
         f.lamp.u,
@@ -482,6 +561,8 @@ export function createScene(
     gl.uniform1f(m.at.u_mirror, 1);
     gl.uniform3f(m.at.u_eye, eye[0], eye[1], eye[2]);
     gl.uniform3f(m.at.u_key, key[0], key[1], key[2]);
+    gl.uniform3f(m.at.u_tint, ...light.tint);
+    gl.uniform1f(m.at.u_night, light.night);
     gl.uniform1f(m.at.u_side, f.side);
     const waves = new Float32Array(16);
     f.waves.slice(-4).forEach((w, i) => {
@@ -504,6 +585,8 @@ export function createScene(
       select(programs.room);
       gl.uniform4f(programs.room.at.u_table, ...onScreen(f.matrix));
       gl.uniform1f(programs.room.at.u_front, front);
+      gl.uniform3f(programs.room.at.u_tint, ...light.tint);
+      gl.uniform1f(programs.room.at.u_night, light.night);
       pass(programs.room, screen);
     };
     if (f.close < 1) room(plain ? -1 : 0);
@@ -533,6 +616,11 @@ export function createScene(
       gl.uniform1f(programs.motes.at.u_snow, 1);
       pass(programs.motes, snow, gl.POINTS);
     }
+    select(programs.wind);
+    gl.uniform2f(programs.wind.at.u_view, canvas.width, canvas.height);
+    gl.uniform1f(programs.wind.at.u_size, ratio);
+    gl.uniform1f(programs.wind.at.u_still, f.still ? 1 : 0);
+    pass(programs.wind, wind);
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   }
@@ -579,11 +667,12 @@ export function createScene(
             },
           ])
         : null;
-      const next = random(23);
+      const next = seeded(23);
       const flakes: number[] = [];
       const kinds: number[] = [];
+      const carried: number[] = [];
       for (const b of beacons)
-        for (let i = 0; i < b.snow * (phone ? 90 : 170); i++) {
+        for (let i = 0; i < b.falling * (phone ? 90 : 170); i++) {
           const [a, far] = [next() * 2 * Math.PI, Math.sqrt(next()) * 2100];
           flakes.push(
             b.u + (Math.cos(a) * far) / 25_480,
@@ -591,14 +680,31 @@ export function createScene(
             next(),
             next(),
           );
-          kinds.push(0.55 + 0.45 * b.snow, b.elevationM);
+          kinds.push(0.55 + 0.45 * b.falling, b.elevationM);
+          // rain is too quick to be carried as far
+          const drift = (b.wind?.speedMs ?? 0) * (b.rain ? 40 : 220);
+          carried.push(
+            (b.wind?.east ?? 0) * drift,
+            -(b.wind?.north ?? 0) * drift,
+            b.rain ? 1 : 0,
+          );
         }
       snow = flakes.length
         ? mesh([
             { slot: 3, size: 4, data: new Float32Array(flakes) },
             { slot: 4, size: 2, data: new Float32Array(kinds) },
+            { slot: 0, size: 3, data: new Float32Array(carried) },
           ])
         : null;
+    },
+    setWind(lines) {
+      drop(wind);
+      wind = ribbons(lines);
+    },
+    setKey(next) {
+      light = next;
+      key = unit(next.key);
+      shadowsDue = true;
     },
     setPlain(next) {
       plain = next;
@@ -611,9 +717,20 @@ export function createScene(
       canvas.height = ch;
     },
     dispose() {
-      for (const m of [model, glass, screen, curtain, haze, dust, beams, snow])
+      for (const m of [
+        model,
+        glass,
+        screen,
+        curtain,
+        haze,
+        dust,
+        beams,
+        snow,
+        wind,
+      ])
         drop(m);
       for (const t of textures) gl.deleteTexture(t);
+      gl.deleteFramebuffer(shadows);
       for (const p of Object.values(programs)) gl.deleteProgram(p.gl);
     },
   };
