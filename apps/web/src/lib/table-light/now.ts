@@ -10,7 +10,9 @@ const HOUR_MS = 3_600_000;
 /**
  * The sun now; null when the data has no such hour. The API gives it for the middle of each
  * hour (services/api `sun_at`), so a curve through the three nearest hours says where it is in
- * between, and in the first half hour, which has none before it: within 0.2° of the almanac.
+ * between, and in the first half hour, which has none before it. Against the almanac on 23
+ * December it is at most 0.3° off in height and 0.5° in direction; in May, in that first half
+ * hour, 1.1° and 5°.
  */
 export function sunNow(hours: HourForecast[], now: Date): Sun | null {
   const t = now.getTime();
@@ -134,6 +136,10 @@ export type Wind = {
   north: number;
   speedMs: number;
 };
+
+/** Whether anybody says how the air moves there; a calm needs no direction. */
+export const windKnown = (w: ResortWeather | undefined): boolean =>
+  w?.windSpeedMs != null && (w.windDirDeg != null || w.windSpeedMs < CALM_MS);
 
 /** What moves over a resort this hour; the API's direction is where the wind comes from. */
 export function airOver(w: ResortWeather | undefined): {

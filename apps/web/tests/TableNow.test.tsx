@@ -64,6 +64,7 @@ describe("the valley's line on the table (SPEC-hakuba-table T7)", () => {
     expect(cell("air")).toHaveAttribute("data-stale");
     expect(cell("lifts")).not.toHaveAttribute("data-stale");
     expect(screen.getByRole("region")).not.toHaveTextContent("cloudy");
+    expect(cell("air").querySelector(".lucide-thermometer")).not.toBeNull();
   });
 
   it("shows a dash, never a zero, for what nobody reported", () => {

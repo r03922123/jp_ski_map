@@ -138,7 +138,7 @@ What the table should feel like: a window on the valley this hour, with nothing 
 
 | Shows | Reads | Draws |
 |---|---|---|
-| Sun | `sun` of `/api/snow/ski-days`, which is for the middle of each hour: a curve through three hours, within 0.2° of the almanac | The key light and the ridges' shadows, from its true direction and height; its colour is what the air leaves of white light (Rayleigh scattering over Kasten and Young's air mass), so redder when low; cold and dim below the horizon. Without this hour in the data, T6's lamp |
+| Sun | `sun` of `/api/snow/ski-days`, which is for the middle of each hour: a curve through three hours, on 23 December at most 0.3° (height) and 0.5° (direction) off the almanac | The key light and the ridges' shadows, from its true direction and height; its colour is what the air leaves of white light (Rayleigh scattering over Kasten and Young's air mass), so redder when low; cold and dim below the horizon. Without this hour in the data, T6's lamp |
 | Sky | `weatherCode` of `/api/weather` | The larger the share of resorts with a cloudy, wet or snowy hour, the softer the shadows and the thicker the haze |
 | Snow, rain | the same, for each resort | Flakes or drops over that resort only, drifting with its wind |
 | Wind | `windSpeedMs`, `windDirDeg` | Ribbons of air over the ground, faster with speed, 300 times as fast as real. At the resorts the wind is the forecast's; between them it is worked out (below). Calm air has none |

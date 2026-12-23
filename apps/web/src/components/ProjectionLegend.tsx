@@ -14,6 +14,7 @@ import {
 import { shortResortName } from "@/lib/resort-name";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { oldestBySource } from "@/lib/snow-source";
+import { cn } from "@/lib/utils";
 import { span, valleyNow } from "@/lib/valley-now";
 import { weatherKindOf } from "@/lib/weather-ui";
 
@@ -26,6 +27,7 @@ export function ProjectionLegend({
   snow,
   weather,
   weatherAt,
+  weatherOld = false,
   hours,
   hour,
   onHour,
@@ -38,6 +40,8 @@ export function ProjectionLegend({
   snow: ResortSnow[];
   weather: ResortWeather[];
   weatherAt: string | null;
+  /** over 90 minutes old: dimmed, as on the table's line */
+  weatherOld?: boolean;
   /** the forecast hours the sunlight can be set to, and the one it is at */
   hours: HourForecast[];
   hour: number;
@@ -123,7 +127,7 @@ export function ProjectionLegend({
       )}
       {shown === "air" && (
         <>
-          <p className="font-medium" data-air>
+          <p className={cn("font-medium", weatherOld && "opacity-60")} data-air>
             {[kind && t.weatherKind[kind], windMs && t.windRange(span(windMs))]
               .filter(Boolean)
               .join(" · ") || "—"}

@@ -567,7 +567,7 @@ export function MapShell() {
   const region = useRegion(resorts.data?.find((r) => r.id === area));
   const leaveArea = () => {
     setArea(null);
-    setValleyAsked((n) => n + 1);
+    frameValley();
     card.close();
     // back to the resort's label, once its card has closed
     requestAnimationFrame(() =>
@@ -617,7 +617,13 @@ export function MapShell() {
     setValleyAsked((n) => n + 1);
   };
   const panelsBack = useRef<HTMLButtonElement>(null);
+  const heldFocus = useRef(false);
   const fold = (away: boolean) => {
+    // asked now: some of it is gone, not hidden, once folded
+    heldFocus.current =
+      away &&
+      document.activeElement?.closest("[data-sheet], [data-guide-button]") !=
+        null;
     setFolded(away);
     if (away) setLayersOpen(false);
     if (!area && !handMoved.current) frameValley();
@@ -629,16 +635,19 @@ export function MapShell() {
   useEffect(() => {
     if (!immersed) return;
     // what is folded away can't hold the focus
-    if (document.activeElement?.closest("[data-sheet], [data-guide-button]"))
-      panelsBack.current?.focus({ preventScroll: true });
+    if (heldFocus.current) panelsBack.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) unfoldRef.current();
+      if (e.key === "Escape" && !e.defaultPrevented && !busy.current)
+        unfoldRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [immersed]);
   const unfoldRef = useRef(unfold);
   unfoldRef.current = unfold;
+  // Escape is first for what is open over the model
+  const busy = useRef(false);
+  busy.current = card.view !== null || layersOpen;
 
   // the whole valley on the table is no place looked at: search from the village, as on the
   // map's opening view
@@ -1581,6 +1590,7 @@ export function MapShell() {
             snow={[...snowByResort.values()]}
             weather={weather.data?.resorts ?? []}
             weatherAt={weatherAt}
+            weatherOld={weatherOld}
             hours={hours}
             hour={hour}
             onHour={setPickedHour}
