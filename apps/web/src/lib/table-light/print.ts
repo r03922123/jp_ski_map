@@ -73,8 +73,13 @@ const LINES = [
   `${SURVEY_M[1]} M`,
   `${SURVEY_M[0]} M`,
 ] as const;
-/** Half of each row is for the print, half for a solid patch and the hatching. */
 const LETTERS_FROM = 2;
+/** The bearings the compass says in figures, in the two rows of S and W. */
+const BEARINGS = [30, 60, 120, 150, 210, 240, 300, 330] as const;
+const bearingAt = (i: number) => [
+  200 + (i % 4) * 120,
+  ROW * (LETTERS_FROM + 2 + Math.floor(i / 4)),
+];
 
 /** The print as a picture; null where a page may not draw one. */
 export function drawPrint(): HTMLCanvasElement | null {
@@ -90,6 +95,10 @@ export function drawPrint(): HTMLCanvasElement | null {
   g.font = "600 40px ui-monospace, Menlo, Consolas, monospace";
   LINES.forEach((line, i) => {
     g.fillText(line, 8, ROW * (i + 0.5));
+  });
+  BEARINGS.forEach((deg, i) => {
+    const [x, y] = bearingAt(i);
+    g.fillText(String(deg).padStart(3, "0"), x + 4, y + ROW / 2);
   });
   // the hatching at the end of a letter's row
   for (let x = 0; x < 240; x += 16) {
@@ -113,6 +122,8 @@ type Print = {
 type Rgba = readonly [number, number, number, number];
 const LIME: Rgba = [0.97, 0.9, 0.16, 0.85];
 const CYAN: Rgba = [0.16, 0.9, 1, 0.8];
+const WHITE: Rgba = [0.92, 1, 1, 1];
+const FAINT: Rgba = [0.16, 0.9, 1, 0.55];
 
 /** Every piece of print as triangles. */
 export function printed(): Print {
@@ -175,9 +186,15 @@ export function printed(): Print {
     flat(start, 1_090, 7_600, 610, [0, ROW, 800, ROW], LIME);
   }
 
-  // the compass's letters
-  ["N", "E", "S", "W"].forEach((_, i) => {
-    const a = (i * Math.PI) / 2;
+  // the compass's letters, north the brightest, and its bearings in between
+  const onRing = (
+    deg: number,
+    wide: number,
+    tall: number,
+    box: number[],
+    color: Rgba,
+  ) => {
+    const a = (deg * Math.PI) / 180;
     const far = COMPASS_RADIUS_M * 1.06;
     const at = [
       0.5 + (Math.sin(a) * far) / SPAN_M[0],
@@ -187,14 +204,27 @@ export function printed(): Print {
     piece(
       [at, at, at, at],
       [
-        [-380, 480],
-        [380, 480],
-        [380, -480],
-        [-380, -480],
+        [-wide, tall],
+        [wide, tall],
+        [wide, -tall],
+        [-wide, -tall],
       ],
-      [0, ROW * (LETTERS_FROM + i), 40, ROW],
-      CYAN,
+      box,
+      color,
     );
+  };
+  for (let i = 0; i < 4; i++) {
+    const size = i === 0 ? 1.35 : 1;
+    onRing(
+      i * 90,
+      380 * size,
+      480 * size,
+      [0, ROW * (LETTERS_FROM + i), 40, ROW],
+      i === 0 ? WHITE : CYAN,
+    );
+  }
+  BEARINGS.forEach((deg, i) => {
+    onRing(deg, 480, 330, [...bearingAt(i), 80, ROW], FAINT);
   });
 
   // the survey's scale: a post beside the block, as tall as the heights it stands for
