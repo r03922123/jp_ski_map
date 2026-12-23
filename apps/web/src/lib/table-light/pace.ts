@@ -1,5 +1,5 @@
 /** Over this between two animation frames, one came late (30 a second, as when saving power, is fine). */
-const LATE_MS = 42;
+export const LATE_MS = 42;
 /** This much late time in a row costs the light a step; the frame guard needs a second. */
 const ENOUGH_MS = 250;
 /** One long stop is a page loading or a tab coming back, not a slow device. */

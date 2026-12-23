@@ -1296,7 +1296,7 @@ export function MapShell() {
         <div
           data-map-controls
           className={cn(
-            "pointer-events-none fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] [&>*]:pointer-events-auto right-[max(0.625rem,var(--safe-right))] flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:639px)]:flex-row max-md:[@media(max-height:639px)]:flex-wrap max-md:[@media(max-height:639px)]:justify-end max-md:[@media(max-height:639px)]:max-w-[calc(100vw-1.25rem)] md:top-4 md:right-4",
+            "pointer-events-none fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] [&>*]:pointer-events-auto right-[max(0.625rem,var(--safe-right))] flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:639px)]:flex-row max-md:[@media(max-height:639px)]:flex-wrap max-md:[@media(max-height:639px)]:justify-end max-md:[@media(max-height:639px)]:max-w-[calc(100vw-1.25rem)] md:top-[calc(1rem+var(--safe-top))] md:right-[max(1rem,var(--safe-right))]",
             // an open menu may reach down over a short phone's sheet (z-10) and card (z-30)
             layersOpen ? "z-[5] max-md:z-[35]" : "z-[5]",
           )}
@@ -1334,7 +1334,7 @@ export function MapShell() {
               )}
             </button>
             {layersOpen && (
-              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:639px)]:top-13 max-md:[@media(max-height:639px)]:right-0 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] max-md:[@media(min-height:480px)]:max-h-[min(60dvh,calc(100dvh-var(--trip-header-height)-var(--safe-top)-var(--safe-bottom)-5rem))] overflow-auto">
+              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:639px)]:top-13 max-md:[@media(max-height:639px)]:right-0 [@media(max-height:479px)]:top-13 [@media(max-height:479px)]:right-0 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] max-md:[@media(min-height:480px)]:max-h-[min(60dvh,calc(100dvh-var(--trip-header-height)-var(--safe-top)-var(--safe-bottom)-5rem))] overflow-auto">
                 <legend className="sr-only">{t.mapLayers}</legend>
                 {[
                   {
@@ -1526,7 +1526,7 @@ export function MapShell() {
           type="button"
           data-region-back
           onClick={leaveArea}
-          className="surface fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] left-[max(0.75rem,var(--safe-left))] z-[5] flex min-h-11 items-center gap-1 rounded-full pr-4 pl-2.5 text-sm font-semibold text-slate-800 md:top-4 md:left-[27rem]"
+          className="surface fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] left-[max(0.75rem,var(--safe-left))] z-[5] flex min-h-11 items-center gap-1 rounded-full pr-4 pl-2.5 text-sm font-semibold text-slate-800 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(27rem+var(--safe-left))]"
         >
           <ChevronLeft size={20} aria-hidden />
           {t.wholeValley}
@@ -1587,7 +1587,8 @@ export function MapShell() {
           className={cn(
             "pointer-events-none fixed z-[4] max-md:right-15 max-md:left-2 max-md:bottom-[calc(var(--safe-bottom)+0.75rem)] md:bottom-14",
             immersed
-              ? "md:left-1/2 md:-translate-x-1/2"
+              ? // on its side a phone has it on the window's edge, in the middle
+                "md:left-1/2 md:-translate-x-1/2 [@media(max-height:479px)]:right-auto! [@media(max-height:479px)]:left-1/2! [@media(max-height:479px)]:-translate-x-1/2 [@media(max-height:479px)]:bottom-[max(0.5rem,var(--safe-bottom))]!"
               : "max-md:hidden md:left-[27rem]",
           )}
         >

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { LngLat } from "@/lib/route-geo";
+import { type LngLat, SHORT_SCREEN_PX } from "@/lib/route-geo";
 
 /**
  * The Hakuba table (SPEC-hakuba-table): the valley as a block of terrain with cut edges.
@@ -14,6 +14,15 @@ export const TABLE_PITCH = 60;
 export const TABLE_BEARING = -74;
 /** On an upright phone, up the valley from the south, so that the long side runs away. */
 const UPRIGHT_BEARING = -16;
+/** With the screen to itself, along the row of resorts, so that it stands as tall as the phone. */
+const ROW_BEARING = 5;
+/** And on its side, or on a desk, turned until the block's cut south edge is out of sight. */
+const WIDE_BEARING = -72;
+/**
+ * Further on a phone, where the frame reaches past the model's corner sooner. Under Safari's
+ * tabs the near resorts would then stand on the bottom line, so a little less.
+ */
+const shortBearing = (height: number) => (height < 320 ? -76 : -84);
 /** There the frame may run out at the sides, for a bigger block. */
 const UPRIGHT_FRAME = 0.4;
 /** The block of terrain, degrees (pipeline terrain.py BLOCK). */
@@ -57,22 +66,35 @@ const valley = (frame: number): Spot[] => [
   [BLOCK.west, BLOCK.south, 2700],
   [BLOCK.west, BLOCK.north, 2900],
 ];
-/** The resorts and the Alps behind them: the hills to the east may run out of the screen. */
-const HEART: Record<"wide" | "upright", Spot[]> = {
+/** The resorts and the summits behind them: the rest may run out of the screen on every side (T10). */
+const HEART: Record<"wide" | "upright" | "across", Spot[]> = {
   wide: [
+    // the first and the last resort of the row, with room for half a label
+    [137.803, 36.552, 800],
+    [137.888, 36.785, 850],
+    // the nearest to you: the lowest on the screen
+    [137.846, 36.62, 750],
+    // Kashimayari, Goryu and Shirouma, the skyline
+    [137.747, 36.624, 2889],
+    [137.7527, 36.6583, 2814],
+    [137.7585, 36.7587, 2932],
+  ],
+  // up the row of resorts: the first at the foot, the last under the skyline
+  upright: [
+    [137.803, 36.556, 800],
+    [137.785, 36.65, 1500],
+    // with room beside it for the map's buttons and its own name
+    [137.915, 36.777, 850],
+    [137.7585, 36.7587, 2932],
+  ],
+  // a projection on an upright phone: the whole row across it, with room for the end labels
+  across: [
     [BLOCK.west + 0.012, BLOCK.south + 0.012, 0],
     [BLOCK.west + 0.012, BLOCK.north - 0.012, 0],
     [137.915, BLOCK.south + 0.012, 500],
     [137.915, BLOCK.north - 0.012, 500],
     [BLOCK.west, BLOCK.south, 2700],
     [BLOCK.west, BLOCK.north, 2900],
-  ],
-  // up the valley: the crest on the left edge, the last resort on the right one
-  upright: [
-    [137.735, BLOCK.south + 0.02, 500],
-    [137.895, BLOCK.south + 0.02, 500],
-    [137.735, 36.82, 2700],
-    [137.905, 36.82, 800],
   ],
 };
 const ORIGIN = { lng: 137.85, lat: 36.69 };
@@ -105,10 +127,19 @@ export function panorama({
     height,
     padding,
     spots: alone
-      ? HEART[upright && !across ? "upright" : "wide"]
+      ? HEART[upright ? (across ? "across" : "upright") : "wide"]
       : valley(upright ? UPRIGHT_FRAME : 1),
     centreM: CENTRE_ELEVATION_M,
-    bearing: upright && !across ? UPRIGHT_BEARING : TABLE_BEARING,
+    bearing:
+      upright && !across
+        ? alone
+          ? ROW_BEARING
+          : UPRIGHT_BEARING
+        : alone && !upright
+          ? height < SHORT_SCREEN_PX
+            ? shortBearing(height)
+            : WIDE_BEARING
+          : TABLE_BEARING,
   });
 }
 

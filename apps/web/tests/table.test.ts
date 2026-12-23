@@ -31,6 +31,21 @@ describe("panorama", () => {
     expect(panorama({ ...upright, across: true }).bearing).toBe(-74);
   });
 
+  it("alone, stands as the window does", () => {
+    const alone = (width: number, height: number) =>
+      panorama({
+        width,
+        height,
+        padding: { top: 100, right: 0, bottom: 60, left: 0 },
+        alone: true,
+      }).bearing;
+    expect(alone(402, 874)).toBe(5);
+    expect(alone(1440, 900)).toBe(-72);
+    // a phone on its side, however wide
+    expect(alone(932, 402)).toBe(-84);
+    expect(alone(874, 292)).toBe(-76);
+  });
+
   it("has the valley's middle in view", () => {
     const cam = panorama(phone);
     expect(cam.center[0]).toBeGreaterThan(137.72);

@@ -120,9 +120,9 @@ export function TableNow({
     <section
       aria-label={t.valleyNow}
       data-table-now
-      className="table-glass pointer-events-auto rounded-md text-[#eafcff]"
+      className="table-glass pointer-events-auto rounded-md text-[#eafcff] in-data-immersed:[@media(max-height:479px)]:flex in-data-immersed:[@media(max-height:479px)]:whitespace-nowrap"
     >
-      <p className="flex items-baseline gap-2 px-3 pt-2 text-[11px] text-[#c9bfae] tabular-nums">
+      <p className="flex items-baseline gap-2 px-3 pt-2 in-data-immersed:[@media(max-height:479px)]:items-center in-data-immersed:[@media(max-height:479px)]:pt-0 text-[11px] text-[#c9bfae] tabular-nums">
         {now.getTime() > 0 && (
           <time
             dateTime={now.toISOString()}
@@ -149,7 +149,7 @@ export function TableNow({
             aria-label={parts
               .map((p) => `${p.name} ${`${p.value} ${p.unit}`.trim()}`)
               .join(", ")}
-            className="flex min-h-11 flex-auto not-first:shrink-0 items-center justify-center gap-2.5 border-[#7fefff]/20 px-2.5 max-md:flex-wrap max-md:gap-x-1.5 max-md:gap-y-0 max-md:px-1.5 not-first:border-l hover:bg-[#7fefff]/10"
+            className="flex min-h-11 flex-auto not-first:shrink-0 items-center justify-center gap-2.5 border-[#7fefff]/20 px-2.5 max-md:flex-wrap in-data-immersed:[@media(max-height:479px)]:flex-nowrap in-data-immersed:[@media(max-height:479px)]:border-l max-md:gap-x-1.5 max-md:gap-y-0 max-md:px-1.5 not-first:border-l hover:bg-[#7fefff]/10"
           >
             {parts.map(({ Icon, name, value, unit }) => (
               <span

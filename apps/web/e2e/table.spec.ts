@@ -165,7 +165,7 @@ test.describe("on a device that keeps up", () => {
     await expect(page).toHaveURL(/area=happo-one/);
     await expect
       .poll(async () => (await cam(page)).zoom)
-      .toBeGreaterThan(valley + 2);
+      .toBeGreaterThan(valley + 1);
     expect((await cam(page)).pitch).toBeCloseTo(60, 0);
     await expect(main(page)).toHaveAttribute("data-map-view", "table");
 

@@ -66,7 +66,12 @@ import { addPmtiles } from "@/lib/pmtiles";
 import type { Projection } from "@/lib/projection";
 import type { Region } from "@/lib/region";
 import type { RideStopMark } from "@/lib/ride-stops";
-import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
+import {
+  type LngLat,
+  MD_BREAKPOINT_PX,
+  mapPadding,
+  SHORT_SCREEN_PX,
+} from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
 import type { ResortSnow } from "@/lib/snow-contract";
@@ -527,7 +532,11 @@ export default function MapView({
       attributionControl={{
         customAttribution: MAP_ATTRIBUTION,
         // MapLibre's own cut-off is 640 px, but the sheet covers the corner up to `md`
-        compact: window.innerWidth < MD_BREAKPOINT_PX || undefined,
+        // and on its side a phone has no line to spare for them
+        compact:
+          window.innerWidth < MD_BREAKPOINT_PX ||
+          window.innerHeight < SHORT_SCREEN_PX ||
+          undefined,
       }}
       interactiveLayerIds={[
         LODGING_LAYER,
