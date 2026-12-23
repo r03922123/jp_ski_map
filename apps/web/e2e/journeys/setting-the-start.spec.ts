@@ -629,25 +629,26 @@ for (const dev of DEVICES) {
     test("a bare visit opens on the map; the first useful action is clear", async ({
       page,
     }) => {
+      test.setTimeout(90_000);
       await page.goto("/");
       await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
         timeout: 30_000,
       });
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(searchBox(page)).toBeInViewport();
-      // the in-destination home: what to do now, from Hakuba Station until located
-      // over the table the panel starts low: the first departure only. Without a GPU this
-      // browser is too slow for the table, and gets the flat map once that is measured
+      // the in-destination home: what to do now, from Hakuba Station until located.
+      // The table has no panel until it is asked for (table-first.spec.ts). Without a GPU this
+      // browser is too slow for it, and gets the flat map and its panels once that is measured
       if (process.env.E2E_TABLE !== "1") {
         await expect(page.locator("main")).toHaveAttribute(
           "data-table-look",
           "slow",
-          { timeout: 15_000 },
+          { timeout: 30_000 },
         );
         await expect(
-          page.getByRole("button", { name: "Next bus" }),
+          page.getByRole("button", { name: "All buses" }),
         ).toBeInViewport();
-      }
+      } else await page.getByRole("button", { name: "Search · Today" }).click();
+      await expect(searchBox(page)).toBeInViewport();
       await expect(
         page.getByRole("region", { name: "Next departures" }),
       ).toBeInViewport();

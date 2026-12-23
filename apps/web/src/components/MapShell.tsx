@@ -163,7 +163,9 @@ export function MapShell() {
     setRouteSetup(false);
     setMapEndpoint(null);
     if (reason === "cancel") edit({ type: "tripCancelled" });
-    // out of the trip is the table as the app opens (T9); a map with panels keeps them
+    // out of the trip is the table as the app opens (T9), framed anew for its panel later; a
+    // map with panels keeps them
+    handMoved.current = false;
     setFolded(true);
     requestAnimationFrame(() => {
       (

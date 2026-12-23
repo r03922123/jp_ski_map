@@ -63,7 +63,7 @@ test.describe("390 px", () => {
     await shot("home-peek.png");
     await handle(page).press("ArrowUp");
     await handle(page).press("ArrowUp");
-    await expect(page.locator("[data-ranked-resort]")).toHaveCount(10);
+    await expect(page.locator("[data-snow-row]")).toHaveCount(10);
     await shot("home-full.png");
   });
 

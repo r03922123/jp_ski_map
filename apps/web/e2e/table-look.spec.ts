@@ -56,7 +56,7 @@ test.describe("390 px", () => {
   const ready = async (page: Page) => {
     await open(page);
     await tableLit(page);
-    await expect(page.locator("[data-departure-mins]").first()).toBeVisible();
+    await expect(page.locator("[data-table-now]")).toBeVisible();
     // the phone folds the map's credits after five seconds
     await expect(page.locator(".maplibregl-compact-show")).toHaveCount(0, {
       timeout: 10_000,
