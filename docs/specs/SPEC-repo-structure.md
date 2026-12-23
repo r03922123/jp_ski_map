@@ -76,3 +76,12 @@ are checked from its debug log and `gemini skills list`; loading a subproject's 
    Baseline: mean file recall 0.86, right command 7 of 10. Fail if mean recall drops by more than 0.10 or the
    command count drops by more than 1. With n = 10 only large effects are visible.
 4. All CI jobs and the web build pass.
+
+## Result (2026-12-23)
+
+- **Loading.** In a clean clone Antigravity listed the three skills, reached `ml/AGENTS.md` through the root table and
+  was denied a `cat` of the secret file's name. Claude Code's log shows all four subproject files loading. Gemini CLI
+  loaded the root rules, the hook and the three skills once the folder was trusted.
+- **Navigation passes, and is not better.** Mean recall 0.943 to 0.875 (paired difference -0.068, standard error 0.042,
+  n = 10 questions, 3 rounds each side; the 2 answers of the first round that failed to parse were asked again).
+  Right command 0.83 to 0.87 (+0.03, SE 0.08). Tokens per question 119,900 to 111,400 (-8,500, SE 2,500).
