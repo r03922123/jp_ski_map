@@ -6,12 +6,7 @@ import { ElevationProfile, type SlopePin } from "@/components/ElevationProfile";
 import { HeroStat } from "@/components/HeroStat";
 import { LiftStatusBar } from "@/components/LiftStatusBar";
 import { MapCard } from "@/components/MapCard";
-import {
-  fmtSnow,
-  HourStrip,
-  minus,
-  SkiDayStrip,
-} from "@/components/SkiDayStrip";
+import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
 import type {
   ElevationProfile as Profile,
@@ -23,6 +18,7 @@ import { type Messages, useI18n } from "@/lib/i18n";
 import { liftsText, type ResortSummary } from "@/lib/ski-stats";
 import {
   fmtCm,
+  headlineDepth,
   pointLabel,
   type ResortSnow,
   reportedHeight,
@@ -33,7 +29,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * A resort's page (SPEC-snow-presentation; direction B, "the mountain leads"). It opens as a
- * half sheet: new snow, the summit's temperature and the slope. The full page pins the
+ * half sheet: the snow depth, the summit's temperature and the slope. The full page pins the
  * numbers to the slope and goes on with lifts, the ski day, the hours and the resort's facts.
  */
 export function ResortCard({
@@ -122,6 +118,7 @@ export function ResortCard({
         ? t.noLiftsRunning // in season, but the resort's own count is 0
         : t.closedNow;
   const today = skiDays?.days[0];
+  const depth = headlineDepth(snow);
   const now = useNow(60_000);
 
   return (
@@ -164,12 +161,20 @@ export function ResortCard({
             className="flex items-end gap-6 px-5 pt-3"
           >
             <HeroStat
-              data-snow-new=""
-              label={t.newSnow24h}
-              value={snow?.newSnowCm == null ? null : fmtSnow(snow.newSnowCm)}
+              // the number on the resort's map label. New snow is another number: beside a
+              // 60 cm label, its 0 read as a mistake
+              data-snow-depth=""
+              label={
+                depth && !depth.reported
+                  ? t.depthAtSummit
+                  : snow?.reportedDepthAt
+                    ? `${t.sortDepth} · ${pointLabel(snow.reportedDepthAt, locale)}`
+                    : t.sortDepth
+              }
+              value={depth && `${Math.round(depth.cm)}`}
               unit="cm"
-              source={snow?.newSnowSource}
-              at={snow?.newSnowAsOf}
+              source={snow?.source}
+              at={snow?.asOf}
               onSky
             />
             <HeroStat

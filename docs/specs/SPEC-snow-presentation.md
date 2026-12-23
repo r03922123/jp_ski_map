@@ -9,7 +9,7 @@ The API does every sum and every rule; the web only draws what it is given.
 
 | Card | Hero | Second | Source and time | No data |
 |---|---|---|---|---|
-| Resort page, sky | New snow, past 24 h (48px) | Summit temperature, marked "Forecast" | Right under each number | "—" |
+| Resort page, sky | Snow depth, the number on its map pin, with the measuring point (48px); no report: the model's "Summit depth" | Summit temperature, marked "Forecast" | Right under each number | "—" |
 | Elevation profile | The slope line, base to summit | Depth, temperature and lifts pinned at their own height | Under the drawing | No terrain: a straight line between the stated heights |
 | Lifts | "n / m open" | Bar, one segment per lift: grey none, yellow some, green all | Under the bar, with the resort's update time | "— / m" from the catalogue, no bar colour |
 | Snow surface | One chip: powder, groomed, icy, wet, spring | – | Beside the chip | No chip at all |
@@ -20,11 +20,14 @@ The API does every sum and every rule; the web only draws what it is given.
 | Departure row (56px) | Minutes until it leaves | Line, where to, clock time | – | A bus that has left fades to 40% |
 | Chosen trip | Whole time (32px) | One bar, a coloured piece a leg | – | A leg with no time gets an even share |
 
-The resort opens as a half sheet (new snow, summit, slope); "Full report" gives the whole page. The home sheet has
+The resort opens as a half sheet (snow depth, summit, slope); "Full report" gives the whole page. The home sheet has
 three stages: 18% the next departure, 52% the board, 92% the ranking. From 768 px wide all of it stands in one
 380 px column beside the map. Offline, a 28 px strip on top gives the time of the data, and countdowns become the
 saved clock times, marked "cached".
 
+- The resort page has no 24-hour new snow (owner, 2026-12-23): under a pin that says 60 cm, a big 0 cm read as a
+  mistake. New snow stays in the ranking, the table's snow view, the
+  ski day and a searched place's snow lines, where it is labelled.
 - A depth reported at one point is drawn with that point's name (黒菱). Its height isn't published, so its pin sits
   at mid-slope, is labelled with the name, and never says "base" or "summit".
 - Older than 90 minutes: the number turns grey and its source gets a clock.
