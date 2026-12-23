@@ -52,6 +52,31 @@ test.describe("on a device that keeps up", () => {
       use(tableSeen(new URL(baseURL ?? "").origin, "full")),
   });
 
+  test("a searched resort's card and the way back to today stay in the side panel", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    await page
+      .getByRole("combobox", { name: "Search hotel or place" })
+      .fill("iwatake");
+    await page
+      .getByRole("option", { name: /Iwatake/ })
+      .first()
+      .click();
+    // over the table the panel is short: the card used to hang out of it, over the map
+    const last = page.getByRole("button", { name: "Show all of today" });
+    await expect(last).toBeVisible({ timeout: 30_000 });
+    await expect(async () => {
+      const panel = await page.locator("[data-sheet]").boundingBox();
+      const row = await last.boundingBox();
+      if (!panel || !row) throw new Error("not laid out");
+      expect(row.y + row.height).toBeLessThanOrEqual(
+        panel.y + panel.height + 1,
+      );
+    }).toPass({ timeout: 5_000 });
+  });
+
   test.describe("with a finger", () => {
     test.use({ hasTouch: true, isMobile: true });
 

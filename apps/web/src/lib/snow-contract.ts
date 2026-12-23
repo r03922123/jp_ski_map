@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { fetchResortSnow, type ResortSnow } from "@/lib/api";
-import type { Messages } from "@/lib/i18n/en";
 
 /** The API's record (services/api snow/conditions.py), generated into api-types.ts. */
 export type { ResortSnow } from "@/lib/api";
@@ -98,26 +97,6 @@ export function headlineDepth(
   return null;
 }
 
-/** The API's source names in the reader's language; an unknown one is shown as sent. */
-export function sourceLabel(source: string, t: Messages): string {
-  switch (source) {
-    case "Reported by the resort (hakubavalley.com)":
-      return t.sourceResort;
-    case "Reported depth (Weathernews)":
-      return t.sourceWeathernews;
-    case "Open-Meteo model estimate":
-      return t.sourceModel;
-    case "Weathernews forecast":
-      return t.sourceWeathernewsForecast;
-    case "Open-Meteo forecast":
-      return t.sourceOpenMeteoForecast;
-    case "No depth data":
-      return t.sourceNone;
-    default:
-      return source;
-  }
-}
-
 // The measuring points the resorts publish (seen 2026-12-22), for readers without Japanese
 const POINT_EN: Record<string, string> = {
   黒菱: "Kurobishi",
@@ -147,25 +126,4 @@ export function reportedHeight(
 /** Format a nullable metric: null renders as "—". */
 export function fmtCm(v: number | null | undefined): string {
   return v == null ? "—" : `${Math.round(v)} cm`;
-}
-
-export function fmtTempC(v: number | null | undefined): string {
-  return v == null ? "—" : `${Math.round(v)}°C`;
-}
-
-export function formatSnowAsOf(
-  iso: string | null | undefined,
-  locale: "en" | "ja" = "en",
-): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString(locale === "ja" ? "ja-JP" : "en-GB", {
-    timeZone: "Asia/Tokyo",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
 }

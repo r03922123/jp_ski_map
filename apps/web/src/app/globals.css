@@ -597,3 +597,53 @@
     transition: none;
   }
 }
+
+/* v1.38: the map's own buttons. Phones: one strip, so three buttons read as one thing and
+   cover less map; a row where a column would reach the credits. From md: apart, as before */
+[data-map-buttons] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+@media (width < 48rem) {
+  [data-map-buttons] {
+    gap: 0;
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow:
+      0 4px 20px #1634491f,
+      0 1px 4px #10334c21;
+  }
+  [data-map-buttons] > button {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  [data-map-buttons] > button + button,
+  [data-map-buttons] > fieldset + button {
+    border-radius: 0 0 22px 22px;
+    border-top: 1px solid var(--border);
+  }
+  @media (height < 640px) {
+    [data-map-buttons] {
+      flex-direction: row;
+    }
+    [data-map-buttons] > button + button,
+    [data-map-buttons] > fieldset + button {
+      border-radius: 999px;
+      border-top: 0;
+    }
+  }
+}
+/* a phone's compass turns the map back to north: facing north there is nothing to turn.
+   Where a sheet has already sent the zoom buttons away, its empty frame goes too */
+@media (width < 48rem) and (pointer: coarse) {
+  .maplibregl-map:not([data-turned]) .maplibregl-ctrl-compass,
+  :has(> [data-sheet]:not([data-phone-hidden]))
+    .maplibregl-map:not([data-turned])
+    .maplibregl-ctrl-bottom-right
+    > .maplibregl-ctrl-group {
+    display: none;
+  }
+}

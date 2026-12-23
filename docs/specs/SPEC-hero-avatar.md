@@ -68,7 +68,7 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
   - `rider.ts` migration test: v1 `hakuba:rider` JSON (stamps, quests, stats) migrates to v2 intact; corrupt or oversized `avatarDataUrl` is rejected safely.
   - `HeroMarker.tsx` test: renders custom `<img>` when `avatarDataUrl` is provided, mirrors with `facesLeft()`, and falls back to `HERO` `PixelSprite` when unset.
 - **Manual / E2E:** Verify camera/file picker flow on mobile viewport (`dev:https` for real camera) and confirm `Hero` renders on MapLibre after reload.
-- **Phone layout:** Keep 8 px below the search panel and 8 px between the avatar and Cams. On short screens, show the controls side by side to the left of the compass. Check the empty search box, a selected place with Directions, and the two-box directions panel in Chromium and WebKit.
+- **Phone layout:** Keep 8 px below the search panel and 8 px between the avatar and the strip of map buttons. Below 760 px of height the avatar is left out, and below 640 px the strip lies as a row (SPEC-web-app v1.38). Check the empty search box, a selected place with Directions, and the two-box directions panel in Chromium and WebKit.
 
 ## Boundaries
 

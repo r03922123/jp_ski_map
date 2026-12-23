@@ -753,3 +753,32 @@ This replaces earlier rules here where they differ:
 6. Offline, a 28 px strip on top replaces the banner.
 
 **Done when** the unit tests, the full e2e and the visual baselines (`apps/web/e2e/visual.spec.ts`) pass.
+
+## v1.38: Room for the map on a short phone (2026-12-23, the owner's iPhone screenshots)
+
+In Chrome on the owner's iPhone the two toolbars leave the page 390×675. With a start set the top card had three rows
+(158 px), and a row of five buttons lay over the resort labels. With a resort's card open, 21% of the page was map.
+From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a chosen category, and a search closes the layers menu.
+
+1. Away from home (a start, a trip, Saved, a searched place or an open card) the categories fold into the search panel:
+   they are its first row, above the recent places. A category goes when its row folds or the panel closes without a
+   pick, so nothing filters out of sight.
+2. While a card is open at the bottom, the top is one row: the place card's Directions and Save wait until it closes.
+3. The map's buttons (layers, table, my location) are one strip at the right edge; below 640 px of height it lies as a
+   row. A route's ends are fitted clear of it. The open layers
+   menu closes when a search starts. The rider badge is only a picture, and is left out below 760 px.
+4. Away from home the language button is in the layers menu. At home, where a first visitor starts, it stays on the map.
+5. On a touch phone the compass shows only while the map is turned; a tap on it turns the map north and it goes.
+6. A resort card's buttons share the row by the length of their words, so "Full report" stays inside its button at 320 px.
+7. A searched resort, or one that is the start, is one line in the top card: name, status, one depth (a model's says so)
+   and the summit's temperature, the numbers its page opens with. The line opens that page, which has the lifts, the
+   heights and every source. The search box's ✕ is the only ✕. Before, the card was 347 px of a 675 px page, and said
+   "Open" where the page said "Partly open". From 768 px, over the table, the side panel makes room for it: it hung out
+   of the panel, over the map.
+
+| Map a finger can reach, of the page | 390×675 | 390×844 | 320×568 |
+|---|---|---|---|
+| Resort card open, with a start | 21% → 39% | 36% → 50% | 16% → 36% |
+| Start set, ranking | 29% → 38% | 34% → 42% | 22% → 33% |
+
+**Done when** `apps/web/e2e/phone-room.spec.ts` and the full e2e pass.
