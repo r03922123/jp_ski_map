@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 import httpx
 
-from hakuba_api.common.timing import timed
-from hakuba_api.common.upstream import USER_AGENT, UpstreamError
+from hakuba_api.common import USER_AGENT, UpstreamError
+from hakuba_api.timing import timed
 
 TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 ZOOM = 12  # about 31 m a pixel at Hakuba, the source survey's own detail (SRTM, 30 m)

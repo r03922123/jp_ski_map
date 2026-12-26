@@ -4,7 +4,7 @@ from datetime import datetime
 
 import pytest
 
-from hakuba_api.common import ratelimit
+from hakuba_api import ratelimit
 from hakuba_api.snow import router as snow_router
 from hakuba_api.snow.reported import ReportedSnow
 from hakuba_api.snow.router import clear_cache

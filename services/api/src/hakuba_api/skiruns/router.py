@@ -1,8 +1,16 @@
+from functools import cache
+
 from fastapi import APIRouter, Response
 
-from hakuba_api.catalog.router import STATIC_CACHE
+from hakuba_api.catalog import STATIC_CACHE
+from hakuba_api.common import data_dir
 from hakuba_api.skiruns.models import SkiLines
-from hakuba_api.skiruns.store import load_ski_lines
+
+
+@cache
+def load_ski_lines() -> SkiLines:
+    return SkiLines.model_validate_json((data_dir() / "ski_lines.json").read_bytes())
+
 
 router = APIRouter(prefix="/api")
 

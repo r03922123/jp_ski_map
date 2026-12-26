@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from hakuba_api.bus.store import load_stops
-from hakuba_api.data.paths import data_dir
+from hakuba_api.bus.models import load_stops
+from hakuba_api.common import data_dir
 
 LICENSES = Path(__file__).resolve().parents[3] / "DATA-LICENSES.md"
 

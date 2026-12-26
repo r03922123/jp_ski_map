@@ -16,7 +16,7 @@ follows the requests and explains which data each component owns.
    A lone candidate has no gap to measure. The Worker filters low scores before this
    comparison. Address lookups bypass the cascade. Photon can fill short result lists.
    [Failure handling and parity](specs/SPEC-place-search.md) cover the lexical fallback.
-3. The [ranking service](../services/api/src/hakuba_api/ranking) combines the resort
+3. The [ranking service](../services/api/src/hakuba_api/ranking.py) combines the resort
    catalogue with walking times and modelled snow. A sort by total runs uses resort
    facts. The walking times come from a Valhalla matrix. A selected walk requests
    path geometry and instructions from [routing](../services/api/src/hakuba_api/routing).

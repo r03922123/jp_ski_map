@@ -1,17 +1,16 @@
 """Offline travel-time offsets for blanks in a reviewed, fixed-order trip."""
 
-import hashlib
+import argparse
 from collections.abc import Callable, Collection
+from functools import cache
 from itertools import pairwise
 from pathlib import Path
 
-from hakuba_api.bus.models import Trip
-from hakuba_api.common.models import ApiModel
+from pydantic import TypeAdapter
 
-
-def _seconds(time: str) -> int:
-    hours, minutes = map(int, time.split(":"))
-    return hours * 3600 + minutes * 60
+from hakuba_api.bus.models import BusStop, EstimateArtifact, Timetable, Trip, digest, seconds_of
+from hakuba_api.common import data_dir
+from hakuba_api.routing.client import NoRouteError, ValhallaClient
 
 
 def estimate_offsets(
@@ -30,7 +29,7 @@ def estimate_offsets(
     if first is None or first != next((t for t in trip.times if t is not None), None):
         return {}
 
-    start = _seconds(first)
+    start = seconds_of(first)
     elapsed = 0
     previous_printed = start
     offsets: dict[int, int] = {}
@@ -43,7 +42,7 @@ def estimate_offsets(
         if duration is None or duration < 0:
             later = next((time for time in trip.times[b:] if time is not None), None)
             if later is not None:
-                pending = {i: s for i, s in pending.items() if start + s <= _seconds(later)}
+                pending = {i: s for i, s in pending.items() if start + s <= seconds_of(later)}
             break
         elapsed += duration
         printed = trip.times[b]
@@ -51,24 +50,12 @@ def estimate_offsets(
             if previous_printed <= start + elapsed < 24 * 3600:
                 pending[b] = elapsed
             continue
-        previous_printed = _seconds(printed)
+        previous_printed = seconds_of(printed)
         offsets.update((i, s) for i, s in pending.items() if start + s <= previous_printed)
         pending.clear()
         # the bus is at b at its printed time: later stops count from there
         elapsed = previous_printed - start
     return offsets | pending
-
-
-class EstimateArtifact(ApiModel):
-    timetable_sha256: str
-    stops_sha256: str
-    tiles_sha256: str
-    offsets: dict[str, dict[int, dict[int, int]]]
-
-
-def digest(path: Path) -> str:
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def build_estimate_artifact(
@@ -78,12 +65,6 @@ def build_estimate_artifact(
     fixed_directions: set[str],
 ) -> EstimateArtifact:
     """Compute Valhalla bus-road offsets for blank served cells of fixed-order directions."""
-    from functools import cache
-
-    from pydantic import TypeAdapter
-
-    from hakuba_api.bus.models import BusStop, Timetable
-    from hakuba_api.routing.client import NoRouteError, ValhallaClient
 
     timetable = Timetable.model_validate_json(timetable_path.read_bytes())
     directions = {d.id for d in timetable.directions if not d.variable_stop_order}
@@ -126,9 +107,6 @@ def build_estimate_artifact(
 
 def main() -> None:
     """Generate candidates for review from a local Valhalla tile archive."""
-    import argparse
-
-    from hakuba_api.data.paths import data_dir
 
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("timetable", type=Path)

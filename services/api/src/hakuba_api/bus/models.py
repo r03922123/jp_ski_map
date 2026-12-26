@@ -1,10 +1,16 @@
+"""What a shuttle timetable is, and loading them: stops, trips, the operator's source files and the
+road-time estimates for the times it does not print (SPEC-bus-schedules)."""
+
+import hashlib
+import os
 from datetime import date
+from functools import cache
+from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, TypeAdapter, field_validator
 
-from hakuba_api.common.geo import Coord
-from hakuba_api.common.models import ApiModel
+from hakuba_api.common import ApiModel, Coord, data_dir
 
 
 class StopName(ApiModel):
@@ -90,3 +96,117 @@ class Timetable(ApiModel):
         if int(season[5:]) != (int(season[:4]) + 1) % 100:
             raise ValueError(f"season {season!r} must span consecutive years, e.g. 2025-26")
         return season
+
+
+# data/bus/sources.json: the operator's files as of the last `check_sources --accept`.
+
+
+class SourceAsset(ApiModel):
+    url: str
+    file: str
+    sha256: str
+    season: str | None = None
+
+
+class MyMapSource(ApiModel):
+    mid: str
+    timetable_file: str  # the timetable image this stop map sits next to
+    file: str  # mymaps/<mid>.kml under data/bus/raw/<season>/
+    sha256: str
+
+
+class SourcesManifest(ApiModel):
+    season: str
+    page_url: str
+    line_resorts: dict[str, list[str]]  # resort name as printed -> line ids
+    assets: list[SourceAsset]
+    my_maps: list[MyMapSource] = []
+
+
+class EstimateArtifact(ApiModel):
+    """Seconds after a trip's first printed time, and the exact inputs they were worked out from."""
+
+    timetable_sha256: str
+    stops_sha256: str
+    tiles_sha256: str
+    offsets: dict[str, dict[int, dict[int, int]]]
+
+
+def digest(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def seconds_of(time: str) -> int:
+    hours, minutes = map(int, time.split(":"))
+    return hours * 3600 + minutes * 60
+
+
+# Hakuba Valley plus the Omachi end of lines O and G6
+BUS_BBOX = {"south": 36.45, "west": 137.70, "north": 36.90, "east": 137.95}
+
+
+def in_bus_area(c: Coord) -> bool:
+    b = BUS_BBOX
+    return b["south"] <= c.lat <= b["north"] and b["west"] <= c.lng <= b["east"]
+
+
+_stops_adapter = TypeAdapter(list[BusStop])
+
+
+@cache
+def load_stops() -> list[BusStop]:
+    return _stops_adapter.validate_json((data_dir() / "bus_stops.json").read_bytes())
+
+
+def _load_table(path: Path) -> Timetable:
+    table = Timetable.model_validate_json(path.read_bytes())
+    artifact = data_dir() / "bus" / "estimates" / table.season / path.name
+    tiles = os.environ.get("VALHALLA_TILES")
+    if table.reviewed and table.blank_times_are_served and artifact.is_file() and tiles:
+        estimates = EstimateArtifact.model_validate_json(artifact.read_bytes())
+        if (
+            estimates.timetable_sha256 == digest(path)
+            and estimates.stops_sha256 == digest(data_dir() / "bus_stops.json")
+            and Path(tiles).is_file()
+            and estimates.tiles_sha256 == digest(Path(tiles))
+        ):
+            table.estimated_offsets = estimates.offsets
+    return table
+
+
+@cache
+def load_timetables() -> list[Timetable]:
+    folder = data_dir() / "bus" / "timetables"
+    tables = [_load_table(p) for p in sorted(folder.glob("*/*.json"))]
+    manifest = load_manifest()
+    if manifest:
+        urls = {(a.season or manifest.season, a.file): a.url for a in manifest.assets}
+        for table in tables:
+            table.source.url = urls.get((table.season, table.source.file))
+    return tables
+
+
+@cache
+def load_manifest() -> SourcesManifest | None:
+    """The operator's page at the last `check_sources --accept`."""
+    path = data_dir() / "bus" / "sources.json"
+    if not path.exists():
+        return None
+    return SourcesManifest.model_validate_json(path.read_bytes())
+
+
+def load_manifest_season() -> str | None:
+    """Season named by the operator's page at the last `check_sources --accept`."""
+    manifest = load_manifest()
+    return manifest.season if manifest else None
+
+
+@cache
+def stops_by_id() -> dict[str, BusStop]:
+    return {s.id: s for s in load_stops()}
+
+
+@cache
+def stop_alias_map() -> dict[str, str]:
+    return {alias: s.id for s in load_stops() for alias in s.aliases}

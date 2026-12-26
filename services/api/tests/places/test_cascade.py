@@ -8,7 +8,7 @@ import httpx
 import pytest
 import respx
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.places import cascade, photon
 from hakuba_api.places import suggest as suggest_mod
 from hakuba_api.places.cascade import cascade_page, documents

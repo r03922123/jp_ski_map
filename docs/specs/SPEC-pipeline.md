@@ -18,7 +18,7 @@ reproduce any stage, and a new season or a new region is a re-run, not a project
    hakuba_pipeline run --all` exits 0 and writes `data/`, the Valhalla tiles and the search index.
 2. Given the snapshot set with hash X (recorded in `pipeline.lock.json`), `run --all --offline`
    twice gives byte-identical `data/`. CI job `pipeline-offline` checks it on every PR.
-3. The rebuilt `data/` passes `python -m hakuba_api.data.validate` and the existing API, MCP and web
+3. The rebuilt `data/` passes `python -m hakuba_api.validate` and the existing API, MCP and web
    suites with no test edited to pass.
 4. Parity with `main` (`pipeline/out/parity.json`, asserted by `tests/test_parity.py`):
    10/10 resorts with every non-null stat of `main` non-null and equal; 100 stop rows with ≥ 98

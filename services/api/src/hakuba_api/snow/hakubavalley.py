@@ -16,8 +16,7 @@ from html.parser import HTMLParser
 
 import httpx
 
-from hakuba_api.common.upstream import USER_AGENT
-from hakuba_api.snow.compute import JST
+from hakuba_api.common import JST, USER_AGENT
 
 DETAIL_URL = "https://www.hakubavalley.com/en/weather_en/detail_{slug}_en/"
 DEPTH_HEADER = "Snow Depth(cm)"

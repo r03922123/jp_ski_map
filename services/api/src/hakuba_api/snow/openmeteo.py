@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Self
 
@@ -11,15 +12,25 @@ from pydantic import (
     model_validator,
 )
 
-from hakuba_api.common.ratelimit import spend_upstream
-from hakuba_api.common.timing import timed
-from hakuba_api.common.upstream import USER_AGENT, UpstreamError
-from hakuba_api.snow.compute import JST, HourlySeries
+from hakuba_api.common import JST, USER_AGENT, UpstreamError
+from hakuba_api.ratelimit import spend_upstream
+from hakuba_api.timing import timed
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 
 # (lat, lng, elevation_m)
 Point = tuple[float, float, int]
+
+
+@dataclass
+class HourlySeries:
+    """Open-Meteo hourly values; snowfall at time t is the sum over the hour ending at t."""
+
+    times: list[datetime]
+    snowfall_cm: list[float | None]
+    snow_depth_m: list[float | None]
+    temperature_c: list[float | None]
+
 
 # Strict: a value pydantic would only convert (the text "1.5", true, Infinity) means the
 # answer is broken, so it is refused here instead of guessed at.
@@ -27,7 +38,7 @@ _STRICT = ConfigDict(strict=True, allow_inf_nan=False)
 
 
 class _Hourly(BaseModel):
-    """The part of a location that snow/compute.py reads; extra keys are ignored."""
+    """The part of a location that snow/report.py reads; extra keys are ignored."""
 
     model_config = _STRICT
 
@@ -62,7 +73,7 @@ _LOCATIONS = TypeAdapter(list[_Location])
 
 def parse_hourly(data: Any) -> list[HourlySeries]:
     """Open-Meteo's decoded JSON → one HourlySeries per location, built from the checked
-    models, so compute.py never sees the raw dicts; raises ValidationError if malformed."""
+    models, so report.py never sees the raw dicts; raises ValidationError if malformed."""
     # a single location comes back as an object, several as a list
     locations = _LOCATIONS.validate_python(data if isinstance(data, list) else [data])
     return [
@@ -81,7 +92,7 @@ def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
     downscaled to that height instead of the grid cell's average terrain.
 
     The response is checked before it is returned, so a malformed or partial payload is
-    an UpstreamError like an outage, not a KeyError deep in snow/compute.py."""
+    an UpstreamError like an outage, not a KeyError deep in snow/report.py."""
     spend_upstream("open-meteo")
     try:
         # only the request itself: a call our own budget refused was never made

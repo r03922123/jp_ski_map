@@ -129,7 +129,7 @@ for f in resorts.json bus_stops.json bus/sources.json lodging_osm.json lodging_o
   uploaded "services/api/data/$f" || fail "not uploaded: services/api/data/$f"
 done
 uploaded services/api/tiles/valhalla_tiles.tar || fail "tiles not uploaded"
-# bus/store.py serves the road-time estimates only if they ship (SPEC-bus-schedules v1.4)
+# bus/models.py serves the road-time estimates only if they ship (SPEC-bus-schedules v1.4)
 uploaded services/api/data/bus/estimates/2025-26/line-a.json || fail "estimates not uploaded"
 uploaded services/api/data/bus/shapes/2025-26.geojson || fail "line shapes not uploaded"
 uploaded services/api/src/valhalla/__init__.py || fail "vendored valhalla not uploaded"

@@ -19,8 +19,12 @@ import httpx
 import pytest
 import respx
 
-from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError
-from hakuba_api.routing.engine import InProcessEngine, get_engine
+from hakuba_api.routing.client import (
+    InProcessEngine,
+    NoRouteError,
+    RoutingUnavailableError,
+    get_engine,
+)
 
 ROOT = Path(__file__).parents[4]
 TILES = ROOT / "infra/valhalla/custom_files/hakuba/valhalla_tiles.tar"

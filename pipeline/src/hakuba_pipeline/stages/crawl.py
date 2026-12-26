@@ -10,13 +10,8 @@ import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
-from hakuba_api.bus.check_sources import (
-    MyMapSource,
-    SourceAsset,
-    SourcesManifest,
-    kml_url,
-    parse_page,
-)
+from hakuba_api.bus.check_sources import kml_url, parse_page
+from hakuba_api.bus.models import MyMapSource, SourceAsset, SourcesManifest
 
 from hakuba_pipeline.runner import fetch
 

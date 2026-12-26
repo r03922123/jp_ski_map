@@ -7,7 +7,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from hakuba_api.bus import shapes
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.main import app
 
 

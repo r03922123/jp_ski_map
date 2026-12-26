@@ -28,9 +28,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from hakuba_api.common.geo import Coord, km
+from hakuba_api.common import Coord, km
 from hakuba_api.places.index import Entry, normalize
-from hakuba_api.places.query_clean import clean_query
+from hakuba_api.places.query import clean_query
 from hakuba_api.places.rerank import is_out_of_scope
 from hakuba_api.places.suggest import load_index, suggest
 

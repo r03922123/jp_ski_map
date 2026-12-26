@@ -18,10 +18,9 @@ import sys
 import unicodedata
 from dataclasses import dataclass
 
-from hakuba_api.bus.check_sources import SourcesManifest
 from hakuba_api.bus.locate_stops import _km  # pyright: ignore[reportPrivateUsage]
-from hakuba_api.bus.models import BusStop
-from hakuba_api.common.geo import Coord
+from hakuba_api.bus.models import BusStop, SourcesManifest, load_stops
+from hakuba_api.common import Coord, data_dir
 
 MAX_MEDIAN_DISAGREEMENT_M = 100  # layers must match already-verified stops this well
 MAX_SPREAD_M = 300  # pins of one stop across layers (e.g. both sides of a road)
@@ -135,8 +134,6 @@ def agreement_m(imported: dict[str, Coord], verified: dict[str, Coord]) -> dict[
 
 
 def main(write: bool) -> int:
-    from hakuba_api.bus.store import load_stops
-    from hakuba_api.data.paths import data_dir
 
     manifest = SourcesManifest.model_validate_json(
         (data_dir() / "bus" / "sources.json").read_text()

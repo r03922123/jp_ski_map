@@ -10,7 +10,7 @@ from typing import Literal
 
 from hakuba_api.bus.models import BusStop, Direction, Timetable
 from hakuba_api.bus.season import Basis, effective_timetables
-from hakuba_api.common.models import ApiModel
+from hakuba_api.common import ApiModel
 
 Rule = Literal["board_and_alight", "board_only", "alight_only"]
 NEXT_TIMES = 3

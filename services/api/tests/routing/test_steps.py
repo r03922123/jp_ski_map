@@ -4,9 +4,8 @@ from pathlib import Path
 import pytest
 import respx
 
-from hakuba_api.common.geo import Coord
-from hakuba_api.routing.client import ValhallaClient
-from hakuba_api.routing.maneuvers import maneuver_for, route_summary
+from hakuba_api.common import Coord
+from hakuba_api.routing.client import ValhallaClient, maneuver_for, route_summary
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "valhalla"
 VALHALLA = "http://valhalla.test"

@@ -7,23 +7,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from hakuba_api import ratelimit
 from hakuba_api.bus.router import router as bus_router
-from hakuba_api.catalog.router import router as catalog_router
-from hakuba_api.common import ratelimit
-from hakuba_api.common.geo import Coord
-from hakuba_api.common.timing import ServerTiming
-from hakuba_api.common.upstream import UpstreamBusyError, UpstreamError
+from hakuba_api.catalog import router as catalog_router
+from hakuba_api.common import Coord, UpstreamBusyError, UpstreamError
+from hakuba_api.places.cascade import semantic_url
 from hakuba_api.places.router import router as places_router
-from hakuba_api.places.semantic import base_url
 from hakuba_api.places.suggest import load_index
-from hakuba_api.ranking.router import router as ranking_router
+from hakuba_api.ranking import router as ranking_router
 from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError, ValhallaClient
 from hakuba_api.routing.router import get_valhalla
 from hakuba_api.routing.router import router as routing_router
 from hakuba_api.skiruns.router import router as skiruns_router
 from hakuba_api.snow.router import router as snow_router
-from hakuba_api.snow.weather_router import router as weather_router
-from hakuba_api.terrain.router import router as terrain_router
+from hakuba_api.snow.weather import router as weather_router
+from hakuba_api.terrain.profile import router as terrain_router
+from hakuba_api.timing import ServerTiming
 
 # The app's biggest request is a 25-point path (~2 KB); anything far over it is refused
 # before it is read, parsed or echoed back
@@ -161,12 +160,12 @@ def readyz(valhalla: Annotated[ValhallaClient, Depends(get_valhalla)]) -> JSONRe
     except RoutingUnavailableError:
         valhalla_status = "unavailable"
 
-    semantic_url = base_url()
-    if not semantic_url:
+    embedding_server = semantic_url()
+    if not embedding_server:
         semantic_status = "off"
     else:
         try:
-            r = httpx.get(f"{semantic_url}/health", timeout=0.5)
+            r = httpx.get(f"{embedding_server}/health", timeout=0.5)
             semantic_status = "ok" if r.is_success else "degraded"
         except (httpx.HTTPError, httpx.InvalidURL):
             semantic_status = "degraded"

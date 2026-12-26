@@ -10,12 +10,88 @@ reported, and never the two side by side for one resort.
 from datetime import datetime, timedelta
 from typing import Literal
 
-from hakuba_api.catalog.models import Resort
-from hakuba_api.common.models import ApiModel
-from hakuba_api.snow.models import LiftStatus, NewSnow, SnowDepth, SnowReport, SummitTemps
+from hakuba_api.catalog import Resort
+from hakuba_api.common import JST, ApiModel
+from hakuba_api.snow.models import (
+    LiftStatus,
+    NewSnow,
+    SnowDepth,
+    SnowReport,
+    SummitTemps,
+    surface_of,
+)
+from hakuba_api.snow.openmeteo import HourlySeries
 from hakuba_api.snow.reported import RESORT_REPORT, ReportedDepth, ReportedSnow
-from hakuba_api.snow.surface import surface_of
 from hakuba_api.snow.weathernews import WeathernewsFcst
+
+# The model's half: pure snow maths over Open-Meteo hourly series (no I/O).
+
+
+def _window(series: HourlySeries, start: datetime, end: datetime) -> list[int] | None:
+    """Indices with start < t <= end, or None if the data doesn't cover the window."""
+    indices = [i for i, t in enumerate(series.times) if start < t <= end]
+    expected_hours = int((end - start) / timedelta(hours=1))
+    return indices if len(indices) == expected_hours else None
+
+
+def _sum(values: list[float | None], indices: list[int] | None) -> float | None:
+    if indices is None:
+        return None
+    picked = [values[i] for i in indices]
+    if any(v is None for v in picked):
+        return None
+    return round(sum(v for v in picked if v is not None), 1)
+
+
+def _at(values: list[float | None], series: HourlySeries, now: datetime) -> float | None:
+    return next((values[i] for i, t in enumerate(series.times) if t == now), None)
+
+
+def _temp_now(series: HourlySeries, now: datetime) -> float | None:
+    temp = _at(series.temperature_c, series, now)
+    return None if temp is None else round(temp, 1)
+
+
+def _depth_cm(series: HourlySeries, now: datetime) -> int | None:
+    depth = _at(series.snow_depth_m, series, now)
+    return None if depth is None else round(depth * 100)
+
+
+def build_report(
+    resort_id: str, base: HourlySeries, summit: HourlySeries, now: datetime
+) -> SnowReport:
+    now = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
+    day = timedelta(hours=24)
+
+    next_day = _window(summit, now, now + day)
+    temps = (
+        [summit.temperature_c[i] for i in next_day if summit.temperature_c[i] is not None]
+        if next_day
+        else []
+    )
+
+    return SnowReport(
+        resort_id=resort_id,
+        as_of=now,
+        depth_cm=SnowDepth(
+            base=_depth_cm(base, now), summit=_depth_cm(summit, now), source="model"
+        ),
+        new_snow_cm=NewSnow(
+            past24h=_sum(summit.snowfall_cm, _window(summit, now - day, now)),
+            past72h=_sum(summit.snowfall_cm, _window(summit, now - 3 * day, now)),
+            next24h=_sum(summit.snowfall_cm, next_day),
+            next72h=_sum(summit.snowfall_cm, _window(summit, now, now + 3 * day)),
+        ),
+        temp_c=SummitTemps(
+            summit_min=min(temps) if temps else None,  # type: ignore[type-var]
+            summit_max=max(temps) if temps else None,  # type: ignore[type-var]
+            summit_now=_temp_now(summit, now),
+            base_now=_temp_now(base, now),
+        ),
+    )
+
+
+# The composed record: what is reported goes ahead of the model.
 
 NO_DEPTH = "No depth data"
 

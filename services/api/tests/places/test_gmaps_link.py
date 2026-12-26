@@ -2,11 +2,7 @@ import httpx
 import pytest
 import respx
 
-from hakuba_api.places.gmaps_link import (
-    is_google_maps_url,
-    parse_google_maps_url,
-    resolve_short_link,
-)
+from hakuba_api.places.query import is_google_maps_url, parse_google_maps_url, resolve_short_link
 
 PLACE_URL = (
     "https://www.google.com/maps/place/Hakuba+Springs+Hotel/"
@@ -88,7 +84,7 @@ def test_live_courtyard_short_link_resolves_within_50_m() -> None:
     # Created 2026-10-29 via Google Maps "Share" for Courtyard by Marriott Hakuba
     # (place pin 36.6913712, 137.8382935) in an isolated headless browser.
     from hakuba_api.bus.locate_stops import _km  # pyright: ignore[reportPrivateUsage]
-    from hakuba_api.common.geo import Coord
+    from hakuba_api.common import Coord
 
     url = resolve_short_link("https://maps.app.goo.gl/g9ibqrPsDRuvxWMo8")
     assert url is not None

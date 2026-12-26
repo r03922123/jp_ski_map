@@ -10,8 +10,7 @@ from typing import Any, cast
 
 import httpx
 
-from hakuba_api.common.upstream import USER_AGENT
-from hakuba_api.snow.compute import JST
+from hakuba_api.common import JST, USER_AGENT
 
 SPOTOBS_URL = "https://site.weathernews.jp/site/ski/json/spotobs/{spot_id}.json"
 FCST_V2_URL = "https://site.weathernews.jp/site/ski/json/fcst_v2/{spot_id}.json"

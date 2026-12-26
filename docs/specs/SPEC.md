@@ -93,7 +93,7 @@ pnpm --dir apps/web test            # vitest run
 pnpm --dir apps/web e2e             # playwright test (needs api + valhalla running)
 
 # data
-uv run --project services/api python -m hakuba_api.data.validate              # validate all data/*.json
+uv run --project services/api python -m hakuba_api.validate              # validate all data/*.json
 uv run --project services/api python -m hakuba_api.bus.check_sources          # detect timetable changes
 ```
 

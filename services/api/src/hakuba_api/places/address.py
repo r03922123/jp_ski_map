@@ -14,12 +14,10 @@ from typing import Annotated
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-from hakuba_api.common.cache import TtlCache
-from hakuba_api.common.geo import Coord, in_hakuba, km
-from hakuba_api.common.ratelimit import spend_upstream
-from hakuba_api.common.timing import timed
-from hakuba_api.common.upstream import USER_AGENT, UpstreamError
-from hakuba_api.places.models import Place
+from hakuba_api.common import USER_AGENT, Coord, TtlCache, UpstreamError, in_hakuba, km
+from hakuba_api.places.lodging import Place
+from hakuba_api.ratelimit import spend_upstream
+from hakuba_api.timing import timed
 
 GSI_URL = "https://msearch.gsi.go.jp/address-search/AddressSearch"
 GSI_TIMEOUT_S = 2.0

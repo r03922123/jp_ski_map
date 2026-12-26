@@ -15,14 +15,14 @@ import respx
 from fastapi.testclient import TestClient
 from starlette.types import Message, Receive, Scope, Send
 
-from hakuba_api.common import ratelimit, timing
-from hakuba_api.common.ratelimit import Limits
-from hakuba_api.common.timing import ServerTiming, timed
+from hakuba_api import ratelimit, timing
 from hakuba_api.main import MAX_BODY_BYTES, app
 from hakuba_api.places import photon
 from hakuba_api.places.photon import PHOTON_URL
+from hakuba_api.ratelimit import Limits
 from hakuba_api.snow.openmeteo import OPEN_METEO_URL
 from hakuba_api.snow.router import clear_cache
+from hakuba_api.timing import ServerTiming, timed
 
 FIXTURE = Path(__file__).parent / "fixtures" / "openmeteo" / "winter_week.json"
 VALHALLA = "http://localhost:8002"

@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from hakuba_api.places import semantic
+from hakuba_api.places import cascade as semantic
 from hakuba_api.places.index import names_a_place, normalize
-from hakuba_api.places.query_clean import clean_query
+from hakuba_api.places.query import clean_query
 from hakuba_api.places.rerank import HIGH_CONFIDENCE_SEMANTIC, is_out_of_scope
 from hakuba_api.places.suggest import load_index, suggest
 from sentence_transformers import SentenceTransformer
@@ -97,7 +97,7 @@ def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
 
 
 def collect(entries, cases) -> list[dict[str, Any]]:
-    semantic.semantic_ids = lambda q, k: []  # lexical reference = production with semantic off
+    semantic.semantic_hits = lambda q, k: []  # lexical reference = production with semantic off
     uids = {v: build(entries, v) for v in MEILI_VARIANTS}
     model = SentenceTransformer("BAAI/bge-m3")
 

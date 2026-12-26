@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
 
-from hakuba_api.data.paths import data_dir
+from hakuba_api.common import data_dir
 
 BBOX_FILE = Path(__file__).resolve().parents[4] / "infra" / "valhalla" / "hakuba.bbox"
 MARGIN_KM = 5.0  # room for a route between two valley places that leaves the valley

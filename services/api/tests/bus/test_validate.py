@@ -1,8 +1,7 @@
 from typing import Any
 
-from hakuba_api.bus.models import BusStop, Timetable
-from hakuba_api.bus.store import load_stops, load_timetables
-from hakuba_api.bus.validate import validate_bus
+from hakuba_api.bus.models import BusStop, Timetable, load_stops, load_timetables
+from hakuba_api.validate import validate_bus
 
 STOPS = [
     BusStop.model_validate(s)
@@ -164,7 +163,7 @@ def test_alias_used_by_two_stops_fails() -> None:
 
 
 def test_repository_bus_data_is_valid() -> None:
-    from hakuba_api.bus.validate import validate_repository
+    from hakuba_api.validate import validate_repository
 
     assert validate_repository() == []
     assert len(load_stops()) >= 90
@@ -175,7 +174,7 @@ def test_repository_bus_data_is_valid() -> None:
 
 
 def test_manifest_season_must_not_lag_the_transcribed_one() -> None:
-    from hakuba_api.bus.validate import validate_seasons
+    from hakuba_api.validate import validate_seasons
 
     assert validate_seasons("2025-26", ["2025-26"]) == []
     assert validate_seasons("2026-27", ["2025-26"]) == []  # newer page, not transcribed yet: fine

@@ -5,23 +5,20 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from hakuba_api.catalog.models import Resort
-from hakuba_api.catalog.store import get_resort
-from hakuba_api.common.geo import Coord
+from hakuba_api.catalog import Resort, load_resorts
+from hakuba_api.common import Coord
 from hakuba_api.main import app
-from hakuba_api.ranking.rank import Filters, RankInput, rank
-from hakuba_api.ranking.router import get_snow_reports
+from hakuba_api.ranking import Filters, RankInput, get_snow_by_resort, rank
 from hakuba_api.routing.models import MatrixCell, Mode
 from hakuba_api.routing.router import get_valhalla
 from hakuba_api.snow.models import LiftStatus, NewSnow, SnowDepth, SnowReport, SummitTemps
 
 JST = ZoneInfo("Asia/Tokyo")
+RESORTS = {r.id: r for r in load_resorts()}
 
 
 def resort(resort_id: str, **stats: Any) -> Resort:
-    base = get_resort("happo-one")
-    assert base is not None
-    data = base.model_dump(by_alias=True)
+    data = RESORTS["happo-one"].model_dump(by_alias=True)
     data["id"] = resort_id
     data["stats"].update(stats)
     return Resort.model_validate(data)
@@ -201,7 +198,7 @@ class FakeValhalla:
 @pytest.fixture
 def api() -> Any:
     app.dependency_overrides[get_valhalla] = FakeValhalla
-    app.dependency_overrides[get_snow_reports] = lambda: {}
+    app.dependency_overrides[get_snow_by_resort] = lambda: {}
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -270,8 +267,7 @@ def test_rank_endpoint_carries_each_resorts_sources(api: TestClient) -> None:
     body = api.get("/api/rank", params={"from": "36.7,137.86"}).json()
 
     for row in body:
-        resort = get_resort(row["resortId"])
-        assert resort is not None
+        resort = RESORTS[row["resortId"]]
         assert row["statsSource"] == resort.stats_source
         assert row["website"] == resort.website
 

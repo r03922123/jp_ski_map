@@ -9,7 +9,7 @@ docs: ## Validate links, named paths, spec status and agent rules
 	python3 scripts/test_check_docs.py
 
 validate-data: ## Validate all JSON datasets in data/
-	uv run --directory services/api --frozen python -m hakuba_api.data.validate
+	uv run --directory services/api --frozen python -m hakuba_api.validate
 
 check-api: ## Lint, format-check, and type-check services/api
 	uv run --directory services/api --frozen ruff check

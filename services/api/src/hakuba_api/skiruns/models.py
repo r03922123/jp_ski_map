@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from hakuba_api.common.models import ApiModel
+from hakuba_api.common import ApiModel
 
 Difficulty = Literal["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"]
 LiftType = Literal[

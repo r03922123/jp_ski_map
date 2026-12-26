@@ -9,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hakuba_api.main import app
-from hakuba_api.snow.compute import HourlySeries, build_report
-from hakuba_api.snow.openmeteo import parse_hourly
+from hakuba_api.snow.openmeteo import HourlySeries, parse_hourly
+from hakuba_api.snow.report import build_report
 from hakuba_api.snow.router import get_hourly_fetcher, get_now
 
 JST = ZoneInfo("Asia/Tokyo")
@@ -140,9 +140,9 @@ def test_snow_endpoint_reports_every_resort(api: TestClient) -> None:
 @pytest.mark.live
 def test_live_open_meteo_returns_a_report_per_resort() -> None:
     from hakuba_api.snow.openmeteo import fetch_hourly
-    from hakuba_api.snow.router import snow_reports
+    from hakuba_api.snow.router import model_reports
 
-    reports = snow_reports(fetch_hourly, datetime.now(JST))
+    reports = model_reports(fetch_hourly, datetime.now(JST))
 
     assert len(reports) == 10
     assert all(r.temp_c.summit_min is not None for r in reports)

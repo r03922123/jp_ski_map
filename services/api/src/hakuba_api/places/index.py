@@ -13,10 +13,10 @@ from functools import lru_cache
 from typing import Literal
 
 from hakuba_api.bus.models import BusStop
-from hakuba_api.catalog.models import Resort
-from hakuba_api.common.geo import Coord, km
+from hakuba_api.catalog import Resort
+from hakuba_api.common import Coord, km
 from hakuba_api.places.kana import sound_key, to_romaji
-from hakuba_api.places.models import Place
+from hakuba_api.places.lodging import Place
 
 Kind = Literal["resort", "stop", "lodging", "place"]
 KIND_ORDER: dict[str, int] = {k: i for i, k in enumerate(Kind.__args__)}  # type: ignore[attr-defined]
@@ -116,11 +116,8 @@ def normalize(text: str) -> str:
 _TOKEN = re.compile(r"[^\s\-・,./()（）]+")
 
 
-def _tokens(text: str) -> list[str]:
+def tokenize(text: str) -> list[str]:
     return _TOKEN.findall(text)
-
-
-tokens = _tokens  # public name for callers outside this module
 
 
 def _edits(a: str, b: str, cap: int = MAX_EDITS) -> int:
@@ -164,36 +161,36 @@ def distinctive(tokens: list[str]) -> list[str]:
 
 def only_lodging_words(query: str) -> bool:
     """Whether the query names a type of lodging and nothing else: "hotel", "ホテル"."""
-    words = [KANA_LODGING_WORDS.get(t, t) for t in _tokens(normalize(query))]
+    words = [KANA_LODGING_WORDS.get(t, t) for t in tokenize(normalize(query))]
     return bool(words) and all(w in LODGING_WORDS for w in words)
 
 
 def shares_distinctive_word(query: str, name: str) -> bool:
     """True when `name` contains one of the query's distinctive words (all words when
     the query has none): the relevance check for results from outside our index."""
-    q_tokens = _tokens(normalize(query))
+    q_tokens = tokenize(normalize(query))
     wanted = distinctive(q_tokens) or q_tokens
-    tokens = _tokens(normalize(name))
+    tokens = tokenize(normalize(name))
     return any(_token_match(t, tokens) is not None for t in wanted)
 
 
 def names_a_place(query: str, name: str) -> bool:
     """Stricter than `shares_distinctive_word`: a query of only area and generic words
     ("Wadano Onsen Hotel") names no particular place, so nothing matches it."""
-    return bool(distinctive(_tokens(normalize(query)))) and shares_distinctive_word(query, name)
+    return bool(distinctive(tokenize(normalize(query)))) and shares_distinctive_word(query, name)
 
 
 def fits_lodging_words(query: str, kind: str, names: list[str]) -> bool:
     """False for a place that isn't lodging when the query names a type of lodging the place
     doesn't carry: "Hakuba Park Hotel" must not answer with the "… Parking" bus stop. A bus stop
     named only for what the query names stays: "The Gakusui Hotel" keeps the "The Gakusui" stop."""
-    q_tokens = _tokens(normalize(query))
+    q_tokens = tokenize(normalize(query))
     wanted = {KANA_LODGING_WORDS.get(t, t) for t in q_tokens} & LODGING_WORDS
     if kind == "lodging" or not wanted:
         return True
     q_distinctive = set(distinctive(q_tokens))
     for name in map(normalize, names):
-        tokens = _tokens(name.replace("&", " "))
+        tokens = tokenize(name.replace("&", " "))
         named_only_for_it = (
             kind == "stop" and q_distinctive and q_distinctive == set(distinctive(tokens))
         )
@@ -213,8 +210,8 @@ def _score_name(q: str, name: str, by_sound: bool = False) -> float | None:
         return 100
     if name.startswith(q):
         return 90
-    tokens = _tokens(name)
-    q_tokens = _tokens(q)
+    tokens = tokenize(name)
+    q_tokens = tokenize(q)
     if not q_tokens:
         return None
     coverage = min(5, 5 * len(q_tokens) / max(len(tokens), 1))
@@ -247,7 +244,7 @@ def _span(q: str, name: str) -> tuple[int, int] | None:
         return None
     i = norm.find(q)
     if i < 0:
-        first = _tokens(q)[0] if _tokens(q) else q
+        first = tokenize(q)[0] if tokenize(q) else q
         i = norm.find(first)
         return (i, i + len(first)) if i >= 0 else None
     return (i, i + len(q))
@@ -257,7 +254,7 @@ def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]
     q = normalize(query)
     # Only area/generic words ("iwatake", "goryu"): the user means the well-known place,
     # so resorts come before nearer lodges and stops, like Google's prominence ranking.
-    boost_resorts = not distinctive(_tokens(q))
+    boost_resorts = not distinctive(tokenize(q))
     hits: list[Hit] = []
     for e in entries:
         names = [e.name, *(([e.name_ja]) if e.name_ja else []), *e.aliases]

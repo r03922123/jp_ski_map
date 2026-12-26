@@ -1,6 +1,6 @@
 import pytest
 
-from hakuba_api.places.query_clean import clean_query
+from hakuba_api.places.query import clean_query
 
 
 @pytest.mark.parametrize(

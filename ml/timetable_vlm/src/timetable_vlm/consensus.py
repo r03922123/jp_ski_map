@@ -12,7 +12,7 @@ from pathlib import Path
 
 from hakuba_api.bus.estimates import estimate_offsets
 from hakuba_api.bus.models import BusStop, Fare, LocalizedText, Timetable, TimetableSource
-from hakuba_api.bus.validate import validate_bus
+from hakuba_api.validate import validate_bus
 
 from timetable_vlm.ir import CanonicalRoute, check_monotonic, to_directions
 

@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from hakuba_api.places import semantic
-from hakuba_api.places.query_clean import clean_query
+from hakuba_api.places import cascade as semantic
+from hakuba_api.places.query import clean_query
 from hakuba_api.places.rerank import is_out_of_scope
 from hakuba_api.places.suggest import load_index, suggest
 
@@ -78,7 +78,7 @@ def collect() -> dict[str, Any]:
     entries = load_index()
     emb = Embedder(entries, "BAAI/bge-m3")
     build(entries, emb.matrix)
-    semantic.semantic_ids = lambda q, k: []  # lexical reference = production with semantic off
+    semantic.semantic_hits = lambda q, k: []  # lexical reference = production with semantic off
     cases = json.loads((me.EVALS / CASES).read_text())["cases"]
     rows = []
     for c in cases:

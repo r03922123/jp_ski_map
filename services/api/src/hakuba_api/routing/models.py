@@ -1,7 +1,14 @@
 from typing import Literal
 
-from hakuba_api.common.models import ApiModel
-from hakuba_api.routing.maneuvers import Maneuver
+from hakuba_api.common import ApiModel
+
+Lang = Literal["en", "ja"]  # what the turn instructions are written in
+
+Maneuver = Literal[
+    "depart", "arrive", "straight", "slight-left", "left", "sharp-left", "slight-right", "right",
+    "sharp-right", "uturn", "roundabout", "merge", "ramp-left", "ramp-right", "keep-left",
+    "keep-right", "ferry",
+]  # fmt: skip
 
 Mode = Literal["bus", "walk"]  # "bus": road routing for the shuttle's path
 

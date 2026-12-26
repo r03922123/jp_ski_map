@@ -1,6 +1,6 @@
 import numpy as np
-from hakuba_api.common.geo import Coord
-from hakuba_api.places.models import Place
+from hakuba_api.common import Coord
+from hakuba_api.places.lodging import Place
 
 from hakuba_search import ann_ablation, ann_bench, ann_corpus
 

@@ -1,14 +1,23 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import httpx
 import pytest
 import respx
 
-from hakuba_api.common.geo import Coord
-from hakuba_api.places import photon, semantic
+from hakuba_api.common import Coord
+from hakuba_api.places import cascade, photon
 from hakuba_api.places.photon import PHOTON_URL
-from hakuba_api.places.semantic import semantic_ids
 from hakuba_api.places.suggest import load_index, suggest
+
+
+def semantic_ids(query: str, k: int) -> list[str]:
+    return [entry_id for entry_id, _ in cascade.semantic_hits(query, k)]
+
+
+def found(ids: list[str]) -> Callable[[str, int], list[tuple[str, float]]]:
+    """An embedding server that answers every query with these ids."""
+    return lambda _q, _k: [(entry_id, 0.60) for entry_id in ids]
+
 
 URL = "http://127.0.0.1:9999"
 NEAR = Coord(lat=36.70, lng=137.86)
@@ -61,14 +70,14 @@ def test_malformed_server_reply_falls_back_to_nothing(
 
 def test_suggest_adds_a_semantic_only_hit(monkeypatch: pytest.MonkeyPatch) -> None:
     resort = next(e for e in load_index() if e.kind == "resort")
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: [resort.id])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found([resort.id]))
     names = [s.name for s in suggest("拉麵", NEAR, 5, use_photon=False)]
     assert resort.name in names
 
 
 def test_suggest_keeps_an_exact_lexical_hit_first(monkeypatch: pytest.MonkeyPatch) -> None:
     other = next(e for e in load_index() if e.kind == "resort")
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: [other.id])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found([other.id]))
     top = suggest("Hakuba Happo Bus Terminal", NEAR, 5, use_photon=False)[0]
     assert top.name == "Hakuba Happo Bus Terminal"
 
@@ -78,7 +87,7 @@ def test_suggest_drops_a_semantic_lodging_that_shares_no_word(
 ) -> None:
     # booking_eval "absent" hotels: a look-alike hotel would be a confidently wrong answer
     tokyu = next(e for e in load_index() if e.kind == "lodging" and e.name == "Hakuba Tokyu Hotel")
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: [tokyu.id])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found([tokyu.id]))
     assert suggest("Wadano Onsen Hotel", NEAR, 5, use_photon=False) == []
 
 
@@ -86,7 +95,7 @@ def test_suggest_drops_a_semantic_non_lodging_for_a_hotel_query(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     resort = next(e for e in load_index() if e.kind == "resort")
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: [resort.id])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found([resort.id]))
     assert suggest("Wadano Onsen Hotel", NEAR, 5, use_photon=False) == []
 
 
@@ -95,7 +104,7 @@ def test_suggest_drops_a_semantic_stop_that_shares_no_word(
 ) -> None:
     # booking_eval: an absent onsen inn came back as "The Gakusui" bus stop
     stop = next(e for e in load_index() if e.id == "stop-the-gakusui")
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: [stop.id])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found([stop.id]))
     assert suggest("Nakaoyama Onsen Shosenkaku", NEAR, 5, use_photon=False) == []
 
 
@@ -105,14 +114,14 @@ def test_suggest_keeps_the_lexical_order_and_appends_meaning(
     lexical = [s.id for s in suggest("Hotel Grace Hakuba", NEAR, 5, use_photon=False)]
     resort = next(e for e in load_index() if e.kind == "resort")
     meaning = [resort.id, *reversed(lexical)]
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: meaning)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found(meaning))
     ids = [s.id for s in suggest("Hotel Grace Hakuba", NEAR, 10, use_photon=False)]
     assert ids[: len(lexical)] == lexical
 
 
 def test_a_repeated_semantic_id_is_added_once(monkeypatch: pytest.MonkeyPatch) -> None:
     resort = next(e for e in load_index() if e.kind == "resort")
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: [resort.id, resort.id])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found([resort.id, resort.id]))
     ids = [s.id for s in suggest("拉麵", NEAR, 5, use_photon=False)]
     assert ids.count(resort.id) == 1
 
@@ -123,7 +132,7 @@ def test_photon_hits_rank_before_semantic_fill(
     # Photon fills in on too few *lexical* hits, and its name-checked hit must not be crowded
     # off the page by semantic resort hits, which carry no name check
     resorts = [e.id for e in load_index() if e.kind == "resort"][:5]
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: resorts)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(cascade, "semantic_hits", found(resorts))
     photon.clear_cache()
     feature = {
         "type": "Feature",
@@ -140,7 +149,12 @@ def test_photon_hits_rank_before_semantic_fill(
 
 def test_a_full_lexical_page_skips_the_semantic_call(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
-    monkeypatch.setattr(semantic, "semantic_ids", lambda q, k: calls.append(q) or [])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType, reportUnknownMemberType]
+
+    def spy(q: str, _k: int) -> list[tuple[str, float]]:
+        calls.append(q)
+        return []
+
+    monkeypatch.setattr(cascade, "semantic_hits", spy)
     assert len(suggest("hakuba", NEAR, 3, use_photon=False)) == 3
     assert calls == []
 

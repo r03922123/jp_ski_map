@@ -1,4 +1,4 @@
-"""ResortSnow (snow/conditions.py): one producer, and every consumer shows its values."""
+"""ResortSnow (snow/report.py): one producer, and every consumer shows its values."""
 
 import json
 from datetime import datetime, timedelta
@@ -10,14 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hakuba_api.main import app
-from hakuba_api.snow.compute import HourlySeries
-from hakuba_api.snow.openmeteo import parse_hourly
+from hakuba_api.snow.openmeteo import HourlySeries, parse_hourly
 from hakuba_api.snow.router import get_hourly_fetcher, get_now, get_snow
-from hakuba_api.snow.weather_models import ResortWeather, WeatherSnapshot
-from hakuba_api.snow.weather_router import (
+from hakuba_api.snow.weather import (
+    ResortWeather,
+    WeatherSnapshot,
     clear_weather_cache,
     get_weather_fetcher,
-    get_weather_now,
     get_weather_snow,
 )
 
@@ -83,7 +82,6 @@ def api() -> Any:
     app.dependency_overrides[get_hourly_fetcher] = lambda: fetch
     app.dependency_overrides[get_now] = lambda: NOW
     app.dependency_overrides[get_weather_fetcher] = lambda: _weathernews_with_its_own_numbers
-    app.dependency_overrides[get_weather_now] = lambda: NOW
     app.dependency_overrides[get_weather_snow] = lambda: (
         lambda: {r.resort_id: r for r in get_snow(fetch, NOW)}
     )

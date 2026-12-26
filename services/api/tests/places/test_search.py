@@ -8,7 +8,7 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.common import UpstreamError
 from hakuba_api.main import app
 from hakuba_api.places.photon import PHOTON_URL, clear_cache, search_photon, to_place
 

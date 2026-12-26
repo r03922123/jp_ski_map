@@ -5,9 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from hakuba_api.bus.estimates import digest
-from hakuba_api.bus.store import load_manifest, load_timetables
-from hakuba_api.data.paths import data_dir
+from hakuba_api.bus.models import digest, load_manifest, load_timetables
+from hakuba_api.common import data_dir
 
 REAL = data_dir()
 E1 = "line-e-e1.json"  # read from E.jpg, a name the operator may reuse next season

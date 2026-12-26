@@ -4,12 +4,46 @@ Run manually (or weekly). Requests never hit Overpass live — they read this sn
 """
 
 import json
+import time
+from collections.abc import Callable
 from typing import Any
 
-from hakuba_api.common.geo import HAKUBA_BBOX, Coord
-from hakuba_api.data.paths import data_dir
-from hakuba_api.places.models import LODGING_KINDS, Place, PlaceKind
-from hakuba_api.places.overpass import fetch_overpass
+import httpx
+
+from hakuba_api.common import HAKUBA_BBOX, USER_AGENT, Coord, UpstreamError, data_dir
+from hakuba_api.places.lodging import LODGING_KINDS, Place, PlaceKind
+
+OVERPASS_MIRRORS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+]
+
+
+def fetch_overpass(
+    query: str,
+    mirrors: list[str] = OVERPASS_MIRRORS,
+    attempts: int = 3,
+    sleep: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    """POST an Overpass query, retrying with exponential backoff across mirrors.
+
+    Public instances regularly answer 429/5xx or a 200 HTML "busy" page.
+    """
+    last_error = ""
+    for attempt in range(attempts):
+        for url in mirrors:
+            try:
+                response = httpx.post(
+                    url, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=90
+                )
+                if response.status_code == 200:
+                    return response.json()
+                last_error = f"{url}: HTTP {response.status_code}"
+            except (httpx.HTTPError, ValueError) as e:  # ValueError: HTML instead of JSON
+                last_error = f"{url}: {e}"
+        if attempt < attempts - 1:
+            sleep(2 ** (attempt + 1))
+    raise UpstreamError("overpass", last_error)
 
 
 def lodging_query() -> str:

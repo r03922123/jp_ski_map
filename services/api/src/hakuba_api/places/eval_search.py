@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from hakuba_api.common.geo import Coord, km
+from hakuba_api.common import Coord, km
 from hakuba_api.places.index import Entry
 from hakuba_api.places.suggest import Suggestion, suggest
 

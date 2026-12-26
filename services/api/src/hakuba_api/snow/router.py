@@ -6,13 +6,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from hakuba_api.catalog.store import load_resorts
-from hakuba_api.common.cache import TtlCache
-from hakuba_api.common.upstream import UpstreamBusyError, UpstreamError
-from hakuba_api.snow.compute import JST, HourlySeries, build_report
-from hakuba_api.snow.conditions import ResortSnow, resort_snow, with_reported
+from hakuba_api.catalog import load_resorts
+from hakuba_api.common import JST, TtlCache, UpstreamBusyError, UpstreamError
 from hakuba_api.snow.models import NewSnow, SnowDepth, SnowReport, SummitTemps
 from hakuba_api.snow.openmeteo import Point, fetch_hourly
+from hakuba_api.snow.report import (
+    HourlySeries,
+    ResortSnow,
+    build_report,
+    resort_snow,
+    with_reported,
+)
 from hakuba_api.snow.reported import ReportedSnow, fetch_reported
 from hakuba_api.snow.ski_day import (
     Hours,
@@ -67,10 +71,6 @@ def get_hourly_fetcher() -> HourlyFetcher:
 
 def get_now() -> datetime:
     return datetime.now(JST)
-
-
-def snow_reports(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
-    return _fetch_model(fetch, now)[0]
 
 
 def _fetch_model(fetch: HourlyFetcher, now: datetime) -> tuple[list[SnowReport], dict[str, Hours]]:

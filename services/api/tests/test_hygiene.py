@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hakuba_api.bus.models import Timetable
-from hakuba_api.bus.router import get_bus_data, get_manifest_season, get_walks
+from hakuba_api.bus.router import get_walks, load_manifest_season, load_timetables
 from hakuba_api.main import MAX_BODY_BYTES, app
 
 
@@ -20,8 +20,8 @@ def api() -> Iterator[TestClient]:
         return []
 
     app.dependency_overrides[get_walks] = walks
-    app.dependency_overrides[get_bus_data] = no_timetables
-    app.dependency_overrides[get_manifest_season] = lambda: None
+    app.dependency_overrides[load_timetables] = no_timetables
+    app.dependency_overrides[load_manifest_season] = lambda: None
     yield TestClient(app, raise_server_exceptions=False)
     app.dependency_overrides.clear()
 

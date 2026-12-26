@@ -14,8 +14,33 @@ from datetime import datetime
 import httpx
 
 from hakuba_api.snow.hakubavalley import LiftReading, fetch_page
-from hakuba_api.snow.sources import HAKUBA_SOURCES, ResortSourceIds
 from hakuba_api.snow.weathernews import WeathernewsFcst, fetch_spot_fcst, fetch_spot_obs
+
+
+@dataclass(frozen=True)
+class ResortSourceIds:
+    """A resort's ids on Weathernews Ski, SURF&SNOW and hakubavalley.com."""
+
+    resort_id: str
+    weathernews_spot_id: str
+    surfsnow_id: str
+    hakubavalley_slug: str
+    has_jsg_en: bool = False
+
+
+HAKUBA_SOURCES: tuple[ResortSourceIds, ...] = (
+    ResortSourceIds("jigatake", "34888", "r0857", "jiigatake"),
+    ResortSourceIds("kashimayari", "34851", "r0196", "kashimayari"),
+    ResortSourceIds("sanosaka", "34850", "r0326", "sanosaka"),
+    ResortSourceIds("goryu", "34811", "r0041", "goryu", has_jsg_en=True),
+    ResortSourceIds("hakuba47", "34859", "r0061", "hakuba47"),
+    ResortSourceIds("happo-one", "34810", "r0142", "happo", has_jsg_en=True),
+    ResortSourceIds("iwatake", "34809", "r0143", "iwatake", has_jsg_en=True),
+    ResortSourceIds("tsugaike", "34808", "r0144", "tsugaike"),
+    ResortSourceIds("norikura", "34841", "r0010", "norikura"),
+    ResortSourceIds("cortina", "34846", "r0033", "cortina", has_jsg_en=True),
+)
+
 
 RESORT_REPORT = "Reported by the resort (hakubavalley.com)"
 WEATHERNEWS_REPORT = "Reported depth (Weathernews)"

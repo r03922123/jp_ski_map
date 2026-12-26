@@ -4,8 +4,8 @@ from datetime import datetime
 
 import pytest
 
-from hakuba_api.snow.compute import JST
-from hakuba_api.snow.sun import sun_at
+from hakuba_api.common import JST
+from hakuba_api.snow.ski_day import sun_at
 
 LAT, LNG = 36.70, 137.86
 

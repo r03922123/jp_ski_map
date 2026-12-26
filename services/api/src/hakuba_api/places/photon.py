@@ -3,12 +3,10 @@ from typing import Annotated, Any
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from hakuba_api.common.cache import TtlCache
-from hakuba_api.common.geo import Coord, in_hakuba
-from hakuba_api.common.ratelimit import spend_upstream
-from hakuba_api.common.timing import timed
-from hakuba_api.common.upstream import USER_AGENT, UpstreamError
-from hakuba_api.places.models import LODGING_KINDS, Place, PlaceKind
+from hakuba_api.common import USER_AGENT, Coord, TtlCache, UpstreamError, in_hakuba
+from hakuba_api.places.lodging import LODGING_KINDS, Place, PlaceKind
+from hakuba_api.ratelimit import spend_upstream
+from hakuba_api.timing import timed
 
 PHOTON_URL = "https://photon.komoot.io/api/"
 PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse"
@@ -82,36 +80,6 @@ def to_place(feature: dict[str, Any]) -> Place:
     return _place(_Feature.model_validate(feature))
 
 
-def search_photon(query: str, limit: int, timeout_s: float = 10.0) -> list[Place]:
-    key = (" ".join(query.lower().split()), limit)
-    if (cached := _cache.get(key)) is not None:
-        return cached
-    spend_upstream("photon")
-    try:
-        with timed("photon"):
-            response = httpx.get(
-                PHOTON_URL,
-                params={"q": query.strip(), "limit": limit, **HAKUBA_BIAS},
-                headers={"User-Agent": USER_AGENT},
-                timeout=timeout_s,
-            )
-        response.raise_for_status()
-    except httpx.HTTPError as e:
-        # not str(e): httpx quotes the URL in it, and this URL holds what the user typed
-        status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else ""
-        raise UpstreamError("photon", f"{type(e).__name__} {status}".rstrip()) from e
-    # checked here, so a malformed answer is an UpstreamError like an outage (and isn't cached)
-    try:
-        data = _Response.model_validate(response.json())
-    except (ValueError, ValidationError) as e:
-        raise UpstreamError("photon", "malformed response") from e
-    places = [_place(f) for f in data.features]
-    # stable sort: Photon's relevance order is kept within each group
-    places.sort(key=lambda p: not in_hakuba(p.coord))
-    _cache.set(key, places)
-    return places
-
-
 def _get_features(url: str, params: dict[str, Any], timeout_s: float) -> list[_Feature]:
     spend_upstream("photon")
     try:
@@ -121,12 +89,26 @@ def _get_features(url: str, params: dict[str, Any], timeout_s: float) -> list[_F
             )
         response.raise_for_status()
     except httpx.HTTPError as e:
+        # not str(e): httpx quotes the URL in it, and this URL holds what the user typed
         status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else ""
         raise UpstreamError("photon", f"{type(e).__name__} {status}".rstrip()) from e
+    # checked here, so a malformed answer is an UpstreamError like an outage (and isn't cached)
     try:
         return _Response.model_validate(response.json()).features
     except (ValueError, ValidationError) as e:
         raise UpstreamError("photon", "malformed response") from e
+
+
+def search_photon(query: str, limit: int, timeout_s: float = 10.0) -> list[Place]:
+    key = (" ".join(query.lower().split()), limit)
+    if (cached := _cache.get(key)) is not None:
+        return cached
+    params = {"q": query.strip(), "limit": limit, **HAKUBA_BIAS}
+    places = [_place(f) for f in _get_features(PHOTON_URL, params, timeout_s)]
+    # stable sort: Photon's relevance order is kept within each group
+    places.sort(key=lambda p: not in_hakuba(p.coord))
+    _cache.set(key, places)
+    return places
 
 
 def nearby_photon(

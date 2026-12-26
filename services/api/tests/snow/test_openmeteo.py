@@ -8,11 +8,10 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.common import JST, UpstreamError
 from hakuba_api.main import app
-from hakuba_api.ranking.router import get_snow_reports
-from hakuba_api.snow.compute import JST, HourlySeries
-from hakuba_api.snow.openmeteo import OPEN_METEO_URL, fetch_hourly
+from hakuba_api.ranking import get_snow_by_resort
+from hakuba_api.snow.openmeteo import OPEN_METEO_URL, HourlySeries, fetch_hourly
 from hakuba_api.snow.router import clear_cache
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "openmeteo" / "winter_week.json"
@@ -132,4 +131,4 @@ def test_rank_goes_on_without_snow_when_the_response_is_malformed(
 ) -> None:
     openmeteo.get(OPEN_METEO_URL).respond(json={"reason": "busy"})
 
-    assert get_snow_reports() == {}  # the snow /api/rank ranks with
+    assert get_snow_by_resort() == {}  # the snow /api/rank ranks with

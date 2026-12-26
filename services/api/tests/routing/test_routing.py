@@ -8,10 +8,14 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.main import app
-from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError, ValhallaClient
-from hakuba_api.routing.polyline import decode_polyline
+from hakuba_api.routing.client import (
+    NoRouteError,
+    RoutingUnavailableError,
+    ValhallaClient,
+    decode_polyline,
+)
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "valhalla"
 VALHALLA = "http://valhalla.test"

@@ -7,7 +7,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from hakuba_api.bus import shapes as bus_shapes
 from hakuba_api.bus.lines import LineStops, StopLines, line_stops, stop_lines
-from hakuba_api.bus.models import BusStop, SeasonSpan, Timetable
+from hakuba_api.bus.models import (
+    BusStop,
+    SeasonSpan,
+    Timetable,
+    load_manifest_season,
+    load_stops,
+    load_timetables,
+    stop_alias_map,
+    stops_by_id,
+)
 from hakuba_api.bus.query import (
     BusResult,
     NightResult,
@@ -17,17 +26,9 @@ from hakuba_api.bus.query import (
     night_departures,
 )
 from hakuba_api.bus.season import official_season_span
-from hakuba_api.bus.store import (
-    load_manifest_season,
-    load_stops,
-    load_timetables,
-    stop_alias_map,
-    stops_by_id,
-)
-from hakuba_api.common.params import PlausibleDateTime, parse_lat_lng
+from hakuba_api.common import JST, PlausibleDateTime, parse_lat_lng
 from hakuba_api.routing.client import ValhallaClient
 from hakuba_api.routing.router import get_valhalla
-from hakuba_api.snow.compute import JST
 
 router = APIRouter(prefix="/api/bus")
 
@@ -121,14 +122,6 @@ def get_walks_to(
     return _walks_near(to, "to", valhalla, to_name)
 
 
-def get_bus_data() -> list[Timetable]:
-    return load_timetables()
-
-
-def get_manifest_season() -> str | None:
-    return load_manifest_season()
-
-
 def _newer_source(manifest_season: str | None, timetables: list[Timetable]) -> bool:
     """The operator's page names a season newer than anything reviewed here."""
     reviewed = [t.season for t in timetables if t.reviewed]
@@ -142,7 +135,7 @@ def _when(at: datetime | None) -> datetime:
 @router.get("/season", response_model=SeasonSpan | None, response_model_by_alias=True)
 def get_bus_season(
     response: Response,
-    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
 ) -> SeasonSpan | None:
     response.headers["Cache-Control"] = "public, max-age=3600"
     span = official_season_span(timetables)
@@ -152,8 +145,8 @@ def get_bus_season(
 @router.get("/options", response_model=BusResult, response_model_by_alias=True)
 def get_bus_options(
     walks: Annotated[dict[str, int], Depends(get_walks)],
-    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
-    manifest_season: Annotated[str | None, Depends(get_manifest_season)],
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
+    manifest_season: Annotated[str | None, Depends(load_manifest_season)],
     at: PlausibleDateTime | None = None,
     free_only: Annotated[bool, Query(alias="freeOnly")] = False,
 ) -> BusResult:
@@ -169,8 +162,8 @@ def get_bus_options(
 def get_bus_to_place(
     walks_from: Annotated[dict[str, int], Depends(get_walks)],
     walks_to: Annotated[dict[str, int], Depends(get_walks_to)],
-    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
-    manifest_season: Annotated[str | None, Depends(get_manifest_season)],
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
+    manifest_season: Annotated[str | None, Depends(load_manifest_season)],
     at: PlausibleDateTime | None = None,
     free_only: Annotated[bool, Query(alias="freeOnly")] = False,
 ) -> PlaceBusResult:
@@ -192,8 +185,8 @@ def get_bus_to_place(
 @router.get("/night", response_model=NightResult, response_model_by_alias=True)
 def get_night_bus(
     walks: Annotated[dict[str, int], Depends(get_walks)],
-    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
-    manifest_season: Annotated[str | None, Depends(get_manifest_season)],
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
+    manifest_season: Annotated[str | None, Depends(load_manifest_season)],
     at: PlausibleDateTime | None = None,
 ) -> NightResult:
     stops = stops_by_id()
@@ -205,7 +198,7 @@ def get_night_bus(
 @router.get("/stops/{stop_id}/lines", response_model=StopLines, response_model_by_alias=True)
 def get_stop_lines(
     stop_id: str,
-    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
     at: PlausibleDateTime | None = None,
 ) -> StopLines:
     stop = stops_by_id().get(stop_id)
@@ -217,7 +210,7 @@ def get_stop_lines(
 @router.get("/lines/{route_id}", response_model=LineStops, response_model_by_alias=True)
 def get_line_stops(
     route_id: str,
-    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
     at: PlausibleDateTime | None = None,
 ) -> LineStops:
     found = line_stops(
@@ -230,7 +223,7 @@ def get_line_stops(
 
 @router.get("/map")
 def get_bus_map(
-    timetables: Annotated[list[Timetable], Depends(get_bus_data)],
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
     response: Response,
 ) -> dict[str, Any]:
     """GeoJSON for the map's bus layer (SPEC-bus-schedules v1.5): each line's road path,

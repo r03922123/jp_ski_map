@@ -1,13 +1,12 @@
 """Pure bus queries: no I/O. See SPEC-bus-schedules.md (Query, Untimed routes, v1.2)."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import date, datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from hakuba_api.bus.models import BusStop, Direction, Timetable, Trip
 from hakuba_api.bus.season import Basis, effective_timetables, next_service_date
-from hakuba_api.common.geo import Coord
-from hakuba_api.common.models import ApiModel
+from hakuba_api.common import ApiModel, Coord
 
 MAX_OPTIONS_PER_RESORT = 3
 MAX_OPTIONS_TO_PLACE = 5
@@ -136,9 +135,10 @@ def _serves(trip: Trip, position: int, blanks_served: bool) -> bool:
 
 
 def _service_on(
-    day: date, day_tables: list[Timetable], newer_source_pending: bool
+    day: date, timetables: list[Timetable], newer_source_pending: bool, free_only: bool
 ) -> tuple[list[Timetable], ServiceStatus, date | None, dict[str, Any]]:
     """The timetables running on `day`, and the status both day-bus queries answer with."""
+    day_tables = [t for t in timetables if t.kind == "day"]
     active, basis, season = effective_timetables(day, day_tables)
     status: ServiceStatus = "ok"
     next_date: date | None = None
@@ -156,7 +156,45 @@ def _service_on(
         # a newer timetable only matters while we are projecting from an old one
         "newer_source_pending": newer_source_pending and basis == "expected",
     }
+    if free_only:  # here, before any cap on the list, or paid buses can hide a free one
+        active = [t for t in active if t.line_id != PAID_DAY_LINE]
     return active, status, next_date, meta
+
+
+class _Run(NamedTuple):
+    """One trip of one direction, with its stops as ids and its estimated times."""
+
+    table: Timetable
+    direction: Direction
+    trip: Trip
+    ids: list[str]
+    offsets: dict[int, int]
+
+
+def _runs(tables: list[Timetable], alias: dict[str, str]) -> Iterator[_Run]:
+    for t in tables:
+        for d in t.directions:
+            ids = [alias[s] for s in d.stops]
+            estimated = {} if d.variable_stop_order else t.estimated_offsets.get(d.id, {})
+            for trip in d.trips:
+                yield _Run(t, d, trip, ids, estimated.get(trip.n, {}))
+
+
+def _facts(run: _Run, stops: dict[str, BusStop], board: int, alight: int) -> dict[str, Any]:
+    """What a BusOption says about the bus itself, whoever rides it."""
+    boarding = stops[run.ids[board]]
+    return {
+        "line_id": run.table.line_id,
+        "route_id": run.table.route_id,
+        "route_name": run.table.name.en,
+        "trip": run.trip.n,
+        "board_stop_id": boarding.id,
+        "board_stop_name": boarding.name.en,
+        "board_stop_coord": boarding.coord,
+        "alight_stop_id": run.ids[alight],
+        "source_file": run.table.source.file,
+        "source_url": run.table.source.url,
+    }
 
 
 def bus_options(
@@ -169,75 +207,54 @@ def bus_options(
     free_only: bool = False,
 ) -> BusResult:
     day = at.date()
-    day_tables = [t for t in timetables if t.kind == "day"]
-    active, status, next_date, meta = _service_on(day, day_tables, newer_source_pending)
+    active, status, next_date, meta = _service_on(day, timetables, newer_source_pending, free_only)
     if status != "ok":
         return BusResult(status=status, next_service_date=next_date, resorts=[], **meta)
-    if free_only:  # before the per-resort cap, or three paid buses can hide a free one
-        active = [t for t in active if t.line_id != PAID_DAY_LINE]
 
     best: dict[tuple[str, str, int, str], BusOption] = {}  # one entry per trip and resort
-    for t in active:
-        for d in t.directions:
-            ids = [alias[s] for s in d.stops]
-            for trip in d.trips:
-                offsets = (
-                    {}
-                    if d.variable_stop_order
-                    else t.estimated_offsets.get(d.id, {}).get(trip.n, {})
+    for run in _runs(active, alias):
+        t, d, trip, ids, offsets = run
+        for i, board in enumerate(ids):
+            if board not in walks or i in d.alight_only or i in trip.skips:
+                continue
+            # reference departure: the boarding stop's own time, else the last
+            # published time before it (untimed pickup routes)
+            ref = next((k for k in range(i, -1, -1) if trip.times[k] is not None), None)
+            if ref is None:
+                continue
+            board_at, board_source = _stop_time(trip, i, offsets, at)
+            departs = board_at or _at(day, trip.times[ref], at)  # type: ignore[arg-type]
+            ready = at + timedelta(seconds=walks[board])
+            if departs < ready:
+                continue
+            for j in range(i + 1, len(ids)):
+                if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
+                    continue
+                resort = stops[ids[j]].serves_resort_id
+                if resort is None:
+                    continue
+                arrives, arrival_source = _stop_time(trip, j, offsets, at)
+                if board_at is None and not t.blank_times_are_served:
+                    arrives, arrival_source = None, "unknown"
+                timed = board_at is not None and arrives is not None
+                option = BusOption(
+                    **_facts(run, stops, i, j),
+                    resort_id=resort,
+                    walk_s=walks[board],
+                    departs_at=departs,
+                    arrives_at=arrives,
+                    ride_s=int((arrives - departs).total_seconds()) if timed and arrives else None,
+                    wait_s=int((departs - ready).total_seconds()),
+                    timed=timed,
+                    departure_time_source=board_source,
+                    arrival_time_source=arrival_source,
+                    first_stop_name=d.stops[i if board_at is not None else ref],
+                    ride_stops=_ride_stops(ids, trip, stops, i, j),
                 )
-                for i, board in enumerate(ids):
-                    if board not in walks or i in d.alight_only or i in trip.skips:
-                        continue
-                    # reference departure: the boarding stop's own time, else the last
-                    # published time before it (untimed pickup routes)
-                    ref = next((k for k in range(i, -1, -1) if trip.times[k] is not None), None)
-                    if ref is None:
-                        continue
-                    board_at, board_source = _stop_time(trip, i, offsets, at)
-                    departs = board_at or _at(day, trip.times[ref], at)  # type: ignore[arg-type]
-                    ready = at + timedelta(seconds=walks[board])
-                    if departs < ready:
-                        continue
-                    for j in range(i + 1, len(ids)):
-                        if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
-                            continue
-                        resort = stops[ids[j]].serves_resort_id
-                        if resort is None:
-                            continue
-                        arrives, arrival_source = _stop_time(trip, j, offsets, at)
-                        if board_at is None and not t.blank_times_are_served:
-                            arrives, arrival_source = None, "unknown"
-                        timed = board_at is not None and arrives is not None
-                        option = BusOption(
-                            resort_id=resort,
-                            line_id=t.line_id,
-                            route_id=t.route_id,
-                            route_name=t.name.en,
-                            trip=trip.n,
-                            board_stop_id=board,
-                            board_stop_name=stops[board].name.en,
-                            board_stop_coord=stops[board].coord,
-                            alight_stop_id=ids[j],
-                            walk_s=walks[board],
-                            departs_at=departs,
-                            arrives_at=arrives,
-                            ride_s=int((arrives - departs).total_seconds())
-                            if timed and arrives
-                            else None,
-                            wait_s=int((departs - ready).total_seconds()),
-                            timed=timed,
-                            departure_time_source=board_source,
-                            arrival_time_source=arrival_source,
-                            first_stop_name=d.stops[i if board_at is not None else ref],
-                            source_file=t.source.file,
-                            source_url=t.source.url,
-                            ride_stops=_ride_stops(ids, trip, stops, i, j),
-                        )
-                        key = (t.route_id, d.id, trip.n, resort)
-                        current = best.get(key)
-                        if current is None or _rank(option) < _rank(current):
-                            best[key] = option
+                key = (t.route_id, d.id, trip.n, resort)
+                current = best.get(key)
+                if current is None or _rank(option) < _rank(current):
+                    best[key] = option
 
     by_resort: dict[str, list[BusOption]] = {}
     for (_, _, _, resort), option in best.items():
@@ -280,80 +297,59 @@ def bus_options_to_place(
     free_only: bool = False,
 ) -> PlaceBusResult:
     """The next direct shuttles to a place, such as back to the lodging (spec v1.2)."""
-    day = at.date()
-    day_tables = [t for t in timetables if t.kind == "day"]
-    active, status, next_date, meta = _service_on(day, day_tables, newer_source_pending)
+    active, status, next_date, meta = _service_on(
+        at.date(), timetables, newer_source_pending, free_only
+    )
     if status != "ok":
         return PlaceBusResult(status=status, next_service_date=next_date, options=[], **meta)
-    if free_only:  # before the cap, as in bus_options
-        active = [t for t in active if t.line_id != PAID_DAY_LINE]
 
     best: dict[tuple[str, str, int], BusOption] = {}  # one row per trip
-    for t in active:
-        for d in t.directions:
-            ids = [alias[s] for s in d.stops]
-            for trip in d.trips:
-                # one printed time: the blanks are "not published". With more, a blank
-                # means this trip doesn't go there (V2 north trip 7 skips JR Hakuba).
-                blanks_served = (
-                    t.blank_times_are_served or sum(time is not None for time in trip.times) == 1
+    for run in _runs(active, alias):
+        t, d, trip, ids, offsets = run
+        # one printed time: the blanks are "not published". With more, a blank
+        # means this trip doesn't go there (V2 north trip 7 skips JR Hakuba).
+        blanks_served = (
+            t.blank_times_are_served or sum(time is not None for time in trip.times) == 1
+        )
+        for i, board in enumerate(ids):
+            departs, board_source = _stop_time(trip, i, offsets, at)
+            if board not in walks_from or departs is None or i in d.alight_only:
+                continue
+            if t.line_id != PAID_DAY_LINE and stops[board].serves_resort_id is None:
+                continue  # free shuttles run between a resort and your lodging
+            ready = at + timedelta(seconds=walks_from[board])
+            if departs < ready:
+                continue
+            for j in range(i + 1, len(ids)):
+                alight = ids[j]
+                if alight not in walks_to or alight == board:
+                    continue
+                if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
+                    continue
+                if not _serves(trip, j, blanks_served):
+                    continue
+                arrives, arrival_source = _stop_time(trip, j, offsets, at)
+                walk_to = walks_to[alight]
+                option = BusOption(
+                    **_facts(run, stops, i, j),
+                    resort_id=None,
+                    walk_s=walks_from[board],
+                    departs_at=departs,
+                    arrives_at=arrives,
+                    ride_s=int((arrives - departs).total_seconds()) if arrives else None,
+                    wait_s=int((departs - ready).total_seconds()),
+                    timed=arrives is not None,
+                    departure_time_source=board_source,
+                    arrival_time_source=arrival_source,
+                    first_stop_name=d.stops[i],
+                    ride_stops=_ride_stops(ids, trip, stops, i, j, blanks_served),
+                    walk_to_place_s=walk_to,
+                    door_arrives_at=arrives + timedelta(seconds=walk_to) if arrives else None,
                 )
-                offsets = (
-                    {}
-                    if d.variable_stop_order
-                    else t.estimated_offsets.get(d.id, {}).get(trip.n, {})
-                )
-                for i, board in enumerate(ids):
-                    departs, board_source = _stop_time(trip, i, offsets, at)
-                    if board not in walks_from or departs is None or i in d.alight_only:
-                        continue
-                    if t.line_id != PAID_DAY_LINE and stops[board].serves_resort_id is None:
-                        continue  # free shuttles run between a resort and your lodging
-                    ready = at + timedelta(seconds=walks_from[board])
-                    if departs < ready:
-                        continue
-                    for j in range(i + 1, len(ids)):
-                        alight = ids[j]
-                        if alight not in walks_to or alight == board:
-                            continue
-                        if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
-                            continue
-                        if not _serves(trip, j, blanks_served):
-                            continue
-                        arrives, arrival_source = _stop_time(trip, j, offsets, at)
-                        walk_to = walks_to[alight]
-                        ride = _ride_stops(ids, trip, stops, i, j, blanks_served)
-                        option = BusOption(
-                            resort_id=None,
-                            line_id=t.line_id,
-                            route_id=t.route_id,
-                            route_name=t.name.en,
-                            trip=trip.n,
-                            board_stop_id=board,
-                            board_stop_name=stops[board].name.en,
-                            board_stop_coord=stops[board].coord,
-                            alight_stop_id=alight,
-                            walk_s=walks_from[board],
-                            departs_at=departs,
-                            arrives_at=arrives,
-                            ride_s=int((arrives - departs).total_seconds()) if arrives else None,
-                            wait_s=int((departs - ready).total_seconds()),
-                            timed=arrives is not None,
-                            departure_time_source=board_source,
-                            arrival_time_source=arrival_source,
-                            first_stop_name=d.stops[i],
-                            source_file=t.source.file,
-                            source_url=t.source.url,
-                            ride_stops=ride,
-                            walk_to_place_s=walk_to,
-                            door_arrives_at=(
-                                arrives + timedelta(seconds=walk_to) if arrives else None
-                            ),
-                        )
-                        key = (t.route_id, d.id, trip.n)
-                        current = best.get(key)
-                        if current is None or _stop_rank(option) < _stop_rank(current):
-                            best[key] = option
+                key = (t.route_id, d.id, trip.n)
+                current = best.get(key)
+                if current is None or _stop_rank(option) < _stop_rank(current):
+                    best[key] = option
 
     options = sorted(_thinned(best.values()), key=_place_rank)[:MAX_OPTIONS_TO_PLACE]
     return PlaceBusResult(status="ok", next_service_date=None, options=options, **meta)
@@ -408,26 +404,23 @@ def night_departures(
     found: list[NightDeparture] = []
     night_tables = [t for t in timetables if t.kind == "night"]
     tables, basis, season = effective_timetables(day, night_tables)
-    for t in tables:
-        for d in t.directions:
-            ids = [alias[s] for s in d.stops]
-            for trip in d.trips:
-                for i, board in enumerate(ids):
-                    time = trip.times[i]
-                    if board not in walks or time is None or i == len(ids) - 1:
-                        continue
-                    departs = _at(day, time, at)
-                    if departs >= at + timedelta(seconds=walks[board]):
-                        found.append(
-                            NightDeparture(
-                                route_id=t.route_id,
-                                board_stop_id=board,
-                                board_stop_name=stops[board].name.en,
-                                walk_s=walks[board],
-                                departs_at=departs,
-                                towards=stops[ids[-1]].name.en,
-                            )
-                        )
+    for t, _, trip, ids, _ in _runs(tables, alias):
+        for i, board in enumerate(ids[:-1]):
+            time = trip.times[i]
+            if board not in walks or time is None:
+                continue
+            departs = _at(day, time, at)
+            if departs >= at + timedelta(seconds=walks[board]):
+                found.append(
+                    NightDeparture(
+                        route_id=t.route_id,
+                        board_stop_id=board,
+                        board_stop_name=stops[board].name.en,
+                        walk_s=walks[board],
+                        departs_at=departs,
+                        towards=stops[ids[-1]].name.en,
+                    )
+                )
     return NightResult(
         basis=basis,
         based_on_season=season,

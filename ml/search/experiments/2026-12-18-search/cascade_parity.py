@@ -11,7 +11,8 @@ Run: HAKUBA_MEILI_URL=http://127.0.0.1:7700 HAKUBA_SEMANTIC_URL=http://127.0.0.1
 import json
 from pathlib import Path
 
-from hakuba_api.places import cascade, semantic
+from hakuba_api.places import cascade
+from hakuba_api.places import cascade as semantic
 from hakuba_api.places.suggest import load_index, suggest
 
 from hakuba_search import meili_eval as me

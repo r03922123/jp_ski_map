@@ -8,15 +8,11 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.main import app
 from hakuba_api.places import address, photon, suggest
-from hakuba_api.places.address import (
-    GSI_URL,
-    match_lodging_by_address,
-    parse_hakuba_address,
-)
-from hakuba_api.places.models import Place
+from hakuba_api.places.address import GSI_URL, match_lodging_by_address, parse_hakuba_address
+from hakuba_api.places.lodging import Place
 from hakuba_api.places.photon import PHOTON_URL
 
 

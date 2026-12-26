@@ -17,7 +17,7 @@ Answer the question "From my hotel, which shuttle bus do I take, when does it le
 ## Ingestion pipeline
 1. **Detect** (`python -m hakuba_api.bus.check_sources`): fetch the page, collect the timetable/PDF asset URLs, download them to `data/bus/raw/<season>/`, and compute sha256. Compare with `data/bus/sources.json`. Print the NEW / CHANGED / REMOVED assets and exit with code 1 if anything changed. Also refresh the line↔resort mapping from the HTML.
 2. **Transcribe** (manual step, in a Claude Code session, no API calls from code): for each new or changed image, write `data/bus/timetables/<season>/<line>-<period>.json` following the schema below. Use the stop names exactly as printed (EN).
-3. **Validate** (`python -m hakuba_api.data.validate`):
+3. **Validate** (`python -m hakuba_api.validate`):
    - every stop name resolves via `catalog.stop_by_alias`
    - within each trip, times never decrease down the stop order (equal minutes are allowed: E2 prints 8:00 at two consecutive stops)
    - trip columns in a direction block keep the same stop order

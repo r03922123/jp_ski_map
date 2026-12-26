@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Any
 
 from hakuba_api.bus.models import BusStop, Timetable
-from hakuba_api.common.geo import Coord
-from hakuba_api.data.paths import data_dir
+from hakuba_api.common import Coord, data_dir
+from hakuba_api.routing.client import ValhallaClient
 
 # One colour per line (Timetable.line_id). Distinct on the light base map, and dark enough for
 # white text at WCAG AA (4.5:1), which tests/bus/test_shapes.py checks.
@@ -117,7 +117,6 @@ def load(season: str) -> dict[str, Any] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from hakuba_api.routing.client import ValhallaClient
 
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("tiles", type=Path, help="Valhalla tile archive (valhalla_tiles.tar)")
