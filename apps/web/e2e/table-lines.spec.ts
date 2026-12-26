@@ -20,6 +20,7 @@ type Pair = [number, number];
 type DevMap = {
   isMoving(): boolean;
   areTilesLoaded(): boolean;
+  getZoom(): number;
   project(at: Pair): { x: number; y: number };
 };
 
@@ -44,6 +45,37 @@ const atRest = (page: Page) =>
     return map && !map.isMoving() && map.areTilesLoaded();
   });
 
+/** Where the line lies once the resort is framed. The camera first rests on the whole valley
+ * (zoom 11), and moves once more as the ground comes in: a tap meant for either misses. */
+async function framedLine(page: Page, name: string) {
+  let last = "";
+  let points: { x: number; y: number }[] = [];
+  await expect
+    .poll(
+      async () => {
+        const ready = await page.evaluate(() => {
+          const map = (window as unknown as { __hakubaMap?: DevMap })
+            .__hakubaMap;
+          return (
+            !!map &&
+            map.getZoom() > 11.5 &&
+            !map.isMoving() &&
+            map.areTilesLoaded()
+          );
+        });
+        if (!ready) return false;
+        points = await drawn(page, name);
+        const now = JSON.stringify(points);
+        const still = now === last;
+        last = now;
+        return still;
+      },
+      { timeout: 60_000, intervals: [1_000] },
+    )
+    .toBe(true);
+  return points;
+}
+
 // each lies under another run or lift, whose card a tap on it used to open
 for (const [resort, name] of [
   ["happo-one", "国際第１ペア"],
@@ -55,12 +87,10 @@ for (const [resort, name] of [
     page,
   }) => {
     devOnly("reads the map through window.__hakubaMap");
+    test.setTimeout(120_000);
     await page.goto(`/?area=${resort}`);
     await expect(page.locator("[data-map-card]")).toBeVisible();
-    // the region is framed once its lines have loaded
-    await page.waitForTimeout(1500);
-    await atRest(page);
-    const points = await drawn(page, name);
+    const points = await framedLine(page, name);
     const middle = points[Math.floor(points.length / 2)];
     await page.touchscreen.tap(middle.x, middle.y);
 
