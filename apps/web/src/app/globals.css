@@ -615,6 +615,16 @@
 [data-map-tiles="false"] :is(.resort-label, [data-saved-marker]) {
   visibility: hidden !important;
 }
+/* and in step with the ground's own fade, which a slow device draws out for seconds */
+[data-map-tiles="true"]
+  :is(.resort-label:not([data-waiting]), [data-saved-marker]) {
+  animation: with-the-ground 250ms;
+}
+@keyframes with-the-ground {
+  from {
+    opacity: 0;
+  }
+}
 .resort-label[data-waiting] {
   visibility: hidden;
 }

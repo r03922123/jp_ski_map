@@ -16,6 +16,7 @@ const ON_THE_TABLE = [
   "table-slow.spec.ts",
   "whole-valley.spec.ts",
 ];
+const ON_AN_IPHONE = "iphone.spec.ts"; // a check of its own, to say which width is green
 const NOT_HERE = [
   "table.spec.ts", // times the camera and the frames: 5 of 16 miss their limits without a GPU
   "map-look.spec.ts", // these three compare with pictures taken on macOS
@@ -37,12 +38,19 @@ export default defineConfig({
   projects: [
     {
       name: "flows",
-      testIgnore: [...NOT_HERE, ...ON_THE_TABLE],
+      testIgnore: [...NOT_HERE, ...ON_THE_TABLE, ON_AN_IPHONE],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "table",
       testMatch: ON_THE_TABLE,
+      timeout: 120_000,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // the spec brings the iPhone's profile itself; the engine is Chromium's, not Safari's
+    {
+      name: "iphone",
+      testMatch: ON_AN_IPHONE,
       timeout: 120_000,
       use: { ...devices["Desktop Chrome"] },
     },

@@ -788,7 +788,8 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
 
 1. On the table a resort's label waits for two things: the terrain it stands on and its number. Until the terrain is in,
    the dark stage says "Loading the mountains…". Neither wait is for ever: the map shows without its terrain after 6 s,
-   and a name shows without its number 8 s after that.
+   and a name shows without its number 8 s after that. A saved place's star waits for the terrain too, and
+   both fade in with it: on a slow device that fade takes seconds.
 2. A value on its way is a grey bar (`Waiting.tsx`), in the lists, the resort card's snow and the table's line. "—" is
    kept for a value nobody reported.
 3. From 768 px the flat map's opening view moves south, and out if it must, by just enough for all ten labels to stand

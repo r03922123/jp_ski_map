@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { devOnly } from "./dev-only";
+import { atRest, drawn, framedLine } from "./ski-line-taps";
 import { GPU, tableSeen } from "./table-state";
 
 /**
@@ -15,66 +16,6 @@ test.use({
   storageState: ({ baseURL }, use) =>
     use(tableSeen(new URL(baseURL ?? "").origin, "full")),
 });
-
-type Pair = [number, number];
-type DevMap = {
-  isMoving(): boolean;
-  areTilesLoaded(): boolean;
-  getZoom(): number;
-  project(at: Pair): { x: number; y: number };
-};
-
-/** Where a line of this name is drawn now, point by point. */
-async function drawn(page: Page, name: string) {
-  const { features } = await (await page.request.get("/api/ski-lines")).json();
-  const line = features.find((f: { properties: { name: string | null } }) =>
-    f.properties.name?.startsWith(name),
-  );
-  return page.evaluate((coordinates: Pair[]) => {
-    const map = (window as unknown as { __hakubaMap: DevMap }).__hakubaMap;
-    return coordinates.map((c) => {
-      const { x, y } = map.project(c);
-      return { x, y };
-    });
-  }, line.geometry.coordinates);
-}
-
-const atRest = (page: Page) =>
-  page.waitForFunction(() => {
-    const map = (window as unknown as { __hakubaMap?: DevMap }).__hakubaMap;
-    return map && !map.isMoving() && map.areTilesLoaded();
-  });
-
-/** Where the line lies once the resort is framed. The camera first rests on the whole valley
- * (zoom 11), and moves once more as the ground comes in: a tap meant for either misses. */
-async function framedLine(page: Page, name: string) {
-  let last = "";
-  let points: { x: number; y: number }[] = [];
-  await expect
-    .poll(
-      async () => {
-        const ready = await page.evaluate(() => {
-          const map = (window as unknown as { __hakubaMap?: DevMap })
-            .__hakubaMap;
-          return (
-            !!map &&
-            map.getZoom() > 11.5 &&
-            !map.isMoving() &&
-            map.areTilesLoaded()
-          );
-        });
-        if (!ready) return false;
-        points = await drawn(page, name);
-        const now = JSON.stringify(points);
-        const still = now === last;
-        last = now;
-        return still;
-      },
-      { timeout: 60_000, intervals: [1_000] },
-    )
-    .toBe(true);
-  return points;
-}
 
 // each lies under another run or lift, whose card a tap on it used to open
 for (const [resort, name] of [
