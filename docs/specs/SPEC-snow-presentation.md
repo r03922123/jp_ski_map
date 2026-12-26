@@ -10,15 +10,15 @@ The API does every sum and every rule; the web only draws what it is given.
 
 | Card | Hero | Second | Source and time | No data |
 |---|---|---|---|---|
-| Resort page, sky | Snow depth, the number on its map pin, with the measuring point (48px); no report: the model's "Summit depth" | Summit temperature, marked "Forecast" | Right under each number | "—" |
+| Resort page, sky | Snow depth, the number on its map pin, with the measuring point (48px); no report: the model's "Summit depth" | New snow, reported or marked "est."; then summit temperature, marked "Forecast" | Right under each number | "—" |
 | Elevation profile | The slope line, base to summit | Depth, temperature and lifts pinned at their own height | Under the drawing | No terrain: a straight line between the stated heights |
-| Lifts | "n / m open" | Bar, one segment per lift: grey none, yellow some, green all | Under the bar, with the resort's update time | "— / m" from the catalogue, no bar colour |
+| Lifts | "n / m open" | Bar, one segment per lift: grey none, yellow some, green all | Under the bar, with how many lifts that status follows and the resort's update time | "—" and no bar. The mountain's total is never the denominator |
 | Snow surface | One chip: powder, groomed, icy, wet, spring | – | Beside the chip | No chip at all |
 | Ski day | Overnight and daytime snow, two segments with widths in proportion | Flags: strong wind, night freeze, day thaw | On each segment | "—" |
 | Hour by hour | Temperature | Snow, wind | Above the strip | The strip is left out |
 | Map pin | Name and one number, the reported depth (never a model's) | A grey dot when closed | On the resort page | "—" |
-| Ranking row (64px) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Under the list | "—" |
-| Home row (48px) | Snow depth, the number on its map pin | New snow when there is some, lifts n/m, ride time of the next bus; "Closed" in words | Under the list | "—" |
+| Ranking row (64px) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Each resort's own time under its name; sources under the list | "—" |
+| Home row (48px) | Snow depth, the number on its map pin | New snow, lifts n/m, ride time of the next bus; "Closed" in words | Each resort's own time under its name; sources under the list | "—" |
 | Departure row (56px) | Minutes until it leaves | Line, where to, clock time | – | A bus that has left fades to 40% |
 | Chosen trip | Whole time (32px) | One bar, a coloured piece a leg | – | A leg with no time gets an even share |
 
@@ -27,14 +27,18 @@ three stages: 18% the next departure, 52% and 92% that and today's snow ([T9](SP
 380 px column beside the map. Offline, a 28 px strip on top gives the time of the data, and countdowns become the
 saved clock times, marked "cached".
 
-- The resort page has no 24-hour new snow (owner, 2026-12-23): under a pin that says 60 cm, a big 0 cm read as a
-  mistake. New snow stays in the ranking, the table's snow view, the
-  ski day and a searched place's snow lines, where it is labelled.
+- New snow has one figure everywhere (`headlineNewSnow`): the resort's, called "New snow today", else the model's,
+  called "New snow, 24 h", light, grey and with "est." beside it. The resort page shows it since 2026-12-26 (owner); from
+  2026-12-23 it had none, because a model's 0 under a 60 cm pin read as a mistake. What is still to fall is under
+  "Snowfall forecast", apart from it.
+- One report has one time, and a resort shows the same one on its map label (tooltip and accessible name), its row and
+  its page. The sources under a list give the span from the oldest to the newest.
+- "Lifts running" counts the lifts in the resort's daily status (Happo-One 19). "Total lifts on the mountain" is the
+  catalogue's count (23). They never share a label.
 - A depth reported at one point is drawn with that point's name (黒菱). Its height isn't published, so its pin sits
   at mid-slope, is labelled with the name, and never says "base" or "summit".
 - Older than 90 minutes: the number turns grey and its source gets a clock.
 - In season with no lift running by the resort's own count, the status is "No lifts running", not "Open".
-- A column of ten resorts is dated by its oldest value.
 - An untimed bus has no countdown: its known time is at another stop.
 - The words are fixed: "Reported" (回報), "Model estimate" (模型估計), "Forecast" for Weathernews' forecast.
 

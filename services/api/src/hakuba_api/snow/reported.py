@@ -1,8 +1,10 @@
-"""What the resorts and Weathernews say, for every resort: reported depth, and the summit and
-base temperature forecast. `snow.router` puts these ahead of the Open-Meteo model.
+"""What the resorts and Weathernews say, for every resort: reported depth and new snow,
+and the summit and base temperature forecast. `snow.router` puts these ahead of the
+Open-Meteo model.
 
 Depth precedence (SPEC-snow-conditions): the resort's own page on hakubavalley.com, then
-Weathernews' reported depth; only `snow.router` falls back to the model.
+Weathernews' reported depth; only `snow.router` falls back to the model. New snow has one
+reporter, the resort's page: Weathernews publishes none, and SURF&SNOW only the change in depth.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -28,11 +30,19 @@ class ReportedDepth:
 
 
 @dataclass(frozen=True)
+class ReportedNewSnow:
+    cm: int
+    as_of: datetime
+    provider: str
+
+
+@dataclass(frozen=True)
 class ReportedSnow:
     depth: ReportedDepth | None = None
     forecast: WeathernewsFcst | None = None
     lifts: LiftReading | None = None
     surface: str | None = None  # the resort's own words
+    new_snow: ReportedNewSnow | None = None
 
 
 def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> ReportedSnow:
@@ -46,7 +56,9 @@ def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Rep
         if obs is not None and obs.snow_depth_cm is not None:
             # Weathernews gives no time for the depth: `now` is the half hour we read it in
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
-    return ReportedSnow(depth, forecast, page.lifts, page.surface)
+    n = page.new_snow
+    new_snow = ReportedNewSnow(n.new_snow_cm, n.as_of, RESORT_REPORT) if n else None
+    return ReportedSnow(depth, forecast, page.lifts, page.surface, new_snow)
 
 
 def fetch_reported(now: datetime) -> dict[str, ReportedSnow]:

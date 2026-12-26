@@ -13,11 +13,14 @@ import { cn } from "@/lib/utils";
 export function SourceLabel({
   source,
   at,
+  until,
   onSky = false,
   className,
 }: {
   source: string | null | undefined;
   at: string | null | undefined;
+  /** the newest value's time, when the label stands for many */
+  until?: string;
   onSky?: boolean;
   className?: string;
 }) {
@@ -55,6 +58,14 @@ export function SourceLabel({
           <>
             {" · "}
             <time dateTime={at}>{sourceTime(at, now, locale)}</time>
+            {until &&
+              sourceTime(until, now, locale) !==
+                sourceTime(at, now, locale) && (
+                <>
+                  –
+                  <time dateTime={until}>{sourceTime(until, now, locale)}</time>
+                </>
+              )}
           </>
         )}
       </span>

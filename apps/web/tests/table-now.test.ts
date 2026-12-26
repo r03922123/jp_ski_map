@@ -146,8 +146,20 @@ describe("the valley in one line", () => {
       summitC: { low: -6, high: -2 },
       windMs: { low: 0, high: 3 },
       lifts: { open: 8, total: 24, resorts: 2 },
-      newSnowCm: 3,
+      newSnow: { cm: 3, reported: false },
     });
+  });
+  it("never lets a model's bigger number stand for what resorts reported", () => {
+    const newSnowSource = "Reported by the resort (hakubavalley.com)";
+    const { newSnow } = valleyNow(
+      [],
+      [
+        snow({ newSnowCm: 35, newSnowSource }),
+        snow({ newSnowCm: 5, newSnowSource }),
+        snow({ newSnowCm: 39, newSnowSource: "Open-Meteo model estimate" }),
+      ],
+    );
+    expect(newSnow).toEqual({ cm: 35, reported: true });
   });
   it("has nothing to say without data: never a zero", () => {
     expect(valleyNow([], [])).toEqual({
@@ -155,7 +167,7 @@ describe("the valley in one line", () => {
       summitC: null,
       windMs: null,
       lifts: null,
-      newSnowCm: null,
+      newSnow: null,
     });
   });
   it("writes one number when both ends round to it", () => {

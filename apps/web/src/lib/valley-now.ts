@@ -1,5 +1,5 @@
 import type { ResortWeather } from "@/lib/api";
-import type { ResortSnow } from "@/lib/snow-contract";
+import { headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
 import { type WeatherKind, weatherKindOf } from "@/lib/weather-ui";
 
 /** The valley in one line (SPEC-hakuba-table T7): sums and extremes of what the API sends. */
@@ -9,8 +9,8 @@ export type ValleyNow = {
   summitC: { low: number; high: number } | null;
   windMs: { low: number; high: number } | null;
   lifts: { open: number; total: number; resorts: number } | null;
-  /** the most of any resort */
-  newSnowCm: number | null;
+  /** the most any resort reports today; the model's most only when none reports */
+  newSnow: { cm: number; reported: boolean } | null;
 };
 
 const range = (values: (number | null | undefined)[]) => {
@@ -33,6 +33,11 @@ export function valleyNow(
   const lifts = snow.flatMap((s) =>
     s.lifts && s.lifts.total > 0 ? [s.lifts] : [],
   );
+  const fresh = snow.flatMap((s) => headlineNewSnow(s) ?? []);
+  const reported = fresh.some((f) => f.reported);
+  const most = range(
+    fresh.filter((f) => f.reported === reported).map((f) => f.cm),
+  );
   return {
     kind: [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
     summitC: range(snow.map((s) => s.temperatureC)),
@@ -44,7 +49,7 @@ export function valleyNow(
           resorts: lifts.length,
         }
       : null,
-    newSnowCm: range(snow.map((s) => s.newSnowCm))?.high ?? null,
+    newSnow: most && { cm: most.high, reported },
   };
 }
 

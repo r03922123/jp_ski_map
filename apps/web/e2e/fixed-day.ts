@@ -17,13 +17,17 @@ const RESORTS = [
 ];
 const VALLEY = "Reported by the resort (hakubavalley.com)";
 
+// each page has its own time; two resorts report no new snow, so theirs is the model's
+const at = (i: number) => `2026-12-23T07:3${i}:00+09:00`;
+const isModel = (i: number) => i === 7 || i === 8;
+
 const snow = RESORTS.map((resortId, i) => ({
   resortId,
   baseDepthCm: null,
   summitDepthCm: null,
   newSnowCm: i === 9 ? null : 24 - 2 * i,
-  newSnowAsOf: AS_OF,
-  newSnowSource: "Open-Meteo model estimate",
+  newSnowAsOf: isModel(i) ? AS_OF : at(i),
+  newSnowSource: isModel(i) ? "Open-Meteo model estimate" : VALLEY,
   temperatureC: -11 + i,
   temperatureAsOf: AS_OF,
   temperatureSource: "Weathernews forecast",
@@ -32,9 +36,9 @@ const snow = RESORTS.map((resortId, i) => ({
   source: i === 9 ? "No depth data" : VALLEY,
   reportedDepthCm: i === 9 ? null : 120 - 10 * i,
   reportedDepthAt: resortId === "happo-one" ? "黒菱" : null,
-  asOf: AS_OF,
+  asOf: i === 9 ? AS_OF : at(i),
   lifts:
-    i === 9 ? null : { open: 9 - i, total: 12, asOf: AS_OF, source: VALLEY },
+    i === 9 ? null : { open: 9 - i, total: 12, asOf: at(i), source: VALLEY },
 }));
 const weather = {
   asOf: AS_OF,

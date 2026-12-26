@@ -24,20 +24,26 @@ const STALE_MS = 90 * 60 * 1000;
 export const isStale = (at: string | null | undefined, now: Date): boolean =>
   at != null && now.getTime() > 0 && now.getTime() - Date.parse(at) > STALE_MS;
 
-/** One label per source, as old as its oldest value: a column's numbers come from many pages. */
-export function oldestBySource(
+/**
+ * One label per source, from its oldest value's time to its newest's: a column's numbers come
+ * from many pages. One time alone would contradict the resorts that reported at another.
+ */
+export function timesBySource(
   values: {
     source: string | null | undefined;
     at: string | null | undefined;
   }[],
-): { source: string; at: string }[] {
-  const oldest = new Map<string, string>();
+): { source: string; at: string; until: string }[] {
+  const times = new Map<string, { at: string; until: string }>();
   for (const { source, at } of values) {
     if (!source || !at) continue;
-    const known = oldest.get(source);
-    if (!known || Date.parse(at) < Date.parse(known)) oldest.set(source, at);
+    const known = times.get(source) ?? { at, until: at };
+    times.set(source, {
+      at: Date.parse(at) < Date.parse(known.at) ? at : known.at,
+      until: Date.parse(at) > Date.parse(known.until) ? at : known.until,
+    });
   }
-  return [...oldest].map(([source, at]) => ({ source, at }));
+  return [...times].map(([source, span]) => ({ source, ...span }));
 }
 
 const parts = new Intl.DateTimeFormat("en-GB", {

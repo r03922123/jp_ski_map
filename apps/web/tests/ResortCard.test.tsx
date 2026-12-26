@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runColor } from "@/components/map/SkiLinesLayer";
 import { ResortCard } from "@/components/ResortCard";
-import type { ElevationProfile, ResortSkiDays, ResortWeather } from "@/lib/api";
+import type {
+  ElevationProfile,
+  Resort,
+  ResortSkiDays,
+  ResortWeather,
+} from "@/lib/api";
 import type { ResortSummary } from "@/lib/ski-stats";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
 
@@ -48,7 +53,9 @@ describe("ResortCard", () => {
     expect(screen.getByText("白馬八方尾根スキー場")).toBeInTheDocument();
     expect(value("Vertical")).toBe("1080 m (749–1829 m)");
     expect(value("Downhill runs")).toContain("31.4 km");
-    expect(value("Lifts")).toBe("1 Gondola, 21 Chair lifts");
+    expect(value("Total lifts on the mountain")).toBe(
+      "1 Gondola, 21 Chair lifts",
+    );
     expect(screen.getByRole("link", { name: /happo-one\.jp/ })).toHaveAttribute(
       "href",
       "https://www.happo-one.jp/en/",
@@ -176,8 +183,10 @@ describe("ResortCard", () => {
     expect(text(root, "[data-snow-depth]")).toBe(
       "Snow depth · Kurobishi70cmReported · hakubavalley.com · 06:05",
     );
-    // two snow numbers side by side read as a contradiction: 60 cm on the map, 0 cm here
-    expect(root.textContent).not.toContain("New snow");
+    // nobody reported today: the model's figure, marked where it stands
+    expect(text(root, "[data-snow-new=model]")).toBe(
+      "New snow, 24 h46 cmest.Model estimate · Open-Meteo · 07:00",
+    );
     expect(text(root, "[data-snow-temp]")).toBe(
       "Summit−7°Forecast · Weathernews · 07:00",
     );
@@ -185,6 +194,27 @@ describe("ResortCard", () => {
     expect(root.querySelector("[data-elevation-profile]")).not.toBeNull();
     // the half sheet stops at the slope
     expect(root.querySelector("[data-lift-status]")).toBeNull();
+  });
+
+  it("shows today's reported new snow with the depth's own source and time, and forecasts apart from it", () => {
+    const report = "Reported by the resort (hakubavalley.com)";
+    const root = page({
+      snow: reportedSnow({
+        newSnowCm: 10,
+        newSnowSource: report,
+        newSnowAsOf: "2026-01-12T06:05:00+09:00",
+      }),
+    });
+    expect(text(root, "[data-snow-new=reported]")).toBe(
+      "New snow today10 cmReported · hakubavalley.com · 06:05",
+    );
+    expect(text(root, "[data-ski-day] h3")).toMatch(/^Snowfall forecast, /);
+    const zero = page({
+      snow: reportedSnow({ newSnowCm: 0, newSnowSource: report }),
+    });
+    expect(text(zero, "[data-snow-new=reported]")).toContain("0 cm");
+    const none = page({ snow: reportedSnow({ newSnowCm: null }) });
+    expect(text(none, "[data-snow-new=none]")).toBe("New snow—");
   });
 
   it("names a model's depth as the summit's, and shows — with no depth at all", () => {
@@ -224,11 +254,21 @@ describe("ResortCard", () => {
 
   it("counts lifts, with yellow for some, and says when there is no report", () => {
     const some = page();
-    expect(text(some, "[data-lift-status=some] h3")).toBe("Lifts3 / 19");
+    expect(text(some, "[data-lift-status=some] h3")).toBe(
+      "Lifts running3 / 19",
+    );
+    expect(text(some, "[data-lift-status]")).toContain(
+      "Of the 19 lifts in the resort's daily status.",
+    );
     expect(some.querySelectorAll("[data-lift-status] .bg-partly")).toHaveLength(
       3,
     );
-    const none = page({ snow: modelSnow(), stats: null });
+    // the mountain's total is another number: never the denominator of what runs
+    const stats = { gondolas: 1, chairLifts: 22 } as Resort["stats"];
+    const none = page({ snow: modelSnow(), stats });
+    expect(text(none, "[data-lift-status=unknown] h3")).toBe("Lifts running—");
+    expect(text(none, "[data-lift-status]")).not.toContain("23");
+    expect(text(none, "[data-resort-lifts]")).toContain("23 (1 Gondola");
     expect(text(none, "[data-lift-status=unknown]")).toContain("—");
     expect(text(none, "[data-lift-status=unknown]")).toContain(
       "No report today",

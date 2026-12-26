@@ -24,8 +24,8 @@ From the user's origin, rank all resorts by **one criterion the user chooses**, 
 | key | Meaning | Better = |
 |---|---|---|
 | `walk_time` (default) | Valhalla walking duration to the nearest access point | lower |
-| `fresh_snow` | newSnow past24h + 0.5 × next24h | higher |
-| `new_snow` | new snow in the past 24 h | higher |
+| `fresh_snow` | `new_snow` + 0.5 × next24h | higher |
+| `new_snow` | new snow today as the resort reports it, else the model's past 24 h | higher |
 | `lifts_open` | lifts open out of all, as the resort reports today | higher |
 | `snow_depth` | summit depth | higher |
 | ~~`crowd`~~ | ~~crowd score for the date~~ (removed 2026-11-26) | ~~lower~~ |

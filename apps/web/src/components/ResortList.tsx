@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { NewSnow, ReportTime, useNewSnowName } from "@/components/NewSnow";
 import { fmtSnow } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
 import {
@@ -16,8 +17,14 @@ import {
 import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { shortResortName } from "@/lib/resort-name";
-import { fmtCm, headlineDepth, useResortSnow } from "@/lib/snow-contract";
-import { oldestBySource } from "@/lib/snow-source";
+import {
+  fmtCm,
+  headlineDepth,
+  headlineNewSnow,
+  useResortSnow,
+} from "@/lib/snow-contract";
+import { timesBySource } from "@/lib/snow-source";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 /** What a row needs from the ranking; its numbers come from the shared snow answers. */
@@ -27,7 +34,7 @@ export type RankedRow = Pick<
 >;
 
 const CELLS =
-  "grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_2.5rem_3rem] items-center gap-x-1.5";
+  "grid grid-cols-[minmax(0,1fr)_3.25rem_2.75rem_2.5rem_3rem] items-center gap-x-1.5";
 const BAR_PX = 28;
 
 /** A ski day's snow, night and day; null when either isn't known, never the smaller sum. */
@@ -65,6 +72,8 @@ export function ResortList({
   fetching?: boolean;
 }) {
   const { locale, t } = useI18n();
+  const now = useNow(60_000);
+  const newSnowName = useNewSnowName();
   const catalog = useQuery(resortsQuery);
   const weather = useQuery(weatherQuery);
   const skiDays = useQuery(skiDaysQuery);
@@ -85,7 +94,7 @@ export function ResortList({
   const snows = resorts.flatMap((r) => snowByResort.get(r.resortId) ?? []);
   const sources = [
     {
-      label: t.newSnow24h,
+      label: t.newSnowWord,
       from: snows
         .filter((s) => s.newSnowCm !== null)
         .map((s) => ({ source: s.newSnowSource, at: s.newSnowAsOf })),
@@ -107,7 +116,7 @@ export function ResortList({
       from: snows.map((s) => ({ source: s.lifts?.source, at: s.lifts?.asOf })),
     },
   ].flatMap(({ label, from }) =>
-    oldestBySource(from).map((f) => ({ label, ...f })),
+    timesBySource(from).map((f) => ({ label, ...f })),
   );
 
   const listRef = useRef<HTMLOListElement>(null);
@@ -201,20 +210,12 @@ export function ResortList({
                         : shortResortName({ en: r.name, ja: r.name }, "en")}
                     </span>
                     <span className="truncate text-xs text-mute">{under}</span>
+                    <ReportTime snow={snow} now={now} />
                   </span>
                 </span>
                 <span className="text-right" data-cell="new-snow">
-                  <span className="sr-only">{t.newSnow24h} </span>
-                  {snow?.newSnowCm == null ? (
-                    <span className="text-xl font-bold">—</span>
-                  ) : (
-                    <>
-                      <span className="text-xl font-bold">
-                        {fmtSnow(snow.newSnowCm)}
-                      </span>
-                      <span className="sr-only"> cm</span>
-                    </>
-                  )}
+                  <span className="sr-only">{newSnowName(snow)} </span>
+                  <NewSnow snow={snow} className="text-xl" />
                 </span>
                 <span
                   data-cell="days"
@@ -274,15 +275,20 @@ export function ResortList({
         })}
       </ol>
       <div className="mt-2 flex flex-col gap-0.5">
-        {sources.map(({ label, source, at }) => (
+        {sources.map(({ label, source, at, until }) => (
           <div
             key={`${label} ${source}`}
             className="flex gap-1 text-[11px] text-mute"
           >
             <span>{label}:</span>
-            <SourceLabel source={source} at={at} />
+            <SourceLabel source={source} at={at} until={until} />
           </div>
         ))}
+        {snows.some((s) => headlineNewSnow(s)?.reported === false) && (
+          <p className="m-0 text-[11px] text-mute">
+            {t.estimateNote(t.estShort)}
+          </p>
+        )}
       </div>
     </div>
   );

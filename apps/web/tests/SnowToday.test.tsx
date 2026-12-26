@@ -35,6 +35,8 @@ const ANSWERS: Record<string, unknown> = {
       resortId: "deep",
       reportedDepthCm: 115,
       newSnowCm: 12,
+      newSnowSource: "Reported by the resort (hakubavalley.com)",
+      newSnowAsOf: "2026-01-12T06:05:00+09:00",
       lifts: lifts(3),
       asOf: "2026-01-12T06:05:00+09:00",
     }),
@@ -85,11 +87,30 @@ it("puts the deepest first, and where nobody can ski last", async () => {
   expect(rows[4]).toHaveTextContent("0/9");
 });
 
-it("shows the label's depth, new snow only when there is some, lifts and the ride", async () => {
+it("shows the label's depth, new snow, lifts and the ride", async () => {
   const rows = await show();
-  expect(rows[0]).toHaveTextContent(/\+12.*115 cm.*3\/9.*23 min/);
+  expect(rows[0]).toHaveTextContent(
+    /New snow today 12 cm.*115 cm.*3\/9.*23 min/,
+  );
   expect(rows[2].querySelector("[data-depth]")).toHaveTextContent("—");
-  expect(rows[2]).not.toHaveTextContent("+");
+});
+
+it("tells a reported new snow from a model's in the same column", async () => {
+  const rows = await show();
+  const cell = (i: number) => rows[i].querySelector("[data-cell=new-snow]");
+  expect(cell(0)?.querySelector("[data-new-snow=reported]")).not.toBeNull();
+  expect(cell(0)).not.toHaveTextContent("est.");
+  expect(cell(1)).toHaveTextContent("New snow, 24 h 46 cm est.");
+  expect(screen.getByText(/weather model's estimate/)).toBeInTheDocument();
+});
+
+it("gives each resort the time of its own report", async () => {
+  const rows = await show();
+  expect(rows[0].querySelector("time")).toHaveAttribute(
+    "datetime",
+    "2026-01-12T06:05:00+09:00",
+  );
+  expect(rows[1].querySelector("time")).toHaveAttribute("datetime", now);
 });
 
 it("dims a depth over 90 minutes old, and opens the tapped resort", async () => {

@@ -794,7 +794,8 @@ export interface components {
         };
         /**
          * NewSnow
-         * @description Centimetres; None when any hour in the window is missing (never 0).
+         * @description Centimetres. The four windows are the model's, None when any hour in one is missing
+         *     (never 0). `reported` is the resort's own "today's snowfall" and wins over `past24h`.
          */
         NewSnow: {
             /** Past24H */
@@ -805,6 +806,15 @@ export interface components {
             next24h: number | null;
             /** Next72H */
             next72h: number | null;
+            /** Reported */
+            reported?: number | null;
+            /**
+             * Provider
+             * @default Open-Meteo model estimate
+             */
+            provider: string;
+            /** Asof */
+            asOf?: string | null;
         };
         /** NightDeparture */
         NightDeparture: {

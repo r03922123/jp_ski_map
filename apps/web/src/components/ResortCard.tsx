@@ -6,6 +6,7 @@ import { ElevationProfile, type SlopePin } from "@/components/ElevationProfile";
 import { HeroStat } from "@/components/HeroStat";
 import { LiftStatusBar } from "@/components/LiftStatusBar";
 import { MapCard } from "@/components/MapCard";
+import { estimatedCm, useNewSnowName } from "@/components/NewSnow";
 import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
 import type {
@@ -19,6 +20,7 @@ import { liftsText, type ResortSummary } from "@/lib/ski-stats";
 import {
   fmtCm,
   headlineDepth,
+  headlineNewSnow,
   pointLabel,
   type ResortSnow,
   reportedHeight,
@@ -110,6 +112,8 @@ export function ResortCard({
   const lifts = snow?.lifts ?? null;
   const today = skiDays?.days[0];
   const depth = headlineDepth(snow);
+  const fresh = headlineNewSnow(snow);
+  const newSnowName = useNewSnowName();
   const now = useNow(60_000);
 
   return (
@@ -128,11 +132,10 @@ export function ResortCard({
           />
           <div
             data-resort-snow={snow?.resortId}
-            className="flex items-end gap-6 px-5 pt-3"
+            className="grid grid-cols-2 items-end gap-x-4 gap-y-2.5 px-5 pt-3"
           >
             <HeroStat
-              // the number on the resort's map label. New snow is another number: beside a
-              // 60 cm label, its 0 read as a mistake
+              // the number on the resort's map label
               data-snow-depth=""
               label={
                 depth && !depth.reported
@@ -148,8 +151,26 @@ export function ResortCard({
               onSky
             />
             <HeroStat
-              data-snow-temp=""
+              data-snow-new={
+                fresh ? (fresh.reported ? "reported" : "model") : "none"
+              }
               size="second"
+              label={fresh ? newSnowName(snow) : t.newSnowWord}
+              value={
+                fresh &&
+                (fresh.reported
+                  ? `${Math.round(fresh.cm)}`
+                  : estimatedCm(fresh.cm))
+              }
+              unit=" cm"
+              source={snow?.newSnowSource}
+              at={snow?.newSnowAsOf}
+              estimate={fresh?.reported === false}
+              onSky
+            />
+            <HeroStat
+              data-snow-temp=""
+              size="line"
               label={t.summitWord}
               value={
                 snow?.temperatureC == null ? null : minus(snow.temperatureC)
@@ -223,7 +244,7 @@ export function ResortCard({
         </div>
         {full && (
           <>
-            <LiftStatusBar lifts={lifts} catalogTotal={catalogLiftsTotal} />
+            <LiftStatusBar lifts={lifts} />
             {today ? (
               <SkiDayStrip
                 day={today}
@@ -301,7 +322,7 @@ export function ResortCard({
                       </span>
                     </Row>
                   )}
-                  <Row label={t.lifts}>
+                  <Row label={t.liftsOnMountain}>
                     <span data-resort-lifts>
                       {catalogLifts ??
                         (summary?.liftsByType.length
