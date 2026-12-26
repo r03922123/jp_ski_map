@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { WeatherOverlay } from "@/components/map/WeatherOverlay";
 import type { Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
-import { snowMeterBars, snowQualityLabel } from "@/lib/weather-ui";
+import { snowQualityLabel } from "@/lib/weather-ui";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 vi.mock("react-map-gl/maplibre", () => ({
@@ -99,15 +99,10 @@ describe("WeatherOverlay & weather-ui", () => {
     expect(glow?.getAttribute("data-type")).toBe("circle");
   });
 
-  it("maps Japanese snow quality to English and computes RPG meter bars", () => {
+  it("maps Japanese snow quality to English", () => {
     expect(snowQualityLabel("パウダースノー")).toBe("Powder");
     expect(snowQualityLabel("新雪")).toBe("Fresh");
     expect(snowQualityLabel("圧雪")).toBe("Groomed");
     expect(snowQualityLabel(null)).toBeNull();
-    expect(snowMeterBars(0)).toBe(0);
-    expect(snowMeterBars(40)).toBe(1);
-    expect(snowMeterBars(80)).toBe(2);
-    expect(snowMeterBars(113)).toBe(3);
-    expect(snowMeterBars(180)).toBe(4);
   });
 });

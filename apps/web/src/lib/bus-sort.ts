@@ -1,7 +1,7 @@
 import type { BusOption } from "@/lib/api";
 
 /** Walking at both ends of the ride (v1.35). */
-export const walkOf = (o: BusOption) => o.walkS + (o.walkToPlaceS ?? 0);
+const walkOf = (o: BusOption) => o.walkS + (o.walkToPlaceS ?? 0);
 
 const arrivalOf = (o: BusOption) => o.doorArrivesAt ?? o.arrivesAt;
 

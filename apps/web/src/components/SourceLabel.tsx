@@ -1,10 +1,10 @@
 "use client";
 
+import { cn } from "cn";
 import { Clock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { isStale, readSource, sourceTime } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
-import { cn } from "@/lib/utils";
 
 /**
  * Where a number comes from, in one form everywhere and always right under it:

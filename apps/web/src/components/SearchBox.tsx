@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { ArrowLeft, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -15,7 +16,6 @@ import { type Messages, useI18n } from "@/lib/i18n";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { cn } from "@/lib/utils";
 
 import { findGuide } from "@/lib/village";
 

@@ -102,7 +102,7 @@ const RELIEF: Record<string, number> = {
   Sport: 0.55,
 };
 
-export type MapViewProps = {
+type MapViewProps = {
   resorts: Resort[];
   /** Which resorts keep a label; every one when absent. Numbers still count them all. */
   shownResortIds?: string[];

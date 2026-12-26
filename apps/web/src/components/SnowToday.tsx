@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { NewSnow, ReportTime, useNewSnowName } from "@/components/NewSnow";
 import { SourceLabel } from "@/components/SourceLabel";
 import { Waiting } from "@/components/Waiting";
@@ -11,7 +12,6 @@ import { shortResortName } from "@/lib/resort-name";
 import { headlineNewSnow, useResortSnow } from "@/lib/snow-contract";
 import { isStale, timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
-import { cn } from "@/lib/utils";
 
 const CELLS =
   "grid grid-cols-[minmax(0,1fr)_3.25rem_3.75rem_2.5rem_3.25rem] items-center gap-x-1.5 max-[359px]:grid-cols-[minmax(0,1fr)_3.25rem_2.25rem_2.5rem_2.75rem] max-[359px]:gap-x-1";

@@ -4,7 +4,7 @@ import type { PreparedRoute, Projection } from "@/lib/nav/project";
 /** Show the maneuver after the next one ("Then ↱") when it follows this closely. */
 const THEN_WITHIN_M = 300;
 
-export type UpcomingManeuver = {
+type UpcomingManeuver = {
   maneuver: Step["maneuver"];
   instruction: string;
   streetNames: string[];
@@ -22,7 +22,7 @@ export type Guidance = {
 };
 
 /** The step whose shape contains segment `index` (the last step once past the end). */
-export function stepAt(r: PreparedRoute, index: number): number {
+function stepAt(r: PreparedRoute, index: number): number {
   const steps = r.route.steps;
   const found = steps.findIndex(
     (s) => s.shapeRange[0] <= index && index < s.shapeRange[1],

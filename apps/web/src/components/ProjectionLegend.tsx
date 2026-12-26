@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Pause, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SourceLabel } from "@/components/SourceLabel";
@@ -14,7 +15,6 @@ import {
 import { shortResortName } from "@/lib/resort-name";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { timesBySource } from "@/lib/snow-source";
-import { cn } from "@/lib/utils";
 import { span, valleyNow } from "@/lib/valley-now";
 import { weatherKindOf } from "@/lib/weather-ui";
 

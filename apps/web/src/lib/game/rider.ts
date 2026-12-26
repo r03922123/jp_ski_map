@@ -9,10 +9,10 @@ export const RIDER_KEY = "hakuba:rider";
 export const RIDER_CORRUPT_KEY = "hakuba:rider-corrupt";
 /** The current shape's version; see MIGRATIONS below for older ones. */
 export const RIDER_VERSION = 2;
-export const DEFAULT_NAME = "Rider";
+const DEFAULT_NAME = "Rider";
 /** ISO dates (JST), e.g. "2026-01-02" */
 export type Stamp = { resortId: string; firstAt: string; visits: string[] };
-export type QuestState = {
+type QuestState = {
   id: string;
   date: string;
   status: "active" | "done";

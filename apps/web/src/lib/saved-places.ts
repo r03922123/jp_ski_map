@@ -28,7 +28,7 @@ export type SavedPlace = {
   note?: string;
   savedAt: string;
 };
-export type SavedList = {
+type SavedList = {
   id: string;
   name: string;
   icon: ListIcon;
@@ -215,10 +215,6 @@ export function setNote(
       p.id === placeId ? { ...p, note: clean || undefined } : p,
     ),
   };
-}
-
-export function removePlace(state: SavedState, placeId: string): SavedState {
-  return { ...state, places: state.places.filter((p) => p.id !== placeId) };
 }
 
 // --- validation -----------------------------------------------------------

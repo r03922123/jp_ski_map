@@ -29,7 +29,7 @@ export function arrivedAt(resorts: Resort[], at: Coord): Resort | null {
   return resorts.find((r) => metresTo(r, at) <= ARRIVE_M) ?? null;
 }
 
-export type CheckIn =
+type CheckIn =
   | { ok: true }
   | { ok: false; reason: "far"; distanceM: number }
   | { ok: false; reason: "inaccurate" };

@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { fetchResortSnow, type ResortSnow } from "@/lib/api";
 import { readSource } from "@/lib/snow-source";
 
-/** The API's record (services/api snow/conditions.py), generated into api-types.ts. */
+/** The API's record (services/api snow/report.py), generated into api-types.ts. */
 export type { ResortSnow } from "@/lib/api";
 
 const CACHE_KEY = "hakuba:snow-contract:v3"; // v1 held made-up fallback values, v2 no lifts

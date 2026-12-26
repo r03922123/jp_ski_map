@@ -20,24 +20,24 @@ import {
 export const MAX_IMPORT = 200;
 const PREFIX = "#import=";
 
-export type ImportedList = {
+type ImportedList = {
   name: string;
   icon: ListIcon;
   places: PlaceInput[];
 };
-export type DecodeResult =
+type DecodeResult =
   | { ok: true; list: ImportedList }
   | { ok: false; error: string };
 
 type Row = [string, string, number, number, SavedKind];
 
-export function toBase64url(text: string): string {
+function toBase64url(text: string): string {
   let bin = "";
   for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
   return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
-export function fromBase64url(code: string): string {
+function fromBase64url(code: string): string {
   const b64 = code.replaceAll("-", "+").replaceAll("_", "/");
   const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
   return new TextDecoder("utf-8", { fatal: true }).decode(

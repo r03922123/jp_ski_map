@@ -92,7 +92,7 @@ function heightOver(line: XY[], x: number): number {
 }
 
 export type Label = { at: XY; width: number };
-export type Placed = {
+type Placed = {
   /** which side of its line the text stands */
   anchor: "start" | "end";
   left: number;

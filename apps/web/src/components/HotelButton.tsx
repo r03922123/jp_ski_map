@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Check, Hotel } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -9,7 +10,6 @@ import {
   setHotel,
   useSaved,
 } from "@/lib/saved-places";
-import { cn } from "@/lib/utils";
 
 /**
  * Makes this place My hotel, the start of every trip that has none, or takes that back. The
