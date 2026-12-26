@@ -151,14 +151,17 @@ test.describe("the flat map", () => {
     await search(page).fill("coffee near Happo");
     const says = page.getByRole("alert").filter({ hasText: /unavailable/ });
     await expect(says).toBeInViewport({ ratio: 1 });
-    expect(
-      await says.evaluate((e) => {
-        const r = e.getBoundingClientRect();
-        return e.contains(
-          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
-        );
-      }),
-    ).toBe(true);
+    // with nothing lying over it
+    await expect
+      .poll(() =>
+        says.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return e.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+          );
+        }),
+      )
+      .toBe(true);
     await page.getByRole("button", { name: "Back" }).tap();
     await expect(says).toHaveCount(0);
     await expect(search(page)).not.toBeFocused();
