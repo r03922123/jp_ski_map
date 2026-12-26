@@ -68,6 +68,10 @@ test.describe("the flat map", () => {
     await layers(page).tap();
     const sheet = panel(page);
     await expect(sheet).toBeVisible();
+    // the page starts in the table's dark style, whose border makes the sheet 2 px taller
+    await expect(page.locator("main[data-glass]")).toHaveCount(0, {
+      timeout: 30_000,
+    });
     const box = async () => {
       const b = await sheet.boundingBox();
       return b && { x: b.x, y: b.y, width: b.width, height: b.height };
