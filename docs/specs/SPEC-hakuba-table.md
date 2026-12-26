@@ -90,6 +90,9 @@ Picked in the layers panel, on the table only. The number on each resort's label
   opens on the field map with the resorts ranked from there. The table is one tap away.
 - `?view=table|field` is written only when it was picked by hand; without it a plan is on the table and a trip on the
   field map. The next change between the two forgets the pick.
+- **Back to the whole valley** (physical tests, 2026-12-23): the Table button and removing the destination both show the
+  whole valley, closing any card, on the flat look too. Before, the button kept the route's zoom, and a removed
+  destination left its start alone on the field map. The start stays; the next destination opens the field map again.
 - A resort's card, however it was opened, takes the table to that resort's **region** (the owner, 2026-12-22). "Go
   here" is the choice that opens the field map. Navigation is always on the field map.
 - A region (`lib/region.ts`) is worked out from the data, never set per resort: the extent of the resort's own runs and
@@ -221,6 +224,8 @@ The owner, 2026-12-23: the app opens on the table with no panel at all, and not 
 - "My hotel" is the start of a trip, not of a visit: it is filled in when a destination is chosen with no start. Where
   the user is comes first, if that is in the valley and they came by the resort's page. A start filled in like this
   goes with the trip: Back, or closing the trip, is the table alone again. A trip to "My hotel" itself doesn't start there.
+- "Set as My hotel" is a button on a place's card, a pin's and a resort's (on a phone, on its full page). "Plan route"
+  fills it in too. With none saved From stays empty, and "Use my location" stands under it: no start is made up.
 - A device with the flat map (its owner's choice, or too slow for 3D) has no table to show alone, and keeps the panels.
 
 **What the panel is for.** It answers two questions, so each thing in it has to change one of the answers.

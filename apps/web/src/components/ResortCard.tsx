@@ -48,6 +48,7 @@ export function ResortCard({
   full = false,
   onFullChange,
   save,
+  hotel,
   checkIn,
   liveCamerasCount = 0,
   onOpenCam,
@@ -72,6 +73,8 @@ export function ResortCard({
   full?: boolean;
   onFullChange?: (full: boolean) => void;
   save?: ReactNode;
+  /** My hotel, for someone who stays at the resort */
+  hotel?: ReactNode;
   checkIn?: ReactNode;
   liveCamerasCount?: number;
   onOpenCam?: () => void;
@@ -238,6 +241,10 @@ export function ResortCard({
               </button>
             )}
           </div>
+          {/* a phone's half sheet has no row to spare: it is on the full page */}
+          {hotel && (
+            <div className={cn("flex", !full && "max-md:hidden")}>{hotel}</div>
+          )}
           {full && slope && (
             <SlopeNotes snow={snow} slope={slope} weather={weather} />
           )}

@@ -2,6 +2,7 @@
 
 import { ChevronRight, CornerUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { HotelButton } from "@/components/HotelButton";
 import { ResortStatus } from "@/components/ResortCard";
 import { SaveButton } from "@/components/SaveButton";
 import { minus } from "@/components/SkiDayStrip";
@@ -126,6 +127,7 @@ export function PlaceCard({
             {t.busesFromHere}
           </button>
         )}
+        <HotelButton place={place} />
         {!resort && !onStart && (
           <SaveButton place={place} className="ml-auto" />
         )}

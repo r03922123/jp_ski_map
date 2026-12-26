@@ -1263,6 +1263,79 @@ describe("MapShell trip rules", () => {
     await waitFor(() => expect(query().get("from")).toBeNull());
   });
 
+  it("Table goes from a route to the whole valley, and so does removing the destination", async () => {
+    renderShell(`?from=${from}&mode=walk&resort=happo-one`);
+    await waitFor(() => expect(map().destination).toEqual(gondola));
+    expect(map().table).toBe(false);
+    const asked = map().valleyAsked ?? 0;
+    fireEvent.click(document.querySelector("[data-view-switch]") as Element);
+    expect(map().table).toBe(true);
+    expect(map().valleyAsked).toBe(asked + 1);
+    // the start stays, the field does not
+    fireEvent.click(document.querySelector("[data-view-switch]") as Element);
+    expect(map().table).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Remove destination" }));
+    expect(map().origin).not.toBeNull();
+    expect(map().table).toBe(true);
+    expect(map().valleyAsked).toBe(asked + 2);
+    // and a new destination is for the field again
+    act(() => map().onSelectResort("happo-one"));
+    fireEvent.click(await screen.findByRole("button", { name: /Go here/ }));
+    await waitFor(() => expect(map().table).toBe(false));
+  });
+
+  it("My hotel is set on a resort's card and starts the next trip from there", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    act(() => map().onDropPin?.(inn.coord, inn.name));
+    fireEvent.click(screen.getByRole("button", { name: "Set as My hotel" }));
+    act(() => map().onSelectResort("happo-one"));
+    // a resort can be one as well
+    expect(
+      await screen.findByRole("button", { name: "Set as My hotel" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: /Go here/ }));
+    await waitFor(() => expect(map().origin).toEqual(inn.coord));
+    expect(fromBox()).toHaveValue(`My hotel · ${inn.name}`);
+  });
+
+  it("with no My hotel, Go here leaves From empty and offers where the user is", async () => {
+    const at = { latitude: 36.7, longitude: 137.86 };
+    const ask = vi.fn();
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: { getCurrentPosition: ask },
+    });
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    act(() => map().onSelectResort("happo-one"));
+    fireEvent.click(await screen.findByRole("button", { name: /Go here/ }));
+    await waitFor(() => expect(map().destination).toEqual(gondola));
+    expect(map().origin).toBeNull();
+    const offers = document.querySelector("[data-start-offers]") as HTMLElement;
+    expect(within(offers).getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(
+      within(offers).getByRole("button", { name: "Use my location" }),
+    );
+    act(() => ask.mock.lastCall?.[0]({ coords: at }));
+    expect(map().origin).toEqual({ lat: 36.7, lng: 137.86 });
+    expect(document.querySelector("[data-start-offers]")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("Plan route starts from My hotel, and once cleared offers it", async () => {
+    savedStore.update((s) => setHotel(s, inn));
+    renderShell();
+    fireEvent.click(await screen.findByRole("button", { name: /Plan route/ }));
+    expect(map().origin).toEqual(inn.coord);
+    fireEvent.click(screen.getByRole("button", { name: /Clear start/ }));
+    expect(map().origin).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: `My hotel · ${inn.name}` }),
+    );
+    expect(map().origin).toEqual(inn.coord);
+  });
+
   it("draws no panel before the link is read", () => {
     const html = renderToString(
       <QueryClientProvider client={new QueryClient()}>

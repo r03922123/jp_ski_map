@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { BusStopCard } from "@/components/BusStopCard";
 import { CheckInButton } from "@/components/CheckInButton";
+import { HotelButton } from "@/components/HotelButton";
 import { LiveCamCard } from "@/components/LiveCamCard";
 import { type BusStopPick, lineColors } from "@/components/map/BusLinesLayer";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
@@ -25,6 +26,7 @@ import { useBackToClose } from "@/lib/back-close";
 import type { CameraWishes } from "@/lib/map-camera";
 import { spotsOf } from "@/lib/region";
 import { routeBounds } from "@/lib/route-geo";
+import type { PlaceInput } from "@/lib/saved-places";
 import { resortSummary } from "@/lib/ski-stats";
 import type { ResortSnow } from "@/lib/snow-contract";
 import type { TripPoint } from "@/lib/use-trip";
@@ -123,6 +125,13 @@ export function shownCard(
  * The map's one card: which is open, the whole ski lines it reads, what it puts on the map,
  * and the card to render. A pin card's buttons edit the trip, so the caller draws it.
  */
+const asPlace = (resort: Resort): PlaceInput => ({
+  id: resort.id,
+  kind: "resort",
+  name: resort.name.en,
+  coord: resort.accessPoints[0].coord,
+});
+
 export function useMapCard({
   resorts,
   weather,
@@ -248,14 +257,10 @@ export function useMapCard({
               loading={profiles.isLoading || skiDays.isLoading}
               full={full}
               onFullChange={setFull}
+              hotel={<HotelButton place={asPlace(resort)} />}
               save={
                 <SaveButton
-                  place={{
-                    id: resort.id,
-                    kind: "resort",
-                    name: resort.name.en,
-                    coord: resort.accessPoints[0].coord,
-                  }}
+                  place={asPlace(resort)}
                   className="size-12 rounded-[14px] bg-[#e3edf9] text-xl"
                 />
               }
