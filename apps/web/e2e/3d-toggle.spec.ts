@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fixDay } from "./fixed-day";
 
 type DevMap = {
   getPitch(): number;
@@ -18,6 +19,7 @@ test("the 3D toggle stands the table up at 60 degrees and lays it flat again", a
   });
   page.on("pageerror", (err) => errors.push(err.message));
 
+  await fixDay(page);
   await page.goto("/");
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 15_000,

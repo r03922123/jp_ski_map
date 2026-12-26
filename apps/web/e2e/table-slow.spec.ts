@@ -47,3 +47,26 @@ test("slow frames flatten the table, and it stays flat on the next visit", async
   await expect(page).not.toHaveURL(/area=/);
   await expect(page.locator("[data-map-card]")).toHaveCount(0);
 });
+
+// #260: a slow moment shouldn't flatten the table for good
+for (const [hours, view] of [
+  [23, "field"],
+  [25, "table"],
+] as const)
+  test(`${hours} hours after that verdict the ${view} opens`, async ({
+    page,
+  }) => {
+    await page.addInitScript((ago) => {
+      localStorage.setItem("hakuba:table-look", `slow@${Date.now() - ago}`);
+      // no fly-in: this browser would be judged slow again on it
+      localStorage.setItem("hakuba:table-seen", "1");
+    }, hours * 3_600_000);
+    await page.goto("/");
+    // the server's page always says "table": wait for what only the browser adds
+    await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
+    const main = page.locator("main");
+    expect(await main.getAttribute("data-table-look")).toBe(
+      view === "field" ? "slow" : "auto",
+    );
+    expect(await main.getAttribute("data-map-view")).toBe(view);
+  });

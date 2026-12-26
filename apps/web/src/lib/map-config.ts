@@ -33,6 +33,18 @@ export function flatValley(width: number, height: number) {
   return { ...HAKUBA_VIEW, latitude: latitudeOf(centre), zoom };
 }
 
+/** Whether a view of the flat map holds the whole row of resorts. */
+export const showsValley = (view: {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}) =>
+  view.south < VALLEY_ENDS.south &&
+  view.north > VALLEY_ENDS.north &&
+  view.west < HAKUBA_VIEW.longitude &&
+  view.east > HAKUBA_VIEW.longitude;
+
 /** Ours, versioned here: scripts/build-map-style.mjs makes it from OpenFreeMap's Liberty. */
 export const MAP_STYLE_URL = "/map/style.json";
 /** The style's source of land, water, roads and labels. */

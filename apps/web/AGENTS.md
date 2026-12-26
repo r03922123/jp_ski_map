@@ -18,6 +18,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - e2e starts or reuses whatever answers on :8010 and :3000, so point `E2E_BASE_URL` at your own server, and add
   `E2E_PROD=1` against `next start` or a deploy. The route and trip-card specs also need Valhalla
   (`services/AGENTS.md`).
+- CI runs the e2e suite with no snow or place sources (`docs/specs/SPEC-e2e-ci.md`). A new spec joins by itself; one that
+  needs snow uses `fixDay`.
 - Run `build` only in a worktree.
 - `src/lib/api-types.ts` is generated from the API (`pnpm --dir apps/web gen:api`): don't edit it by hand.
 - After a UI change, look at your own dev server on a phone-sized viewport. The Playwright MCP in `.mcp.json` (Claude
