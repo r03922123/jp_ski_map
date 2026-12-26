@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { flatValley, HAKUBA_VIEW, VALLEY_ENDS } from "@/lib/map-config";
-import resorts from "../../../data/resorts.json";
+
+// read, not imported: the deploy type-checks this file without the repo's data/ folder
+const resorts: { accessPoints: { coord: { lat: number } }[] }[] = JSON.parse(
+  readFileSync("../../data/resorts.json", "utf8"),
+);
 
 const mercator = (lat: number) =>
   0.5 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI);

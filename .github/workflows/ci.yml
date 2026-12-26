@@ -161,8 +161,9 @@ jobs:
         run: pnpm typecheck
       - name: Unit tests
         run: pnpm test
+      # as scripts/deploy-vercel.sh stages it: apps/web alone, without the repo's data/
       - name: Build
-        run: pnpm build
+        run: rm -rf ../../data && pnpm build
       # E2E needs Valhalla (≈10 min tile build) and live upstreams; run locally with `pnpm e2e`.
 
   search-worker:
