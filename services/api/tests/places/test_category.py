@@ -13,7 +13,7 @@ from hakuba_api.common.geo import Coord
 from hakuba_api.main import app
 from hakuba_api.places import cascade, photon
 from hakuba_api.places import suggest as suggest_mod
-from hakuba_api.places.intent import COFFEE_TAGS, parse_intent
+from hakuba_api.places.intent import parse_intent
 from hakuba_api.places.photon import PHOTON_REVERSE_URL, PHOTON_URL
 from hakuba_api.places.suggest import Suggestion, dedupe, suggest
 
@@ -133,16 +133,33 @@ def test_names_with_category_words_stay_name_searches(query: str) -> None:
     assert parse_intent(query) is None
 
 
-def test_coffee_near_happo_gives_only_food_and_drink(mock: respx.MockRouter) -> None:
+# What Photon's reverse lookup holds around Happo-One: cafés near and far, a restaurant nearer
+AROUND_HAPPO = [
+    _feature(20, "Uncle Steven's", "restaurant", 36.7025, 137.8395),
+    _feature(21, "Penguin Cafe", "cafe", 36.7050, 137.8512),
+    _feature(22, "Lion Cafe", "cafe", 36.7016, 137.8467),
+    _feature(23, "The Pub", "pub", 36.7030, 137.8420),
+]
+
+
+def _photon(features: list[dict[str, Any]]) -> Any:
+    """Photon as it answers: only what carries one of the tags asked for."""
+
     def answer(request: httpx.Request) -> httpx.Response:
-        tags = request.url.params.get_list("osm_tag")
-        return httpx.Response(200, json={"features": CAFES if tags == list(COFFEE_TAGS) else FOOD})
+        values = {t.split(":")[1] for t in request.url.params.get_list("osm_tag")}
+        found = [f for f in features if f["properties"]["osm_value"] in values]
+        return httpx.Response(200, json={"features": found})
 
-    reverse = mock.get(PHOTON_REVERSE_URL).mock(side_effect=answer)
+    return answer
 
-    page = suggest("coffee near Happo", NEAR, 5)
 
-    assert _names(page) == ["Lion Cafe", "Aduka"]  # cafés first, then other food
+def test_coffee_near_happo_gives_cafes_alone_nearest_first(mock: respx.MockRouter) -> None:
+    reverse = mock.get(PHOTON_REVERSE_URL).mock(side_effect=_photon(AROUND_HAPPO))
+
+    page = suggest("coffee near Happo", NEAR, 8)
+
+    # the restaurant is the nearest of all, and still no answer to "coffee"
+    assert _names(page) == ["Lion Cafe", "Penguin Cafe"]
     assert all(s.category == "food" and s.kind == "place" for s in page)
     assert page[0].detail is not None and page[0].detail.startswith("Café · ")
     first = reverse.calls[0].request.url.params  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
@@ -150,20 +167,41 @@ def test_coffee_near_happo_gives_only_food_and_drink(mock: respx.MockRouter) -> 
     assert (float(first["lat"]), float(first["lon"])) == (HAPPO_ONE.lat, HAPPO_ONE.lng)  # pyright: ignore[reportUnknownArgumentType]
 
 
+@pytest.mark.parametrize(
+    ("query", "names"),
+    [
+        ("food near Happo", ["Uncle Steven's", "The Pub", "Lion Cafe", "Penguin Cafe"]),
+        ("restaurant near Happo", ["Uncle Steven's", "The Pub", "Lion Cafe", "Penguin Cafe"]),
+        ("bar near Happo", ["The Pub"]),
+    ],
+)
+def test_each_intent_gets_its_own_kinds_by_distance(
+    mock: respx.MockRouter, query: str, names: list[str]
+) -> None:
+    mock.get(PHOTON_REVERSE_URL).mock(side_effect=_photon(AROUND_HAPPO))
+    assert _names(suggest(query, NEAR, 8)) == names
+
+
+def test_no_cafe_close_by_looks_further_for_a_cafe(mock: respx.MockRouter) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        near = float(request.url.params["radius"]) <= 3
+        return (
+            httpx.Response(200, json={"features": []}) if near else _photon(AROUND_HAPPO)(request)
+        )
+
+    mock.get(PHOTON_REVERSE_URL).mock(side_effect=answer)
+    assert _names(suggest("coffee near Cortina", NEAR, 8)) == ["Penguin Cafe", "Lion Cafe"]
+
+
 def test_photon_down_gives_an_empty_category_page(mock: respx.MockRouter) -> None:
     mock.get(PHOTON_REVERSE_URL).respond(503)
     assert suggest("coffee near Happo", NEAR, 5) == []
 
 
-def test_cafes_already_found_survive_a_failed_wider_search(mock: respx.MockRouter) -> None:
-    def answer(request: httpx.Request) -> httpx.Response:
-        tags = request.url.params.get_list("osm_tag")
-        if tags == list(COFFEE_TAGS):
-            return httpx.Response(200, json={"features": CAFES})
-        return httpx.Response(503)
-
-    mock.get(PHOTON_REVERSE_URL).mock(side_effect=answer)
-    assert _names(suggest("coffee near Happo", NEAR, 5)) == ["Lion Cafe"]
+def test_a_name_match_survives_a_failed_nearby_search(mock: respx.MockRouter) -> None:
+    mock.get(PHOTON_URL).respond(json={"features": CAFES})
+    mock.get(PHOTON_REVERSE_URL).respond(503)
+    assert _names(suggest("lion", NEAR, 5, category="food")) == ["Lion Cafe"]
 
 
 # --- the category parameter (UI chips) ------------------------------------------------

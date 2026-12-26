@@ -29,7 +29,6 @@ from hakuba_api.places.index import (
     tokens,
 )
 from hakuba_api.places.intent import (
-    COFFEE_TAGS,
     FOOD_TAGS,
     ONSEN_TAGS,
     Category,
@@ -142,6 +141,7 @@ def _fetch_semantic(query: str, limit: int) -> list[tuple[str, float]]:
 KIND_CATEGORY: dict[str, Category] = {"resort": "resorts", "stop": "stops", "lodging": "stays"}
 CATEGORY_KIND: dict[Category, Kind] = {v: k for k, v in KIND_CATEGORY.items()}  # type: ignore[misc]
 NEARBY_RADIUS_KM = 3.0
+VALLEY_RADIUS_KM = 15.0  # when nothing of the kind asked for is nearer
 OSM_LABELS = {
     "cafe": "Café",
     "coffee": "Coffee shop",
@@ -229,28 +229,27 @@ def _category_suggest(
         return [_from_hit(h) for h in rank(pool, text, near, limit * 2)]
     if not use_photon:
         return []
-    coffee = intent.coffee if intent else False
-    tags = ONSEN_TAGS if cat == "onsen" else FOOD_TAGS
+    tags = intent.tags if intent else ONSEN_TAGS if cat == "onsen" else FOOD_TAGS
+    named: list[tuple[Place, str]] = []
     found: list[tuple[Place, str]] = []
     anchor = _anchor(intent.anchor if intent else None, near, index)
     try:
         if intent is None and text:  # a name typed under the chip: "Lion" with Food & drink
-            found += nearby_photon(
-                near, tags, limit, query=text, timeout_s=SUGGEST_PHOTON_TIMEOUT_S
+            named = nearby_photon(near, tags, limit, query=text, timeout_s=SUGGEST_PHOTON_TIMEOUT_S)
+        # a narrow kind may have none close by ("coffee near Cortina"): further away, but
+        # still that kind
+        radii = (NEARBY_RADIUS_KM, VALLEY_RADIUS_KM) if intent else (NEARBY_RADIUS_KM,)
+        for radius_km in radii:
+            if found or len(named) >= limit:
+                break
+            found = nearby_photon(
+                anchor, tags, limit, radius_km=radius_km, timeout_s=SUGGEST_PHOTON_TIMEOUT_S
             )
-        if coffee:
-            found += nearby_photon(
-                anchor, COFFEE_TAGS, limit, radius_km=NEARBY_RADIUS_KM,
-                timeout_s=SUGGEST_PHOTON_TIMEOUT_S,
-            )  # fmt: skip
-        if len(found) < limit:
-            found += nearby_photon(
-                anchor, tags, limit, radius_km=NEARBY_RADIUS_KM,
-                timeout_s=SUGGEST_PHOTON_TIMEOUT_S,
-            )  # fmt: skip
     except UpstreamError as e:  # Photon is the only source here: what it gave so far, not a 500
         log.warning("photon category search failed: %s", e)
-    return [_from_osm(p, value, anchor, cat) for p, value in found]
+    # what the name matched keeps Photon's order; the rest goes by the distance each row shows
+    found = sorted(found, key=lambda f: km(anchor, f[0].coord))
+    return [_from_osm(p, value, anchor, cat) for p, value in named + found]
 
 
 def _from_osm(p: Place, osm_value: str, anchor: Coord, cat: Category | None) -> Suggestion:

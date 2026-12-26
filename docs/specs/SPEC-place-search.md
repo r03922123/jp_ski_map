@@ -318,3 +318,17 @@ Latency of the semantic step from the API in `hnd1`, 77 queries on a preview: p5
 - Rebuild after the place data changes: `infra/meilisearch/deploy.sh`.
 
 **Parity:** the production code on dev v5 with fp32 BGE-M3 gives the frozen config's result exactly: hit@5 67/80, absent 20/20 (`cascade_parity.py`). Production calls the Worker's int8 vectors, whose scores can differ slightly.
+
+## v1.14 — A kind of place is a filter (physical test, 2026-12-26)
+
+**Problem.** "coffee near Happo" gave eight cafés up to 2,450 m away, then restaurants from 260 m: a page with room left was
+filled up with every food tag.
+
+- The words decide which OpenStreetMap tags answer (`places/intent.py`): coffee words get cafés and coffee shops, bar
+  words bars and pubs, "bakery" bakeries, onsen words baths. Only food words ("food", "restaurant", "ramen", "lunch") and
+  the Food & drink chip get every food tag. A page is never filled up with another kind.
+- Inside the kind, places go by the distance each row shows, from the place the query names.
+- None within 3 km: the same kind within 15 km ("coffee near Cortina").
+- The kind is the OpenStreetMap tag, so a café mapped as a restaurant (ルーツカフェ) comes with "food", not with "coffee".
+- The search box: while someone types, "Plan route" is its icon alone, so "coffee near Happo" fits. A longer text scrolls
+  with the caret, and shows its start again once the box is left (`e2e/search-text.spec.ts`).
