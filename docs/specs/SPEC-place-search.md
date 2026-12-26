@@ -353,4 +353,6 @@ CI has no Meilisearch, so its tests passed on the lexical ranker, which does use
 
 - A query of nothing but words for lodging ("ホテル", "hotel", "pension") skips the cascade and takes the lexical ranker: best
   match, then nearest to `near`. Every other query keeps the cascade's frozen config.
+- For such a query lodging comes first and bus stops after it (v1.17): the "Hotel Hakuba" stop at the hotel's door had the
+  same name and distance, and won the tie. A stop still comes up by its own name.
 - `tests/places/test_cascade.py` runs it with Meilisearch answering; `e2e-prod/smoke.spec.ts` checks each deploy's first row.

@@ -358,7 +358,12 @@ def _name_suggest(
             _suggest_cache.set(cache_key, page)
         return page
 
-    hits = rank(index, query, near, limit)
+    if kind_only:  # somewhere to stay before the bus stop at its door, which carries its name
+        stays = [e for e in index if e.kind == "lodging"]
+        others = [e for e in index if e.kind != "lodging"]
+        hits = (rank(stays, query, near, limit) + rank(others, query, near, limit))[:limit]
+    else:
+        hits = rank(index, query, near, limit)
     if not hits and _CHINESE_HOTEL.search(query):
         retry = _CHINESE_HOTEL.sub("ホテル", query)
         if retry_hits := rank(index, retry, near, limit):

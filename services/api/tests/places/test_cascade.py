@@ -164,6 +164,24 @@ def test_only_a_type_of_lodging_goes_by_distance(
     assert ids == ["lodging:2", "lodging:1", "lodging:0"]
 
 
+@pytest.mark.parametrize("query", ["ホテル", "hotel"])
+def test_a_hotel_comes_before_the_bus_stop_named_after_it(
+    monkeypatch: pytest.MonkeyPatch, query: str
+) -> None:
+    """Production, 2026-12-26: "ホテル" gave the "Hotel Hakuba" bus stop before any hotel."""
+    door = Coord(lat=36.6971, lng=137.8539)
+    hotel = replace(_entry(0, "Hotel Hakuba"), name_ja="ホテル白馬", coord=door)
+    farther = replace(_entry(1, "Hotel Ogiya"), name_ja="ホテル扇屋")
+    farther = replace(farther, coord=Coord(lat=36.72, lng=137.86))
+    stop = replace(hotel, id="stop-hotel-hakuba", kind="stop", detail="Bus stop")
+    monkeypatch.setattr(suggest_mod, "load_index", lambda: [stop, hotel, farther])
+    ids = [s.id for s in suggest(query, door, 5, use_photon=False)]
+    assert ids == ["lodging:0", "lodging:1", "stop-hotel-hakuba"]
+    # asked for by its name, the stop is still beside the hotel
+    named = [s.id for s in suggest("Hotel Hakuba", door, 5, [stop, hotel, farther], False)]
+    assert "stop-hotel-hakuba" in named[:2]
+
+
 def test_photon_still_fills_a_short_cascade_page(mock: respx.MockRouter) -> None:
     _meili(mock, [])
     _bge(mock, [])
