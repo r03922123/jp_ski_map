@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from "node:zlib";
 import {
   devices,
   expect,
@@ -5,11 +6,15 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { fixDay } from "./fixed-day";
 import { tableSeen } from "./table-state";
 
 /**
  * SPEC-share-cards on an emulated iPhone: 390 × 844, touch, three pixels to a point. Runs in
  * Chromium and, where it is installed, in WebKit (--project=webkit).
+ *
+ * CI has no snow sources (SPEC-e2e-ci), so there the day is fixed and a blank picture of the
+ * card's size stands in for it. Anywhere else the server draws the real one.
  */
 const { defaultBrowserType: _, ...iphone } = devices["iPhone 14"];
 test.use({
@@ -17,6 +22,40 @@ test.use({
   viewport: { width: 390, height: 844 },
   reducedMotion: "reduce",
   serviceWorkers: "block",
+});
+
+/** A blank PNG of a card's size. */
+function blank(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([size, body, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head[8] = 8; // bits a pixel, in greys
+  return Buffer.concat([
+    Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
+    chunk("IHDR", head),
+    chunk("IDAT", deflateSync(Buffer.alloc((width + 1) * height))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+test.beforeEach(async ({ page }) => {
+  if (!process.env.CI) return;
+  await fixDay(page);
+  await page.route("**/card/*?*", (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: route.request().url().includes("format=story")
+        ? blank(1080, 1920)
+        : blank(1080, 1350),
+    }),
+  );
 });
 
 /** All of it on the screen, big enough for a finger, and nothing else lying over it. */
