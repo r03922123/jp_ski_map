@@ -55,6 +55,9 @@ describe("a link's preview", () => {
 
 it("robots.txt lets link previews in and nobody else", () => {
   const rules = [robots().rules].flat();
+  // LINE's name for itself has two parts: a reader of either finds its own
+  for (const name of ["facebookexternalhit", "line-poker"])
+    expect(rules.find((r) => r.allow === "/")?.userAgent).toContain(name);
   expect(rules.find((r) => r.userAgent === "*")).toEqual({
     userAgent: "*",
     disallow: "/",

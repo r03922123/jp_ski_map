@@ -146,8 +146,29 @@ test("a resort's card: tap Share, choose a shape, hand it to the phone", async (
   ).toBeLessThan(50);
   await page.screenshot({ path: test.info().outputPath("resort-feed.png") });
 
+  // the 4:5 picture is never up as the 9:16 one, not even until the next is drawn
+  await page.evaluate(() => {
+    const wrong: string[] = [];
+    Object.assign(window, { __wrong: wrong });
+    new MutationObserver(() => {
+      const img = document.querySelector<HTMLImageElement>(
+        "[data-share-picture='story']",
+      );
+      if (img?.naturalHeight && img.naturalWidth / img.naturalHeight > 0.6)
+        wrong.push(`${img.naturalWidth}×${img.naturalHeight}`);
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
   await sheet.getByRole("button", { name: "Story 9:16" }).tap();
   await drawn(page, "story", 9 / 16);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __wrong: string[] }).__wrong,
+    ),
+  ).toEqual([]);
   await page.screenshot({ path: test.info().outputPath("resort-story.png") });
   await share.tap();
   await expect

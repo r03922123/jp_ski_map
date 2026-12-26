@@ -57,7 +57,7 @@ export function ShareCard({
   );
 }
 
-type Picture = { file: File; url: string };
+type Picture = { file: File; url: string; format: Shape };
 
 function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
   const { t } = useI18n();
@@ -97,7 +97,7 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
       );
       if (stop.signal.aborted) return;
       url = URL.createObjectURL(file);
-      setPicture({ file, url });
+      setPicture({ file, url, format });
     })().catch(() => {
       if (!stop.signal.aborted) setPicture("failed");
     });
@@ -107,7 +107,11 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
     };
   }, [area, format, tries]);
 
-  const ready = picture !== null && picture !== "failed" ? picture : null;
+  // the picture of the other shape is still here for a moment after a tap: neither shown nor shared
+  const ready =
+    picture !== null && picture !== "failed" && picture.format === format
+      ? picture
+      : null;
   const canShare =
     ready !== null && !!navigator.canShare?.({ files: [ready.file] });
 
