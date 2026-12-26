@@ -1,17 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { fixDay } from "./fixed-day";
+import { reportFrames, watchFrames } from "./frame-gaps";
 
 type DevMap = {
   getPitch(): number;
   getTerrain(): { source?: string; exaggeration?: number } | null | undefined;
 };
 
+test.beforeEach(({ page }) => watchFrames(page));
+test.afterEach(({ page }, info) => reportFrames(page, info));
+
 test("the 3D toggle stands the table up at 60 degrees and lays it flat again", async ({
   page,
 }) => {
   // Headless Chromium uses SwiftShader software WebGL, where 3D terrain drape
   // rendering at pitch 55 takes ~30-60s across incoming DEM and vector tiles.
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
 
   const errors: string[] = [];
   page.on("console", (msg) => {
@@ -54,13 +58,13 @@ test("the 3D toggle stands the table up at 60 degrees and lays it flat again", a
   if (hasDevMap) {
     await expect
       .poll(async () => (await readMapState()).terrain, {
-        timeout: 30_000,
+        timeout: 90_000,
         intervals: [500, 1_000],
       })
       .toMatchObject({ source: "terrain", exaggeration: 1.5 });
     await expect
       .poll(async () => (await readMapState()).pitch, {
-        timeout: 30_000,
+        timeout: 90_000,
         intervals: [500, 1_000],
       })
       .toBeCloseTo(60, 0);
@@ -73,13 +77,13 @@ test("the 3D toggle stands the table up at 60 degrees and lays it flat again", a
   if (hasDevMap) {
     await expect
       .poll(async () => (await readMapState()).terrain, {
-        timeout: 30_000,
+        timeout: 90_000,
         intervals: [500, 1_000],
       })
       .toBeNull();
     await expect
       .poll(async () => (await readMapState()).pitch, {
-        timeout: 30_000,
+        timeout: 90_000,
         intervals: [500, 1_000],
       })
       .toBeCloseTo(0, 0);

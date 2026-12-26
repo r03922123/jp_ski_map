@@ -7,6 +7,7 @@ import {
   test,
 } from "@playwright/test";
 import { devOnly } from "../dev-only";
+import { reportFrames, watchFrames } from "../frame-gaps";
 
 // Journey group S, SETTING THE START: "where am I staying / where do I leave from".
 // Goals, not screens: every way a skier can set, change, clear, reload and share the start,
@@ -625,11 +626,13 @@ test.describe(`${LAPTOP.name}: saved place twice`, () => {
 for (const dev of DEVICES) {
   test.describe(`${dev.name} first visit`, () => {
     test.use({ ...dev.use, storageState: { cookies: [], origins: [] } });
+    test.beforeEach(({ page }) => watchFrames(page));
+    test.afterEach(({ page }, info) => reportFrames(page, info));
     // SPEC-web-app v1.30: no title screen; a bare visit opens on the map
     test("a bare visit opens on the map; the first useful action is clear", async ({
       page,
     }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(180_000);
       await page.goto("/");
       await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
         timeout: 30_000,
@@ -646,7 +649,8 @@ for (const dev of DEVICES) {
         );
         await expect(
           page.getByRole("button", { name: "All buses" }),
-        ).toBeInViewport();
+          // the panel slides in by a transition, which waits for a frame (frame-gaps.ts)
+        ).toBeInViewport({ timeout: 90_000 });
       } else await page.getByRole("button", { name: "Search · Today" }).click();
       await expect(searchBox(page)).toBeInViewport();
       await expect(

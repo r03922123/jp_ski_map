@@ -50,6 +50,7 @@ export default defineConfig({
   use: {
     ...base.use,
     trace: "off",
+    screenshot: "only-on-failure",
     launchOptions: {
       args: [
         "--use-angle=swiftshader",

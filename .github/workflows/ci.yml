@@ -210,6 +210,15 @@ jobs:
       - name: Tests
         working-directory: apps/web
         run: pnpm exec playwright test -c playwright.ci.config.ts ${{ matrix.args }}
+      # what each failed or retried test had on its page (error-context.md, a screenshot); no trace
+      - name: Keep the failed pages
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ strategy.job-index }}
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   search-worker:
     runs-on: ubuntu-latest
