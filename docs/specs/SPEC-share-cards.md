@@ -1,0 +1,43 @@
+# Spec: share-cards
+
+> Module of [SPEC.md](SPEC.md). Depends on: hakuba-table, snow-conditions, web-app. Status: in progress (2026-12-26).
+
+One picture of the table that leaves the app: a resort's snow, or the valley's, as its owner reported it.
+
+## What a card says
+
+- **Reported values only.** New snow, depth and lifts, each with who reported it and when, in the picture. What nobody
+  reported is "—" with "Not reported". The app may show a model's estimate marked "est."; a card never does, because it
+  travels without the app round it. `apps/web/src/lib/share/facts.ts` decides this, by the source's name.
+- The day is always written with the time: a card is read on other days than its own.
+- The valley's card has the most new snow and the deepest snow with the resort's name, and the lifts summed, with how
+  many resorts they come from. When several resorts are meant, the time runs from the oldest report to the newest.
+- English only for now: the picture carries its own font, and one with Japanese is 5 MB.
+
+## How it is drawn
+
+- `/card/<resort id | valley>?format=feed|story` answers with a PNG, 1080 × 1350 or 1080 × 1920
+  (`apps/web/src/lib/share/layout.tsx`, drawn by `next/og`). A story keeps its words clear of the first 250 px and the last 340, where
+  Instagram puts its buttons.
+- **The terrain is the table itself**, photographed ahead of time by `apps/web/scripts/build-card-terrain.mjs` into
+  `apps/web/src/assets/card/`. The snow and weather answers are held back while it does, so nothing in the picture is a
+  report of some other day. Run the script again after a change to the table's look, the terrain or `data/ski_lines.json`.
+- **The colours are the table's**: dark plate, cyan edge, amber for the picked resort's name.
+- **Its words are in the file too**, in an iTXt chunk read off the finished drawing
+  (`apps/web/src/lib/share/png-text.ts`), so a test can check what a picture says.
+- The numbers are never taken from the link: the server reads the API itself, or anyone could make a card of ours that
+  says what they like.
+- A CDN keeps a card until the API's half-hour slot ends. The page asks for a fresh report when Share is pressed and
+  puts that report's time in the link, so the card and the page behind it agree.
+- The credits OpenStreetMap and Copernicus ask for are on every card.
+
+## Where it is
+
+- On a resort's card, under ✕, and beside "Search · Today" on the bare table.
+- The dialog shows the picture, 4:5 or 9:16, then the phone's own share sheet where it takes files, and "Save image".
+
+## Checks
+
+`apps/web/tests/share-card.test.ts` (what is said), `apps/web/e2e/share-card.spec.ts` (against the live API),
+`apps/web/e2e/share-phone.spec.ts` (an emulated iPhone, also with `--project=webkit`), and
+`apps/web/e2e-prod/smoke.spec.ts` (a deploy that lost the pictures or the font does not go live).

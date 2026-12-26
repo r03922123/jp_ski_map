@@ -28,6 +28,7 @@ A pull request that breaks a flow a person uses turns red before it is merged.
 | `map-look`, `table-look`, `visual` | Compare with pictures taken on macOS | The Mac |
 | `table-first`, `table-now`, `table-light`, one test in `full-bleed` | Skip themselves without the Mac's graphics | The Mac |
 | `touch-targets` in WebKit | The same file runs in Chromium here | The Mac |
+| `share-card` | Holds each picture against the live snow report | By hand, against the live API; one card in `apps/web/e2e-prod` |
 | `demo-video` | Makes a film, tests nothing | By hand |
 | Live answers from the snow sources and Photon | See above | `apps/web/e2e-prod`, against each staged build |
 
@@ -43,5 +44,6 @@ The owner, 2026-12-26: a green check must say which width it covers. `e2e/iphone
 Chromium)**, apart from the others: Playwright's iPhone 14 profile (Safari's name, touch, three device pixels to one) at
 390 × 844. It covers the layers sheet (open, drag, close), the language button, a tap on a lift and on a run, a search that
 fails and its Back button, a saved star's timing on a load and a reload, and the search box's text.
+`e2e/share-phone.spec.ts` runs with it: the Share buttons, their sheet and the picture's proportions, with a blank picture.
 
 The engine is Chromium's. An iPhone runs WebKit, which this check does not cover.

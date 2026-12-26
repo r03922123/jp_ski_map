@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", ...lanHosts],
   cacheComponents: true,
   partialPrefetching: true,
+  // the share cards' terrain and fonts, read by name at run time (src/lib/share/render.ts)
+  outputFileTracingIncludes: { "/card/*": ["./src/assets/card/*"] },
   turbopack: {
     rules: {
       "*.css": {
