@@ -268,8 +268,11 @@ test.describe("iPhone landscape insets simulated, 844×390 (v1.19)", () => {
     await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
       timeout: 30_000,
     });
-    const card = await page.locator("[data-sheet]").boundingBox();
-    if (!card) throw new Error("no side card");
-    expect(card.x).toBeGreaterThanOrEqual(47);
+    // where it comes to rest: it slides in from past this edge
+    await expect
+      .poll(
+        async () => (await page.locator("[data-sheet]").boundingBox())?.x ?? 0,
+      )
+      .toBeGreaterThanOrEqual(47);
   });
 });

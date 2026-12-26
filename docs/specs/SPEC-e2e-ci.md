@@ -9,7 +9,10 @@ A pull request that breaks a flow a person uses turns red before it is merged.
 ## How it runs
 
 - The `e2e` job in `.github/workflows/ci.yml` runs `apps/web/playwright.ci.config.ts`: every spec but the
-  ones below. The flows run in four parts beside each other, the 3D table's specs one at a time on a fifth machine. `deploy` waits for it.
+  ones below. The flows run in eight parts beside each other, the 3D table's specs on a ninth machine. `deploy` waits for it.
+- One test at a time on each machine. Without a GPU the browser draws the 3D table on the CPU and can go 30 s without a new
+  frame, and what waits for a frame waits too: a camera move, a panel sliding in, a tap (`e2e/frame-gaps.ts` measures it).
+- What a failed or retried test had on its page is kept for 7 days, as the run's `e2e-*` artifacts.
 - The API has the published route tiles (Valhalla runs inside it) and **no way out**. Snow, weather and Photon answer
   as if they were down, so no pull request reads the resorts' pages, and none turns red because one of them is.
   A test that needs snow brings its own (`fixDay` in `apps/web/e2e/fixed-day.ts`).

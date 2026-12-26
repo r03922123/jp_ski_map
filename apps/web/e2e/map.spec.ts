@@ -163,10 +163,11 @@ test("Tab reaches the search box first; the page has an h1", async ({
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 15_000,
   });
+  const search = page.getByRole("combobox", { name: "Search hotel or place" });
+  // the panel slides in once the link is read; before that Tab rightly goes past it
+  await expect(search).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("combobox", { name: "Search hotel or place" }),
-  ).toBeFocused();
+  await expect(search).toBeFocused();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 

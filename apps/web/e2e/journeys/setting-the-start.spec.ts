@@ -378,8 +378,9 @@ for (const dev of DEVICES) {
       const other = await freshContext(browser, dev, baseURL as string);
       const friend = await other.newPage();
       await open(friend, link);
+      // in the panel, which slides in first
       await expect(searchBox(friend)).toHaveValue(HOTEL.name, {
-        timeout: 5_000,
+        timeout: 15_000,
       });
       await other.close();
     });

@@ -177,10 +177,15 @@ jobs:
       matrix:
         include:
           - { part: table, args: "--project=table --workers=1" }
-          - { part: flows 1/4, args: "--project=flows --workers=2 --shard=1/4" }
-          - { part: flows 2/4, args: "--project=flows --workers=2 --shard=2/4" }
-          - { part: flows 3/4, args: "--project=flows --workers=2 --shard=3/4" }
-          - { part: flows 4/4, args: "--project=flows --workers=2 --shard=4/4" }
+          # one worker each: two software-3D pages on one runner starve each other of frames
+          - { part: flows 1/8, args: "--project=flows --workers=1 --shard=1/8" }
+          - { part: flows 2/8, args: "--project=flows --workers=1 --shard=2/8" }
+          - { part: flows 3/8, args: "--project=flows --workers=1 --shard=3/8" }
+          - { part: flows 4/8, args: "--project=flows --workers=1 --shard=4/8" }
+          - { part: flows 5/8, args: "--project=flows --workers=1 --shard=5/8" }
+          - { part: flows 6/8, args: "--project=flows --workers=1 --shard=6/8" }
+          - { part: flows 7/8, args: "--project=flows --workers=1 --shard=7/8" }
+          - { part: flows 8/8, args: "--project=flows --workers=1 --shard=8/8" }
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
