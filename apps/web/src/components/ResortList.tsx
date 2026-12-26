@@ -173,7 +173,7 @@ export function ResortList({
           return (
             <li
               key={r.resortId}
-              className="flex h-16 items-stretch"
+              className="flex min-h-16 items-stretch"
               data-ranked-resort={r.resortId}
             >
               <button

@@ -25,7 +25,9 @@ for (const [name, viewport] of Object.entries({
           "datetime",
           at ?? "none",
         );
-        const shown = await row(page, id).locator("time").innerText();
+        // not innerText, which is empty while the panel is folded away
+        const shown =
+          (await row(page, id).locator("time").textContent()) ?? "none";
         await label.dispatchEvent("click");
         const card = page.locator("[data-resort-snow]");
         await expect(card).toHaveAttribute("data-resort-snow", id);
@@ -34,6 +36,19 @@ for (const [name, viewport] of Object.entries({
         await page.getByRole("button", { name: "Close", exact: true }).click();
         await expect(card).toHaveCount(0);
       }
+    });
+
+    test("the ranked list gives the whole time too", async ({ page }) => {
+      await open(page, "/?from=36.69736,137.85393&mode=walk");
+      const times = page.locator("[data-ranked-resort] time");
+      await expect(times.first()).toBeAttached();
+      for (const time of await times.all())
+        expect(
+          await time.evaluate((e) => {
+            const line = e.parentElement as HTMLElement;
+            return line.scrollWidth - line.clientWidth;
+          }),
+        ).toBeLessThanOrEqual(0);
     });
 
     test("the list tells reported new snow from the model's, in a column that fits", async ({

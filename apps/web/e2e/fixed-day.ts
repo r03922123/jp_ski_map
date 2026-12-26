@@ -135,7 +135,7 @@ const buses = {
   })),
 };
 
-export async function open(page: Page) {
+export async function open(page: Page, url = "/") {
   await page.clock.setFixedTime(new Date(NOW));
   const answers: [string, unknown][] = [
     ["**/api/snow/resorts", snow],
@@ -155,7 +155,7 @@ export async function open(page: Page) {
     for (const [i, r] of ranked.entries()) r.rank = i + 1;
     await route.fulfill({ response, json: ranked });
   });
-  await page.goto("/");
+  await page.goto(url);
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 60_000,
   });
