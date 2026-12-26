@@ -783,3 +783,17 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
 | Start set, ranking | 29% → 38% | 34% → 42% | 22% → 33% |
 
 **Done when** `apps/web/e2e/phone-room.spec.ts` and the full e2e pass.
+
+## v1.39: What a cold load shows, and what the edges cut (2026-12-26, physical test)
+
+1. On the table a resort's label waits for two things: the terrain it stands on and its number. Until the terrain is in,
+   the dark stage says "Loading the mountains…". Neither wait is for ever: the map shows without its terrain after 6 s,
+   and a name shows without its number 8 s after that.
+2. A value on its way is a grey bar (`Waiting.tsx`), in the lists, the resort card's snow and the table's line. "—" is
+   kept for a value nobody reported.
+3. From 768 px the flat map's opening view moves south, and out if it must, by just enough for all ten labels to stand
+   over the credits (`flatValley`). A phone keeps its view.
+4. While the layers menu is open, the language button is its last row, in every width. The menu is wide enough for the
+   Japanese words on one line.
+
+**Done when** `apps/web/e2e/loading-and-edges.spec.ts` passes.

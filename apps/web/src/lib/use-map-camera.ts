@@ -6,7 +6,7 @@ import {
   decideCamera,
   NOTHING_SERVED,
 } from "@/lib/map-camera";
-import { HAKUBA_VIEW } from "@/lib/map-config";
+import { flatValley } from "@/lib/map-config";
 import {
   cardPadding,
   type LngLat,
@@ -117,9 +117,11 @@ function showValley(
 ) {
   if (!table) {
     // back from a region on a device that has the flat map
+    const { clientWidth, clientHeight } = map.getContainer();
+    const { longitude, latitude, zoom } = flatValley(clientWidth, clientHeight);
     map.easeTo({
-      center: [HAKUBA_VIEW.longitude, HAKUBA_VIEW.latitude],
-      zoom: HAKUBA_VIEW.zoom,
+      center: [longitude, latitude],
+      zoom,
       pitch: 0,
       bearing: 0,
       duration: prefersReducedMotion() ? 0 : 900,

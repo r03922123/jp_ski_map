@@ -105,3 +105,29 @@ it("leaves the stacking to the table while it is on it", () => {
   expect(stack(true)).toBe("");
   expect(stack(false)).toBe("1");
 });
+
+// physical test, 2026-12-26: the names stood on the map for seconds before their numbers
+it("holds a label back until its number is in, unless it has none to wait for", () => {
+  const label = (
+    snow: Map<string, ReturnType<typeof reportedSnow>> | undefined,
+    snowWaiting: boolean,
+  ) => {
+    const view = render(
+      <ResortMarkers
+        resorts={[happo]}
+        selectedResortId={null}
+        piloting={false}
+        snowByResort={snow}
+        snowWaiting={snowWaiting}
+        onSelectResort={() => {}}
+      />,
+    );
+    const held = screen.getByRole("button").hasAttribute("data-waiting");
+    view.unmount();
+    return held;
+  };
+  expect(label(new Map(), true)).toBe(true);
+  expect(label(new Map([["happo-one", reportedSnow()]]), true)).toBe(false);
+  expect(label(new Map(), false)).toBe(false); // no answer is coming
+  expect(label(undefined, true)).toBe(false); // over a route the names stand alone
+});

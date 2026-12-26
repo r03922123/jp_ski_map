@@ -21,6 +21,7 @@ export function ResortMarkers({
   piloting,
   weatherByResort,
   snowByResort,
+  snowWaiting = false,
   onTable = false,
   projection = null,
   onSelectResort,
@@ -32,6 +33,8 @@ export function ResortMarkers({
   piloting: boolean;
   weatherByResort?: Map<string, ResortWeather>;
   snowByResort?: Map<string, ResortSnow>;
+  /** No snow answer yet: a label comes with its number (globals.css), not before it. */
+  snowWaiting?: boolean;
   /** Pinned to the model by a beam of light (globals.css) instead of beside its point. */
   onTable?: boolean;
   /** The number on a label is what the table shows: new snow or lifts, else the depth. */
@@ -118,6 +121,7 @@ export function ResortMarkers({
             aria-pressed={selected || cardOpen}
             data-resort-marker={r.id}
             data-closed={closed || undefined}
+            data-waiting={(snowByResort && !s && snowWaiting) || undefined}
             className={`resort-label flex items-center gap-1.5 rounded-full border border-white px-2.5 py-1.5 text-left text-[13px] ${
               selected || cardOpen
                 ? "bg-primary text-primary-foreground"

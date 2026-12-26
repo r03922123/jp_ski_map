@@ -594,11 +594,37 @@
 [data-map-view="table"] .map-placeholder {
   background: radial-gradient(#111824, #07090d 70%);
 }
+/* what the dark stage says until the terrain is in */
+.table-loading {
+  position: absolute;
+  inset: 40% 0 auto;
+  z-index: 1;
+  text-align: center;
+  font-size: 14px;
+  color: #a9c4d6;
+  pointer-events: none;
+}
 .maplibregl-map .maplibregl-canvas {
   transition: opacity 250ms;
 }
 [data-map-tiles="false"] .maplibregl-canvas {
   opacity: 0;
+}
+/* a resort's label comes with the ground it stands on and with its number; a snow answer more
+   than 8 s behind the ground doesn't keep the names away */
+[data-map-tiles="false"] .resort-label {
+  visibility: hidden !important;
+}
+.resort-label[data-waiting] {
+  visibility: hidden;
+}
+[data-map-tiles="true"] .resort-label[data-waiting] {
+  animation: resort-label-late 0s 8s forwards;
+}
+@keyframes resort-label-late {
+  to {
+    visibility: visible;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .maplibregl-map .maplibregl-canvas {

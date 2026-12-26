@@ -281,6 +281,7 @@ export function RightNowHome({
         <SnowToday
           resorts={resorts}
           rides={nextRides(busQuery.data, nowMs)}
+          ridesWaiting={busQuery.isPending}
           onSelect={onSelectResort}
         />
       </section>

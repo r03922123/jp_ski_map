@@ -1,4 +1,37 @@
 export const HAKUBA_VIEW = { latitude: 36.7, longitude: 137.86, zoom: 11 };
+/** The northern- and southernmost resorts' access points (Cortina, Jigatake): data/resorts.json. */
+export const VALLEY_ENDS = { north: 36.77721, south: 36.55807 };
+/** Over a point its label, and a gap; under the last one the credits' two lines, and a gap. */
+const LABEL_ROOM_PX = { top: 48, bottom: 56 };
+
+const mercator = (lat: number) =>
+  0.5 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI);
+const latitudeOf = (y: number) =>
+  (Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI)) * 180) / Math.PI;
+
+/**
+ * The flat map's whole valley in a window from md up: HAKUBA_VIEW, moved south or drawn smaller
+ * only as far as it takes to keep all ten labels over the credits. (On a phone the sheet lies
+ * over the south, and there is HAKUBA_VIEW.)
+ */
+export function flatValley(width: number, height: number) {
+  if (width < 768 || height < 480) return HAKUBA_VIEW;
+  const [north, south] = [
+    mercator(VALLEY_ENDS.north),
+    mercator(VALLEY_ENDS.south),
+  ];
+  const room = height - LABEL_ROOM_PX.top - LABEL_ROOM_PX.bottom;
+  const zoom = Math.min(
+    HAKUBA_VIEW.zoom,
+    Math.log2(room / (512 * (south - north))),
+  );
+  const px = 512 * 2 ** zoom;
+  const centre = Math.max(
+    mercator(HAKUBA_VIEW.latitude),
+    south - (height / 2 - LABEL_ROOM_PX.bottom) / px,
+  );
+  return { ...HAKUBA_VIEW, latitude: latitudeOf(centre), zoom };
+}
 
 /** Ours, versioned here: scripts/build-map-style.mjs makes it from OpenFreeMap's Liberty. */
 export const MAP_STYLE_URL = "/map/style.json";
