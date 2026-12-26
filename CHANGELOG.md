@@ -16,8 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Loading** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): resort labels appear with the terrain under them and with their numbers. A value on its way is a grey bar; "—" means nobody reports it.
 - **Clipping** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): on the flat map Jigatake's label stands clear of the credits, and the language buttons stay in sight with the layers menu open.
 - **Hotels in the village first**: with the whole valley on a laptop's flat map, a search ranks from Hakuba village again, not from the map's middle.
+- **"ホテル" lists the nearest hotels**: the live site's search engine ignored where the map looks, so a hotel 1.9 km away came first.
 - **Typing the next place**: the name of the place picked before no longer replaces it.
-
 - **A search that failed says so**: when the map service behind "coffee near Happo" is slow or down, the box says that search is unavailable. It said "No matches found".
 - **Loading, with saved places**: a saved place's star no longer stands on the loading text.
 

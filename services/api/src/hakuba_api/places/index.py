@@ -162,6 +162,12 @@ def distinctive(tokens: list[str]) -> list[str]:
     return [t for t in tokens if t not in GENERIC]
 
 
+def only_lodging_words(query: str) -> bool:
+    """Whether the query names a type of lodging and nothing else: "hotel", "ホテル"."""
+    words = [KANA_LODGING_WORDS.get(t, t) for t in _tokens(normalize(query))]
+    return bool(words) and all(w in LODGING_WORDS for w in words)
+
+
 def shares_distinctive_word(query: str, name: str) -> bool:
     """True when `name` contains one of the query's distinctive words (all words when
     the query has none): the relevance check for results from outside our index."""

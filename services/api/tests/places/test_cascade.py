@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -135,7 +136,32 @@ def test_page_stops_at_five_like_the_scored_config(
     many = [_entry(i, f"Hotel {i}") for i in range(8)]
     monkeypatch.setattr(suggest_mod, "load_index", lambda: many)
     _meili(mock, [(e.id, 0.99) for e in many])
-    assert len(suggest("hotel", NEAR, 8, use_photon=False)) == 5
+    assert len(suggest("hotel 1", NEAR, 8, use_photon=False)) == 5
+
+
+@pytest.mark.parametrize("query", ["ホテル", "hotel", "Hotels "])
+def test_only_a_type_of_lodging_goes_by_distance(
+    mock: respx.MockRouter, monkeypatch: pytest.MonkeyPatch, query: str
+) -> None:
+    """Production, 2026-12-26: "ホテル" from the village gave ホテルそよ風 first, 1.9 km away, and
+    not Hotel Hakuba. Meilisearch never hears where the user looks."""
+
+    def hotel(i: int, name: str, ja: str, lat: float) -> Entry:
+        return replace(_entry(i, name), name_ja=ja, coord=Coord(lat=lat, lng=137.86))
+
+    entries = [
+        hotel(0, "Hotel Soyokaze", "ホテルそよ風", 36.68),
+        hotel(1, "Hotel Hakuba", "ホテル白馬", 36.699),
+        hotel(2, "Hotel La Blanche", "ホテル・ラ・ブランシュ", 36.75),
+    ]
+    monkeypatch.setattr(suggest_mod, "load_index", lambda: entries)
+    _meili(mock, [("lodging:0", 0.99), ("lodging:2", 0.98)])
+    _bge(mock, [])
+    ids = [s.id for s in suggest(query, NEAR, 5, use_photon=False)]
+    assert ids == ["lodging:1", "lodging:0", "lodging:2"]
+    # from Tsugaike the other end of the valley comes first
+    ids = [s.id for s in suggest(query, Coord(lat=36.76, lng=137.86), 5, use_photon=False)]
+    assert ids == ["lodging:2", "lodging:1", "lodging:0"]
 
 
 def test_photon_still_fills_a_short_cascade_page(mock: respx.MockRouter) -> None:
