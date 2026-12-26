@@ -1,8 +1,8 @@
 "use client";
 
+import { cn } from "cn";
 import { useI18n } from "@/lib/i18n";
 import { useOffline } from "@/lib/offline";
-import { cn } from "@/lib/utils";
 
 /**
  * One departure, 56 px: how long until it leaves in bold on the left, its clock time small on

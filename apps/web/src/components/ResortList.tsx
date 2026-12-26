@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { NewSnow, ReportTime, useNewSnowName } from "@/components/NewSnow";
@@ -26,10 +27,9 @@ import {
 } from "@/lib/snow-contract";
 import { timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
-import { cn } from "@/lib/utils";
 
 /** What a row needs from the ranking; its numbers come from the shared snow answers. */
-export type RankedRow = Pick<
+type RankedRow = Pick<
   RankedResort,
   "resortId" | "name" | "rank" | "walkS" | "accessPointId"
 >;

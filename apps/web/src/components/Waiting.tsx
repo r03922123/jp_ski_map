@@ -1,7 +1,7 @@
 "use client";
 
+import { cn } from "cn";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 /** In a value's place until its answer is in. "—" is kept for what nobody reported. */
 export function Waiting({ className }: { className?: string }) {

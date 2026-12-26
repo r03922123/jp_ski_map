@@ -1,9 +1,9 @@
 "use client";
 
+import { Tabs } from "@base-ui/react/tabs";
 import { BusFront, Footprints } from "lucide-react";
 import type { ReactNode } from "react";
 import { DirectionsPanel } from "@/components/DirectionsPanel";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Coord, Mode, Resort, Route } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { formatDistance, formatDuration } from "@/lib/format";
@@ -64,6 +64,9 @@ export type ModePanelProps = {
   startKind?: "start" | "preview";
 };
 
+const TAB =
+  "inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-1.5 py-0.5 text-sm font-medium text-muted-foreground transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:bg-card data-active:font-semibold data-active:text-primary data-active:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0";
+
 const LONG_WALK_S = 45 * 60;
 
 const errorText = (error: string, t: Messages) =>
@@ -121,20 +124,25 @@ export function ModePanel({
     );
   return (
     <div className="flex flex-col gap-3">
-      <Tabs
+      <Tabs.Root
+        className="flex flex-col gap-2"
         value={mode}
         onValueChange={(value) => onModeChange(value as PanelMode)}
       >
-        <TabsList aria-label={t.travelMode} className="w-full">
-          <TabsTrigger value="bus" disabled={!busPanel}>
+        <Tabs.List
+          data-slot="tabs-list"
+          aria-label={t.travelMode}
+          className="inline-flex h-8 w-full items-center justify-center rounded-lg bg-muted p-[3px] text-muted-foreground"
+        >
+          <Tabs.Tab value="bus" className={TAB} disabled={!busPanel}>
             <BusFront size={16} aria-hidden /> {t.modeBus}
-          </TabsTrigger>
-          <TabsTrigger value="walk">
+          </Tabs.Tab>
+          <Tabs.Tab value="walk" className={TAB}>
             <Footprints size={16} aria-hidden />{" "}
             {tabLabel(t.modeWalk, durations.walk, locale)}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs.Root>
       {endpointTools}
 
       {/* v1.26: the answer comes first (Google's route preview); the trip list, pickers

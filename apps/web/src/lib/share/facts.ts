@@ -149,7 +149,7 @@ export function cardFacts(
   };
 }
 
-/** The brief's card. The API picked (ranking/brief.py): nothing is ranked here. */
+/** The brief's card. The API picked (ranking.py): nothing is ranked here. */
 export function briefFacts(brief: Brief, resorts: Resort[]): CardFacts {
   const noon = new Date(`${brief.day}T12:00:00+09:00`);
   const of = (area: string) => cardFacts(area, resorts, brief.resorts, noon);

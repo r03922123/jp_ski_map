@@ -1,9 +1,9 @@
 "use client";
 
+import { cn } from "cn";
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 /**
  * The card for something picked on the map: a dropped pin, a run or a lift. Google slides

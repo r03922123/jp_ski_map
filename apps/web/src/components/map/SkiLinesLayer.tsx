@@ -6,7 +6,7 @@ import { LODGING_LAYER } from "@/components/map/LodgingLayer";
 const GREEN = "#1c8540";
 const RED = "#cd2626";
 const ORANGE = "hsl(34,100%,50%)";
-export const RUN_COLORS: Record<string, string> = {
+const RUN_COLORS: Record<string, string> = {
   novice: GREEN,
   easy: GREEN,
   intermediate: RED,
@@ -16,7 +16,7 @@ export const RUN_COLORS: Record<string, string> = {
   freeride: ORANGE,
   extreme: ORANGE,
 };
-export const UNKNOWN_RUN_COLOR = "hsl(0,0%,35%)";
+const UNKNOWN_RUN_COLOR = "hsl(0,0%,35%)";
 /** Slate, not red: a red lift read as an intermediate run. */
 export const LIFT_COLOR = "#4a5068";
 

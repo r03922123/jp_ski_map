@@ -1,12 +1,12 @@
 "use client";
 
+import { cn } from "cn";
 import { ArrowUpDown, Plus, X } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { Hero } from "@/components/HeroMarker";
 import { PixelSprite } from "@/components/PixelSprite";
 import { ICONS } from "@/lib/game/sprites";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 /** A row's place on the rail: a fixed width, so both boxes come out the same length. */
 function RailStop({

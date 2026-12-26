@@ -55,6 +55,6 @@ export function firstSunnyHour(hours: HourForecast[]): number {
 }
 
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
-export type CompassPoint = (typeof COMPASS)[number];
+type CompassPoint = (typeof COMPASS)[number];
 export const compassPoint = (deg: number): CompassPoint =>
   COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];

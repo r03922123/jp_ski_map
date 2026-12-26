@@ -1,4 +1,4 @@
-/** Helpers for Weathernews WX codes, English snow quality, and RPG-style snow gauges. */
+/** Helpers for Weathernews WX codes, and English snow quality. */
 
 export type WeatherKind =
   | "clear"
@@ -39,13 +39,4 @@ export function snowQualityLabel(
     if (trimmed.includes(ja)) return en;
   }
   return trimmed;
-}
-
-/** 0..4 segmented gauge bars for snow depth (cm). */
-export function snowMeterBars(cm: number | null | undefined): number {
-  if (cm == null || cm <= 0) return 0;
-  if (cm >= 150) return 4;
-  if (cm >= 100) return 3;
-  if (cm >= 50) return 2;
-  return 1;
 }

@@ -9,7 +9,7 @@ import { distanceM, type LngLat } from "@/lib/route-geo";
  */
 
 export const FAR_FROM_ROUTE_M = 1000;
-export const NO_REROUTE_BEYOND_M = 50_000;
+const NO_REROUTE_BEYOND_M = 50_000;
 
 export function isFarFromRoute(at: Coord, routeStart: LngLat): boolean {
   return distanceM([at.lng, at.lat], routeStart) > FAR_FROM_ROUTE_M;

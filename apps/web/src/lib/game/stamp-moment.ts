@@ -3,7 +3,7 @@ import { riderStore } from "@/lib/game/rider";
 import { jstDate, recordVisit } from "@/lib/game/stamps";
 
 /** The stamp being celebrated right now (one at a time), for the StampMoment overlay. */
-export type Moment = { resortId: string; name: string; world: number };
+type Moment = { resortId: string; name: string; world: number };
 
 let current: Moment | null = null;
 const listeners = new Set<() => void>();

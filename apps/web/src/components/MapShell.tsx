@@ -1,22 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  BusFront,
-  CableCar,
-  ChevronLeft,
-  Layers,
-  LocateFixed,
-  Map as MapIcon,
-  Mountain,
-  Route,
-  Search,
-  Video,
-} from "lucide-react";
+import { cn } from "cn";
+import { ChevronLeft, Route, Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
   type CSSProperties,
-  type ReactNode,
   useEffect,
   useMemo,
   useRef,
@@ -24,10 +13,14 @@ import {
 } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
-import { Hero, heroPose } from "@/components/HeroMarker";
+import { heroPose } from "@/components/HeroMarker";
 import { HotelButton } from "@/components/HotelButton";
 import { ImportDialog } from "@/components/ImportDialog";
-import { LanguageToggle } from "@/components/LanguageToggle";
+import {
+  MapControls,
+  type MapLayers,
+  useLayersMenu,
+} from "@/components/MapControls";
 import { ModePanel } from "@/components/ModePanel";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PilotScreens } from "@/components/PilotScreens";
@@ -57,7 +50,6 @@ import { DestinationBox, TripPanel } from "@/components/TripPanel";
 import { VillageGuide } from "@/components/VillageGuide";
 import {
   type Bbox,
-  busMapQuery,
   type Coord,
   resortsQuery,
   type SearchCategory,
@@ -70,7 +62,7 @@ import { useI18n } from "@/lib/i18n";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
-import { firstSunnyHour, PROJECTIONS, type Projection } from "@/lib/projection";
+import { firstSunnyHour, type Projection } from "@/lib/projection";
 import { useRegion } from "@/lib/region";
 import {
   hotelOf,
@@ -92,29 +84,15 @@ import { useNow } from "@/lib/use-now";
 import { useModeDurations, useRoutes } from "@/lib/use-routes";
 import { pinPlace, type TripEvent, useTrip } from "@/lib/use-trip";
 import { useViewUrl } from "@/lib/use-view-url";
-import { cn } from "@/lib/utils";
 
-// MapLibre needs WebGL and `window`, so the map is rendered in the browser only.
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
 const SUN_RESORT = "happo-one";
 const NO_PINS: ReturnType<typeof useLodging> = [];
 /** Until a sheet that was asked for stands still: BottomSheet's transition, 200 ms. */
 const PANEL_MOVES_MS = 260;
 
+// MapLibre needs WebGL and `window`, so the map is rendered in the browser only.
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
-
-const LAYER_BUTTON =
-  "flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 px-1 font-medium leading-tight [word-break:keep-all] aria-pressed:bg-primary aria-pressed:text-white";
-
-/** A named row of the layers panel: three to a line on a phone's sheet, two in the pop-up. */
-function LayerGroup({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <fieldset className="grid grid-cols-2 gap-1 max-md:[@media(min-height:480px)]:grid-cols-3">
-      <legend className="mb-1 text-xs font-semibold">{name}</legend>
-      {children}
-    </fieldset>
-  );
-}
 
 export function MapShell() {
   const { locale, t } = useI18n();
@@ -257,48 +235,18 @@ export function MapShell() {
   const [meeting, setMeeting] = useState<{ at: string; name: string } | null>(
     null,
   );
-  const [layersOpen, setLayersOpen] = useState(false);
-  const layersButton = useRef<HTMLButtonElement>(null);
-  const [style, setStyle] = useState("Alpine");
-  useBackToClose(layersOpen, () => setLayersOpen(false));
-  const closeLayers = () => {
-    setLayersOpen(false);
-    layersButton.current?.focus({ preventScroll: true });
+  const menu = useLayersMenu();
+  const [layers, setLayers] = useState<MapLayers>({
+    style: "Alpine",
+    bus: false,
+    routeFilter: "",
+    lifts: true,
+    cams: false,
+  });
+  const changeLayers = (change: Partial<MapLayers>) => {
+    if (change.bus === false && card.isBusStop) card.close();
+    setLayers((now) => ({ ...now, ...change }));
   };
-  // the open menu lies over the search panel on a phone: a search closes it
-  useEffect(() => {
-    if (!layersOpen) return;
-    const onFocus = (e: FocusEvent) => {
-      if ((e.target as Element).matches("[role=combobox]"))
-        setLayersOpen(false);
-    };
-    // the topmost thing open, so its Escape comes before a card's or the folded panels'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setLayersOpen(false);
-      layersButton.current?.focus({ preventScroll: true });
-    };
-    document.addEventListener("focusin", onFocus);
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("focusin", onFocus);
-      document.removeEventListener("keydown", onKey, true);
-    };
-  }, [layersOpen]);
-  const [showCams, setShowCams] = useState(false);
-  const [showSkiLines, setShowSkiLines] = useState(true);
-  const [showBusLines, setShowBusLines] = useState(false);
-  const [routeFilter, setRouteFilter] = useState("");
-  const network = useQuery({ ...busMapQuery, enabled: showBusLines });
-  const routeIds = [
-    ...new Set(
-      network.data?.features.flatMap((f) =>
-        f.properties.routeId ? [f.properties.routeId] : [],
-      ) ?? [],
-    ),
-  ].sort();
   const [tripHeaderHeight, setTripHeaderHeight] = useState(56);
   const {
     selectedResortId,
@@ -579,6 +527,29 @@ export function MapShell() {
     openedFromLine.current = true;
     card.openResort(id, true);
   };
+  /** What a searched or start place that is a resort says of it, found by id or by name. */
+  const resortLine = (id: string, name: string | null) => {
+    const resort =
+      resorts.data?.find(
+        (r) =>
+          r.id === id ||
+          (name &&
+            (r.name.en.toLowerCase() === name.toLowerCase() ||
+              r.name.ja === name)),
+      ) ?? null;
+    return {
+      resort,
+      snow: (resort && snowByResort.get(resort.id)) ?? null,
+      isOpen:
+        weather.data?.resorts.findLast((w) => w.resortId === resort?.id)
+          ?.isOpen ?? null,
+      onDetails: () => resort && openFromLine(resort.id),
+    };
+  };
+  const startFromExplored = (place: Suggestion) => {
+    edit({ type: "startSet", start: { by: "search", place } });
+    setExplorePlace(null);
+  };
   // the Right-now home's start: where the user is, else My hotel, else the station
   const hotel = hotelOf(savedState);
   const homeStart = homeGeo
@@ -590,6 +561,10 @@ export function MapShell() {
           coord: HAKUBA_STATION.coord,
           name: locale === "ja" ? HAKUBA_STATION.nameJa : HAKUBA_STATION.name,
         };
+  const busFromHome = () => {
+    edit({ type: "startSet", start: { by: "pin", pin: homeStart } });
+    edit({ type: "modeChanged", mode: "bus" });
+  };
   const savedMarkers = useMemo(() => visibleMarkers(savedState), [savedState]);
   const addStopRef = useRef<HTMLButtonElement>(null);
   // the sheet shows DirectionsPanel, whose sticky ETA + Start row is the landscape bar
@@ -710,7 +685,7 @@ export function MapShell() {
   };
   const fold = () => {
     foldAway();
-    setLayersOpen(false);
+    menu.setOpen(false);
     if (!area && !handMoved.current) frameValley();
   };
   const unfold = () => {
@@ -721,7 +696,7 @@ export function MapShell() {
       framing.current = window.setTimeout(() => {
         if (!handMoved.current) frameValley();
       }, PANEL_MOVES_MS);
-    layersButton.current?.focus({ preventScroll: true });
+    menu.button.current?.focus({ preventScroll: true });
   };
   useEffect(() => {
     if (!immersed) return;
@@ -759,9 +734,22 @@ export function MapShell() {
     !card.view &&
     !area;
 
-  // lift lines are on from the start, so they are not counted
-  const layerCount =
-    Number(showBusLines) + Number(showCams) + Number(in3D && !!projection);
+  const switchView = () => {
+    const next = in3D ? "field" : "table";
+    // asking for the table on a device that was given the flat map
+    if (!in3D && (tableLook === "slow" || tableLook === "flat"))
+      setTableLook("full");
+    setPickedView(next === (planning ? "table" : "field") ? null : next);
+    menu.setOpen(false);
+    // asked for, the model gets the whole screen
+    setFolded(next === "table" && planning && atHome);
+    handMoved.current = false;
+    if (next === "table") {
+      card.close();
+      setArea(null);
+      frameValley();
+    }
+  };
   const headerRoom = `${immersed ? 0 : tripHeaderHeight}px`;
   return (
     <main
@@ -770,7 +758,7 @@ export function MapShell() {
       style={{ "--trip-header-height": headerRoom } as CSSProperties}
       data-map-loaded={loaded}
       data-map-tiles={tiles}
-      data-theme={style}
+      data-theme={layers.style}
       data-map-view={in3D ? "table" : "field"}
       data-map-mode={mapView}
       data-table-look={tableLook}
@@ -924,94 +912,48 @@ export function MapShell() {
                 />
               }
               hidePlaceCardOnPhone={cardOpen}
-              placeCard={(() => {
-                const weatherById = new Map(
-                  weather.data?.resorts.map((w) => [w.resortId, w]) ?? [],
-                );
-                const findResort = (id?: string, name?: string) =>
-                  resorts.data?.find(
-                    (r) =>
-                      r.id === id ||
-                      (name &&
-                        (r.name.en.toLowerCase() === name.toLowerCase() ||
-                          r.name.ja === name)),
-                  ) ?? null;
-
-                if (explorePlace) {
-                  const matched =
-                    explorePlace.kind === "resort"
-                      ? findResort(explorePlace.id, explorePlace.name)
-                      : findResort(explorePlace.id);
-                  return (
-                    <PlaceCard
-                      place={{
-                        ...explorePlace,
-                        kind: kindFromSuggestion(explorePlace.kind),
-                      }}
-                      resort={matched}
-                      snow={
-                        matched ? (snowByResort.get(matched.id) ?? null) : null
-                      }
-                      isOpen={
-                        matched
-                          ? (weatherById.get(matched.id)?.isOpen ?? null)
-                          : null
-                      }
-                      onDetails={() => matched && openFromLine(matched.id)}
-                      onBus={
-                        explorePlace.kind === "stop"
-                          ? () => {
-                              edit({ type: "modeChanged", mode: "bus" });
-                              edit({
-                                type: "startSet",
-                                start: { by: "search", place: explorePlace },
-                              });
-                              setExplorePlace(null);
-                              setShowNight(false);
-                            }
-                          : undefined
-                      }
-                      onStart={() => {
-                        edit({
-                          type: "startSet",
-                          start: { by: "search", place: explorePlace },
-                        });
-                        setExplorePlace(null);
-                        focusTripHeader();
-                      }}
-                      onDirections={() => {
-                        edit({
-                          type: "destinationChosen",
-                          place: explorePlace,
-                        });
-                        setExplorePlace(null);
-                        setRouteSetup(true);
-                        focusTripHeader();
-                      }}
-                    />
-                  );
-                }
-                if (fromPlace && !destinationLoading) {
-                  const matched = findResort(fromPlace.id, fromPlace.name);
-                  return (
+              placeCard={
+                explorePlace ? (
+                  <PlaceCard
+                    place={{
+                      ...explorePlace,
+                      kind: kindFromSuggestion(explorePlace.kind),
+                    }}
+                    {...resortLine(
+                      explorePlace.id,
+                      explorePlace.kind === "resort" ? explorePlace.name : null,
+                    )}
+                    onBus={
+                      explorePlace.kind === "stop"
+                        ? () => {
+                            edit({ type: "modeChanged", mode: "bus" });
+                            startFromExplored(explorePlace);
+                            setShowNight(false);
+                          }
+                        : undefined
+                    }
+                    onStart={() => {
+                      startFromExplored(explorePlace);
+                      focusTripHeader();
+                    }}
+                    onDirections={() => {
+                      edit({ type: "destinationChosen", place: explorePlace });
+                      setExplorePlace(null);
+                      setRouteSetup(true);
+                      focusTripHeader();
+                    }}
+                  />
+                ) : (
+                  fromPlace &&
+                  !destinationLoading && (
                     <PlaceCard
                       place={fromPlace}
-                      resort={matched}
-                      snow={
-                        matched ? (snowByResort.get(matched.id) ?? null) : null
-                      }
-                      isOpen={
-                        matched
-                          ? (weatherById.get(matched.id)?.isOpen ?? null)
-                          : null
-                      }
-                      onDetails={() => matched && openFromLine(matched.id)}
+                      {...resortLine(fromPlace.id, fromPlace.name)}
                       onDirections={() => edit({ type: "directions" })}
                     />
-                  );
-                }
-                return null;
-              })()}
+                  )
+                )
+              }
               saved={
                 <SavedButton
                   open={savedOpen}
@@ -1072,25 +1014,9 @@ export function MapShell() {
                   foldAway();
                   card.openResort(id, true);
                 }}
-                onOpenBus={() => {
-                  edit({
-                    type: "startSet",
-                    start: {
-                      by: "pin",
-                      pin: homeStart,
-                    },
-                  });
-                  edit({ type: "modeChanged", mode: "bus" });
-                }}
+                onOpenBus={busFromHome}
                 onPickDeparture={(opt) => {
-                  edit({
-                    type: "startSet",
-                    start: {
-                      by: "pin",
-                      pin: homeStart,
-                    },
-                  });
-                  edit({ type: "modeChanged", mode: "bus" });
+                  busFromHome();
                   edit({ type: "busTapped", bus: opt });
                 }}
               />
@@ -1130,44 +1056,10 @@ export function MapShell() {
                     )}
                     {routeSetup &&
                       (!origin || !hasDestination || mapEndpoint) && (
-                        <fieldset
-                          aria-label={t.pickEndpoint}
-                          className="m-0 flex flex-wrap gap-2 border-0 p-0"
-                        >
-                          {mapEndpoint ? (
-                            <>
-                              <output className="text-sm">
-                                {mapEndpoint === "from"
-                                  ? t.chooseStartOnMap
-                                  : t.chooseDestOnMap}
-                              </output>
-                              <button
-                                type="button"
-                                className="min-h-11 text-sm text-primary underline"
-                                onClick={() => setMapEndpoint(null)}
-                              >
-                                {t.cancelMapSelection}
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                className="min-h-11 text-sm text-primary underline"
-                                onClick={() => setMapEndpoint("from")}
-                              >
-                                {t.pickStartOnMap}
-                              </button>
-                              <button
-                                type="button"
-                                className="min-h-11 text-sm text-primary underline"
-                                onClick={() => setMapEndpoint("to")}
-                              >
-                                {t.pickDestOnMap}
-                              </button>
-                            </>
-                          )}
-                        </fieldset>
+                        <EndpointPicker
+                          picking={mapEndpoint}
+                          onPick={setMapEndpoint}
+                        />
                       )}
                   </>
                 )
@@ -1276,7 +1168,7 @@ export function MapShell() {
           ~20 markers and links (T78); it paints below everything (z-index 0) */}
       <MapView
         onTiles={() => setTiles(true)}
-        terrainStyle={style}
+        terrainStyle={layers.style}
         slimSheet={slimSheet}
         weather={weather.data ?? null}
         snowByResort={snowByResort}
@@ -1320,10 +1212,9 @@ export function MapShell() {
         onMapTap={() => {
           // a finger's tap on bare ground closes what is open, else folds the panels away. It
           // never brings them: they come when asked for
-          if (mayFold && !immersed && !card.view && !area && !layersOpen)
-            fold();
+          if (mayFold && !immersed && !card.view && !area && !menu.open) fold();
           card.close();
-          setLayersOpen(false);
+          menu.setOpen(false);
         }}
         onGrab={() => {
           handMoved.current = true;
@@ -1335,12 +1226,12 @@ export function MapShell() {
         airNow={airNow}
         onSelectSkiLine={card.selectLine}
         onChooseSkiLine={card.chooseLine}
-        routeFilter={routeFilter}
-        showBusLines={showBusLines}
+        routeFilter={layers.routeFilter}
+        showBusLines={layers.bus}
         onSelectBusStop={card.selectBusStop}
         onSelectCam={card.openCam}
-        showCams={showCams}
-        showSkiLines={showSkiLines}
+        showCams={layers.cams}
+        showSkiLines={layers.lifts}
         // a link may open on a trip: no table until it is read
         table={in3D && linkRead}
         tableLook={tableLook}
@@ -1368,266 +1259,24 @@ export function MapShell() {
         />
       )}
       {!piloting && (
-        // only the buttons take pointers: the rest of the column's box (the room beside the
-        // narrower buttons) is map, which a touch there should pan or long-press
-        // below 640 px of height the column reached the raised credits: a row under the trip
-        // header, under it and the sheet (z-10), so their suggestion lists cover the row
-        <div
-          data-map-controls
-          className={cn(
-            "pointer-events-none fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] [&>*]:pointer-events-auto right-[max(0.625rem,var(--safe-right))] flex flex-col items-end gap-2 max-md:[@media(max-height:479px)]:right-[calc(3.5rem+var(--safe-right))] max-md:[@media(max-height:639px)]:flex-row max-md:[@media(max-height:639px)]:flex-wrap max-md:[@media(max-height:639px)]:justify-end max-md:[@media(max-height:639px)]:max-w-[calc(100vw-1.25rem)] md:top-[calc(1rem+var(--safe-top))] md:right-[max(1rem,var(--safe-right))]",
-            // an open menu may reach down over a short phone's sheet (z-10) and card (z-30)
-            layersOpen ? "z-[5] max-md:z-[35]" : "z-[5]",
-          )}
-          style={{ "--trip-header-height": headerRoom } as CSSProperties}
-        >
-          <div
-            // v1.38: only a picture, so on a short phone it gives its place to the map
-            className="surface pointer-events-none! grid size-11 place-items-center rounded-full max-md:[@media(max-height:759px)]:hidden"
-            data-rider-badge=""
-          >
-            <Hero pose="idle" alt="Rider avatar" scale={1.5} />
-          </div>
-          {/* v1.38: on a phone the map's buttons are one strip (globals.css) */}
-          <div
-            data-map-buttons
-            className={cn("relative", layersOpen && "z-10")}
-          >
-            <button
-              type="button"
-              className="surface relative grid size-11 place-items-center rounded-full text-slate-800"
-              ref={layersButton}
-              aria-label={t.mapLayers}
-              aria-expanded={layersOpen}
-              aria-describedby={layerCount ? "layer-count" : undefined}
-              onClick={() => setLayersOpen(!layersOpen)}
-            >
-              {showBusLines && routeFilter ? (
-                <span className="font-bold text-sm text-primary">
-                  {routeFilter.toUpperCase()}
-                </span>
-              ) : (
-                <Layers size={21} aria-hidden />
-              )}
-              {layerCount > 0 ? (
-                <>
-                  <span
-                    aria-hidden
-                    data-layer-count
-                    className="absolute -top-1 -right-1 grid size-[18px] place-items-center rounded-full bg-primary text-[11px] font-bold leading-none text-white ring-2 ring-white"
-                  >
-                    {layerCount}
-                  </span>
-                  <span id="layer-count" hidden>
-                    {t.layersOn(layerCount)}
-                  </span>
-                </>
-              ) : (
-                !showSkiLines && (
-                  <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
-                )
-              )}
-            </button>
-            {layersOpen && (
-              // T11: a sheet from the bottom edge on an upright phone, else a pop-up by the
-              // button. Only the middle scrolls: the language on the foot is always in sight
-              <fieldset
-                data-layers-panel
-                className="surface absolute top-0 right-13 max-md:[@media(max-height:479px)]:top-13 [@media(max-height:479px)]:top-13 [@media(max-height:479px)]:right-0 flex w-72 max-w-[calc(100vw-5rem)] flex-col rounded-2xl text-sm max-h-[calc(100dvh-var(--trip-header-height)-var(--safe-top)-5.5rem)] md:max-h-[calc(100dvh-var(--safe-top)-5.5rem)] md:[@media(min-height:480px)]:max-h-[min(36rem,calc(100dvh-8rem))]"
-              >
-                <legend className="sr-only">{t.mapLayers}</legend>
-                <div className="grid min-h-0 gap-2 overflow-auto overscroll-contain p-3">
-                  {in3D && (
-                    <LayerGroup name={t.projection}>
-                      {PROJECTIONS.map((p) => (
-                        <button
-                          type="button"
-                          key={p}
-                          aria-pressed={projection === p}
-                          data-projection={p}
-                          onClick={() => {
-                            setProjection(projection === p ? null : p);
-                            closeLayers();
-                          }}
-                          className={LAYER_BUTTON}
-                        >
-                          {t.projections[p]}
-                        </button>
-                      ))}
-                    </LayerGroup>
-                  )}
-                  <LayerGroup name={t.onTheMap}>
-                    {[
-                      {
-                        id: "bus",
-                        label: t.busLines,
-                        Icon: BusFront,
-                        active: showBusLines,
-                        run: () => {
-                          if (showBusLines && card.isBusStop) card.close();
-                          setShowBusLines(!showBusLines);
-                        },
-                      },
-                      {
-                        id: "lifts",
-                        label: t.liftLines,
-                        Icon: CableCar,
-                        active: showSkiLines,
-                        run: () => setShowSkiLines(!showSkiLines),
-                      },
-                      {
-                        id: "cams",
-                        label: t.cams,
-                        Icon: Video,
-                        active: showCams,
-                        run: () => setShowCams(!showCams),
-                      },
-                    ].map(({ id, label, active, run, Icon }) => (
-                      <button
-                        type="button"
-                        key={id}
-                        aria-pressed={active}
-                        onClick={run}
-                        // on the sheet the icon is over the word: 320 px holds the Japanese
-                        className={cn(
-                          LAYER_BUTTON,
-                          "max-md:[@media(min-height:480px)]:flex-col max-md:[@media(min-height:480px)]:gap-0.5 max-md:[@media(min-height:480px)]:text-xs",
-                        )}
-                      >
-                        <Icon size={16} aria-hidden className="shrink-0" />
-                        {label}
-                      </button>
-                    ))}
-                    {showBusLines && (
-                      <label className="col-span-full text-xs font-semibold">
-                        {t.shuttleRoute}
-                        <select
-                          className="block w-full rounded-lg border px-2 text-sm min-h-11"
-                          value={routeFilter}
-                          onChange={(e) => setRouteFilter(e.target.value)}
-                        >
-                          <option value="">{t.allRoutes}</option>
-                          {routeIds.map((id) => (
-                            <option key={id} value={id}>
-                              {id.toUpperCase()}
-                            </option>
-                          ))}
-                        </select>
-                        {routeFilter && (
-                          <span className="text-muted-foreground font-normal">
-                            {t.allStopPinsVisible}
-                          </span>
-                        )}
-                      </label>
-                    )}
-                  </LayerGroup>
-                  <LayerGroup name={t.mapLook}>
-                    <div className="col-span-full flex gap-1 max-md:flex-row md:flex-col">
-                      <button
-                        type="button"
-                        aria-pressed={in3D}
-                        data-3d-toggle
-                        onClick={() => {
-                          setTableLook(in3D ? "flat" : "full");
-                          if (!in3D) setPickedView(planning ? null : "table");
-                        }}
-                        className={cn(LAYER_BUTTON, "max-md:w-20")}
-                      >
-                        <Mountain size={16} aria-hidden />
-                        {t.view3D}
-                      </button>
-                      <div className="flex flex-1 rounded-xl bg-slate-100">
-                        {["Alpine", "Relief", "Sport"].map((t) => (
-                          <button
-                            key={t}
-                            type="button"
-                            aria-pressed={style === t}
-                            onClick={() => setStyle(t)}
-                            className="min-h-11 flex-1 rounded-xl text-xs font-semibold aria-pressed:bg-white aria-pressed:text-primary"
-                          >
-                            {t}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </LayerGroup>
-                </div>
-                {/* the open menu would lie over the toggle under the buttons, so it takes it in */}
-                <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
-                  <button
-                    type="button"
-                    onClick={closeLayers}
-                    className="min-h-11 rounded-full px-3 font-semibold"
-                  >
-                    {t.closeWord}
-                  </button>
-                  <LanguageToggle compact />
-                </div>
-              </fieldset>
-            )}
-            <button
-              type="button"
-              data-view-switch={in3D ? "table" : "field"}
-              aria-label={in3D ? t.toField : t.toTable}
-              onClick={() => {
-                const next = in3D ? "field" : "table";
-                // asking for the table on a device that was given the flat map
-                if (!in3D && (tableLook === "slow" || tableLook === "flat"))
-                  setTableLook("full");
-                setPickedView(
-                  next === (planning ? "table" : "field") ? null : next,
-                );
-                setLayersOpen(false);
-                // asked for, the model gets the whole screen
-                setFolded(next === "table" && planning && atHome);
-                handMoved.current = false;
-                if (next === "table") {
-                  card.close();
-                  setArea(null);
-                  frameValley();
-                }
-              }}
-              className="surface flex size-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold leading-none text-slate-800"
-            >
-              {in3D ? (
-                <MapIcon size={18} aria-hidden />
-              ) : (
-                <Mountain size={18} aria-hidden />
-              )}
-              {in3D ? t.viewField : t.viewTable}
-            </button>
-            <button
-              type="button"
-              aria-label={t.useMyLocation}
-              disabled={locating}
-              onClick={locateMe}
-              className="flex size-11 items-center justify-center rounded-full border border-border bg-card/95 text-card-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card disabled:opacity-60"
-            >
-              <LocateFixed aria-hidden="true" className="size-4" />
-            </button>
-          </div>
-          <div
-            data-language
-            className={cn(
-              "flex",
-              quietTop && "max-md:hidden",
-              layersOpen && "hidden",
-            )}
-          >
-            <LanguageToggle compact />
-          </div>
-          {locateError && (
-            // its own line, also where the buttons are a row
-            <div
-              data-locate-error
-              className="pointer-events-none! flex w-full justify-end"
-            >
-              <output className="max-w-44 rounded-lg border bg-card/95 px-2.5 py-1 text-right text-xs text-destructive shadow-md">
-                {locateError}
-              </output>
-            </div>
-          )}
-        </div>
+        <MapControls
+          menu={menu}
+          layers={layers}
+          onLayers={changeLayers}
+          in3D={in3D}
+          projection={projection}
+          onProjection={setProjection}
+          onLook={() => {
+            setTableLook(in3D ? "flat" : "full");
+            if (!in3D) setPickedView(planning ? null : "table");
+          }}
+          onSwitchView={switchView}
+          locating={locating}
+          locateError={locateError}
+          onLocate={locateMe}
+          quiet={quietTop}
+          headerRoom={headerRoom}
+        />
       )}
       {immersed && linkRead && !area && !card.view && (
         // on a small phone the map's buttons are a row up here too: Share goes under Search
@@ -1663,7 +1312,7 @@ export function MapShell() {
         resorts={resorts.data ?? []}
         origin={origin}
         onShow={(p) => {
-          setLayersOpen(false);
+          menu.setOpen(false);
           card.dropPin(p.coord, p.name, p.id);
         }}
         onwardName={toPlace?.name ?? fromPlace?.name}
@@ -1679,7 +1328,7 @@ export function MapShell() {
           setShowNight(false);
           setDepartAt(at);
           setRouteSetup(true);
-          setLayersOpen(false);
+          menu.setOpen(false);
         }}
         onAdd={
           canAddStop
@@ -1703,7 +1352,7 @@ export function MapShell() {
           setExplorePlace(null);
           setRouteSetup(true);
           setMapEndpoint(null);
-          setLayersOpen(false);
+          menu.setOpen(false);
           edit({ type: "destinationChosen", place });
           setFlyTo(place.coord);
           setMeeting(at ? { at, name: place.name } : null);
@@ -1762,7 +1411,7 @@ export function MapShell() {
               requestAnimationFrame(() =>
                 (
                   document.querySelector<HTMLElement>(`[data-now="${was}"]`) ??
-                  layersButton.current
+                  menu.button.current
                 )?.focus({ preventScroll: true }),
               );
             }}
@@ -1773,5 +1422,45 @@ export function MapShell() {
       {card.view}
       <StampMoment />
     </main>
+  );
+}
+
+/** Choose the start or the destination by a tap on the map. */
+function EndpointPicker({
+  picking,
+  onPick,
+}: {
+  picking: "from" | "to" | null;
+  onPick: (end: "from" | "to" | null) => void;
+}) {
+  const { t } = useI18n();
+  const button = (label: string, end: "from" | "to" | null) => (
+    <button
+      type="button"
+      className="min-h-11 text-sm text-primary underline"
+      onClick={() => onPick(end)}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <fieldset
+      aria-label={t.pickEndpoint}
+      className="m-0 flex flex-wrap gap-2 border-0 p-0"
+    >
+      {picking ? (
+        <>
+          <output className="text-sm">
+            {picking === "from" ? t.chooseStartOnMap : t.chooseDestOnMap}
+          </output>
+          {button(t.cancelMapSelection, null)}
+        </>
+      ) : (
+        <>
+          {button(t.pickStartOnMap, "from")}
+          {button(t.pickDestOnMap, "to")}
+        </>
+      )}
+    </fieldset>
   );
 }

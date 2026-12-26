@@ -52,7 +52,7 @@ export type CameraWishes = {
 };
 
 /** The key each wish was last served for ("" for none). */
-export type CameraMemory = {
+type CameraMemory = {
   route: string;
   lone: string;
   flyTo: Coord | null;

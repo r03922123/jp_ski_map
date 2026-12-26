@@ -121,10 +121,6 @@ export function shownCard(
   };
 }
 
-/**
- * The map's one card: which is open, the whole ski lines it reads, what it puts on the map,
- * and the card to render. A pin card's buttons edit the trip, so the caller draws it.
- */
 const asPlace = (resort: Resort): PlaceInput => ({
   id: resort.id,
   kind: "resort",
@@ -132,6 +128,10 @@ const asPlace = (resort: Resort): PlaceInput => ({
   coord: resort.accessPoints[0].coord,
 });
 
+/**
+ * The map's one card: which is open, the whole ski lines it reads, what it puts on the map,
+ * and the card to render. A pin card's buttons edit the trip, so the caller draws it.
+ */
 export function useMapCard({
   resorts,
   weather,

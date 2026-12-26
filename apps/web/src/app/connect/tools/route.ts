@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 
-export type RegisteredMcpTool = {
+type RegisteredMcpTool = {
   name: string;
   title?: string;
   description: string;

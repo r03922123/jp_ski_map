@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import {
   type ReactNode,
   useEffect,
@@ -9,7 +10,6 @@ import {
   useState,
 } from "react";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 const DRAG_THRESHOLD_PX = 30;
 const SWIPE_CLICK_MS = 400;

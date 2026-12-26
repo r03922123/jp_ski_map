@@ -24,7 +24,7 @@ export const TOKENS = {
   ring: "#185fc6", // focus rings need ≥ 3:1 on panels
 } as const;
 
-export type Token = keyof typeof TOKENS;
+type Token = keyof typeof TOKENS;
 
 /** Every text colour the theme puts on a background. */
 export const TEXT_PAIRS: [Token, Token][] = [

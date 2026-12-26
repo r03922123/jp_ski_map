@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { CornerUpRight, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import { ElevationProfile, type SlopePin } from "@/components/ElevationProfile";
@@ -28,7 +29,6 @@ import {
 } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
-import { cn } from "@/lib/utils";
 
 /**
  * A resort's page (SPEC-snow-presentation; direction B, "the mountain leads"). It opens as a

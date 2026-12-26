@@ -16,7 +16,7 @@ import { distanceM, type LngLat } from "@/lib/route-geo";
 
 export type BusPhase = "walk" | "wait" | "ride" | "arrived";
 
-export type PlannedStop = {
+type PlannedStop = {
   stopId: string;
   name: string;
   /** scheduled "HH:MM", or null where the timetable doesn't publish it */

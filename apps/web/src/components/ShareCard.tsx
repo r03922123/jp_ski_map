@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { Download, Share } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -9,7 +10,6 @@ import { useBackToClose } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
 import type { Format } from "@/lib/share/layout";
 import { resortSnowQuery } from "@/lib/snow-contract";
-import { cn } from "@/lib/utils";
 
 /** The shapes a person is offered; `og` is for link previews. */
 type Shape = Exclude<Format, "og">;

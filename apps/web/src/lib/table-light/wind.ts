@@ -12,7 +12,7 @@ import type { Wind } from "@/lib/table-light/now";
 
 export type Station = { u: number; v: number; wind: Wind | null };
 /** m/s to the east and to the south, in cells over the block, row by row from the north-west. */
-export type WindField = {
+type WindField = {
   nx: number;
   ny: number;
   east: Float32Array;
@@ -152,7 +152,7 @@ export function windAt(
 export type Streamline = { points: [u: number, v: number][]; speedMs: number };
 
 /** A second on the table is this long in the valley: a breeze crosses it in half a minute. */
-export const HASTE = 300;
+const HASTE = 300;
 export const STEP_S = 0.5;
 /** Slower than this nothing is drawn: it is calm. */
 const CALM_MS = 0.4;

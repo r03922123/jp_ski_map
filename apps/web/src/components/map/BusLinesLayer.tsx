@@ -6,7 +6,7 @@ import { LODGING_LAYER } from "@/components/map/LodgingLayer";
 /** Tap target for a bus stop (SPEC-bus-schedules v1.5): opens the stop's card. */
 export const BUS_STOP_HIT_LAYER = "bus-stops-hit";
 /** Lines and stops as GeoJSON; the browser caches it for an hour. */
-export const BUS_MAP_URL = "/api/bus/map";
+const BUS_MAP_URL = "/api/bus/map";
 
 const isLine = [
   "==",

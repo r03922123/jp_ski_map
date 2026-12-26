@@ -1,8 +1,8 @@
 "use client";
 
+import { cn } from "cn";
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 export type StopRow = { stopId: string; name: string; time: string | null };
 

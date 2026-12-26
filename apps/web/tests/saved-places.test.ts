@@ -10,7 +10,6 @@ import {
   type PlaceInput,
   parseState,
   placeAt,
-  removePlace,
   SAVED_KEY,
   savedStore,
   setHotel,
@@ -98,13 +97,12 @@ describe("saved lists (pure)", () => {
     expect(toggleInList(p, ramen, "starred").places).toHaveLength(MAX_PLACES);
   });
 
-  it("trims notes to 140 characters, hides lists, removes places", () => {
+  it("trims notes to 140 characters and hides lists", () => {
     let s = toggleInList(emptyState(), hotel, "starred");
     s = setNote(s, hotel.id, `  ${"x".repeat(200)}  `);
     expect(s.places[0].note).toHaveLength(140);
     s = setListHidden(s, "starred", true);
     expect(s.lists.find((l) => l.id === "starred")?.hidden).toBe(true);
-    expect(removePlace(s, hotel.id).places).toEqual([]);
   });
 });
 

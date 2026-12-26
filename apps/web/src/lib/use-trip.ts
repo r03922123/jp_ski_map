@@ -11,7 +11,6 @@ import {
 } from "@/lib/saved-places";
 import type { ViewState } from "@/lib/url-state";
 
-/** A free destination, with its name when it has one. */
 /** A point on the map, with its name and, for a search result, its place id (for links). */
 export type TripPoint = {
   coord: Coord;
@@ -65,7 +64,7 @@ export type TripWorld = {
 };
 
 /** A start the planner sets: a search pick, a saved place's Start from, a pin's Start here. */
-export type StartPick =
+type StartPick =
   | { by: "search"; place: Suggestion }
   | { by: "saved"; place: SavedPlace }
   | { by: "pin"; pin: TripPoint };
@@ -106,7 +105,7 @@ export type TripEvent =
   | { type: "savedTapped"; id: string };
 
 /** A panel the trip's rules open: a tapped resort's card (SPEC-ski-runs v1.4), or Saved on a place. */
-export type TripOpens = { panel: "resortCard" | "saved"; id: string };
+type TripOpens = { panel: "resortCard" | "saved"; id: string };
 
 /** The Hakuba Valley Line, the paid day line (PAID_DAY_LINE in the API's bus query); the rest are free. */
 const PAID_LINE = "line-v";

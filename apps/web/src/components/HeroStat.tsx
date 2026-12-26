@@ -1,10 +1,10 @@
 "use client";
 
+import { cn } from "cn";
 import { SourceLabel } from "@/components/SourceLabel";
 import { useI18n } from "@/lib/i18n";
 import { isStale } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
-import { cn } from "@/lib/utils";
 
 /** One number with its label above and its source right below: the three never come apart. */
 export function HeroStat({

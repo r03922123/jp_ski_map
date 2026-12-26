@@ -1,10 +1,10 @@
 "use client";
 
+import { cn } from "cn";
 import { useState } from "react";
 import { ListPicker } from "@/components/ListPicker";
 import { useI18n } from "@/lib/i18n";
 import { isSaved, type PlaceInput, useSaved } from "@/lib/saved-places";
-import { cn } from "@/lib/utils";
 
 /** Google's "Save": ☆ until the place is in any list (or is My hotel), then ★. */
 export function SaveButton({

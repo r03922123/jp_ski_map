@@ -3,7 +3,7 @@ import { headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
 import { type WeatherKind, weatherKindOf } from "@/lib/weather-ui";
 
 /** The valley in one line (SPEC-hakuba-table T7): sums and extremes of what the API sends. */
-export type ValleyNow = {
+type ValleyNow = {
   /** the weather most resorts have; null without a report */
   kind: WeatherKind | null;
   summitC: { low: number; high: number } | null;
