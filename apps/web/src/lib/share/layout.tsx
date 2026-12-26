@@ -143,7 +143,7 @@ const label = (fact: Fact, size: number) => (
 );
 
 const source = (fact: Fact) => (
-  <div style={{ ...column, fontSize: 21, color: MUTE, lineHeight: 1.35 }}>
+  <div style={{ ...column, fontSize: 20, color: MUTE, lineHeight: 1.35 }}>
     {fact.where && (
       <div style={{ ...row, color: AMBER, fontSize: 25, fontWeight: 600 }}>
         {fact.where}
@@ -178,13 +178,13 @@ function plate({ newSnow, depth, lifts }: CardFacts) {
         <div
           style={{
             ...column,
-            width: 496,
+            width: 470,
             padding: "30px 32px 28px",
             justifyContent: "space-between",
           }}
         >
           {label(newSnow, 32)}
-          {number(newSnow, 212, CYAN)}
+          {number(newSnow, newSnow.value.length > 2 ? 168 : 212, CYAN)}
           {source(newSnow)}
         </div>
         <div
