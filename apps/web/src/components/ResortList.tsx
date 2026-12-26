@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { NewSnow, ReportTime, useNewSnowName } from "@/components/NewSnow";
 import { fmtSnow } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
+import { Waiting } from "@/components/Waiting";
 import {
   type RankedResort,
   type ResortSkiDays,
@@ -77,7 +78,7 @@ export function ResortList({
   const catalog = useQuery(resortsQuery);
   const weather = useQuery(weatherQuery);
   const skiDays = useQuery(skiDaysQuery);
-  const { byResort: snowByResort } = useResortSnow();
+  const { byResort: snowByResort, waiting } = useResortSnow();
   const closed = new Set(
     weather.data?.resorts
       .filter((w) => w.isOpen === false)
@@ -215,7 +216,11 @@ export function ResortList({
                 </span>
                 <span className="text-right" data-cell="new-snow">
                   <span className="sr-only">{newSnowName(snow)} </span>
-                  <NewSnow snow={snow} className="text-xl" />
+                  {waiting ? (
+                    <Waiting />
+                  ) : (
+                    <NewSnow snow={snow} className="text-xl" />
+                  )}
                 </span>
                 <span
                   data-cell="days"
@@ -248,7 +253,13 @@ export function ResortList({
                 </span>
                 <span className="text-right text-[13px]" data-cell="lifts">
                   <span className="sr-only">{t.lifts} </span>
-                  {snow?.lifts ? `${snow.lifts.open}/${snow.lifts.total}` : "—"}
+                  {waiting ? (
+                    <Waiting />
+                  ) : snow?.lifts ? (
+                    `${snow.lifts.open}/${snow.lifts.total}`
+                  ) : (
+                    "—"
+                  )}
                 </span>
                 <span
                   className="pr-1 text-right text-[13px] whitespace-nowrap"

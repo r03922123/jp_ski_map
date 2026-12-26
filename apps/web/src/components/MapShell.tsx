@@ -226,7 +226,7 @@ export function MapShell() {
   });
 
   const weather = useQuery(weatherQuery);
-  const { byResort: snowByResort } = useResortSnow();
+  const { byResort: snowByResort, waiting: snowWaiting } = useResortSnow();
   const lodgingPins = useLodging(view);
   const { ranking, rankingState } = useRanking(mode, origin, rankOptions);
 
@@ -1235,6 +1235,10 @@ export function MapShell() {
         </BottomSheet>
       )}
       <div aria-hidden="true" className="map-placeholder" />
+      {/* the flat map has its own relief to look at meanwhile; the stage is dark */}
+      {in3D && !tiles && (
+        <output className="table-loading">{t.loadingTerrain}</output>
+      )}
       {/* after the sheet in the DOM, so Tab reaches the search box before the map's
           ~20 markers and links (T78); it paints below everything (z-index 0) */}
       <MapView
@@ -1243,6 +1247,7 @@ export function MapShell() {
         slimSheet={slimSheet}
         weather={weather.data ?? null}
         snowByResort={snowByResort}
+        snowWaiting={snowWaiting}
         resorts={resorts.data ?? []}
         // an open stop box is choosing again, and a resort can be tapped as the stop
         shownResortIds={placingStop ? undefined : shownResortIds}
@@ -1375,7 +1380,7 @@ export function MapShell() {
               )}
             </button>
             {layersOpen && (
-              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:639px)]:top-13 max-md:[@media(max-height:639px)]:right-0 [@media(max-height:479px)]:top-13 [@media(max-height:479px)]:right-0 grid w-60 grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] max-md:[@media(min-height:480px)]:max-h-[min(60dvh,calc(100dvh-var(--trip-header-height)-var(--safe-top)-var(--safe-bottom)-5rem))] overflow-auto">
+              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:639px)]:top-13 max-md:[@media(max-height:639px)]:right-0 [@media(max-height:479px)]:top-13 [@media(max-height:479px)]:right-0 grid w-72 max-w-[calc(100vw-5rem)] grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] max-md:[@media(min-height:480px)]:max-h-[min(60dvh,calc(100dvh-var(--trip-header-height)-var(--safe-top)-var(--safe-bottom)-5rem))] overflow-auto">
                 <legend className="sr-only">{t.mapLayers}</legend>
                 {[
                   {
@@ -1419,7 +1424,7 @@ export function MapShell() {
                     aria-pressed={active}
                     data-3d-toggle={id === "3d" || undefined}
                     onClick={run}
-                    className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 font-medium aria-pressed:bg-primary aria-pressed:text-white"
+                    className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 px-1 font-medium [word-break:keep-all] aria-pressed:bg-primary aria-pressed:text-white"
                   >
                     <Icon size={16} aria-hidden />
                     {label}
@@ -1483,16 +1488,11 @@ export function MapShell() {
                     </button>
                   ))}
                 </div>
-                {(quietTop || glass) && (
-                  <div
-                    className={cn(
-                      "col-span-2 mt-1 flex justify-end",
-                      !glass && "md:hidden",
-                    )}
-                  >
-                    <LanguageToggle compact />
-                  </div>
-                )}
+                {/* the open menu would lie over the toggle under the buttons, so it takes it in;
+                    it stays in sight however far the rest is scrolled */}
+                <div className="sticky -bottom-3 z-10 col-span-2 -mx-3 -mb-3 flex justify-end bg-inherit px-3 pt-1 pb-3">
+                  <LanguageToggle compact />
+                </div>
               </fieldset>
             )}
             <button
@@ -1538,7 +1538,11 @@ export function MapShell() {
           </div>
           <div
             data-language
-            className={cn("flex", quietTop && "max-md:hidden")}
+            className={cn(
+              "flex",
+              quietTop && "max-md:hidden",
+              layersOpen && "hidden",
+            )}
           >
             <LanguageToggle compact />
           </div>
@@ -1643,7 +1647,9 @@ export function MapShell() {
             sun={sun}
             weather={weather.data?.resorts ?? []}
             weatherAt={weatherAt}
+            weatherWaiting={weather.isPending}
             snow={[...snowByResort.values()]}
+            snowWaiting={snowWaiting}
             onShow={(p) => {
               setProjection(p);
               // its card stands where the button was

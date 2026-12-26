@@ -123,3 +123,39 @@ it("dims a depth over 90 minutes old, and opens the tapped resort", async () => 
   fireEvent.click(within(rows[0]).getByRole("button"));
   expect(onSelect).toHaveBeenCalledWith("deep");
 });
+
+// physical test, 2026-12-26: "—" stood for "not here yet" and for "nobody reports it" alike
+it("shows that values are on their way, and keeps the dash for what isn't reported", async () => {
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  const real = fetch;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (String(url).includes("/api/snow/resorts")) await held;
+      return real(url);
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SnowToday
+        resorts={["deep", "no-report"].map(resort)}
+        rides={new Map()}
+        onSelect={vi.fn()}
+      />
+    </QueryClientProvider>,
+  );
+  const row = (id: string) =>
+    document.querySelector(`[data-snow-row=${id}]`) as HTMLElement;
+  // new snow, depth and lifts; the ride has its answer: none
+  expect(row("deep").querySelectorAll("[data-waiting-value]")).toHaveLength(3);
+  expect(within(row("deep")).getAllByText("Loading…")).toHaveLength(3);
+  expect(within(row("deep")).getAllByText("—")).toHaveLength(1);
+
+  answer();
+  expect(await screen.findByText("115")).toBeInTheDocument();
+  expect(document.querySelector("[data-waiting-value]")).toBeNull();
+  expect(within(row("no-report")).getAllByText("—").length).toBeGreaterThan(1);
+});

@@ -1179,6 +1179,29 @@ it("reports the base tiles once a tile of the base source completes it", () => {
   expect(onTiles).toHaveBeenCalledTimes(1);
 });
 
+// physical test, 2026-12-26: names floated over the dark room for seconds before the model came
+it("on the table waits for the terrain, not for the street map it hides", () => {
+  vi.useFakeTimers();
+  try {
+    const onTiles = vi.fn();
+    render(view(null, undefined, {}, { onTiles, table: true }));
+    const data = (e: object) => act(() => h.props.onSourceData(e));
+    data({ sourceId: "openmaptiles", isSourceLoaded: true, tile: {} });
+    act(() => vi.advanceTimersByTime(3000));
+    expect(onTiles).not.toHaveBeenCalled();
+    const fire = vi.fn();
+    const terrain = { sourceId: "terrain", isSourceLoaded: true, tile: {} };
+    data({ ...terrain, target: { fire } });
+    expect(onTiles).toHaveBeenCalledTimes(1);
+    // the markers, put down before it came, are set on it: once, not for each tile after
+    expect(fire).toHaveBeenCalledWith("terrain");
+    data({ ...terrain, target: { fire } });
+    expect(fire).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("doesn't wait for a base tile that never comes once others are in", () => {
   vi.useFakeTimers();
   try {
