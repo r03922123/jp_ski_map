@@ -126,3 +126,37 @@ test("Close, Escape, Back and a tap on the map all close it", async ({
   await page.touchscreen.tap(60, 300);
   await expect(panel(page)).toHaveCount(0);
 });
+
+// a check on the live desktop site asked which of T11 is the phone's alone: only the sheet is
+test.describe("a desktop window", () => {
+  test.use({
+    viewport: { width: 1024, height: 700 }, // small, for the table is drawn on the CPU in CI
+    isMobile: false,
+    hasTouch: false,
+  });
+  test.setTimeout(120_000);
+
+  test("the pop-up has the groups, the foot, the count and Escape", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await layers(page).click();
+    for (const name of ["On the table", "On the map", "Map look"])
+      await expect(panel(page).getByText(name, { exact: true })).toBeInViewport(
+        { ratio: 1 },
+      );
+    expect(await outOfSight(page)).toEqual([]);
+    const count = page.locator("[data-layer-count]");
+    await expect(count).toHaveCount(0);
+    await panel(page).getByRole("button", { name: "Bus lines" }).click();
+    await expect(count).toHaveText("1");
+    // Escape closes it whatever in it was clicked last
+    await panel(page).getByRole("button", { name: "日本語" }).click();
+    await panel(page).getByRole("button", { name: "EN" }).click();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await layers(page).click();
+    await panel(page).getByRole("button", { name: "Close" }).click();
+    await expect(panel(page)).toHaveCount(0);
+  });
+});

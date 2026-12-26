@@ -91,6 +91,8 @@ test("ホテル with the whole valley in view starts in the village", async ({
     /Hotel Hakuba|ホテル白馬/,
     { timeout: 15_000 },
   );
+  // the hotel, not the bus stop at its door
+  await expect(page.getByRole("option").first()).not.toContainText("Bus stop");
 });
 
 test("bus mode shows a departure and its journey", async ({ page }) => {
