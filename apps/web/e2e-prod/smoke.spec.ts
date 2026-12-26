@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readText } from "../src/lib/share/png-text";
 
 const HOTEL_HAKUBA = "/?from=36.69711,137.85393";
 const ETA = /^ETA ~ .+ · [\d.]+ k?m$/; // "ETA ~ 1 h 36 min · 8.2 km"
@@ -124,4 +125,18 @@ test("walk mode routes to a resort from the link with time and distance", async 
 }) => {
   await page.goto(`${HOTEL_HAKUBA}&mode=walk&resort=happo-one`);
   await expect(page.getByText(ETA)).toBeVisible({ timeout: 15_000 });
+});
+
+test("a share card is drawn, with its terrain, font and words", async ({
+  page,
+}) => {
+  const res = await page.goto("/card/happo-one?format=story");
+  expect(res?.status()).toBe(200);
+  expect(res?.headers()["content-type"]).toBe("image/png");
+  const png = (await res?.body()) ?? Buffer.alloc(0);
+  // without its terrain picture a card is a tenth of this
+  expect(png.length).toBeGreaterThan(1_000_000);
+  expect(readText(png)?.split("\n")).toEqual(
+    expect.arrayContaining(["Happo-One", "New snow today", "Lifts open"]),
+  );
 });

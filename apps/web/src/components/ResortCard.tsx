@@ -7,6 +7,7 @@ import { HeroStat } from "@/components/HeroStat";
 import { LiftStatusBar } from "@/components/LiftStatusBar";
 import { MapCard } from "@/components/MapCard";
 import { estimatedCm, useNewSnowName } from "@/components/NewSnow";
+import { ShareCard } from "@/components/ShareCard";
 import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
 import type {
@@ -128,6 +129,12 @@ export function ResortCard({
       full={full}
       sky={
         <>
+          {snow && (
+            <ShareCard
+              area={snow.resortId}
+              className="absolute top-14.5 right-2.5 rounded-full bg-white/15 text-white hover:bg-white/25"
+            />
+          )}
           <ResortStatus
             isOpen={isOpen}
             lifts={lifts}
