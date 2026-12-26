@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Eye, Navigation } from "lucide-react";
 import { useState } from "react";
 import { ManeuverIcon } from "@/components/ManeuverIcon";
@@ -7,7 +8,6 @@ import type { Coord, Route } from "@/lib/api";
 import { formatArrival, formatDistance, formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { MODE_COLORS } from "@/lib/mode-colors";
-import { cn } from "@/lib/utils";
 
 export type DirectionsPanelProps = {
   /** Primary first, then alternates (as drawn on the map). */

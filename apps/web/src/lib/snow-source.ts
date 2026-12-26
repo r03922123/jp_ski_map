@@ -1,5 +1,5 @@
 /** What the API's source names say about a number: who gave it, and as what. */
-export type SourceKind = "reported" | "model" | "forecast";
+type SourceKind = "reported" | "model" | "forecast";
 
 const SOURCES: Record<string, { kind: SourceKind; provider: string }> = {
   "Reported by the resort (hakubavalley.com)": {

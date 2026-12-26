@@ -1,7 +1,7 @@
+import { cn } from "cn";
 import { useI18n } from "@/lib/i18n";
 import { headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
 import { sourceTime } from "@/lib/snow-source";
-import { cn } from "@/lib/utils";
 
 /** A model's centimetres, whole: a decimal would claim a precision it doesn't have. */
 export const estimatedCm = (cm: number) =>

@@ -45,7 +45,7 @@ export type Padding = {
   bottom: number;
   left: number;
 };
-export type TableCamera = {
+type TableCamera = {
   center: LngLat;
   zoom: number;
   pitch: number;

@@ -304,7 +304,7 @@ export const fetchLodging = ({ south, west, north, east }: Bbox) =>
     `/api/places/lodging?bbox=${south},${west},${north},${east}`,
   );
 
-export type RankQuery = {
+type RankQuery = {
   sort: SortKey;
   maxWalkMin: number | null;
   nightSkiing: boolean;

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DateTimeField } from "@/components/DateTimeField";
 import { type Leg, LegStrip } from "@/components/LegStrip";
@@ -20,12 +21,8 @@ import { busLineColor, MODE_COLORS } from "@/lib/mode-colors";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
 import { useOffline } from "@/lib/offline";
 import { useNow } from "@/lib/use-now";
-import { cn } from "@/lib/utils";
 
-export type { BusSort } from "@/lib/bus-sort";
-
-export const SHUTTLE_PAGE =
-  "https://www.hakubavalley.com/en/access_en/shuttlebus_en/";
+const SHUTTLE_PAGE = "https://www.hakubavalley.com/en/access_en/shuttlebus_en/";
 
 type Loadable<T> =
   | { status: "idle" }
@@ -34,7 +31,7 @@ type Loadable<T> =
   | { status: "success"; data: T };
 
 /** A destination that isn't a resort: the panel lists the shuttles to it (SPEC-web-app v1.11). */
-export type BusPlace = {
+type BusPlace = {
   name: string;
   result: Loadable<PlaceBusResult>;
   onClear: () => void;
@@ -542,7 +539,7 @@ function Results({
   sort,
   onJumpToDate,
   tomorrowMorning,
-  lineColors: propsLineColors,
+  lineColors,
 }: RowProps &
   Pick<
     BusPanelProps,
@@ -550,7 +547,6 @@ function Results({
   > &
   TomorrowProps) {
   const { locale, t } = useI18n();
-  const colors = propsLineColors;
   const notice = serviceNotice(result, { locale, t }, onJumpToDate);
   if (notice !== undefined || result.status !== "success") return notice;
   const data = result.data;
@@ -613,7 +609,7 @@ function Results({
                   departAt={departAt}
                   option={o}
                   selected={selected}
-                  lineColor={busLineColor(o.routeId, colors)}
+                  lineColor={busLineColor(o.routeId, lineColors)}
                   tag={tag}
                   onSelect={onSelect}
                   onStart={onStart}

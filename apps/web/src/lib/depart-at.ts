@@ -6,7 +6,7 @@
  * typos (9999-12-31 used to 500).
  */
 
-export type DepartRange = { min: string; max: string };
+type DepartRange = { min: string; max: string };
 export type SeasonSpan = { start: string; end: string };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

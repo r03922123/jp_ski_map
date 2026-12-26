@@ -1,8 +1,8 @@
 "use client";
 
+import { cn } from "cn";
 import { type ComponentProps, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 /**
  * A native date and time box. The browser writes its value in the browser's own language

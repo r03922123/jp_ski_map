@@ -36,7 +36,7 @@ const OUTLINE_PX = 12;
 const UPRIGHT_SHAPE = 1.35;
 const SMALL_PHONE_PX = 640; // where the map's buttons lie in a row (globals.css)
 // BottomSheet's `duration-200` height transition, and a frame to spare
-export const SHEET_SETTLE_MS = 250;
+const SHEET_SETTLE_MS = 250;
 
 /**
  * MapView's camera: after each commit, decideCamera picks the one move that is due, and

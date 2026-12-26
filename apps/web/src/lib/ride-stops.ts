@@ -2,7 +2,7 @@ import type { Coord } from "@/lib/api";
 
 /** A stop of the bus ride drawn on the map: where it is and what it is called. */
 export type RideStopMark = { coord: Coord; name: string };
-export type RideStopRole = "board" | "via" | "alight";
+type RideStopRole = "board" | "via" | "alight";
 
 /**
  * The ride's stops as map features, Google-Maps transit style: the stop where you get

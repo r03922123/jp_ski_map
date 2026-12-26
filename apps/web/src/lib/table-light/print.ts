@@ -12,7 +12,7 @@ export const COMPASS_RADIUS_M = 15_500;
 export const COMPASS_Z = 4_700;
 const ORBIT_M = 19_500;
 /** Of the survey's colours, from the violet foot to the yellow top. */
-export const SURVEY_M = [500, 3_000] as const;
+const SURVEY_M = [500, 3_000] as const;
 
 /** Where a place of the sun is on the dome over the table. */
 export function onOrbit({

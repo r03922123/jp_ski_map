@@ -2,7 +2,7 @@ import type { Sprite } from "@/lib/game/sprites";
 
 /** RGBA pixels of one frame, each sprite pixel a `scale`×`scale` block. MapLibre's
  *  `addImage` and a canvas's `putImageData` both take this shape. */
-export type Pixels = {
+type Pixels = {
   width: number;
   height: number;
   data: Uint8ClampedArray<ArrayBuffer>;
@@ -45,7 +45,7 @@ export function pixels(
 const cache = new Map<string, HTMLCanvasElement>();
 
 /** A canvas holding one frame, drawn once and reused (no per-frame drawing). */
-export function spriteCanvas(
+function spriteCanvas(
   key: string,
   sprite: Sprite,
   frame: number,

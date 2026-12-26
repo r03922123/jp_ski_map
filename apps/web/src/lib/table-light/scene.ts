@@ -29,7 +29,7 @@ import {
 import { STEP_S, type Streamline } from "@/lib/table-light/wind";
 
 /** A resort as light: where its base stands, and what falls and blows over it. */
-export type Beacon = {
+type Beacon = {
   u: number;
   v: number;
   elevationM: number;
