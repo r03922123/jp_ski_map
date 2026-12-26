@@ -1630,7 +1630,8 @@ export function MapShell() {
         </div>
       )}
       {immersed && linkRead && !area && !card.view && (
-        <div className="fixed top-[calc(1rem+var(--safe-top))] left-[max(0.75rem,var(--safe-left))] z-[5] flex gap-2">
+        // on a small phone the map's buttons are a row up here too: Share goes under Search
+        <div className="fixed top-[calc(1rem+var(--safe-top))] left-[max(0.75rem,var(--safe-left))] z-[5] flex items-start gap-2 [@media(max-width:399px)_and_(max-height:639px)]:flex-col">
           <button
             type="button"
             ref={panelsBack}

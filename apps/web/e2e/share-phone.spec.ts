@@ -197,4 +197,61 @@ test.describe("the bare table", () => {
     ).toBeHidden();
     await expect(open).toBeVisible();
   });
+
+  test("Share covers none of the map's own buttons, on any phone", async ({
+    page,
+  }) => {
+    await page.route(/tiles\.openfreemap\.org|\/map\/.*pmtiles/, (r) =>
+      r.abort(),
+    );
+    for (const locale of ["en", "ja"]) {
+      await page.addInitScript(
+        (l) => localStorage.setItem("hakuba:locale", l),
+        locale,
+      );
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("[data-share-card='valley']")).toBeVisible();
+      // below 640 px of height the map's buttons are a row, level with Share
+      for (const [width, height] of [
+        [320, 568],
+        [360, 640],
+        [375, 553],
+        [390, 664],
+        [430, 600],
+        [667, 375],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() => {
+                const all = document.querySelectorAll(
+                  "[data-map-buttons] > button, [data-panels-back], [data-share-card='valley']",
+                );
+                const under = [...all].filter((el) => {
+                  const r = el.getBoundingClientRect();
+                  return ![
+                    r.left + 4,
+                    (r.left + r.right) / 2,
+                    r.right - 4,
+                  ].every((x) =>
+                    el.contains(
+                      document.elementFromPoint(x, (r.top + r.bottom) / 2),
+                    ),
+                  );
+                });
+                return {
+                  buttons: all.length,
+                  under: under.map(
+                    (el) => el.getAttribute("aria-label") ?? el.textContent,
+                  ),
+                };
+              }),
+            { message: `${locale} ${width}×${height}` },
+          )
+          .toEqual({ buttons: 5, under: [] });
+      }
+    }
+  });
 });

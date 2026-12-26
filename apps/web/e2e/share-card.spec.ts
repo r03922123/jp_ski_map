@@ -151,7 +151,7 @@ test("unknown resorts and shapes are refused", async ({ request }) => {
   expect((await request.get("/card/goryu?format=poster")).status()).toBe(400);
 });
 
-test("320 px: the share button covers nothing on the page or the table", async ({
+test("320 px: the share button covers nothing on a resort's card", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
