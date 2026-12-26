@@ -16,7 +16,7 @@ One picture of the table that leaves the app: a resort's snow, or the valley's, 
 
 ## How it is drawn
 
-- `/card/<resort id | valley>?format=feed|story` answers with a PNG, 1080 × 1350 or 1080 × 1920
+- `/card/<resort id | valley>?format=feed|story|og` answers with a PNG, 1080 × 1350, 1080 × 1920 or 1200 × 630
   (`apps/web/src/lib/share/layout.tsx`, drawn by `next/og`). A story keeps its words clear of the first 250 px and the last 340, where
   Instagram puts its buttons.
 - **The terrain is the table itself**, photographed ahead of time by `apps/web/scripts/build-card-terrain.mjs` into
@@ -36,8 +36,19 @@ One picture of the table that leaves the app: a resort's snow, or the valley's, 
 - On a resort's card, under ✕, and beside "Search · Today" on the bare table.
 - The dialog shows the picture, 4:5 or 9:16, then the phone's own share sheet where it takes files, and "Save image".
 
+## Links
+
+- A link to a resort's view (`/?area=happo-one`) unfurls to that resort's card at 1200 × 630, `format=og`; any other link to
+  the app unfurls to the valley's (`apps/web/src/lib/share/link-preview.ts`). LINE, Instagram, Threads and X read the same tags.
+- The picture's address has the API's half-hour slot in it, so an app that reads the page again gets a new picture when
+  the report may be new. An app that keeps its first copy for days shows an old report, which says its own day and time.
+- The numbers are only in the picture: the title and the description would go stale without saying so.
+- `robots.txt` lets in the programs that fetch previews, by name; search engines stay out.
+- The page is still prerendered: only the tags wait for the request, and a browser doesn't wait for them.
+
 ## Checks
 
-`apps/web/tests/share-card.test.ts` (what is said), `apps/web/e2e/share-card.spec.ts` (against the live API),
+`apps/web/tests/share-card.test.ts` (what is said), `apps/web/tests/link-preview.test.ts`,
+`apps/web/e2e/share-card.spec.ts` and `apps/web/e2e/link-preview.spec.ts` (against the live API),
 `apps/web/e2e/share-phone.spec.ts` (an emulated iPhone, also with `--project=webkit`), and
 `apps/web/e2e-prod/smoke.spec.ts` (a deploy that lost the pictures or the font does not go live).

@@ -57,9 +57,3 @@ export const fetchCardData = () =>
     getApi<Resort[]>("/api/resorts"),
     getApi<ResortSnow[]>("/api/snow/resorts"),
   ]);
-
-const SLOT_MS = 30 * 60 * 1000;
-
-/** Until the API reads the resorts' pages again (its half-hour slot), but at least a minute. */
-export const secondsLeftInSlot = (now: Date): number =>
-  Math.max(60, Math.floor((SLOT_MS - (now.getTime() % SLOT_MS)) / 1000));

@@ -11,7 +11,9 @@ import type { Format } from "@/lib/share/layout";
 import { resortSnowQuery } from "@/lib/snow-contract";
 import { cn } from "@/lib/utils";
 
-const SIZES: Record<Format, string> = {
+/** The shapes a person is offered; `og` is for link previews. */
+type Shape = Exclude<Format, "og">;
+const SIZES: Record<Shape, string> = {
   // as wide as the sheet, or as the height it may take: one or the other, or it is squashed
   feed: "aspect-4/5 w-[min(100%,calc(min(56dvh,30rem)*4/5))]",
   story: "aspect-9/16 w-[min(100%,calc(min(56dvh,30rem)*9/16))]",
@@ -60,7 +62,7 @@ type Picture = { file: File; url: string };
 function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
   const { t } = useI18n();
   const client = useQueryClient();
-  const [format, setFormat] = useState<Format>("feed");
+  const [format, setFormat] = useState<Shape>("feed");
   const [picture, setPicture] = useState<Picture | "failed" | null>(null);
   const [tries, setTries] = useState(0);
   const titleId = useId();
