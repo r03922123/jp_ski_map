@@ -38,16 +38,7 @@ def _season_pdf_asset(manifest: SourcesManifest) -> tuple[str, str]:
 
 def run(inputs: Mapping[str, Path], out: Path) -> None:
     from timetable_vlm.consensus import RouteReportItem, compare_routes, render_html_report
-    from timetable_vlm.extractors import (
-        PADDLE_MODEL_ID,
-        PADDLE_REVISION,
-        QWEN_4B_MODEL_ID,
-        QWEN_4B_REVISION,
-        Extractor,
-        PaddleOCRVLExtractor,
-        Qwen3VLExtractor,
-    )
-    from timetable_vlm.pdf_crop import find_route_crops
+    from timetable_vlm.extractors import read_timetables
 
     manifest = SourcesManifest.model_validate_json((inputs["crawl"] / "sources.json").read_text())
     pdf_name, pdf_sha = _season_pdf_asset(manifest)
@@ -58,25 +49,13 @@ def run(inputs: Mapping[str, Path], out: Path) -> None:
     if hashlib.sha256(pdf_bytes_path.read_bytes()).hexdigest() != pdf_sha:
         raise ValueError(f"snapshot {pdf_sha} for {pdf_name} failed hash check")
 
-    # Render crops into a temporary working folder or out/crops so outputs stay clean
-    crops_dir = out / "crops"
-    crops = find_route_crops(pdf_bytes_path, crops_dir)
-    only_env = os.environ.get("HAKUBA_PIPELINE_ROUTES")
-    if only_env:
-        keep = {r.strip().lower() for r in only_env.split(",") if r.strip()}
-        crops = [c for c in crops if c.route_id in keep]
-
-    batch = [
-        (c.route_id, c.image_path)
-        for c in crops
-        if c.kind == "timetable" and c.image_path is not None
-    ]
-    vlm_cache = store / "vlm_cache"
-    is_offline = offline_mode()
-    ext_b: Extractor = PaddleOCRVLExtractor(PADDLE_MODEL_ID, PADDLE_REVISION)
-    ext_a: Extractor = Qwen3VLExtractor(QWEN_4B_MODEL_ID, QWEN_4B_REVISION)
-    res_b = ext_b.extract_batch(batch, cache_dir=vlm_cache, offline=is_offline)
-    res_a = ext_a.extract_batch(batch, cache_dir=vlm_cache, offline=is_offline)
+    readings = read_timetables(
+        pdf_bytes_path,
+        out / "crops",
+        store / "vlm_cache",
+        only=os.environ.get("HAKUBA_PIPELINE_ROUTES"),
+        offline=offline_mode(),
+    )
 
     stops = load_stops()
     resort_ids = {r.id for r in load_resorts()}
@@ -88,20 +67,17 @@ def run(inputs: Mapping[str, Path], out: Path) -> None:
     stops_file = Path(__file__).resolve().parents[4] / "data" / "bus_stops.json"
 
     report_items: list[RouteReportItem] = []
-    for c in crops:
-        if c.kind != "timetable":
-            continue
-        ra, rb = res_a.get(c.route_id), res_b.get(c.route_id)
+    for r in readings:
         cons = compare_routes(
-            c.route_id,
-            ra,
-            rb,
+            r.route_id,
+            r.a,
+            r.b,
             stops,
             resort_ids,
             season=manifest.season,
             source_file=pdf_name,
         )
-        report_items.append(RouteReportItem(c.route_id, c.image_path, ra, rb, cons))
+        report_items.append(RouteReportItem(r.route_id, r.crop_path, r.a, r.b, cons))
         if cons.accepted and cons.timetable is not None:
             tt_path = season_dir / f"{cons.timetable.line_id}-{cons.timetable.route_id}.json"
             tt_path.write_text(cons.timetable.model_dump_json(by_alias=True, indent=2) + "\n")

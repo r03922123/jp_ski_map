@@ -47,25 +47,25 @@ class _Fetcher:
 _fetcher: _Fetcher | None = None
 
 
+def _running(caller: str) -> _Fetcher:
+    if _fetcher is None:
+        raise RuntimeError(f"{caller}() is only available while the runner runs a stage")
+    return _fetcher
+
+
 def snapshot_dir() -> Path:
     """Active snapshot store directory while a stage is executing."""
-    if _fetcher is None:
-        raise RuntimeError("snapshot_dir() is only available while the runner runs a stage")
-    return _fetcher.store
+    return _running("snapshot_dir").store
 
 
 def offline_mode() -> bool:
     """Whether the current stage run is in --offline mode."""
-    if _fetcher is None:
-        raise RuntimeError("offline_mode() is only available while the runner runs a stage")
-    return _fetcher.offline
+    return _running("offline_mode").offline
 
 
 def fetch(url: str) -> bytes:
     """Bytes of `url`, from the network (online) or the snapshot store (offline)."""
-    if _fetcher is None:
-        raise RuntimeError("fetch() is only available while the runner runs a stage")
-    f = _fetcher
+    f = _running("fetch")
     if f.offline:
         if url not in f.locked:
             raise FileNotFoundError(f"--offline: {url} is not in pipeline.lock.json")

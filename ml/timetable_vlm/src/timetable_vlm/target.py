@@ -1,8 +1,11 @@
 """What the model is asked to produce: the stops and times a poster table shows, as printed."""
 
+import json
 from typing import Any
 
 from hakuba_api.bus.models import Timetable
+
+from timetable_vlm.paths import GOLD_DIR, PRINTED
 
 
 def to_target(t: Timetable) -> dict:
@@ -35,6 +38,20 @@ def from_printed(tables: list[dict[str, Any]]) -> dict:
                 }
             )
     return {"directions": dirs}
+
+
+def printed_target(route: str) -> dict:
+    """The printed label of one route, as printed.py wrote it."""
+    return from_printed(json.loads((PRINTED / f"{route}.json").read_text())["tables"])
+
+
+def app_targets() -> dict[str, list[dict]]:
+    """The app's records of every route; one with several periods (V2) has several."""
+    out: dict[str, list[dict]] = {}
+    for f in sorted(GOLD_DIR.glob("*.json")):
+        t = Timetable.model_validate_json(f.read_bytes())
+        out.setdefault(t.route_id, []).append(to_target(t))
+    return out
 
 
 def _time(cell: str | None) -> str | None:

@@ -22,16 +22,15 @@ from hakuba_api.places.rerank import is_out_of_scope
 from hakuba_api.places.suggest import load_index, suggest
 
 from hakuba_search.embed import BASE_MODEL, Embedder
-from hakuba_search.evaluate import EVALS, NEAR, K, hit_at, mean_se, paired_diff
+from hakuba_search.evaluate import EVALS, NEAR, K, changed_queries, hit_at, mean_se, paired_diff
 from hakuba_search.fusion import fuse
-from hakuba_search.reranker import CrossEncoderWrapper, HybridSearcher, PlattCalibrator
+from hakuba_search.reranker import DEFAULT_PLATT, CrossEncoderWrapper, HybridSearcher
 
 OUT = Path(__file__).parents[2] / "out" / "fusion"
 DEPTH = 20  # candidates each ranking contributes to the fusion
 KS = (5.0, 10.0, 30.0, 60.0)  # 60 is the RRF paper's default
 COSINES = tuple(round(0.80 + 0.01 * i, 2) for i in range(16))  # 0.80 … 0.95
 PROBS = tuple(round(0.05 * i, 2) for i in range(1, 20))  # 0.05 … 0.95, calibrated P(match)
-FLOORS = COSINES
 
 
 def candidates(cases: list[dict[str, Any]], emb: Embedder | HybridSearcher) -> list[dict[str, Any]]:
@@ -100,8 +99,7 @@ def compare(a_file: Path, b_file: Path) -> None:
     assert a["queries"] == b["queries"], "runs must use the same cases"
     for ka, kb in pairs:
         d, se = paired_diff(a[ka], b[kb])
-        gained = [q for q, x, y in zip(a["queries"], a[ka], b[kb], strict=True) if y and not x]
-        lost = [q for q, x, y in zip(a["queries"], a[ka], b[kb], strict=True) if x and not y]
+        gained, lost = changed_queries(a["queries"], a[ka], b[kb])
         print(
             f"{a_file.stem}:{ka} → {b_file.stem}:{kb}: {d:+.3f} ± {se:.3f} "
             f"(gained {gained}, lost {lost})"
@@ -130,13 +128,9 @@ def main() -> None:
     entries = load_index()
     index = {e.id: e for e in entries}
     cases = json.loads((EVALS / args.cases).read_text())["cases"]
-    global FLOORS
     emb: Embedder | HybridSearcher = Embedder(entries, BASE_MODEL)
     if args.scorer == "cross":  # v1.9's Platt fit on eval_dev, as in evaluate.py
-        emb = HybridSearcher(
-            entries, emb, CrossEncoderWrapper(), PlattCalibrator(0.224, -2.545), recall_k=DEPTH
-        )
-        FLOORS = PROBS
+        emb = HybridSearcher(entries, emb, CrossEncoderWrapper(), DEFAULT_PLATT, recall_k=DEPTH)
     rows = candidates(cases, emb)
     lexical = score(rows, index, None)
     print(
@@ -148,10 +142,11 @@ def main() -> None:
         # rule: the highest hit@5 that loses no absent case (a wrong hotel for a missing one
         # is the worst answer, SPEC v1.3); ties go to the higher floors (fewer guesses)
         base = summary(lexical, cases)
+        floors = PROBS if args.scorer == "cross" else COSINES
         grid = []
         for k in KS:
-            for f in FLOORS:
-                for af in (x for x in FLOORS if x >= f):
+            for f in floors:
+                for af in (x for x in floors if x >= f):
                     s = summary(score(rows, index, k, f, af), cases)
                     if s["absent_ok"] >= base["absent_ok"]:
                         grid.append((s["hit5"], af, f, -k, s))

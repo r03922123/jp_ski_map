@@ -6,19 +6,13 @@ import gc
 import hashlib
 import json
 import re
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import Any, cast
 
 from timetable_vlm.ir import CanonicalDirection, CanonicalRoute, CanonicalTrip, normalize_cell
-
-PADDLE_MODEL_ID = "mlx-community/PaddleOCR-VL-4bit"
-PADDLE_REVISION = "7bdffc598cde0149a4101ea9fe4cc71cbfd33351"
-
-QWEN_4B_MODEL_ID = "mlx-community/Qwen3-VL-4B-Instruct-4bit"
-QWEN_4B_REVISION = "2fd8dacbdb8f1e54b8c005f081ec5bf79c56376b"
-
-QWEN_8B_MODEL_ID = "mlx-community/Qwen3-VL-8B-Instruct-4bit"
-QWEN_8B_REVISION = "defcdea7cc7a4b0858fea563cbbce171d328e457"
+from timetable_vlm.pdf_crop import find_route_crops
 
 ASCII_LETTER_RE = re.compile(r"[A-Za-z]")
 STOP_HINT_IGNORE = ("bus stop", "※", "operation period", "from ")
@@ -41,23 +35,9 @@ def _clean_stop_name(raw: str) -> str:
     return s
 
 
-class Extractor(Protocol):
-    name: str
-    model_id: str
-    revision: str
-
-    def extract_batch(
-        self, items: list[tuple[str, Path]], *, cache_dir: Path | None = None, offline: bool = False
-    ) -> dict[str, CanonicalRoute | None]: ...
-
-
 def cache_key(model_id: str, revision: str, prompt: str, image_sha256: str) -> str:
     payload = f"{model_id}|{revision}|{hashlib.sha256(prompt.encode()).hexdigest()}|{image_sha256}"
     return hashlib.sha256(payload.encode()).hexdigest()
-
-
-def _sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _safe_cell(raw: str) -> str | None:
@@ -112,6 +92,31 @@ def _split_trip_blocks(header_row: list[str]) -> list[tuple[int, int]]:
     return spans
 
 
+def _column(rows: list[list[str]], j: int) -> list[str | None]:
+    return [_safe_cell(r[j]) if j < len(r) else None for r in rows]
+
+
+def _route(
+    route_id: str,
+    stops: list[str],
+    outward: list[list[str | None]],
+    back: list[list[str | None]] | None = None,
+    *,
+    upward: bool = False,
+) -> CanonicalRoute:
+    """A route from its printed columns, one per trip. `upward`: the return side reads from the
+    bottom row up, so its stops and times are turned into travel order."""
+
+    def direction(name: str, cols: list[list[str | None]], step: int) -> CanonicalDirection:
+        trips = [CanonicalTrip(n=i, cells=col[::step]) for i, col in enumerate(cols, 1)]
+        return CanonicalDirection(id=name, stops=stops[::step], trips=trips)
+
+    directions = [direction("outward", outward, 1)]
+    if back is not None:
+        directions.append(direction("return", back, -1 if upward else 1))
+    return CanonicalRoute(route_id=route_id, directions=directions)
+
+
 def parse_paddle_otsl(route_id: str, otsl: str) -> CanonicalRoute:
     """Parse PaddleOCR-VL OTSL output dynamically (supports with or without ▲/● markers)."""
     raw_rows: list[list[str]] = []
@@ -150,7 +155,6 @@ def parse_paddle_otsl(route_id: str, otsl: str) -> CanonicalRoute:
         {j for r in stop_rows for j, c in enumerate(r) if j > 0 and c in ("▲", "●")}
     )
 
-    directions: list[CanonicalDirection] = []
     if len(marker_cols) >= 2:
         m0, m1 = marker_cols[0], marker_cols[1]
         aligned_rows: list[list[str]] = []
@@ -171,70 +175,24 @@ def parse_paddle_otsl(route_id: str, otsl: str) -> CanonicalRoute:
             for r in stop_rows
         )
         ret_width = max(ret_data_width, span_ret, 1)
-        out_trips = [
-            CanonicalTrip(
-                n=t + 1,
-                cells=[_safe_cell(r[m0 + 1 + t]) if m0 + 1 + t < m1 else None for r in stop_rows],
-            )
+        # a row that ends before the return marker is a misread: IndexError, so the route fails
+        outward = [
+            [_safe_cell(r[m0 + 1 + t]) if m0 + 1 + t < m1 else None for r in stop_rows]
             for t in range(out_width)
         ]
+        back = [_column(stop_rows, m1 + 1 + t) for t in range(ret_width)]
         # Bottom-to-top return check: ▲ at bottom or decreasing printed times
-        ret_raw_cols = [
-            [_safe_cell(r[m1 + 1 + t]) if m1 + 1 + t < len(r) else None for r in stop_rows]
-            for t in range(ret_width)
-        ]
-        ret_bottom_origin = stop_rows[-1][m1] == "▲" or any(
-            _is_decreasing(col) for col in ret_raw_cols
-        )
-        ret_stops = list(reversed(stops)) if ret_bottom_origin else list(stops)
-        ret_trips = [
-            CanonicalTrip(
-                n=t + 1,
-                cells=list(reversed(col)) if ret_bottom_origin else col,
-            )
-            for t, col in enumerate(ret_raw_cols)
-        ]
-        directions.append(CanonicalDirection(id="outward", stops=stops, trips=out_trips))
-        directions.append(CanonicalDirection(id="return", stops=ret_stops, trips=ret_trips))
-        return CanonicalRoute(route_id=route_id, directions=directions)
+        upward = stop_rows[-1][m1] == "▲" or any(map(_is_decreasing, back))
+        return _route(route_id, stops, outward, back, upward=upward)
 
     if len(spans) >= 2:
-        (s0, e0), (s1, e1) = spans[0], spans[1]
-        out_trips = [
-            CanonicalTrip(
-                n=t + 1,
-                cells=[_safe_cell(r[s0 + t]) if s0 + t < len(r) else None for r in stop_rows],
-            )
-            for t in range(e0 - s0)
-        ]
-        ret_cols = [
-            [_safe_cell(r[s1 + t]) if s1 + t < len(r) else None for r in stop_rows]
-            for t in range(e1 - s1)
-        ]
-        ret_reverse = any(_is_decreasing(col) for col in ret_cols)
-        ret_stops = list(reversed(stops)) if ret_reverse else list(stops)
-        ret_trips = [
-            CanonicalTrip(n=t + 1, cells=list(reversed(col)) if ret_reverse else col)
-            for t, col in enumerate(ret_cols)
-        ]
-        directions.append(CanonicalDirection(id="outward", stops=stops, trips=out_trips))
-        directions.append(CanonicalDirection(id="return", stops=ret_stops, trips=ret_trips))
-        return CanonicalRoute(route_id=route_id, directions=directions)
+        outward, back = ([_column(stop_rows, j) for j in range(*span)] for span in spans[:2])
+        return _route(route_id, stops, outward, back, upward=any(map(_is_decreasing, back)))
 
     start_col = spans[0][0] if spans else (marker_cols[0] + 1 if marker_cols else 1)
     width = (spans[0][1] - spans[0][0]) if spans else (max(len(r) for r in stop_rows) - start_col)
-    trips = [
-        CanonicalTrip(
-            n=t + 1,
-            cells=[
-                _safe_cell(r[start_col + t]) if start_col + t < len(r) else None for r in stop_rows
-            ],
-        )
-        for t in range(max(width, 1))
-    ]
-    return CanonicalRoute(
-        route_id=route_id,
-        directions=[CanonicalDirection(id="outward", stops=stops, trips=trips)],
+    return _route(
+        route_id, stops, [_column(stop_rows, start_col + t) for t in range(max(width, 1))]
     )
 
 
@@ -259,19 +217,22 @@ def qwen_prompt(route_id: str) -> str:
     )
 
 
-def _strip_markers_and_transpose(rows: list[list[Any]], n_stops: int) -> list[list[str | None]]:
-    """Convert row-major [[cell_per_trip], ...] (or already column-major) into trip columns."""
-    cleaned_rows = [[c for c in r if str(c).strip() not in ("▲", "●")] for r in rows]
-    if not cleaned_rows:
-        return []
-    # If outer length matches n_stops and inner length != n_stops (or rows key was used): transpose
-    width = max(len(r) for r in cleaned_rows)
-    if width == 0:
-        return []
-    return [
-        [normalize_cell(r[col]) if col < len(r) else None for r in cleaned_rows]
-        for col in range(width)
-    ]
+def _without_markers(cells: list[Any]) -> list[Any]:
+    return [c for c in cells if str(c).strip() not in ("▲", "●")]
+
+
+def _transpose(rows: list[list[Any]]) -> list[list[str | None]]:
+    """[[cell_per_trip], ...], one list per stop, into one column per trip."""
+    rows = [_without_markers(r) for r in rows]
+    width = max((len(r) for r in rows), default=0)
+    return [[normalize_cell(r[c]) if c < len(r) else None for r in rows] for c in range(width)]
+
+
+def _columns(raw: list[list[Any]], n_stops: int) -> list[list[str | None]]:
+    """Trip columns from a list that may be per stop or per trip: the length tells which."""
+    if raw and len(raw) == n_stops and len(raw[0]) != n_stops:
+        return _transpose(raw)
+    return [[normalize_cell(c) for c in _without_markers(col)] for col in raw]
 
 
 def parse_qwen_visual_json(route_id: str, raw_text: str) -> CanonicalRoute:
@@ -297,99 +258,83 @@ def parse_qwen_visual_json(route_id: str, raw_text: str) -> CanonicalRoute:
 
     stops = [_clean_stop_name(str(s)) for s in obj["stops"]]
     if "outward_rows" in obj:
-        out_cols = _strip_markers_and_transpose(obj.get("outward_rows") or [], len(stops))
+        outward = _transpose(obj["outward_rows"] or [])
     else:
-        out_raw: list[list[Any]] = obj.get("outward") or []
-        if len(out_raw) == len(stops) and out_raw and len(out_raw[0]) != len(stops):
-            out_cols = _strip_markers_and_transpose(out_raw, len(stops))
-        else:
-            out_cols = [
-                [normalize_cell(c) for c in col if str(c).strip() not in ("▲", "●")]
-                for col in out_raw
-            ]
+        outward = _columns(obj.get("outward") or [], len(stops))
 
-    directions = [
-        CanonicalDirection(
-            id="outward",
-            stops=stops,
-            trips=[CanonicalTrip(n=i + 1, cells=col) for i, col in enumerate(out_cols)],
-        )
-    ]
-    ret_rows = obj.get("return_rows")
-    ret_obj = obj.get("return")
-    if ret_rows:
-        norm_cols = _strip_markers_and_transpose(ret_rows, len(stops))
-        reverse = bool(obj.get("return_bottom_to_top")) or any(
-            _is_decreasing(col) for col in norm_cols
-        )
-        directions.append(
-            CanonicalDirection(
-                id="return",
-                stops=list(reversed(stops)) if reverse else list(stops),
-                trips=[
-                    CanonicalTrip(n=i + 1, cells=list(reversed(col)) if reverse else col)
-                    for i, col in enumerate(norm_cols)
-                ],
-            )
-        )
-    elif isinstance(ret_obj, dict):
-        ret_map = cast(dict[str, Any], ret_obj)
-        ret_raw: list[list[Any]] = ret_map.get("trips") or []
-        if len(ret_raw) == len(stops) and ret_raw and len(ret_raw[0]) != len(stops):
-            norm_cols = _strip_markers_and_transpose(ret_raw, len(stops))
-        else:
-            norm_cols = [
-                [normalize_cell(c) for c in col if str(c).strip() not in ("▲", "●")]
-                for col in ret_raw
-            ]
-        reverse = bool(ret_map.get("bottom_to_top")) or any(
-            _is_decreasing(col) for col in norm_cols
-        )
-        directions.append(
-            CanonicalDirection(
-                id="return",
-                stops=list(reversed(stops)) if reverse else list(stops),
-                trips=[
-                    CanonicalTrip(n=i + 1, cells=list(reversed(col)) if reverse else col)
-                    for i, col in enumerate(norm_cols)
-                ],
-            )
-        )
-    return CanonicalRoute(route_id=route_id, directions=directions)
+    ret = obj.get("return")
+    if obj.get("return_rows"):
+        back, says_upward = _transpose(obj["return_rows"]), obj.get("return_bottom_to_top")
+    elif isinstance(ret, dict):
+        ret_map = cast(dict[str, Any], ret)
+        back = _columns(ret_map.get("trips") or [], len(stops))
+        says_upward = ret_map.get("bottom_to_top")
+    else:
+        return _route(route_id, stops, outward)
+    upward = bool(says_upward) or any(map(_is_decreasing, back))
+    return _route(route_id, stops, outward, back, upward=upward)
 
 
-def _run_mlx_batch(
-    model_id: str,
-    revision: str,
-    prompts_by_route: list[tuple[str, Path, str]],
-    *,
-    cache_dir: Path | None,
-    offline: bool,
-    max_tokens: int = 1600,
+@dataclass(frozen=True)
+class Reader:
+    """A vision model: what it is asked about a route's crop, and how its answer is parsed."""
+
+    model_id: str
+    revision: str
+    prompt: Callable[[str], str]
+    parse: Callable[[str, str], CanonicalRoute]
+
+
+PADDLE = Reader(
+    "mlx-community/PaddleOCR-VL-4bit",
+    "7bdffc598cde0149a4101ea9fe4cc71cbfd33351",
+    lambda _: "Table Recognition:",
+    parse_paddle_otsl,
+)
+QWEN_4B = Reader(
+    "mlx-community/Qwen3-VL-4B-Instruct-4bit",
+    "2fd8dacbdb8f1e54b8c005f081ec5bf79c56376b",
+    qwen_prompt,
+    parse_qwen_visual_json,
+)
+QWEN_8B = replace(
+    QWEN_4B,
+    model_id="mlx-community/Qwen3-VL-8B-Instruct-4bit",
+    revision="defcdea7cc7a4b0858fea563cbbce171d328e457",
+)
+
+
+def _answers(
+    reader: Reader, crops: list[tuple[str, Path]], cache_dir: Path, offline: bool
 ) -> dict[str, str]:
-    """Run one MLX VLM sequentially over uncached items, then release unified memory."""
+    """The model's raw text per route, from the cache or by running it on what is missing."""
     outputs: dict[str, str] = {}
-    pending: list[tuple[str, Path, str, str]] = []
-    if cache_dir is not None:
-        cache_dir.mkdir(parents=True, exist_ok=True)
-
-    for route_id, img_path, prompt in prompts_by_route:
-        img_sha = _sha256_file(img_path)
-        key = cache_key(model_id, revision, prompt, img_sha)
-        if cache_dir is not None:
-            cached = cache_dir / f"{key}.json"
-            if cached.is_file():
-                outputs[route_id] = json.loads(cached.read_text())["raw_text"]
-                continue
-        if offline:
+    pending: list[tuple[str, Path, str, Path]] = []
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    for route_id, image in crops:
+        prompt = reader.prompt(route_id)
+        image_sha = hashlib.sha256(image.read_bytes()).hexdigest()
+        cached = (
+            cache_dir / f"{cache_key(reader.model_id, reader.revision, prompt, image_sha)}.json"
+        )
+        if cached.is_file():
+            outputs[route_id] = json.loads(cached.read_text())["raw_text"]
+        elif offline:
             raise FileNotFoundError(
-                f"--offline: missing cached VLM output for {route_id} ({model_id}@{revision[:8]})"
+                f"--offline: missing cached VLM output for {route_id} "
+                f"({reader.model_id}@{reader.revision[:8]})"
             )
-        pending.append((route_id, img_path, prompt, key))
+        else:
+            pending.append((route_id, image, prompt, cached))
+    if pending:
+        _run_model(reader, pending, outputs)
+    return outputs
 
-    if not pending:
-        return outputs
 
+def _run_model(
+    reader: Reader, pending: list[tuple[str, Path, str, Path]], outputs: dict[str, str]
+) -> None:
+    """Run one MLX model over the crops in turn, then free its memory: 16 GB holds one."""
     import importlib
 
     mx: Any = importlib.import_module("mlx.core")
@@ -398,9 +343,9 @@ def _run_mlx_batch(
 
     model: Any
     processor: Any
-    model, processor = mlx_vlm.load(model_id, revision=revision)
+    model, processor = mlx_vlm.load(reader.model_id, revision=reader.revision)
     try:
-        for route_id, img_path, prompt, key in pending:
+        for route_id, image, prompt, cached in pending:
             formatted = prompt_utils.apply_chat_template(
                 processor, model.config, prompt, num_images=1
             )
@@ -408,82 +353,67 @@ def _run_mlx_batch(
                 model,
                 processor,
                 formatted,
-                image=[str(img_path)],
-                max_tokens=max_tokens,
+                image=[str(image)],
+                max_tokens=1600,
                 temperature=0.0,
             )
-            raw_text = str(result.text)
-            outputs[route_id] = raw_text
-            if cache_dir is not None:
-                (cache_dir / f"{key}.json").write_text(
-                    json.dumps(
-                        {
-                            "model_id": model_id,
-                            "revision": revision,
-                            "route_id": route_id,
-                            "raw_text": raw_text,
-                        },
-                        ensure_ascii=False,
-                        indent=2,
-                    )
-                )
+            outputs[route_id] = str(result.text)
+            record = {
+                "model_id": reader.model_id,
+                "revision": reader.revision,
+                "route_id": route_id,
+                "raw_text": outputs[route_id],
+            }
+            cached.write_text(json.dumps(record, ensure_ascii=False, indent=2))
     finally:
         del model, processor
         gc.collect()
         mx.clear_cache()
 
-    return outputs
+
+def read_routes(
+    reader: Reader, crops: list[tuple[str, Path]], cache_dir: Path, offline: bool
+) -> dict[str, CanonicalRoute | None]:
+    """Each route as one model reads it; None where its answer can't be parsed."""
+    answers = _answers(reader, crops, cache_dir, offline)
+    routes: dict[str, CanonicalRoute | None] = {}
+    for route_id, _ in crops:
+        try:
+            routes[route_id] = reader.parse(route_id, answers[route_id])
+        except Exception:
+            routes[route_id] = None
+    return routes
 
 
-class PaddleOCRVLExtractor:
-    name = "paddleocr-vl"
+@dataclass
+class Reading:
+    """One timetable crop and what the two models read in it."""
 
-    def __init__(self, model_id: str = PADDLE_MODEL_ID, revision: str = PADDLE_REVISION) -> None:
-        self.model_id = model_id
-        self.revision = revision
-
-    def extract_batch(
-        self,
-        items: list[tuple[str, Path]],
-        *,
-        cache_dir: Path | None = None,
-        offline: bool = False,
-    ) -> dict[str, CanonicalRoute | None]:
-        reqs = [(rid, path, "Table Recognition:") for rid, path in items]
-        raws = _run_mlx_batch(
-            self.model_id, self.revision, reqs, cache_dir=cache_dir, offline=offline
-        )
-        out: dict[str, CanonicalRoute | None] = {}
-        for rid, _ in items:
-            try:
-                out[rid] = parse_paddle_otsl(rid, raws[rid])
-            except Exception:
-                out[rid] = None
-        return out
+    route_id: str
+    crop_path: Path | None
+    a: CanonicalRoute | None  # Qwen
+    b: CanonicalRoute | None  # PaddleOCR
 
 
-class Qwen3VLExtractor:
-    name = "qwen3-vl"
-
-    def __init__(self, model_id: str = QWEN_4B_MODEL_ID, revision: str = QWEN_4B_REVISION) -> None:
-        self.model_id = model_id
-        self.revision = revision
-
-    def extract_batch(
-        self,
-        items: list[tuple[str, Path]],
-        *,
-        cache_dir: Path | None = None,
-        offline: bool = False,
-    ) -> dict[str, CanonicalRoute | None]:
-        reqs = [(rid, path, qwen_prompt(rid)) for rid, path in items]
-        raws = _run_mlx_batch(
-            self.model_id, self.revision, reqs, cache_dir=cache_dir, offline=offline
-        )
-        out: dict[str, CanonicalRoute | None] = {}
-        for rid, _ in items:
-            try:
-                out[rid] = parse_qwen_visual_json(rid, raws[rid])
-            except Exception:
-                out[rid] = None
-        return out
+def read_timetables(
+    pdf: Path,
+    crops_dir: Path,
+    cache_dir: Path,
+    *,
+    only: str | None = None,
+    offline: bool = False,
+    qwen: Reader = QWEN_4B,
+) -> list[Reading]:
+    """Crop every route's timetable out of the season PDF and read each with both models, one
+    model after the other. `only`: comma-separated route ids."""
+    crops = [c for c in find_route_crops(pdf, crops_dir) if c.kind == "timetable"]
+    if only:
+        keep = {r.strip().lower() for r in only.split(",") if r.strip()}
+        crops = [c for c in crops if c.route_id in keep]
+    images = [(c.route_id, c.image_path) for c in crops if c.image_path is not None]
+    by_paddle = read_routes(PADDLE, images, cache_dir, offline)
+    by_qwen = read_routes(qwen, images, cache_dir, offline)
+    return [
+        Reading(c.route_id, c.image_path, by_qwen.get(c.route_id), by_paddle.get(c.route_id))
+        for c in crops
+    ]

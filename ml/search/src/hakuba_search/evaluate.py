@@ -21,6 +21,7 @@ from hakuba_api.places.suggest import load_index, suggest
 from hakuba_search.embed import BASE_MODEL, Embedder
 from hakuba_search.reranker import (
     DEFAULT_CROSS_MODEL,
+    DEFAULT_PLATT,
     CrossEncoderWrapper,
     HybridSearcher,
     PlattCalibrator,
@@ -189,8 +190,8 @@ def main() -> None:
         action="store_true",
         help="Disable stage-2 Cross-Encoder reranking and use Bi-Encoder cosine only",
     )
-    parser.add_argument("--platt-a", type=float, default=0.224)
-    parser.add_argument("--platt-b", type=float, default=-2.545)
+    parser.add_argument("--platt-a", type=float, default=DEFAULT_PLATT.a)
+    parser.add_argument("--platt-b", type=float, default=DEFAULT_PLATT.b)
     # Default matches the documented v1.9 Platt min_prob (0.3) or base Bi-Encoder cosine (0.9127).
     parser.add_argument("--min-score", type=float, default=None)
     parser.add_argument("--modes", default="lexical,semantic,hybrid")

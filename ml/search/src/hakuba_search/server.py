@@ -14,6 +14,7 @@ from hakuba_api.places.suggest import load_index
 from hakuba_search.embed import Embedder
 from hakuba_search.reranker import (
     DEFAULT_CROSS_MODEL,
+    DEFAULT_PLATT,
     CrossEncoderWrapper,
     HybridSearcher,
     PlattCalibrator,
@@ -34,8 +35,8 @@ def searcher() -> Embedder | HybridSearcher:
         emb = Embedder(entries)
         rerank_model = os.environ.get("HAKUBA_RERANKER_MODEL")
         if rerank_model:
-            a = float(os.environ.get("HAKUBA_PLATT_A", "0.224"))
-            b = float(os.environ.get("HAKUBA_PLATT_B", "-2.545"))
+            a = float(os.environ.get("HAKUBA_PLATT_A", DEFAULT_PLATT.a))
+            b = float(os.environ.get("HAKUBA_PLATT_B", DEFAULT_PLATT.b))
             _searcher = HybridSearcher(
                 entries, emb, CrossEncoderWrapper(rerank_model), PlattCalibrator(a, b)
             )
@@ -74,8 +75,8 @@ if __name__ == "__main__":
         const=DEFAULT_CROSS_MODEL,
         help="enable Cross-Encoder stage-2 reranking (default: mmarco-mMiniLMv2)",
     )
-    parser.add_argument("--platt-a", type=float, default=0.224)
-    parser.add_argument("--platt-b", type=float, default=-2.545)
+    parser.add_argument("--platt-a", type=float, default=DEFAULT_PLATT.a)
+    parser.add_argument("--platt-b", type=float, default=DEFAULT_PLATT.b)
     args = parser.parse_args()
     if args.model:
         os.environ["HAKUBA_EMBED_MODEL"] = args.model

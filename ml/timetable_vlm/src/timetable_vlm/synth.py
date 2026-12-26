@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from timetable_vlm.paths import DATA, MANIFEST, OUT, PRINTED
 from timetable_vlm.printed import LINE_OF, VALID_LINES
-from timetable_vlm.target import from_printed, prompt_for
+from timetable_vlm.target import printed_target, prompt_for
 
 MAX_SIDE = 1024  # bounds image tokens so a 3B model fits in 16 GB
 
@@ -144,7 +144,7 @@ def main() -> None:
         if r["split"] not in ("train", "valid"):  # never the test lines or a quarantined label
             continue
         route, line = r["route"], LINE_OF.get(r["route"], f"line-{r['route'][0]}")
-        base = from_printed(json.loads((PRINTED / f"{route}.json").read_text())["tables"])
+        base = printed_target(route)
         rows.append((line, row(PRINTED / f"{route}.png", route, base)))  # the real crop
         for k in range(args.per_route):
             target = base if k == 0 else perturb(base, rng)

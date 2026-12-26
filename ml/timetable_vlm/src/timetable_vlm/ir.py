@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
 
 from hakuba_api.bus.models import Direction, Trip
 from pydantic import BaseModel, Field, field_validator
@@ -104,14 +103,3 @@ def to_directions(route: CanonicalRoute) -> tuple[list[Direction], bool]:
             )
         )
     return directions, has_served_blanks
-
-
-CellStatus = Literal["printed", "blank", "skip"]
-
-
-def cell_status(cell: str | None) -> CellStatus:
-    if cell == "skip":
-        return "skip"
-    if cell is None:
-        return "blank"
-    return "printed"

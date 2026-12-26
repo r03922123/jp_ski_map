@@ -20,10 +20,8 @@ if str(VLM_ROOT) not in sys.path:
     sys.path.insert(0, str(VLM_ROOT))
 
 from timetable_vlm.extractors import (  # noqa: E402
-    PADDLE_MODEL_ID,
-    PADDLE_REVISION,
-    QWEN_4B_MODEL_ID,
-    QWEN_4B_REVISION,
+    PADDLE,
+    QWEN_4B,
     cache_key,
     qwen_prompt,
 )
@@ -104,8 +102,8 @@ def test_timetables_stage_offline_replay_is_byte_identical(
             "return": {"bottom_to_top": True, "trips": [["", "13:45"]]},
         }
     )
-    pkey = cache_key(PADDLE_MODEL_ID, PADDLE_REVISION, "Table Recognition:", img_sha)
-    qkey = cache_key(QWEN_4B_MODEL_ID, QWEN_4B_REVISION, qwen_prompt("g1"), img_sha)
+    pkey = cache_key(PADDLE.model_id, PADDLE.revision, "Table Recognition:", img_sha)
+    qkey = cache_key(QWEN_4B.model_id, QWEN_4B.revision, qwen_prompt("g1"), img_sha)
     (vlm_cache / f"{pkey}.json").write_text(json.dumps({"raw_text": paddle_otsl}))
     (vlm_cache / f"{qkey}.json").write_text(json.dumps({"raw_text": qwen_json}))
 
