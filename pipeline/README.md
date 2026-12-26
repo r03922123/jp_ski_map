@@ -4,9 +4,10 @@ Rebuilds the app's data from the Hakuba Valley shuttle page and a fixed list of 
 is a re-run instead of hand work. Spec: [SPEC-pipeline.md](../docs/specs/SPEC-pipeline.md) (tasks P1–P7). Open tasks:
 [tasks/todo.md](../tasks/todo.md), section "Rebuild from the URL".
 
-**Status:** experiment, P1 only. One stage exists, `crawl`. It fetches the shuttle page and every timetable, season PDF
-and My Maps KML the page links into the snapshot store, and writes a `sources.json` shaped like
-`data/bus/sources.json`. Nothing the app serves comes from this pipeline yet. Owner: the repo owner.
+**Status:** experiment. Two stages exist. `crawl` fetches the shuttle page and every timetable, season PDF and My Maps
+KML the page links into the snapshot store, and writes a `sources.json` shaped like `data/bus/sources.json`.
+`timetables` reads the season PDF with two local vision models (`ml/timetable_vlm`), keeps the cells where they agree
+and estimates the rest. Nothing the app serves comes from this pipeline yet. Owner: the repo owner.
 
 ## Use
 

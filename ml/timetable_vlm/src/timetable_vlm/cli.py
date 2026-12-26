@@ -8,23 +8,17 @@ from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
-from hakuba_api.bus.estimates import estimate_offsets
 from hakuba_api.bus.models import Timetable, load_stops, load_timetables
 from hakuba_api.catalog import load_resorts
 
-from timetable_vlm.consensus import RouteReportItem, compare_routes, render_html_report
-from timetable_vlm.extractors import (
-    PADDLE_MODEL_ID,
-    PADDLE_REVISION,
-    QWEN_4B_MODEL_ID,
-    QWEN_4B_REVISION,
-    QWEN_8B_MODEL_ID,
-    QWEN_8B_REVISION,
-    PaddleOCRVLExtractor,
-    Qwen3VLExtractor,
+from timetable_vlm.consensus import (
+    RouteReportItem,
+    compare_routes,
+    estimate_blanks,
+    render_html_report,
 )
+from timetable_vlm.extractors import QWEN_4B, QWEN_8B, read_timetables
 from timetable_vlm.paths import OUT
-from timetable_vlm.pdf_crop import find_route_crops
 
 
 def _valhalla_leg_fn(tiles: Path | None) -> Callable[[str, str], int | None] | None:
@@ -68,26 +62,14 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    crops_dir = args.out_dir / "crops"
-    crops = find_route_crops(args.pdf, crops_dir)
-    if args.only:
-        keep = {r.strip().lower() for r in args.only.split(",") if r.strip()}
-        crops = [c for c in crops if c.route_id in keep]
-
-    batch_items = [
-        (c.route_id, c.image_path)
-        for c in crops
-        if c.kind == "timetable" and c.image_path is not None
-    ]
-
-    ext_b = PaddleOCRVLExtractor(PADDLE_MODEL_ID, PADDLE_REVISION)
-    res_b = ext_b.extract_batch(batch_items, cache_dir=args.cache_dir, offline=args.offline)
-
-    q_id = QWEN_8B_MODEL_ID if args.tiebreaker_model else QWEN_4B_MODEL_ID
-    q_rev = QWEN_8B_REVISION if args.tiebreaker_model else QWEN_4B_REVISION
-    ext_a = Qwen3VLExtractor(q_id, q_rev)
-    res_a = ext_a.extract_batch(batch_items, cache_dir=args.cache_dir, offline=args.offline)
-
+    readings = read_timetables(
+        args.pdf,
+        args.out_dir / "crops",
+        args.cache_dir,
+        only=args.only,
+        offline=args.offline,
+        qwen=QWEN_8B if args.tiebreaker_model else QWEN_4B,
+    )
     stops = load_stops()
     resort_ids = {r.id for r in load_resorts()}
     leg_fn = _valhalla_leg_fn(args.tiles)
@@ -97,43 +79,33 @@ def main() -> None:
     report_items: list[RouteReportItem] = []
     summary: list[dict[str, object]] = []
 
-    for c in crops:
-        if c.kind != "timetable":
-            continue
-        ra, rb = res_a.get(c.route_id), res_b.get(c.route_id)
+    for r in readings:
         cons = compare_routes(
-            c.route_id,
-            ra,
-            rb,
+            r.route_id,
+            r.a,
+            r.b,
             stops,
             resort_ids,
             source_file=args.pdf.name,
             leg_seconds=leg_fn,
         )
-        v_tt = verified_by_route.get(c.route_id)
-        v_offsets: dict[str, dict[int, dict[int, int]]] = {}
-        if v_tt is not None and leg_fn is not None and v_tt.blank_times_are_served:
-            for d in v_tt.directions:
-                v_offsets[d.id] = {
-                    tr.n: estimate_offsets(tr, lambda i, j, st=d.stops, fn=leg_fn: fn(st[i], st[j]))
-                    for tr in d.trips
-                }
+        verified = verified_by_route.get(r.route_id)
         report_items.append(
             RouteReportItem(
-                c.route_id,
-                c.image_path,
-                ra,
-                rb,
+                r.route_id,
+                r.crop_path,
+                r.a,
+                r.b,
                 cons,
-                verified_timetable=v_tt,
-                verified_offsets=v_offsets,
+                verified_timetable=verified,
+                verified_offsets=estimate_blanks(verified, leg_fn) if verified else {},
             )
         )
         summary.append(
             {
-                "route_id": c.route_id,
+                "route_id": r.route_id,
                 "accepted": cons.accepted,
-                "verified_in_repo": v_tt is not None,
+                "verified_in_repo": verified is not None,
                 "conflicts": len(cons.conflicts),
                 "validator_errors": len(cons.validator_errors),
                 "estimated_directions": list(cons.estimated_offsets.keys()),

@@ -33,6 +33,10 @@ class PlattCalibrator:
         return 1.0 / (1.0 + math.exp(-z))
 
 
+# fitted on eval_dev for DEFAULT_CROSS_MODEL (SPEC-place-search v1.9)
+DEFAULT_PLATT = PlattCalibrator(0.224, -2.545)
+
+
 def fit_platt(
     logits: Sequence[float],
     labels: Sequence[bool],

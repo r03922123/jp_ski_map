@@ -18,12 +18,10 @@ import math
 from collections import Counter
 from statistics import mean, stdev
 
-from hakuba_api.bus.models import Timetable
-
 from timetable_vlm.metric import norm_time, score, stop_key
-from timetable_vlm.paths import GOLD_DIR, MANIFEST, OUT, PKG, PRINTED
+from timetable_vlm.paths import MANIFEST, OUT, PKG
 from timetable_vlm.printed import APP_ID
-from timetable_vlm.target import from_printed, to_target
+from timetable_vlm.target import app_targets, printed_target
 
 REFERENCE = OUT / "reference"
 RESULT = PKG / "label_comparison.json"
@@ -77,15 +75,12 @@ def paired(rows: list[dict], key: str) -> dict:
 
 
 def main() -> None:
-    apps: dict[str, list[dict]] = {}
-    for f in sorted(GOLD_DIR.glob("*.json")):
-        t = Timetable.model_validate_json(f.read_bytes())
-        apps.setdefault(t.route_id, []).append(to_target(t))
+    apps = app_targets()
     rows = []
     for r in json.loads(MANIFEST.read_text())["routes"]:
         route = r["route"]
         ref = reference(route)
-        new = from_printed(json.loads((PRINTED / f"{route}.json").read_text())["tables"])
+        new = printed_target(route)
         olds = [judge(a, ref) for a in apps[APP_ID.get(route, route)]]
         rows.append(
             {

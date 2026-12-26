@@ -12,7 +12,7 @@ from mlx_vlm import apply_chat_template, generate, load
 
 from timetable_vlm.metric import score
 from timetable_vlm.paths import MANIFEST, MODEL, OUT, PRINTED
-from timetable_vlm.target import from_printed, prompt_for
+from timetable_vlm.target import printed_target, prompt_for
 
 
 def main() -> None:
@@ -36,7 +36,7 @@ def main() -> None:
     pred_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     for route in routes:
-        gold = from_printed(json.loads((PRINTED / f"{route}.json").read_text())["tables"])
+        gold = printed_target(route)
         image = str(PRINTED / f"{route}.png")
         prompt = apply_chat_template(processor, model.config, prompt_for(route), num_images=1)
         t0 = time.time()

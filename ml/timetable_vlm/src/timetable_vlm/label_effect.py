@@ -19,12 +19,10 @@ from collections import Counter
 from itertools import combinations
 from statistics import mean, stdev
 
-from hakuba_api.bus.models import Timetable
-
 from timetable_vlm.metric import norm_time, parse_output, score
-from timetable_vlm.paths import GOLD_DIR, MANIFEST, OUT, PKG, PRINTED
+from timetable_vlm.paths import MANIFEST, OUT, PKG
 from timetable_vlm.printed import APP_ID
-from timetable_vlm.target import from_printed, to_target
+from timetable_vlm.target import app_targets, printed_target
 
 RESULT = PKG / "label_effect.json"
 
@@ -111,16 +109,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("tags", nargs="+")
     tags = ap.parse_args().tags
-    apps: dict[str, list[dict]] = {}
-    for f in sorted(GOLD_DIR.glob("*.json")):
-        t = Timetable.model_validate_json(f.read_bytes())
-        apps.setdefault(t.route_id, []).append(to_target(t))
+    apps = app_targets()
     routes = [
         r["route"] for r in json.loads(MANIFEST.read_text())["routes"] if r["split"] == "test"
     ]
     rows: dict[str, dict[str, dict]] = {s: {} for s in ("perfect", *tags)}
     for route in routes:
-        new = from_printed(json.loads((PRINTED / f"{route}.json").read_text())["tables"])
+        new = printed_target(route)
         olds = apps[APP_ID.get(route, route)]
         texts = {t: (OUT / f"pred-{t}" / f"{route}.txt").read_text() for t in tags}
         for name, text in {"perfect": json.dumps(new), **texts}.items():
