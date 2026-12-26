@@ -64,6 +64,35 @@ test("coffee near a resort finds cafés, and only cafés", async ({ page }) => {
   expect(await options.count()).toBeGreaterThanOrEqual(3);
 });
 
+// The live site ranks with Meilisearch, which CI does not have: #268 was green on CI's own ranking
+// while "ホテル" here still began 1.9 km away (2026-12-26)
+test("ホテル with the whole valley in view starts in the village", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("hakuba:table-look", "flat"),
+  );
+  // asked again with the origin once the map has a view
+  const answer = page.waitForResponse(
+    (r) => {
+      const url = new URL(r.url());
+      return (
+        url.pathname === "/api/places/suggest" &&
+        url.searchParams.get("q") === "ホテル" &&
+        url.searchParams.get("near") === "36.7,137.86"
+      );
+    },
+    { timeout: 25_000 },
+  );
+  await page.goto("/");
+  await page.getByRole("combobox", { name: /search/i }).fill("ホテル");
+  await answer;
+  await expect(page.getByRole("option").first()).toContainText(
+    /Hotel Hakuba|ホテル白馬/,
+    { timeout: 15_000 },
+  );
+});
+
 test("bus mode shows a departure and its journey", async ({ page }) => {
   await page.goto(`${HOTEL_HAKUBA}&mode=bus`);
   // 20 January: mid-season, and inside the picker's today..+1 year range

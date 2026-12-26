@@ -31,12 +31,14 @@ const DEVICES = [
 
 type Coords = number[][];
 const CLEAR = { route: 0, start: 0, end: 0 };
+const START = '[aria-label="Starting point"], img[alt="Starting point"]';
+const END = 'img[alt="Destination"]';
 const FRAME_PX = 4; // the trip card's pixel frame is drawn outside its box
 
 /** Points of the route, and pixels of each marker, that a panel or the screen edge cuts. */
 function hidden(page: Page, coords: Coords, ends = { start: true, end: true }) {
   return page.evaluate(
-    async ({ coords, ends, FRAME_PX }) => {
+    async ({ coords, ends, FRAME_PX, START, END }) => {
       const map = (
         window as unknown as {
           __hakubaMap: {
@@ -83,15 +85,11 @@ function hidden(page: Page, coords: Coords, ends = { start: true, end: true }) {
           .filter(
             (p) => cut({ left: p.x, right: p.x, top: p.y, bottom: p.y }) > 0,
           ).length,
-        start: ends.start
-          ? cut(
-              rect('[aria-label="Starting point"], img[alt="Starting point"]'),
-            )
-          : 0,
-        end: ends.end ? cut(rect('img[alt="Destination"]')) : 0,
+        start: ends.start ? cut(rect(START)) : 0,
+        end: ends.end ? cut(rect(END)) : 0,
       };
     },
-    { coords, ends, FRAME_PX },
+    { coords, ends, FRAME_PX, START, END },
   );
 }
 
@@ -125,6 +123,10 @@ async function expectClear(
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 30_000,
   });
+  // a pin comes with the resorts, which can be later than the map
+  const { start, end } = ends ?? { start: true, end: true };
+  if (start) await expect(page.locator(START).first()).toBeAttached();
+  if (end) await expect(page.locator(END).first()).toBeAttached();
   await expect
     .poll(() => hidden(page, coords, ends), { timeout: 8_000 })
     .toEqual(CLEAR);

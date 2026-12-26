@@ -24,6 +24,7 @@ from hakuba_api.places.index import (
     distinctive,
     fits_lodging_words,
     normalize,
+    only_lodging_words,
     rank,
     shares_distinctive_word,
     tokens,
@@ -325,6 +326,8 @@ def _name_suggest(
     query = clean_query(query)  # pasted hotel-site URLs and page titles → the name
     if is_out_of_scope(query):
         return []
+    if kind_only := only_lodging_words(query):
+        query = query.rstrip("sS")  # "hotels" asks for what "hotel" does
     cache_key: tuple[object, ...] | None = None
     if entries is None:
         cache_key = (
@@ -341,7 +344,9 @@ def _name_suggest(
 
     index = entries if entries is not None else load_index()
     # An address goes to the address lookup as before; Meilisearch would match its words partly.
-    cascade_on = entries is None and parse_hakuba_address(query) is None
+    # Nor does it know where the user looks: "ホテル" matches a hundred names equally well, and only
+    # the distance tells them apart. The local ranker below goes by it.
+    cascade_on = entries is None and not kind_only and parse_hakuba_address(query) is None
     if cascade_on and (ids := cascade.cascade_page(query, min(limit, cascade.PAGE))) is not None:
         known = {e.id: e for e in index}
         local = dedupe(

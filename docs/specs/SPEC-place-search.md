@@ -344,3 +344,13 @@ could time out, and the API answered 200 with an empty list.
 - Such a search waits up to 4 s. A name search keeps 1.5 s, since it has local results.
 - The box asks once more after a 503.
 - Every deploy is checked for it: `e2e-prod/smoke.spec.ts` fails when "coffee near Happo" gives no café or anything else.
+
+## v1.16 — "ホテル" goes by distance on the live site too (production, 2026-12-26)
+
+**Problem.** With the whole valley in view "ホテル" gave ホテルそよ風 first, 1.9 km from the village, and not Hotel Hakuba. The web
+app sent the village as `near`, but Meilisearch is never told it, and it scores every name with "ホテル" in it about the same.
+CI has no Meilisearch, so its tests passed on the lexical ranker, which does use the distance.
+
+- A query of nothing but words for lodging ("ホテル", "hotel", "pension") skips the cascade and takes the lexical ranker: best
+  match, then nearest to `near`. Every other query keeps the cascade's frozen config.
+- `tests/places/test_cascade.py` runs it with Meilisearch answering; `e2e-prod/smoke.spec.ts` checks each deploy's first row.
