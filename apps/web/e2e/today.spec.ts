@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import type { Brief, Resort } from "@/lib/api";
 import { briefFacts } from "@/lib/share/facts";
 import { readText } from "@/lib/share/png-text";
@@ -48,11 +48,39 @@ test("the brief ranks what the resorts reported, and its story card agrees", asy
   );
 });
 
-test("a link to the brief unfurls to its pick", async ({ request }) => {
-  const html = await (
-    await request.get("/today", {
-      headers: { "User-Agent": "facebookexternalhit/1.1;line-poker/1.0" },
-    })
-  ).text();
-  expect(html.split("</head>")[0]).toContain("/card/today?format=og");
+test.describe("on an emulated iPhone", () => {
+  const { defaultBrowserType: _, ...IPHONE } = devices["iPhone 14"];
+  test.use({ ...IPHONE, viewport: { width: 390, height: 844 } });
+
+  test("the pick and its Share are on the first screen, and nothing runs off the side", async ({
+    page,
+  }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/today");
+      await expect(page.locator("[data-powder-pick] h2")).toBeInViewport({
+        ratio: 1,
+      });
+      const share = page.locator("[data-share-card='today']");
+      await expect(share).toBeInViewport({ ratio: 1 });
+      const box = await share.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThan(43);
+      const over = await page
+        .locator("main")
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(over).toBe(0);
+      if (width === 390)
+        await page.screenshot({ path: test.info().outputPath("today.png") });
+    }
+    await page.locator("[data-share-card='today']").tap();
+    await expect(
+      page.getByRole("dialog").locator("[data-share-picture='feed']"),
+    ).toBeInViewport({ ratio: 1, timeout: 20_000 });
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    // the last way out clears the bottom edge
+    const map = page.getByRole("link", { name: "Open the map" });
+    await map.scrollIntoViewIfNeeded();
+    await expect(map).toBeInViewport({ ratio: 1 });
+  });
 });

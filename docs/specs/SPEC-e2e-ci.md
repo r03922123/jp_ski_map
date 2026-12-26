@@ -29,6 +29,7 @@ A pull request that breaks a flow a person uses turns red before it is merged.
 | `table-first`, `table-now`, `table-light`, one test in `full-bleed` | Skip themselves without the Mac's graphics | The Mac |
 | `touch-targets` in WebKit | The same file runs in Chromium here | The Mac |
 | `share-card` | Holds each picture against the live snow report | By hand, against the live API; one card in `apps/web/e2e-prod` |
+| `today` | Holds the morning brief against the live reports. Its server reads them, so a test can't bring its own | By hand, against the live API |
 | `demo-video` | Makes a film, tests nothing | By hand |
 | Live answers from the snow sources and Photon | See above | `apps/web/e2e-prod`, against each staged build |
 
