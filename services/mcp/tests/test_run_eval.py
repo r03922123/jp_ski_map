@@ -359,10 +359,10 @@ def test_plain_string_content_is_skipped_not_a_crash() -> None:
     assert parse_stream([text])[0] == []
 
 
-def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -> None:
+def test_mlflow_run_records_the_run_and_one_trace_per_question(tmp_path: Path) -> None:
     pytest.importorskip("mlflow.genai")  # full MLflow (eval group), not the tracing SDK
     mlflow = pytest.importorskip("mlflow")
-    from mlflow_log import log_mlflow
+    from mlflow_scorers import log_grades, mlflow_run
 
     uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     questions = [Q | {"id": i, "lang": "en", "question": "Where?", "check": "x"} for i in "ab"]
@@ -374,7 +374,8 @@ def test_log_mlflow_records_the_run_and_one_trace_per_question(tmp_path: Path) -
 
     # a's rank_resorts call failed, so its own L2 would fail; pass the grades to test logging only
     grades = [Grade(L2Result(passed=True)), Grade(L2Result(passed=False))]
-    run_id = log_mlflow(questions, outcomes, {"model": "test"}, "report", uri, tmp_path, grades)
+    with mlflow_run(questions, outcomes, {"model": "test"}, uri, tmp_path) as (run_id, trace_ids):
+        log_grades(questions, outcomes, grades, "report", trace_ids)
 
     mlflow.set_tracking_uri(uri)
     run = mlflow.get_run(run_id)

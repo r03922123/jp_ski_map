@@ -1,6 +1,6 @@
 """The MLflow scorers (evals/mlflow_scorers.py) grade like the old grader (run_eval.grade_one).
 
-`basic`: MLflow is untyped for strict mode, as in mlflow_log.py. The eval group is optional,
+`basic`: MLflow is untyped for strict mode, as in mlflow_scorers.py. The eval group is optional,
 so every test skips without MLflow (CI installs the eval group)."""
 
 # pyright: basic
@@ -335,13 +335,11 @@ def test_comparison_leaves_judge_errors_out_of_agreement() -> None:
 
 
 def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
-    from mlflow_log import log_mlflow
-
     questions, outcomes = questions_and_outcomes()
     grades = run_eval.grade_all(questions, outcomes)
     out = tmp_path / "compare.md"
-
-    def hook(trace_ids: dict[str, str]) -> None:
+    uri = f"sqlite:///{tmp_path / 'cli.db'}"
+    with ms.mlflow_run(questions, outcomes, {"model": "t"}, uri, tmp_path) as (run_id, trace_ids):
         ms.grade_and_compare(
             questions,
             outcomes,
@@ -352,9 +350,6 @@ def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
             min_tool_precision=0.8,
             out=out,
         )
-
-    uri = f"sqlite:///{tmp_path / 'cli.db'}"
-    run_id = log_mlflow(questions, outcomes, {"model": "t"}, "r", uri, tmp_path, grades, hook)
 
     assert f"L2 agreement 100% ({len(CASES)}/{len(CASES)})" in out.read_text()
     mlflow.set_tracking_uri(uri)
@@ -416,15 +411,13 @@ def test_gate_and_report_reject_a_time_only_in_tool_arguments(
 def test_private_trajectory_is_blocked_before_logging(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import mlflow_log
-
     fixture = tmp_path / "unsafe.jsonl"
     source = Path(run_eval.__file__).parent / "fixtures/ci_trajectories.jsonl"
     rows = run_eval.load_trajectories(source)
     rows[0].steps[0].output = "Bearer " + "x" * 24
     run_eval.save_trajectories(fixture, rows)
     monkeypatch.setattr("sys.argv", ["run_eval.py", "--grade-only", str(fixture)])
-    monkeypatch.setattr(mlflow_log, "log_mlflow", lambda *a, **kw: pytest.fail("logged"))
+    monkeypatch.setattr(ms, "mlflow_run", lambda *a, **kw: pytest.fail("logged"))
     with pytest.raises(SystemExit) as error:
         run_eval.main()
     assert error.value.code == 2

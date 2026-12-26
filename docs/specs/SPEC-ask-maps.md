@@ -144,7 +144,7 @@ places ⊆ pins, **ungrounded places = 0**. Run each question 3 times (pass^3, b
 try), report pass rate with n and the Wilson interval, cost per question and p50/p95 latency,
 logged to MLflow with one trace per question. Read the failed transcripts before changing
 anything. The runner is new (`evals/run_ask_eval.py` on `ask.py`; `run_eval.py` drives the Claude
-Code CLI and can't be reused), sharing `mlflow_log.py`. Eval runs use the owner's API key and
+Code CLI and can't be reused), sharing the MLflow logging in `mlflow_scorers.py`. Eval runs use the owner's API key and
 count toward the cap (about $0.30 per Haiku run of 40 × 3).
 
 ## Tasks (each one PR, built in a fresh session from this file)

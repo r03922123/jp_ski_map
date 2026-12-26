@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
@@ -32,7 +33,7 @@ from graders import (
     AblationRow,
     L2Result,
     L3Result,
-    ToolStepRecord,
+    Step,
     append_progress_log,
     compare_baseline,
     detect_secret_leaks,
@@ -50,19 +51,6 @@ TIMEOUT_S = 420
 
 
 @dataclass
-class Step:
-    """One tool call the agent made, timed by the CLI's own event timestamps."""
-
-    tool: str
-    input: dict[str, Any]
-    output: str
-    is_error: bool
-    start_ns: int
-    end_ns: int
-    answered: bool = False  # False: the run ended (timeout, crash) before the result came back
-
-
-@dataclass
 class Outcome:
     id: str
     lang: str
@@ -74,6 +62,15 @@ class Outcome:
     cost_usd: float = 0.0  # 0 = not reported: a timed-out or crashed run gives none
     steps: list[Step] = field(default_factory=list[Step])
     started_ns: int = 0  # wall clock when the CLI started, for the trace's timeline
+
+
+def _events(lines: list[str]) -> Iterator[dict[str, Any]]:
+    """The JSON events of a CLI's `stream-json` output; a line cut short is skipped."""
+    for line in lines:
+        try:
+            yield json.loads(line)
+        except json.JSONDecodeError:
+            continue
 
 
 def _blocks(event: dict[str, Any]) -> list[Any]:
@@ -89,11 +86,7 @@ def parse_stream(lines: list[str]) -> tuple[list[str], str, int, str, float]:
     and the run's cost in USD as the CLI reports it (what the API would have charged)."""
     called: list[str] = []
     answer, turns, error, cost = "", 0, "", 0.0
-    for line in lines:
-        try:
-            event: dict[str, Any] = json.loads(line)
-        except json.JSONDecodeError:
-            continue
+    for event in _events(lines):
         if event.get("type") == "assistant":
             for block in _blocks(event):
                 if block.get("type") == "tool_use":
@@ -118,11 +111,7 @@ def parse_steps(lines: list[str]) -> list[Step]:
     """Each tool call with its input and result: a tool_use in an assistant event, answered by
     the tool_result with the same id in a later user event. The trace of a question."""
     steps: dict[str, Step] = {}
-    for line in lines:
-        try:
-            event: dict[str, Any] = json.loads(line)
-        except json.JSONDecodeError:
-            continue
+    for event in _events(lines):
         if event.get("type") not in ("assistant", "user") or "timestamp" not in event:
             continue
         at = _ns(event["timestamp"])
@@ -211,44 +200,48 @@ class Grade:
         return self.l2.passed and (self.l3 is None or self.l3.passed)
 
 
+def grade_trajectory(
+    q: dict[str, Any],
+    called: list[str],
+    steps: list[Step],
+    answer: str,
+    error: str,
+    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
+) -> L2Result:
+    """L2 for one question. The MLflow scorer reads the same arguments off the question's trace."""
+    s = score(q, called, steps)
+    return grade_l2(
+        steps,
+        answer=answer,
+        error=error,
+        missing=s["missing"],
+        tool_precision=s["precision"],
+        min_tool_precision=min_tool_precision,
+    )
+
+
 def grade_one(
     q: dict[str, Any],
     o: Outcome,
     *,
     run_l3: bool = False,
-    judge_runner: str = "agy",
-    judge_model: str | None = None,
     min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
 ) -> Grade:
-    records = [ToolStepRecord(s.tool, s.input, s.output, s.is_error, s.answered) for s in o.steps]
-    s = score(q, o.called, o.steps)
-    l2 = grade_l2(
-        records,
-        answer=o.answer,
-        error=o.error,
-        missing=s["missing"],
-        tool_precision=s["precision"],
-        min_tool_precision=min_tool_precision,
-    )
-    l3 = (
-        grade_l3_judge(
-            q["question"],
-            o.answer,
-            records,
-            expected=q["check"],
-            judge_runner=judge_runner,
-            judge_model=judge_model,
-        )
-        if run_l3
-        else None
-    )
-    return Grade(l2, l3)
+    l2 = grade_trajectory(q, o.called, o.steps, o.answer, o.error, min_tool_precision)
+    if not run_l3:
+        return Grade(l2)
+    return Grade(l2, grade_l3_judge(q["question"], o.answer, o.steps, expected=q["check"]))
 
 
 def grade_all(
-    questions: list[dict[str, Any]], outcomes: list[Outcome], **judge: Any
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
 ) -> list[Grade]:
-    return [grade_one(q, o, **judge) for q, o in zip(questions, outcomes, strict=True)]
+    return [
+        grade_one(q, o, min_tool_precision=min_tool_precision)
+        for q, o in zip(questions, outcomes, strict=True)
+    ]
 
 
 def wilson(passed: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -262,7 +255,61 @@ def wilson(passed: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return max(0.0, centre - half), min(1.0, centre + half)
 
 
+@dataclass
+class CliRun:
+    """What one headless CLI process left behind."""
+
+    out: str
+    error: str
+    seconds: float
+    started_ns: int
+
+    @property
+    def timed_out(self) -> bool:
+        return self.error == "timeout"
+
+
+def _run_cli(cmd: list[str], cwd: str, timeout_s: int = TIMEOUT_S) -> CliRun:
+    """Run an agent CLI in `cwd`, a temporary folder outside the repo, so no CLAUDE.md is loaded.
+
+    API keys, tokens and parent Claude Code vars are dropped, so the CLI uses only the
+    subscription login and never sees repo/deploy secrets."""
+    start, started_ns = time.monotonic(), time.time_ns()
+    try:
+        proc = subprocess.run(
+            cmd, cwd=cwd, env=sanitized_env(), capture_output=True, text=True, timeout=timeout_s
+        )
+    except subprocess.TimeoutExpired as exc:
+        # bytes even with text=True: the partial output is not decoded for us
+        partial_out = (exc.stdout or b"").decode(errors="replace")
+        return CliRun(partial_out, "timeout", TIMEOUT_S, started_ns)
+    error = f"exit {proc.returncode}: {proc.stderr.strip()[:200]}" if proc.returncode else ""
+    return CliRun(proc.stdout, error, time.monotonic() - start, started_ns)
+
+
+Parsed = tuple[list[str], str, int, str, float]  # called, answer, turns, error, cost
+
+
+def _outcome(q: dict[str, Any], run: CliRun, parsed: Parsed, steps: list[Step]) -> Outcome:
+    called, answer, turns, error, cost = parsed
+    if run.timed_out:  # keep the tool calls it made, and nothing it may have half said
+        answer, turns, error, cost = "", 0, "", 0.0
+    return Outcome(
+        q["id"],
+        q["lang"],
+        called,
+        answer,
+        turns,
+        run.seconds,
+        error or run.error,
+        cost,
+        steps,
+        run.started_ns,
+    )
+
+
 def run_one(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
+    """Run one question through headless Claude Code with only hakuba-mcp mounted."""
     system = (
         f"Today is {date.today().isoformat()} (JST). You plan ski days in Hakuba Valley with the "
         "hakuba tools only. Answer in the user's language, briefly, with times and units."
@@ -289,46 +336,10 @@ def run_one(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
     ]
     if model:
         cmd += ["--model", model]
-    # Drop API keys, tokens and parent Claude Code vars so the CLI uses only the subscription
-    # login and never sees repo/deploy secrets.
-    env = sanitized_env()
-    start, started_ns = time.monotonic(), time.time_ns()
-    with tempfile.TemporaryDirectory() as cwd:  # outside the repo, so its CLAUDE.md isn't loaded
-        try:
-            proc = subprocess.run(
-                cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT_S
-            )
-        except subprocess.TimeoutExpired as exc:
-            # bytes even with text=True: the partial output is not decoded for us
-            partial = (exc.stdout or b"").decode(errors="replace").splitlines()
-            return Outcome(
-                q["id"],
-                q["lang"],
-                parse_stream(partial)[0],
-                "",
-                0,
-                TIMEOUT_S,
-                "timeout",
-                steps=parse_steps(partial),
-                started_ns=started_ns,
-            )
-    lines = proc.stdout.splitlines()
-    called, answer, turns, error, cost = parse_stream(lines)
-    if proc.returncode and not error:
-        error = f"exit {proc.returncode}: {proc.stderr.strip()[:200]}"
-    seconds = time.monotonic() - start
-    return Outcome(
-        q["id"],
-        q["lang"],
-        called,
-        answer,
-        turns,
-        seconds,
-        error,
-        cost,
-        parse_steps(lines),
-        started_ns,
-    )
+    with tempfile.TemporaryDirectory() as cwd:
+        run = _run_cli(cmd, cwd)
+    lines = run.out.splitlines()
+    return _outcome(q, run, parse_stream(lines), parse_steps(lines))
 
 
 def _strip_tool_prefix(name: str) -> str:
@@ -344,11 +355,7 @@ def parse_gemini_stream(lines: list[str]) -> tuple[list[str], str, int, str, flo
     answer_parts: list[str] = []
     turns = 0
     error = ""
-    for line in lines:
-        try:
-            event: dict[str, Any] = json.loads(line)
-        except json.JSONDecodeError:
-            continue
+    for event in _events(lines):
         etype = event.get("type")
         if etype == "tool_use":
             raw_name = str(event.get("tool_name") or event.get("name") or "")
@@ -374,16 +381,12 @@ def parse_gemini_steps(lines: list[str]) -> list[Step]:
     """Extract timed tool steps from Gemini CLI `stream-json` events."""
     steps: dict[str, Step] = {}
     ordered: list[Step] = []
-    for idx, line in enumerate(lines):
-        try:
-            event: dict[str, Any] = json.loads(line)
-        except json.JSONDecodeError:
-            continue
+    for event in _events(lines):
         etype = event.get("type")
         ts_raw = event.get("timestamp")
         at = _ns(ts_raw) if isinstance(ts_raw, str) else time.time_ns()
         if etype == "tool_use":
-            tool_id = str(event.get("tool_id") or event.get("id") or f"call-{idx}")
+            tool_id = str(event.get("tool_id") or event.get("id") or f"call-{len(ordered)}")
             name = _strip_tool_prefix(str(event.get("tool_name") or event.get("name") or ""))
             raw_in: Any = event.get("parameters") or event.get("input") or {}
             parsed_in: dict[str, Any] = (
@@ -410,57 +413,29 @@ def parse_gemini_steps(lines: list[str]) -> list[Step]:
     return ordered
 
 
-def run_one_gemini(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
-    """Run one question through Gemini CLI headless mode with only hakuba-mcp mounted."""
-    prompt = (
+def _prompt(q: dict[str, Any]) -> str:
+    """For the CLIs with no system-prompt flag: the rules and the question in one message."""
+    return (
         f"Today is {date.today().isoformat()} (JST). You plan ski days in Hakuba Valley using "
         "ONLY the hakuba MCP tools. Never invent bus times or snow numbers not returned by a "
         "tool; if data is missing, say so clearly. Answer in the user's language, briefly.\n\n"
         f"Question: {q['question']}"
     )
-    cmd = ["gemini", "-p", prompt, "--output-format", "stream-json"]
+
+
+def run_one_gemini(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
+    """Run one question through Gemini CLI headless mode with only hakuba-mcp mounted."""
+    cmd = ["gemini", "-p", _prompt(q), "--output-format", "stream-json"]
     if model:
         cmd += ["-m", model]
-    env = sanitized_env()
-    start, started_ns = time.monotonic(), time.time_ns()
     with tempfile.TemporaryDirectory() as cwd:
         # Isolate Gemini CLI settings so only hakuba-mcp is loaded
-        gemini_dir = Path(cwd) / ".gemini"
-        gemini_dir.mkdir(parents=True, exist_ok=True)
-        (gemini_dir / "settings.json").write_text(mcp_config.read_text(encoding="utf-8"))
-        try:
-            proc = subprocess.run(
-                cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT_S
-            )
-        except subprocess.TimeoutExpired as exc:
-            partial_lines = (exc.stdout or b"").decode(errors="replace").splitlines()
-            return Outcome(
-                q["id"],
-                q["lang"],
-                parse_gemini_stream(partial_lines)[0],
-                "",
-                0,
-                TIMEOUT_S,
-                "timeout",
-                steps=parse_gemini_steps(partial_lines),
-                started_ns=started_ns,
-            )
-    lines = proc.stdout.splitlines()
-    called, answer, turns, error, cost = parse_gemini_stream(lines)
-    if proc.returncode and not error:
-        error = f"exit {proc.returncode}: {proc.stderr.strip()[:200]}"
-    return Outcome(
-        q["id"],
-        q["lang"],
-        called,
-        answer,
-        turns,
-        time.monotonic() - start,
-        error,
-        cost,
-        parse_gemini_steps(lines),
-        started_ns,
-    )
+        settings = Path(cwd) / ".gemini" / "settings.json"
+        settings.parent.mkdir()
+        settings.write_text(mcp_config.read_text(encoding="utf-8"))
+        run = _run_cli(cmd, cwd)
+    lines = run.out.splitlines()
+    return _outcome(q, run, parse_gemini_stream(lines), parse_gemini_steps(lines))
 
 
 def load_mcp_trace_steps(trace_path: Path) -> list[Step]:
@@ -468,13 +443,7 @@ def load_mcp_trace_steps(trace_path: Path) -> list[Step]:
     if not trace_path.exists():
         return []
     steps: list[Step] = []
-    for line in trace_path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            raw: dict[str, Any] = json.loads(line)
-        except json.JSONDecodeError:
-            continue
+    for raw in _events(trace_path.read_text(encoding="utf-8").splitlines()):
         raw_in: Any = raw.get("input") or {}
         parsed_in: dict[str, Any] = cast(dict[str, Any], raw_in) if isinstance(raw_in, dict) else {}
         steps.append(
@@ -492,64 +461,37 @@ def load_mcp_trace_steps(trace_path: Path) -> list[Step]:
 
 
 def run_one_agy(q: dict[str, Any], mcp_config: Path, model: str | None) -> Outcome:
-    """Run one question through Antigravity CLI (`agy -p`) with opt-in MCP trace capture."""
-    prompt = (
-        f"Today is {date.today().isoformat()} (JST). You plan ski days in Hakuba Valley using "
-        "ONLY the hakuba MCP tools. Never invent bus times or snow numbers not returned by a "
-        "tool; if data is missing, say so clearly. Answer in the user's language, briefly.\n\n"
-        f"Question: {q['question']}"
-    )
+    """Run one question through Antigravity CLI (`agy -p`). It prints only the answer, so
+    hakuba-mcp records the tool calls itself (HAKUBA_MCP_EVAL_TRACE)."""
     cmd = [
         "agy",
         "-p",
-        prompt,
+        _prompt(q),
         "--dangerously-skip-permissions",
         "--print-timeout",
         f"{TIMEOUT_S}s",
     ]
     if model:
         cmd += ["--model", model]
-    env = sanitized_env()
-    start, started_ns = time.monotonic(), time.time_ns()
     with tempfile.TemporaryDirectory() as cwd:
         trace_path = Path(cwd) / "mcp_trace.jsonl"
-        cfg: dict[str, Any] = json.loads(mcp_config.read_text(encoding="utf-8"))
-        hakuba_srv = cast(dict[str, Any], cfg.get("mcpServers", {}).get("hakuba", {}))
-        srv_env = dict(cast(dict[str, str], hakuba_srv.get("env") or {}))
-        srv_env["HAKUBA_MCP_EVAL_TRACE"] = str(trace_path)
-        hakuba_srv["env"] = srv_env
-        (Path(cwd) / ".mcp.json").write_text(json.dumps(cfg), encoding="utf-8")
-        try:
-            proc = subprocess.run(
-                cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT_S + 15
-            )
-        except subprocess.TimeoutExpired:
-            steps = load_mcp_trace_steps(trace_path)
-            return Outcome(
-                q["id"],
-                q["lang"],
-                [s.tool for s in steps],
-                "",
-                len(steps),
-                TIMEOUT_S,
-                "timeout",
-                steps=steps,
-                started_ns=started_ns,
-            )
+        config: dict[str, Any] = json.loads(mcp_config.read_text(encoding="utf-8"))
+        config["mcpServers"]["hakuba"]["env"]["HAKUBA_MCP_EVAL_TRACE"] = str(trace_path)
+        (Path(cwd) / ".mcp.json").write_text(json.dumps(config), encoding="utf-8")
+        run = _run_cli(cmd, cwd, TIMEOUT_S + 15)
         steps = load_mcp_trace_steps(trace_path)
-    answer = proc.stdout.strip()
-    error = f"exit {proc.returncode}: {proc.stderr.strip()[:200]}" if proc.returncode else ""
+    answer = "" if run.timed_out else run.out.strip()
+    turns = max(1, len(steps)) if answer else len(steps)
     return Outcome(
         q["id"],
         q["lang"],
         [s.tool for s in steps],
         answer,
-        max(1, len(steps)) if answer else len(steps),
-        time.monotonic() - start,
-        error,
-        0.0,
-        steps,
-        started_ns,
+        turns,
+        run.seconds,
+        run.error,
+        steps=steps,
+        started_ns=run.started_ns,
     )
 
 
@@ -575,29 +517,8 @@ def save_trajectories(path: Path, outcomes: list[Outcome]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as fh:
         for o in outcomes:
-            record = {
-                "id": o.id,
-                "lang": o.lang,
-                "called": o.called,
-                "answer": o.answer,
-                "turns": o.turns,
-                "seconds": o.seconds,
-                "error": o.error,
-                "cost_usd": o.cost_usd,
-                "started_ns": o.started_ns,
-                "steps": [
-                    {
-                        "tool": s.tool,
-                        "input": s.input,
-                        "output": s.output,
-                        "is_error": s.is_error,
-                        "start_ns": s.start_ns,
-                        "end_ns": s.end_ns,
-                        "answered": s.answered,
-                    }
-                    for s in o.steps
-                ],
-            }
+            record = asdict(o)
+            record["steps"] = record.pop("steps")  # last: a line starts with what a person reads
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
@@ -752,7 +673,7 @@ def redact(text: str, api_url: str) -> str:
     return text.replace(base, api_label(base)) if base else text
 
 
-def main() -> None:
+def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
     parser.add_argument("--workers", type=int, default=3)
@@ -855,52 +776,59 @@ def main() -> None:
         except ValueError as e:
             parser.error(str(e))
 
-    uri = os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{HERE.parent / 'mlflow.db'}")
-    if not uri.startswith("sqlite:///") and not args.mlflow:
+    args.tracking_uri = os.environ.get(
+        "MLFLOW_TRACKING_URI", f"sqlite:///{HERE.parent / 'mlflow.db'}"
+    )
+    if not args.tracking_uri.startswith("sqlite:///") and not args.mlflow:
         parser.error("Non-local tracking requires --mlflow to share full evaluation traces.")
+    return parser, args
+
+
+def run_questions(
+    questions: list[dict[str, Any]], api_url: str, runner: str, model: str | None, workers: int
+) -> list[Outcome]:
+    """Ask every question of a live agent, `workers` at a time."""
+    config = {
+        "mcpServers": {"hakuba": {"command": str(SERVER), "env": {"HAKUBA_API_URL": api_url}}}
+    }
+    runners = {"claude": run_one, "gemini": run_one_gemini, "agy": run_one_agy}
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(workers) as pool:
+        mcp_config = Path(folder) / "mcp.json"
+        mcp_config.write_text(json.dumps(config))
+        run = partial(runners[runner], mcp_config=mcp_config, model=model)
+        return list(pool.map(run, questions))
+
+
+def main() -> None:
+    parser, args = parse_args()
+    api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
+
+    # 1. Questions, and what an agent did with each: a live run, or one saved earlier.
     questions = load_questions(args.questions)
     if args.only:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
-    api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
     if args.grade_only:
-        outcomes = load_trajectories(args.grade_only)
-        by_id = {o.id: o for o in outcomes}
+        by_id = {o.id: o for o in load_trajectories(args.grade_only)}
         questions = [q for q in questions if q["id"] in by_id]
         outcomes = [by_id[q["id"]] for q in questions]
     else:
-        config = {
-            "mcpServers": {"hakuba": {"command": str(SERVER), "env": {"HAKUBA_API_URL": api_url}}}
-        }
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(config, f)
-        mcp_config = Path(f.name)
-        try:
-            runner_map = {"claude": run_one, "gemini": run_one_gemini, "agy": run_one_agy}
-            runner_fn = runner_map[args.runner]
-            with ThreadPoolExecutor(args.workers) as pool:
-                run = partial(runner_fn, mcp_config=mcp_config, model=args.model)
-                outcomes = list(pool.map(run, questions))
-        finally:
-            mcp_config.unlink()
+        outcomes = run_questions(questions, api_url, args.runner, args.model, args.workers)
 
-    # Protect every sink, including saved fixtures and trace inputs, before grading.
+    # 2. Protect every sink, including saved fixtures and trace inputs, before grading.
     payload = json.dumps([questions, [asdict(o) for o in outcomes]], ensure_ascii=False)
     if detect_secret_leaks(payload):
         parser.error("Credential-like data in evaluation. No traces or report written.")
     clean = redact(payload, api_url)
     if clean != payload:
         questions, records = json.loads(clean)
-        cleaned: list[Outcome] = []
-        for record in records:
-            record["steps"] = [Step(**step) for step in record["steps"]]
-            cleaned.append(Outcome(**record))
-        outcomes = cleaned
+        outcomes = [Outcome(**r | {"steps": [Step(**s) for s in r["steps"]]}) for r in records]
     if args.save_trajectories and not args.grade_only:
         save_trajectories(args.save_trajectories, outcomes)
-
     if not questions:
         parser.error("no matching questions")
-    import mlflow_scorers
+
+    # 3. Log one MLflow trace per question and grade those traces.
+    import mlflow_scorers  # needs the eval group
 
     params = {
         "runner": args.runner,
@@ -911,18 +839,14 @@ def main() -> None:
             ["git", "describe", "--always", "--dirty"], capture_output=True, text=True
         ).stdout.strip(),
     }
-    from mlflow_log import log_mlflow  # needs the eval group
-
-    gate_ok, gate_summary = True, "no baseline"
-    gate_metrics: dict[str, float] = {}
-
-    def on_traces(trace_ids: dict[str, str]) -> tuple[list[Grade], str]:
-        nonlocal gate_ok, gate_summary, gate_metrics
-        reference = grade_all(questions, outcomes, min_tool_precision=args.min_tool_precision)
+    with mlflow_scorers.mlflow_run(questions, outcomes, params, args.tracking_uri, HERE.parent) as (
+        run_id,
+        trace_ids,
+    ):
         verdicts = mlflow_scorers.grade_and_compare(
             questions,
             outcomes,
-            reference,
+            grade_all(questions, outcomes, args.min_tool_precision),
             trace_ids,
             judge=args.judge,
             judge_model=args.mlflow_judge_model,
@@ -932,28 +856,25 @@ def main() -> None:
             reuse_run=args.mlflow_reuse_run,
             api_url=api_url,
         )
-
         grades = [v.as_grade() for v in verdicts]
-        sections = [report(questions, outcomes, grades)]
-        base_metrics = summarize(questions, outcomes, grades)
-        gate_metrics = {"pass_rate": float(base_metrics["pass_rate"])}
-        labels: dict[str, bool] | None = (
-            json.loads(args.human_labels.read_text(encoding="utf-8")) if args.human_labels else None
+
+        # 4. The report, and the gate against the baseline.
+        labels: dict[str, bool] = (
+            json.loads(args.human_labels.read_text()) if args.human_labels else {}
         )
-        ab_metrics, ab_rows = grade_outcomes(
+        layers, ablation = grade_outcomes(
             grades, human_labels=[labels.get(q["id"], True) for q in questions] if labels else None
         )
-        gate_metrics.update(ab_metrics)
+        metrics = {"pass_rate": float(summarize(questions, outcomes, grades)["pass_rate"])} | layers
+        sections = [report(questions, outcomes, grades)]
         if args.ablation:
             sections.append(
-                "## Ablation Study (L2 / L2 + L3)\n\n" + format_ablation_markdown(ab_rows)
+                "## Ablation Study (L2 / L2 + L3)\n\n" + format_ablation_markdown(ablation)
             )
-
-        gate_ok, gate_summary = (True, "no baseline")
+        gate_ok, gate_summary = True, "no baseline"
         if args.baseline:
-            gate_ok, gate_summary = compare_baseline(gate_metrics, args.baseline)
+            gate_ok, gate_summary = compare_baseline(metrics, args.baseline)
             sections.append(f"## Baseline Gate\n\n{gate_summary}")
-
         header = (
             f"# Agent eval: last run\n\n{date.today().isoformat()} · runner: {args.runner} · "
             f"model: {args.model or 'CLI default'} · API: {api_label(api_url)} · "
@@ -963,16 +884,15 @@ def main() -> None:
         print(text)
         if args.out:
             args.out.write_text(text)
-        return grades, text
+        mlflow_scorers.log_grades(questions, outcomes, grades, text, trace_ids)
 
-    run_id = log_mlflow(questions, outcomes, params, "", uri, HERE.parent, on_traces=on_traces)
     print(f"MLflow run {run_id}")
     if args.progress_log:
         append_progress_log(
             args.progress_log,
             runner=args.runner,
             model=args.model or f"{args.runner}-default",
-            metrics=gate_metrics,
+            metrics=metrics,
             gate_summary=gate_summary,
         )
     if not gate_ok:
