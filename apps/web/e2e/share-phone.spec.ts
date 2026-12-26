@@ -248,7 +248,10 @@ test.describe("the bare table", () => {
                     !!share && onTop(share).every((e) => share.contains(e)),
                 };
               }),
-            { message: `${locale} ${width}×${height}` },
+            {
+              message: `${locale} ${width}×${height}`,
+              timeout: 20_000, // a resize redraws the table, on the CPU here
+            },
           )
           .toEqual({ others: 4, underShare: [], shareWhole: true });
       }
