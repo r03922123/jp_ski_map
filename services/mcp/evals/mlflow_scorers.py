@@ -7,20 +7,26 @@ hand-rolled loop in run_eval.grade_all.
   passes L2 only if both pass.
 - L3 is MLflow's built-in LLM judges: ExpectationsGuidelines with the question's `check` as its
   per-question guideline (old rubric R1_CORRECT) and a Guidelines judge for usefulness (old
-  R3_USEFUL). The judge model is a
-  setting (`provider:/model`, e.g. `openai:/gpt-4.1-mini` or `anthropic:/claude-...`).
+  R3_USEFUL). The judge model is a setting
+  (`provider:/model`, e.g. `openai:/gpt-4.1-mini` or `anthropic:/claude-...`).
 - The per-layer pass rates and the L2 vs L2 + L3 ablation are logged as MLflow metrics.
 
 These scorers are the grader: with `--mlflow-scorers` their pass rate is the report's and the CI
 gate's (run_eval), and the old CLI judge doesn't run. `compare_graders` still lines up the old
-L2 per question. Like mlflow_log.py it needs the `eval` group, and
-`basic` because without MLflow installed every MLflow type is unknown to strict mode.
+L2 per question.
+
+MLflow is in the `eval` dependency group only (the deployed server doesn't install it), so every
+use of it is in this file. `basic` because without MLflow installed every MLflow type is unknown
+to strict mode.
 """
 
 # pyright: basic
 
 import json
 import re
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -32,12 +38,10 @@ from graders import (
     JudgeVerdict,
     L2Result,
     L3Result,
-    ToolStepRecord,
     calibrate_judge,
-    grade_l2,
     run_ablation_summary,
 )
-from mlflow.entities import Feedback, SpanType, Trace  # pyright: ignore[reportMissingImports]
+from mlflow.entities import AssessmentSource, Feedback, SpanType, Trace  # pyright: ignore[reportMissingImports]
 from mlflow.genai.judges import meets_guidelines  # pyright: ignore[reportMissingImports]
 from mlflow.genai.scorers import (  # pyright: ignore[reportMissingImports]
     ExpectationsGuidelines,
@@ -45,8 +49,7 @@ from mlflow.genai.scorers import (  # pyright: ignore[reportMissingImports]
     Scorer,
     scorer,
 )
-from mlflow_log import log_trace
-from run_eval import Grade, Outcome, Step, redact, score
+from run_eval import Grade, Outcome, Step, grade_trajectory, redact, score, summarize
 
 L2_NAME = "l2_trajectory"
 TIMES_NAME = "timetable_times_grounded"
@@ -81,6 +84,112 @@ GROUNDED_GUIDELINES = [
 ]
 
 
+@contextmanager
+def mlflow_run(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    params: dict[str, str],
+    tracking_uri: str,
+    artifacts: Path,
+) -> Iterator[tuple[str, dict[str, str]]]:
+    """An open MLflow run holding the params and one trace per question; yields the run id and
+    question id -> trace id. Grade inside it (`evaluate`), then call `log_grades`."""
+    mlflow.set_tracking_uri(tracking_uri)
+    name = "mcp-agent-eval"
+    if mlflow.get_experiment_by_name(name) is None:
+        mlflow.create_experiment(name, artifact_location=(artifacts / "mlruns").as_uri())
+    mlflow.set_experiment(name)
+    with mlflow.start_run(run_name=params.get("model")) as run:
+        mlflow.log_params(params)
+        yield run.info.run_id, log_traces(questions, outcomes)
+
+
+def log_grades(
+    questions: list[dict[str, Any]],
+    outcomes: list[Outcome],
+    grades: list[Grade],
+    report_text: str,
+    trace_ids: dict[str, str],
+) -> None:
+    """Log the summary metrics, the report and a per-question table to the open run, and each
+    pass/fail as an assessment on its trace, so failures can be read in the MLflow UI."""
+    metrics = summarize(questions, outcomes, grades)
+    mlflow.log_metrics({k: float(v) for k, v in metrics.items()})
+    mlflow.log_text(report_text, "report.md")
+    mlflow.log_table(
+        {
+            "id": [o.id for o in outcomes],
+            "passed": [g.passed for g in grades],
+            "called": [", ".join(o.called) for o in outcomes],
+            "missing": [
+                ", ".join(score(q, o.called)["missing"])
+                for q, o in zip(questions, outcomes, strict=True)
+            ],
+            "answer": [o.answer for o in outcomes],
+        },
+        "questions.json",
+    )
+    source = AssessmentSource(source_type="CODE", source_id="mlflow_scorers")
+    for q, o, g in zip(questions, outcomes, grades, strict=True):
+        l3 = "-" if g.l3 is None else ("ok" if g.l3.passed else g.l3.error or "FAIL")
+        mlflow.log_feedback(
+            trace_id=trace_ids[o.id],
+            name="passed",
+            value=g.passed,
+            source=source,
+            rationale=f"L2: {'; '.join(g.l2.reasons) or 'ok'}; L3: {l3}; expected: {q['check']}",
+        )
+
+
+def log_traces(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> dict[str, str]:
+    """Log one trace per question and return question id -> trace id."""
+    ids = {o.id: log_trace(q, o) for q, o in zip(questions, outcomes, strict=True)}
+    mlflow.flush_trace_async_logging()
+    return ids
+
+
+def log_trace(q: dict[str, Any], o: Outcome) -> str:
+    """One question as an MLflow trace: an AGENT root span for the question with a TOOL child span
+    per call, in call order. Returns the trace id.
+
+    The spans carry what the L2 scorer (l2_trajectory) needs to grade the
+    trajectory from the trace alone: each tool span's `step` index, `is_error` and `answered`, and
+    on the root the `called` list, which run_eval.score lines up with the steps to find repeats."""
+    start = o.started_ns or (o.steps[0].start_ns if o.steps else time.time_ns())
+    root = mlflow.start_span_no_context(
+        o.id,
+        span_type=SpanType.AGENT,
+        inputs={"question": q["question"]},
+        attributes={"lang": o.lang, "turns": str(o.turns), "called": json.dumps(o.called)},
+        tags={"question_id": o.id},
+        start_time_ns=start,
+    )
+    for i, step in enumerate(o.steps):
+        span = mlflow.start_span_no_context(
+            step.tool,
+            span_type=SpanType.TOOL,
+            parent_span=root,
+            inputs=step.input,
+            attributes={
+                "step": str(i),
+                "is_error": str(step.is_error),
+                "answered": str(step.answered),
+            },
+            start_time_ns=step.start_ns,
+        )
+        span.end(
+            outputs=step.output,
+            status="ERROR" if step.is_error or not step.answered else "OK",
+            end_time_ns=step.end_ns,
+        )
+    root.end(
+        outputs={"answer": o.answer, "error": o.error},
+        status="ERROR" if o.error else "OK",
+        end_time_ns=max([start + int(o.seconds * 1e9), *(x.end_ns for x in o.steps)]),
+    )
+    return root.trace_id
+
+
 def expectations_for(q: dict[str, Any]) -> dict[str, Any]:
     """What a question expects, as MLflow expectations: ExpectationsGuidelines reads `guidelines`
     and gets the whole `check`, its "Wrong:" grading notes included, as the old judge does; the
@@ -94,7 +203,7 @@ def expectations_for(q: dict[str, Any]) -> dict[str, Any]:
 
 
 def replay_trace(trace: Trace) -> tuple[list[str], list[Step], str, str]:
-    """The trajectory as mlflow_log.log_trace recorded it: (called, steps, answer, error)."""
+    """The trajectory as log_trace recorded it: (called, steps, answer, error)."""
     root = next(s for s in trace.data.spans if s.parent_id is None)
     tool_spans = sorted(
         trace.search_spans(span_type=SpanType.TOOL),  # pyright: ignore[reportArgumentType]
@@ -134,16 +243,7 @@ def make_l2_scorer(min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION) -> Sc
             "optional": expectations.get("optional_tools", []),
             "any_of": expectations.get("any_of_tools", []),
         }
-        s = score(q, called, steps)
-        records = [ToolStepRecord(x.tool, x.input, x.output, x.is_error, x.answered) for x in steps]
-        r = grade_l2(
-            records,
-            answer=answer,
-            error=error,
-            missing=s["missing"],
-            tool_precision=s["precision"],
-            min_tool_precision=min_tool_precision,
-        )
+        r = grade_trajectory(q, called, steps, answer, error, min_tool_precision)
         return Feedback(
             value=r.passed,
             rationale="; ".join(r.reasons) or "ok",
@@ -238,6 +338,12 @@ def make_judges(model: str | None = None, only: list[str] | None = None) -> list
     return [j for j in judges if j.name in only]
 
 
+def _latest_feedback(trace: Trace) -> dict[str, Any]:
+    """A trace's newest feedback per scorer name."""
+    feedback = [a for a in trace.info.assessments or [] if a.feedback is not None]
+    return {a.name: a for a in sorted(feedback, key=lambda a: a.create_time_ms or 0)}
+
+
 def reused_feedback(
     run_id: str, names: list[str], answers: dict[str, str] | None = None
 ) -> dict[str, dict[str, Any]]:
@@ -255,11 +361,7 @@ def reused_feedback(
         if answers is not None and replay_trace(trace)[2] != answers.get(qid):
             out[qid] = {}  # graded a different answer: its verdict says nothing about this one
             continue
-        latest: dict[str, Any] = {}
-        for a in sorted(trace.info.assessments or [], key=lambda a: a.create_time_ms or 0):
-            if a.feedback is not None and a.name in names:
-                latest[a.name] = a
-        out[qid] = latest
+        out[qid] = {k: a for k, a in _latest_feedback(trace).items() if k in names}
     return out
 
 
@@ -355,17 +457,8 @@ def evaluate(
 
 def _feedback_by_trace(run_id: str, trace_ids: list[str]) -> dict[str, dict[str, Any]]:
     """Each trace's newest feedback per scorer name, read back from the tracking store."""
-    out: dict[str, dict[str, Any]] = {}
-    for trace_id in trace_ids:
-        trace = mlflow.get_trace(trace_id, flush=True) if trace_id else None
-        if trace is None:
-            continue
-        latest: dict[str, Any] = {}
-        for a in sorted(trace.info.assessments or [], key=lambda a: a.create_time_ms or 0):
-            if a.feedback is not None:
-                latest[a.name] = a
-        out[trace_id] = latest
-    return out
+    traces = {i: mlflow.get_trace(i, flush=True) for i in trace_ids if i}
+    return {i: _latest_feedback(trace) for i, trace in traces.items() if trace is not None}
 
 
 def _verdict(qid: str, feedback: dict[str, Any], names: list[str]) -> MlflowVerdict:
@@ -427,13 +520,6 @@ def layer_metrics(verdicts: list[MlflowVerdict]) -> dict[str, float]:
     if decided:
         metrics["mlflow_pass_rate"] = sum(decided) / len(decided)
     return metrics
-
-
-def log_traces(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> dict[str, str]:
-    """Log one trace per question and return question id -> trace id."""
-    ids = {o.id: log_trace(q, o) for q, o in zip(questions, outcomes, strict=True)}
-    mlflow.flush_trace_async_logging()
-    return ids
 
 
 def _old_l3(g: Grade) -> bool | None:

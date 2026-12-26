@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -49,15 +49,17 @@ _ENV_SECRET_PREFIXES = (
 )
 
 
-@dataclass(frozen=True)
-class ToolStepRecord:
-    """Minimal tool step interface shared with run_eval.Step."""
+@dataclass
+class Step:
+    """One tool call the agent made, timed by the CLI's own event timestamps."""
 
     tool: str
     input: dict[str, Any]
     output: str
     is_error: bool
-    answered: bool = True
+    start_ns: int
+    end_ns: int
+    answered: bool = False  # False: the run ended (timeout, crash) before the result came back
 
 
 @dataclass(frozen=True)
@@ -115,7 +117,7 @@ def sanitized_env() -> dict[str, str]:
 
 
 def grade_l2(
-    steps: list[ToolStepRecord],
+    steps: list[Step],
     *,
     answer: str = "",
     error: str = "",
@@ -183,7 +185,7 @@ def grade_l2(
 def build_judge_prompt(
     question: str,
     answer: str,
-    steps: list[ToolStepRecord],
+    steps: list[Step],
     *,
     expected: str = "",
     max_step_chars: int = 6000,
@@ -242,40 +244,11 @@ def _extract_json_object(raw: str) -> str:
     return cleaned[start : end + 1]
 
 
-def _run_gemini_judge_cli(prompt: str, timeout_s: int = 120) -> str:
-    """Invoke Gemini CLI in an isolated empty directory with no MCP tools or secrets."""
-    cmd = ["gemini", "-p", prompt, "--output-format", "json"]
+def ask_agy(prompt: str, timeout_s: int = 120) -> str:
+    """The judge: Antigravity CLI (`agy -p`) in an empty directory, with no MCP tools or secrets."""
     with tempfile.TemporaryDirectory() as cwd:
         proc = subprocess.run(
-            cmd,
-            cwd=cwd,
-            env=sanitized_env(),
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-        )
-    if proc.returncode != 0:
-        raise RuntimeError(f"gemini judge exit {proc.returncode}: {proc.stderr.strip()[:200]}")
-    # Gemini --output-format json wraps response text in {"response": "..."}
-    try:
-        envelope: Any = json.loads(proc.stdout)
-        if isinstance(envelope, dict):
-            resp = cast(dict[str, Any], envelope).get("response")
-            if isinstance(resp, str):
-                return resp
-    except json.JSONDecodeError:
-        pass
-    return proc.stdout
-
-
-def _run_agy_judge_cli(prompt: str, *, model: str | None = None, timeout_s: int = 120) -> str:
-    """Invoke Antigravity CLI (`agy -p`) in an isolated empty dir with no secrets."""
-    cmd = ["agy", "-p", prompt, "--print-timeout", f"{timeout_s}s"]
-    if model:
-        cmd += ["--model", model]
-    with tempfile.TemporaryDirectory() as cwd:
-        proc = subprocess.run(
-            cmd,
+            ["agy", "-p", prompt, "--print-timeout", f"{timeout_s}s"],
             cwd=cwd,
             env=sanitized_env(),
             capture_output=True,
@@ -290,30 +263,15 @@ def _run_agy_judge_cli(prompt: str, *, model: str | None = None, timeout_s: int 
 def grade_l3_judge(
     question: str,
     answer: str,
-    steps: list[ToolStepRecord],
+    steps: list[Step],
     *,
-    invoke: Callable[[str], str] | None = None,
     expected: str = "",
-    judge_runner: str = "agy",
-    judge_model: str | None = None,
+    invoke: Callable[[str], str] = ask_agy,
 ) -> L3Result:
     """Run the independent L3 Judge and validate its evidence-first JSON via Pydantic."""
     prompt = build_judge_prompt(question, answer, steps, expected=expected)
-    runner: Callable[[str], str]
-    if invoke is not None:
-        runner = invoke
-    elif judge_runner == "gemini":
-        runner = _run_gemini_judge_cli
-    else:
-
-        def _agy_runner(p: str) -> str:
-            return _run_agy_judge_cli(p, model=judge_model)
-
-        runner = _agy_runner
-
     try:
-        raw = runner(prompt)
-        verdict = JudgeVerdict.model_validate_json(_extract_json_object(raw))
+        verdict = JudgeVerdict.model_validate_json(_extract_json_object(invoke(prompt)))
     except (ValidationError, ValueError, RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
         return L3Result(passed=False, verdict=None, error=f"JUDGE_ERROR: {exc}")
 

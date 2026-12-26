@@ -1,11 +1,11 @@
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 import run_eval
 from graders import (
-    ToolStepRecord,
     append_progress_log,
     build_judge_prompt,
     calibrate_judge,
@@ -32,8 +32,12 @@ from run_eval import (
 )
 
 
+def call(tool: str, args: dict[str, Any], output: str, is_error: bool) -> Step:
+    return Step(tool, args, output, is_error, 0, 0, answered=True)
+
+
 def test_l2_fails_missing_required_tools_and_secret_leaks_but_not_wording() -> None:
-    steps = [ToolStepRecord("search_place", {}, "{}", False)]
+    steps = [call("search_place", {}, "{}", False)]
     # Any wording passes L2: it never reads the answer's content, only its trajectory.
     assert grade_l2(steps, answer="8時半の便はありません。", missing=[]).passed
 
@@ -50,14 +54,14 @@ def test_l2_fails_missing_required_tools_and_secret_leaks_but_not_wording() -> N
 
 def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
     # Alternative valid path (1 step) -> PASS
-    clean = grade_l2([ToolStepRecord("rank_resorts", {"sort": "snow"}, "{}", False)], answer="ok")
+    clean = grade_l2([call("rank_resorts", {"sort": "snow"}, "{}", False)], answer="ok")
     assert clean.passed
 
     # Tool failed once then succeeded -> recovered, PASS
     recovered = grade_l2(
         [
-            ToolStepRecord("next_buses", {"a": 1}, "timeout", True),
-            ToolStepRecord("next_buses", {"a": 1}, '{"times":["08:10"]}', False),
+            call("next_buses", {"a": 1}, "timeout", True),
+            call("next_buses", {"a": 1}, '{"times":["08:10"]}', False),
         ],
         answer="08:10",
     )
@@ -66,10 +70,10 @@ def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
     # Stuck loop (3 identical calls) + unrecovered error -> FAIL
     stuck = grade_l2(
         [
-            ToolStepRecord("search_place", {"q": "x"}, "{}", False),
-            ToolStepRecord("search_place", {"q": "x"}, "{}", False),
-            ToolStepRecord("search_place", {"q": "x"}, "{}", False),
-            ToolStepRecord("route", {"to": "happo"}, "500", True),
+            call("search_place", {"q": "x"}, "{}", False),
+            call("search_place", {"q": "x"}, "{}", False),
+            call("search_place", {"q": "x"}, "{}", False),
+            call("route", {"to": "happo"}, "500", True),
         ]
     )
     assert not stuck.passed
@@ -78,7 +82,7 @@ def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
 
 
 def test_l2_gates_on_tool_precision_only_when_tools_were_called() -> None:
-    steps = [ToolStepRecord("next_buses", {}, "{}", False)]
+    steps = [call("next_buses", {}, "{}", False)]
     assert grade_l2(steps, answer="08:13", tool_precision=0.8).passed  # 4 of 5: at the bar
     low = grade_l2(steps, answer="08:13", tool_precision=0.5)
     assert low.reasons == ["low_tool_precision:0.50<0.80"]
@@ -87,7 +91,7 @@ def test_l2_gates_on_tool_precision_only_when_tools_were_called() -> None:
 
 
 def test_l2_fails_a_timed_out_or_empty_run_even_after_every_tool_answered() -> None:
-    steps = [ToolStepRecord("next_buses", {}, '{"options": []}', False)]
+    steps = [call("next_buses", {}, '{"options": []}', False)]
     assert not grade_l2(steps, answer="", error="timeout").passed
     assert grade_l2(steps, answer="", error="timeout").reasons == [
         "agent_error:timeout",
@@ -98,8 +102,8 @@ def test_l2_fails_a_timed_out_or_empty_run_even_after_every_tool_answered() -> N
 
 def test_judge_sees_each_step_even_when_an_early_one_is_long() -> None:
     steps = [
-        ToolStepRecord("search_place", {}, "a" * 20_000, False),
-        ToolStepRecord("next_buses", {}, '{"departs": "08:02"}', False),
+        call("search_place", {}, "a" * 20_000, False),
+        call("next_buses", {}, '{"departs": "08:02"}', False),
     ]
     prompt = build_judge_prompt("Bus?", "08:02", steps)
     assert '{"departs": "08:02"}' in prompt  # a long first step cannot push the bus times out
@@ -107,7 +111,7 @@ def test_judge_sees_each_step_even_when_an_early_one_is_long() -> None:
 
 
 def test_judge_verdict_must_cover_every_rubric() -> None:
-    steps = [ToolStepRecord("next_buses", {}, "{}", False)]
+    steps = [call("next_buses", {}, "{}", False)]
     only_r3 = json.dumps(
         {"checks": [{"id": "R3_USEFUL", "evidence": "ok", "pass": True}], "overall_pass": True}
     )
@@ -116,7 +120,7 @@ def test_judge_verdict_must_cover_every_rubric() -> None:
 
 
 def test_l3_judge_enforces_evidence_first_pydantic_schema_and_isolation() -> None:
-    steps = [ToolStepRecord("next_buses", {}, '{"times":["07:50"]}', False)]
+    steps = [call("next_buses", {}, '{"times":["07:50"]}', False)]
     prompt = build_judge_prompt(
         "Bus to Goryu?", "07:50 estimate", steps, expected="07:50 from JR Hakuba Station"
     )
