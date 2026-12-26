@@ -38,5 +38,6 @@ One picture of the table that leaves the app: a resort's snow, or the valley's, 
 
 ## Checks
 
-`apps/web/tests/share-card.test.ts` (what is said), `apps/web/e2e/share-card.spec.ts` (against the live API) and
+`apps/web/tests/share-card.test.ts` (what is said), `apps/web/e2e/share-card.spec.ts` (against the live API),
+`apps/web/e2e/share-phone.spec.ts` (an emulated iPhone, also with `--project=webkit`), and
 `apps/web/e2e-prod/smoke.spec.ts` (a deploy that lost the pictures or the font does not go live).

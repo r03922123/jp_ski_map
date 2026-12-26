@@ -12,8 +12,9 @@ import { resortSnowQuery } from "@/lib/snow-contract";
 import { cn } from "@/lib/utils";
 
 const SIZES: Record<Format, string> = {
-  feed: "aspect-4/5",
-  story: "aspect-9/16",
+  // as wide as the sheet, or as the height it may take: one or the other, or it is squashed
+  feed: "aspect-4/5 w-[min(100%,calc(min(56dvh,30rem)*4/5))]",
+  story: "aspect-9/16 w-[min(100%,calc(min(56dvh,30rem)*9/16))]",
 };
 
 /** Share: the resort's or the valley's snow card as a picture (SPEC-share-cards). */
@@ -153,7 +154,7 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
         </fieldset>
         <div
           className={cn(
-            "mx-auto grid h-[min(56dvh,30rem)] max-w-full place-items-center overflow-hidden rounded-lg bg-[#07090d] text-sm text-[#eafcff]",
+            "mx-auto grid shrink-0 place-items-center overflow-hidden rounded-lg bg-[#07090d] text-sm text-[#eafcff]",
             SIZES[format],
           )}
         >
@@ -163,7 +164,7 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
               data-share-picture={format}
               src={ready.url}
               alt={t.shareSnowCard}
-              className="h-full"
+              className="size-full"
             />
           ) : picture === "failed" ? (
             <div
