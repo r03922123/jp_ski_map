@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **Share a snow card**: a picture of a resort's or the valley's reported snow, for a post (4:5) or a story (9:16), with the source and time of every number ([SPEC-share-cards](docs/specs/SPEC-share-cards.md)).
+- **A link to a resort shows its snow card** in LINE, Instagram, Threads and X. Any other link shows the valley's.
 
 ## [2026-12-26] — Fix round from physical tests
 
