@@ -56,6 +56,7 @@ import { ICONS, type Pose } from "@/lib/game/sprites";
 import { useI18n } from "@/lib/i18n";
 import {
   BASE_SOURCE,
+  flatValley,
   HAKUBA_VIEW,
   MAP_ATTRIBUTION,
   MAP_STYLE_URL,
@@ -91,6 +92,8 @@ addPmtiles();
 const NO_SUN: Sun[] = [];
 const NO_WEATHER: ResortWeather[] = [];
 const TILES_WAIT_MS = 1500;
+/** The same for the table's terrain, which has more to it. */
+const TERRAIN_WAIT_MS = 6000;
 
 /** How strong the relief is in each look of the layers panel. */
 const RELIEF: Record<string, number> = {
@@ -126,7 +129,8 @@ export type MapViewProps = {
   /** When this changes, the map flies to it (e.g. a search result). */
   flyTo: Coord | null;
   onLoad?: () => void;
-  /** The base map has enough tiles to show: the placeholder can go. May repeat. */
+  /** What the labels stand on is there (the table's terrain, else the base map's tiles): the
+      placeholder can go. May repeat. */
   onTiles?: () => void;
   onViewChange?: (view: { bbox: Bbox; zoom: number }) => void;
   /** The point for an open stop box (and a mouse click's point when there is no onDropPin). */
@@ -172,6 +176,8 @@ export type MapViewProps = {
   onGrab?: () => void;
   /** Frozen ResortSnow contract map keyed by resortId. */
   snowByResort?: Map<string, ResortSnow>;
+  /** the snow has no answer yet */
+  snowWaiting?: boolean;
   /** Turn-by-turn mode (SPEC-pilot): follow camera, position puck, covered part grey. */
   pilot?: {
     camera: Camera | null;
@@ -295,6 +301,7 @@ export default function MapView({
   airNow = NO_WEATHER,
   onGrab,
   snowByResort,
+  snowWaiting = false,
   pilot = null,
 }: MapViewProps) {
   const { t } = useI18n();
@@ -304,6 +311,7 @@ export default function MapView({
   const [mapReady, setMapReady] = useState(false);
   const [pinsReady, setPinsReady] = useState(false);
   const [styleReady, setStyleReady] = useState(false);
+  const grounded = useRef(false);
   const tilesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gestures = useMapGestures({
     piloting: pilot !== null,
@@ -523,7 +531,9 @@ export default function MapView({
   return (
     <MapGL
       ref={mapRef}
-      initialViewState={HAKUBA_VIEW}
+      initialViewState={
+        table ? HAKUBA_VIEW : flatValley(window.innerWidth, window.innerHeight)
+      }
       mapStyle={MAP_STYLE_URL}
       maxPitch={75}
       // react-map-gl ignores `undefined` and requires `null` to call map.setTerrain(null),
@@ -563,11 +573,23 @@ export default function MapView({
       }}
       // before "load", which also waits for terrain, radar and the ski lines
       onSourceData={(e) => {
-        if (e.sourceId !== BASE_SOURCE || !e.tile) return;
-        if (e.isSourceLoaded) onTiles?.();
-        // a tile that hangs or fails must not hide the ones that arrived
-        else
-          tilesTimer.current ??= setTimeout(() => onTiles?.(), TILES_WAIT_MS);
+        if (!e.tile) return;
+        // on the table the resorts stand on the terrain, not on the street map it hides
+        const ground = e.sourceId === (table ? "terrain" : BASE_SOURCE);
+        if (ground && e.isSourceLoaded) {
+          // MapLibre put the markers down before the ground was there, and looks again only
+          // when the map is idle, which moving snow and light can put off
+          if (table && !grounded.current) e.target.fire("terrain");
+          grounded.current = true;
+          onTiles?.();
+        }
+        // a tile that hangs or fails must not hide the ones that arrived, nor terrain that
+        // never comes the page
+        else if (ground || e.sourceId === BASE_SOURCE)
+          tilesTimer.current ??= setTimeout(
+            () => onTiles?.(),
+            table ? TERRAIN_WAIT_MS : TILES_WAIT_MS,
+          );
       }}
       // not under a finger: a re-fit must never pull the map away mid-gesture
       onResize={(e) => {
@@ -714,6 +736,7 @@ export default function MapView({
         weatherByResort={navigating ? undefined : weatherByResort}
         // bus lines and routes hide the depths, not the numbers of what is projected
         snowByResort={navigating && !projected ? undefined : snowByResort}
+        snowWaiting={snowWaiting}
         onTable={table}
         projection={projected}
         onSelectResort={onSelectResort}

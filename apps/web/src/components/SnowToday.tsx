@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { NewSnow, ReportTime, useNewSnowName } from "@/components/NewSnow";
 import { SourceLabel } from "@/components/SourceLabel";
+import { Waiting } from "@/components/Waiting";
 import { type Resort, type ResortSnow, weatherQuery } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -26,17 +27,19 @@ const shut = (closed: Set<string>, id: string, snow: ResortSnow | undefined) =>
 export function SnowToday({
   resorts,
   rides,
+  ridesWaiting = false,
   onSelect,
 }: {
   resorts: Resort[];
   /** seconds on the next shuttle to each resort */
   rides: Map<string, number>;
+  ridesWaiting?: boolean;
   onSelect: (resortId: string) => void;
 }) {
   const { locale, t } = useI18n();
   const now = useNow(60_000);
   const weather = useQuery(weatherQuery);
-  const { byResort } = useResortSnow();
+  const { byResort, waiting } = useResortSnow();
   const closed = new Set(
     weather.data?.resorts
       .filter((w) => w.isOpen === false)
@@ -125,7 +128,11 @@ export function SnowToday({
                   className="text-right whitespace-nowrap"
                 >
                   <span className="sr-only">{newSnowName(snow)} </span>
-                  <NewSnow snow={snow} className="text-lg" />
+                  {waiting ? (
+                    <Waiting />
+                  ) : (
+                    <NewSnow snow={snow} className="text-lg" />
+                  )}
                 </span>
                 <span className="text-right whitespace-nowrap">
                   <span className="sr-only">{t.sortDepth} </span>
@@ -134,7 +141,7 @@ export function SnowToday({
                     data-stale={isStale(snow?.asOf, now) || undefined}
                     className="text-lg font-bold data-stale:text-mute"
                   >
-                    {cm ?? "—"}
+                    {waiting ? <Waiting /> : (cm ?? "—")}
                   </span>
                   {cm !== null && (
                     <span className="text-xs text-mute max-[359px]:sr-only">
@@ -145,11 +152,23 @@ export function SnowToday({
                 </span>
                 <span className="text-right text-[13px]">
                   <span className="sr-only">{t.lifts} </span>
-                  {snow?.lifts ? `${snow.lifts.open}/${snow.lifts.total}` : "—"}
+                  {waiting ? (
+                    <Waiting />
+                  ) : snow?.lifts ? (
+                    `${snow.lifts.open}/${snow.lifts.total}`
+                  ) : (
+                    "—"
+                  )}
                 </span>
                 <span className="text-right text-[13px] whitespace-nowrap">
                   <span className="sr-only">{t.colBus} </span>
-                  {ride === undefined ? "—" : formatDuration(ride, locale)}
+                  {ride !== undefined ? (
+                    formatDuration(ride, locale)
+                  ) : ridesWaiting ? (
+                    <Waiting />
+                  ) : (
+                    "—"
+                  )}
                 </span>
               </button>
             </li>

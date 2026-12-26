@@ -14,6 +14,7 @@ import {
   Wind,
 } from "lucide-react";
 import { estimatedCm } from "@/components/NewSnow";
+import { Waiting } from "@/components/Waiting";
 import type { ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Projection } from "@/lib/projection";
@@ -47,6 +48,8 @@ export function TableNow({
   weather,
   weatherAt,
   snow,
+  weatherWaiting = false,
+  snowWaiting = false,
   onShow,
 }: {
   now: Date;
@@ -54,6 +57,8 @@ export function TableNow({
   weather: ResortWeather[];
   weatherAt: string | null;
   snow: ResortSnow[];
+  weatherWaiting?: boolean;
+  snowWaiting?: boolean;
   onShow: (projection: Projection) => void;
 }) {
   const { t } = useI18n();
@@ -126,6 +131,8 @@ export function TableNow({
       ],
     },
   ];
+  const waiting = (shows: Projection, value: string) =>
+    value === "—" && (snowWaiting || (shows === "air" && weatherWaiting));
   return (
     <section
       aria-label={t.valleyNow}
@@ -157,7 +164,10 @@ export function TableNow({
             data-stale={old || undefined}
             onClick={() => onShow(shows)}
             aria-label={parts
-              .map((p) => `${p.name} ${`${p.value} ${p.unit}`.trim()}`)
+              .map(
+                (p) =>
+                  `${p.name} ${waiting(shows, p.value) ? t.loadingWord : `${p.value} ${p.unit}`.trim()}`,
+              )
               .join(", ")}
             className="flex min-h-11 flex-auto not-first:shrink-0 items-center justify-center gap-2.5 border-[#7fefff]/20 px-2.5 max-md:flex-wrap in-data-immersed:[@media(max-height:479px)]:flex-nowrap in-data-immersed:[@media(max-height:479px)]:border-l max-md:gap-x-1.5 max-md:gap-y-0 max-md:px-1.5 not-first:border-l hover:bg-[#7fefff]/10"
           >
@@ -172,7 +182,7 @@ export function TableNow({
                   className="shrink-0 self-center text-[#7fefff]"
                 />
                 <span className="text-[15px] font-semibold tabular-nums">
-                  {value}
+                  {waiting(shows, value) ? <Waiting className="w-8" /> : value}
                 </span>
                 {unit && (
                   <span className="text-[11px] text-[#c9bfae]">{unit}</span>

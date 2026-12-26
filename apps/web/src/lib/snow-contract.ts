@@ -78,11 +78,16 @@ export const resortSnowQuery = {
  * home and the resort cards. No answer means no values, never made-up ones.
  */
 export function useResortSnow() {
-  const { data } = useQuery(resortSnowQuery);
+  const { data, isPending } = useQuery(resortSnowQuery);
   return useMemo(() => {
     const items = data ?? [];
-    return { items, byResort: new Map(items.map((s) => [s.resortId, s])) };
-  }, [data]);
+    return {
+      items,
+      byResort: new Map(items.map((s) => [s.resortId, s])),
+      /** no answer yet, as against an answer without a value */
+      waiting: isPending,
+    };
+  }, [data, isPending]);
 }
 
 /**

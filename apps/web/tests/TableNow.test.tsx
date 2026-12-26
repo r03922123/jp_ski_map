@@ -75,4 +75,13 @@ describe("the valley's line on the table (SPEC-hakuba-table T7)", () => {
     }
     expect(document.querySelector("[data-now-sun]")).toBeNull();
   });
+
+  it("shows that its numbers are on their way", () => {
+    line({ snow: [], weather: [], snowWaiting: true, weatherWaiting: true });
+    for (const id of ["air", "lifts", "snow"]) {
+      expect(cell(id).querySelector("[data-waiting-value]")).not.toBeNull();
+      expect(cell(id)).not.toHaveTextContent("—");
+      expect(cell(id)).toHaveAccessibleName(/Loading…/);
+    }
+  });
 });

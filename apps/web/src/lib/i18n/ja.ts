@@ -498,6 +498,7 @@ export const ja: Messages = {
   passedWord: "（通過済み）",
   busStopsLabel: "停留所",
   loadingWord: "読み込み中…",
+  loadingTerrain: "山を読み込み中…",
   linesFailed: "路線を読み込めませんでした。",
   noLines: "この日に停車する路線はありません。",
   linesHere: "このバス停の路線",

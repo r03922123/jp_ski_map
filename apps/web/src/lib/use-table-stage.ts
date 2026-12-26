@@ -88,7 +88,12 @@ function raiseLabels(map: MapLibreMap): () => void {
         h: el.offsetHeight,
       };
     });
-    // not the attribution: it folds away on its own, and lies over the labels until then
+    // not the folding attribution, which lies over the labels only at first; the one that stays,
+    // on a wide screen, ends the room below
+    const credits =
+      box.querySelector<HTMLElement>(
+        ".maplibregl-ctrl-attrib:not(.maplibregl-compact)",
+      )?.offsetHeight ?? 0;
     const buttons: Box[] = Array.from(
       document.querySelectorAll(
         "[data-map-controls] > *, .maplibregl-ctrl-group, [data-trip-header], [data-projection-legend], [data-region-back], [data-table-now], [data-panels-back]",
@@ -109,7 +114,7 @@ function raiseLabels(map: MapLibreMap): () => void {
       left: Math.max(4, left, (pad.left ?? 0) - 12),
       right: clientWidth - Math.max(4, right),
       top: Math.max(4, top),
-      bottom: clientHeight - (pad.bottom ?? 0),
+      bottom: clientHeight - Math.max(pad.bottom ?? 0, credits),
     });
     for (const el of labels) {
       const { lift, slide } = places.get(el.dataset.resortMarker as string) ?? {

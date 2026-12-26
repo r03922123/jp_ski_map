@@ -499,6 +499,7 @@ export const en = {
   passedWord: "(passed)",
   busStopsLabel: "Bus stops",
   loadingWord: "Loading…",
+  loadingTerrain: "Loading the mountains…",
   linesFailed: "Couldn't load the lines.",
   noLines: "No line stops here that day.",
   linesHere: "Lines at this stop",
