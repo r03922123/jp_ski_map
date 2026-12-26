@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { flatValley, HAKUBA_VIEW, VALLEY_ENDS } from "@/lib/map-config";
+import {
+  flatValley,
+  HAKUBA_VIEW,
+  showsValley,
+  VALLEY_ENDS,
+} from "@/lib/map-config";
 
 // read, not imported: the deploy type-checks this file without the repo's data/ folder
 const resorts: { accessPoints: { coord: { lat: number } }[] }[] = JSON.parse(
@@ -38,5 +43,14 @@ describe("flatValley", () => {
     expect(tall.zoom).toBe(HAKUBA_VIEW.zoom);
     expect(tall.latitude).toBeCloseTo(HAKUBA_VIEW.latitude, 9);
     expect(flatValley(390, 844)).toBe(HAKUBA_VIEW);
+  });
+
+  // the opening view's centre is south of the village on a laptop, and "ホテル" then found
+  // other hotels first
+  it("is the whole valley, which a search takes the village for", () => {
+    const all = { south: 36.5, north: 36.8, west: 137.7, east: 138 };
+    expect(showsValley(all)).toBe(true);
+    expect(showsValley({ ...all, south: 36.65 })).toBe(false);
+    expect(showsValley({ ...all, west: 137.9 })).toBe(false);
   });
 });

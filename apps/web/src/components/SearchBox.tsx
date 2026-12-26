@@ -234,6 +234,8 @@ export function SearchBox({
   // biome-ignore lint/correctness/useExhaustiveDependencies: another place of the same name
   useEffect(() => {
     committed.current = label ?? "";
+    // the name of the last pick can come late: it must not replace the next place being typed
+    if (typed && document.activeElement === inputRef.current) return;
     setTyped(false);
     if (label) setText(label);
     // a box that mirrors the app (the To box) empties when the app clears it

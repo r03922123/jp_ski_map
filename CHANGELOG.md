@@ -15,6 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Place search** ([#264](https://github.com/r03922123/jp_ski_map/pull/264)): "coffee near Happo" lists only cafés, nearest first. The search box shows the start of a long text.
 - **Loading** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): resort labels appear with the terrain under them and with their numbers. A value on its way is a grey bar; "—" means nobody reports it.
 - **Clipping** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): on the flat map Jigatake's label stands clear of the credits, and the language buttons stay in sight with the layers menu open.
+- **Hotels in the village first**: with the whole valley on a laptop's flat map, a search ranks from Hakuba village again, not from the map's middle.
+- **Typing the next place**: the name of the place picked before no longer replaces it.
+
+### Added
+- **The e2e suite runs in CI** on every pull request, and a deploy waits for it ([SPEC-e2e-ci](docs/specs/SPEC-e2e-ci.md)).
 
 ### Documentation
 - [DATA-LICENSES.md](DATA-LICENSES.md) names hakubavalley.com, Weathernews and SURF&SNOW and what each is used for.

@@ -164,7 +164,66 @@ jobs:
       # as scripts/deploy-vercel.sh stages it: apps/web alone, without the repo's data/
       - name: Build
         run: rm -rf ../../data && pnpm build
-      # E2E needs Valhalla (≈10 min tile build) and live upstreams; run locally with `pnpm e2e`.
+
+  # What runs, what doesn't and why: apps/web/playwright.ci.config.ts and SPEC-e2e-ci
+  e2e:
+    name: e2e (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: table, args: "--project=table --workers=1" }
+          # one worker each: two software-3D pages on one runner starve each other of frames
+          - { part: flows 1/8, args: "--project=flows --workers=1 --shard=1/8" }
+          - { part: flows 2/8, args: "--project=flows --workers=1 --shard=2/8" }
+          - { part: flows 3/8, args: "--project=flows --workers=1 --shard=3/8" }
+          - { part: flows 4/8, args: "--project=flows --workers=1 --shard=4/8" }
+          - { part: flows 5/8, args: "--project=flows --workers=1 --shard=5/8" }
+          - { part: flows 6/8, args: "--project=flows --workers=1 --shard=6/8" }
+          - { part: flows 7/8, args: "--project=flows --workers=1 --shard=7/8" }
+          - { part: flows 8/8, args: "--project=flows --workers=1 --shard=8/8" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked --project services/api
+      - uses: pnpm/action-setup@v4.4.0
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - name: Install the web app and Chromium
+        run: |
+          pnpm --dir apps/web install --frozen-lockfile
+          pnpm --dir apps/web exec playwright install --with-deps chromium
+      - name: Download the route tiles this commit names
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hash=$(cut -d' ' -f1 infra/valhalla/hakuba-tiles.sha256)
+          gh release download "tiles-${hash:0:12}" --pattern valhalla_tiles.tar \
+            --dir infra/valhalla/custom_files/hakuba
+          (cd infra/valhalla/custom_files/hakuba && sha256sum -c ../../hakuba-tiles.sha256)
+      - name: Tests
+        working-directory: apps/web
+        run: pnpm exec playwright test -c playwright.ci.config.ts ${{ matrix.args }}
+      # what each failed or retried test had on its page (error-context.md, a screenshot); no trace
+      - name: Keep the failed pages
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ strategy.job-index }}
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   search-worker:
     runs-on: ubuntu-latest
@@ -217,7 +276,7 @@ jobs:
     if: >-
       github.repository == 'r03922123/jp_ski_map' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && vars.DEPLOY_PAUSED != 'true'
-    needs: [api, gtfs, mcp, pipeline, ml-search, ml-timetable-vlm, web, search-worker, deploy-script, claude-hooks, docs]
+    needs: [api, gtfs, mcp, pipeline, ml-search, ml-timetable-vlm, web, e2e, search-worker, deploy-script, claude-hooks, docs]
     runs-on: ubuntu-latest
     environment: production
     concurrency:

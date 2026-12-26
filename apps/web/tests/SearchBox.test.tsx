@@ -438,6 +438,27 @@ describe("SearchBox", () => {
     ).toBeInTheDocument();
   });
 
+  it("a name that comes late doesn't replace what is being typed", () => {
+    vi.spyOn(api, "fetchSuggestions").mockResolvedValue([]);
+    const client = new QueryClient();
+    const box = (label?: string) => (
+      <QueryClientProvider client={client}>
+        <SearchBox onSelect={() => {}} near={NEAR} label={label} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(box());
+    const input = screen.getByRole("combobox");
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "Hotel Grace" } });
+    rerender(box("Hakuba Tokyu Hotel"));
+    expect(input).toHaveValue("Hotel Grace");
+
+    // with nobody in the box, the app's name goes in
+    act(() => input.blur());
+    rerender(box("Hotel Hakuba"));
+    expect(input).toHaveValue("Hotel Hakuba");
+  });
+
   it("names each kind of place in Japanese", async () => {
     localStorage.setItem("hakuba:locale", "ja");
     const cafe = {

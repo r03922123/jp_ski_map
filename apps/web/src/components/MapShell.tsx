@@ -65,7 +65,7 @@ import {
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
-import { HAKUBA_VIEW } from "@/lib/map-config";
+import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
 import { firstSunnyHour, PROJECTIONS, type Projection } from "@/lib/projection";
@@ -709,12 +709,10 @@ export function MapShell() {
   const menuUp = useRef(false);
   menuUp.current = layersOpen;
 
-  // the whole valley on the table is no place looked at: search from the village, as on the
-  // map's opening view
-  const near =
-    in3D && atHome && !area
-      ? { lat: HAKUBA_VIEW.latitude, lng: HAKUBA_VIEW.longitude }
-      : viewCentre;
+  // the whole valley is no place looked at: search from the village
+  const near = (in3D ? atHome && !area : view && showsValley(view.bbox))
+    ? { lat: HAKUBA_VIEW.latitude, lng: HAKUBA_VIEW.longitude }
+    : viewCentre;
 
   // the legend says what the numbers are (new snow is an estimate): under a card it is gone,
   // and so are they

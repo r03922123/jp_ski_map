@@ -116,8 +116,8 @@ Ranked by how much map area the fix gains, then by size.
 
 ## Testing strategy
 
-- The Playwright spec above runs locally with `pnpm --dir apps/web e2e e2e/layout-share.spec.ts` (CI runs no e2e:
-  it needs Valhalla). Point `E2E_BASE_URL` at one running `pnpm dev`. Next 16.4.3's `next dev` exits on every
+- The Playwright spec above runs with `pnpm --dir apps/web e2e e2e/layout-share.spec.ts` (and in CI:
+  SPEC-e2e-ci). Point `E2E_BASE_URL` at one running `pnpm dev`. Next 16.4.3's `next dev` exits on every
   other start to show a security-upgrade notice, so runs that start their own server alternate with "connection
   refused".
 - Each later fix PR turns its gap row into an assertion. For example "L1 visible map ≥ X% at 393×852" goes in
