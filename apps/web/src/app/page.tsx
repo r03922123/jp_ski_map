@@ -9,6 +9,7 @@ export async function generateMetadata({
   searchParams,
 }: PageProps<"/">): Promise<Metadata> {
   const { area } = await searchParams;
+  await connection(); // the picture's address has the time in it
   return linkPreview(typeof area === "string" ? area : null, new Date());
 }
 
