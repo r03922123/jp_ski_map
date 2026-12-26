@@ -24,6 +24,7 @@ import {
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
 import { Hero, heroPose } from "@/components/HeroMarker";
+import { HotelButton } from "@/components/HotelButton";
 import { ImportDialog } from "@/components/ImportDialog";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ModePanel } from "@/components/ModePanel";
@@ -42,6 +43,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { SavedPanel } from "@/components/SavedPanel";
 import { CategoryChips, SearchBox } from "@/components/SearchBox";
 import { StampMoment } from "@/components/StampMoment";
+import { StartOffers } from "@/components/StartOffers";
 import { TableNow } from "@/components/TableNow";
 import {
   AddDestinationButton,
@@ -396,7 +398,12 @@ export function MapShell() {
       setSavedOpen(true);
     }
   };
-  const clearTo = () => edit({ type: "destinationCleared" });
+  // nowhere to go is the whole valley on the table again, also with a start
+  const clearTo = () => {
+    edit({ type: "destinationCleared" });
+    card.close();
+    frameValley();
+  };
   function pickEndpoint(
     coord: Coord,
     name: string | null = null,
@@ -515,9 +522,14 @@ export function MapShell() {
           }
           save={
             // a saved place at that spot (My hotel's lodging pin) is that place, not a new pin
-            <SaveButton
-              place={placeAt(savedState, pin.coord) ?? pinPlace(pin)}
-            />
+            <>
+              <SaveButton
+                place={placeAt(savedState, pin.coord) ?? pinPlace(pin)}
+              />
+              <HotelButton
+                place={placeAt(savedState, pin.coord) ?? pinPlace(pin)}
+              />
+            </>
           }
         />
       );
@@ -568,10 +580,13 @@ export function MapShell() {
   // until the next such change
   // (hasDestination, so that a linked resort counts before the resorts have loaded)
   const planning = noStart && !showToBox && !hasDestination;
-  const [wasPlanning, setWasPlanning] = useState<boolean | null>(null);
-  if (linkRead && wasPlanning !== planning) {
-    setWasPlanning(planning);
-    if (wasPlanning !== null) setPickedView(null);
+  const stage = planning ? "plan" : hasDestination ? "trip" : "start";
+  const [lastStage, setLastStage] = useState<typeof stage | null>(null);
+  if (linkRead && lastStage !== stage) {
+    setLastStage(stage);
+    // a removed destination leaves the field, though its start stays
+    if (lastStage !== null)
+      setPickedView(lastStage === "trip" && stage === "start" ? "table" : null);
   }
   const mapView: MapMode = piloting
     ? "field"
@@ -582,10 +597,7 @@ export function MapShell() {
     resorts.data?.find((r) => r.id === id)?.id ?? null;
   const cardResort = card.onMap?.kind === "resort" ? card.onMap.id : null;
   const wantedArea =
-    mapView !== "table" ||
-    hasDestination ||
-    routeSetup ||
-    filledStops.length > 0
+    mapView !== "table" || hasDestination || filledStops.length > 0
       ? null
       : (known(cardResort) ?? (resorts.data ? known(area) : area));
   if (linkRead && wantedArea !== area) setArea(wantedArea);
@@ -760,6 +772,7 @@ export function MapShell() {
                     setSavedOpen(false);
                     setExplorePlace(null);
                     setRouteSetup(true);
+                    edit({ type: "planOpened" });
                     focusTripHeader();
                   }}
                 >
@@ -835,6 +848,26 @@ export function MapShell() {
                   disabled={!canSwap}
                   onClick={() => edit({ type: "swapped" })}
                 />
+              }
+              startOffers={
+                linkRead &&
+                origin === null && (
+                  <StartOffers
+                    hotel={
+                      hotel && hotel.id !== toPlace?.id ? hotel.name : null
+                    }
+                    onHotel={() => {
+                      if (hotel)
+                        edit({
+                          type: "startSet",
+                          start: { by: "saved", place: hotel },
+                        });
+                    }}
+                    onLocate={locateMe}
+                    locating={locating}
+                    error={locateError}
+                  />
+                )
               }
               saveDestination={toPlace && <SaveButton place={toPlace} />}
               categories={
@@ -1471,6 +1504,11 @@ export function MapShell() {
                 // asked for, the model gets the whole screen
                 setFolded(next === "table" && planning && atHome);
                 handMoved.current = false;
+                if (next === "table") {
+                  card.close();
+                  setArea(null);
+                  frameValley();
+                }
               }}
               className="surface flex size-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold leading-none text-slate-800"
             >

@@ -76,6 +76,22 @@ describe("decideCamera", () => {
     expect(step({ route: ROUTE, pin: PIN })).toBeNull();
   });
 
+  it("the valley asked for goes before the route's frame and a lone end, once", () => {
+    const step = newCamera();
+    expect(step({ route: ROUTE })?.kind).toBe("fitRoute");
+    // the Table button: the turn is due as well, which alone would frame the route again
+    const asked = { route: ROUTE, table: true, valley: { key: "1" } };
+    expect(step(asked)).toEqual({ kind: "panorama" });
+    expect(step(asked)).toBeNull();
+    // back on the field, the route has the view
+    expect(step({ ...asked, table: false })?.kind).toBe("fitRoute");
+    // the destination goes: its start alone must not pull the camera in
+    expect(step({ lone: LONE, table: true, valley: { key: "2" } })).toEqual({
+      kind: "panorama",
+    });
+    expect(step({ lone: LONE, table: true, valley: { key: "2" } })).toBeNull();
+  });
+
   it("the route waits while a ski card is open, and closing it fits the route again", () => {
     const step = newCamera();
     expect(step({ route: ROUTE })?.kind).toBe("fitRoute");

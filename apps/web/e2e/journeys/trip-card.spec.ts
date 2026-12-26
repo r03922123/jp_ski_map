@@ -347,11 +347,16 @@ for (const device of DEVICES) {
       await expect(directions(page)).toBeVisible();
     });
 
-    test("Bus: the card has Directions and Save only", async ({ page }) => {
+    test("Bus: the card has Directions, My hotel and Save only", async ({
+      page,
+    }) => {
       await page.goto(`/?from=${STATION}&mode=bus`);
 
       await expect(directions(page)).toBeVisible({ timeout: 15_000 });
-      await expect(placeCard(page).getByRole("button")).toHaveCount(2);
+      await expect(
+        placeCard(page).getByRole("button", { name: "Set as My hotel" }),
+      ).toBeVisible();
+      await expect(placeCard(page).getByRole("button")).toHaveCount(3);
     });
 
     test("Directions here on a resort result selects it as the destination", async ({

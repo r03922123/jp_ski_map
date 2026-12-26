@@ -52,6 +52,7 @@ export function TripCard({
   onClose,
   saved,
   saveDestination,
+  startOffers,
   placeCard,
   hidePlaceCardOnPhone = false,
   planRoute,
@@ -67,6 +68,8 @@ export function TripCard({
   saved: ReactNode;
   /** ☆ beside the To box (v1.18) */
   saveDestination: ReactNode;
+  /** under two bars while From is empty */
+  startOffers?: ReactNode;
   /** under the one bar once there is a start (v1.13 rule 2) */
   placeCard: ReactNode;
   /** a card is open at the bottom: one place at a time (v1.38) */
@@ -125,6 +128,7 @@ export function TripCard({
           </>
         )}
       </div>
+      {twoBars && startOffers}
       {!twoBars && categories}
       {!twoBars && placeCard && (
         <div className={hidePlaceCardOnPhone ? "max-md:hidden" : undefined}>

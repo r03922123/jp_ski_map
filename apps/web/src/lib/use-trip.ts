@@ -84,6 +84,8 @@ export type TripEvent =
     }
   | { type: "destinationCleared" }
   | { type: "tripCancelled" }
+  // Plan route: both boxes open, with My hotel in From
+  | { type: "planOpened" }
   // Go here, a saved place's or a pin's
   | { type: "pointChosen"; point: TripPoint }
   // the place card's Directions: the start becomes the destination
@@ -324,6 +326,7 @@ export function editTrip(
 ): { trip: TripState; opens?: TripOpens } {
   const next = applyEdit(trip, event, world);
   const hotel = world.savedPlaces.find((p) => p.label === "hotel");
+  if (event.type === "planOpened") return { trip: fillStart(trip, hotel) };
   const setsOut =
     (event.type === "resortChosen" ||
       event.type === "destinationChosen" ||
@@ -370,6 +373,8 @@ function applyEdit(
           stops: [],
         },
       };
+    case "planOpened": // editTrip fills the start in
+      return { trip };
     case "pointChosen":
       return { trip: { ...trip, point: event.point } };
     case "directions": {

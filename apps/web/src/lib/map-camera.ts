@@ -46,7 +46,8 @@ export type CameraWishes = {
   table: boolean;
   /** Nothing is picked on the table: the whole valley. Due before the map has loaded. */
   home: { key: string; across?: boolean } | null;
-  /** The region was left for the whole valley: once per key, on the flat map too. */
+  /** The whole valley was asked for (a region or a destination left, the Table button): once
+   *  per key, on the flat map too, and before the route's own frame. */
   valley?: { key: string; across?: boolean } | null;
 };
 
@@ -96,8 +97,8 @@ export type CameraCommand =
 
 /**
  * The one camera move to make now, and what the camera then remembers. Wishes due at the
- * same time go by rank: follow camera, ski frame, dropped pin, search flight, lone end,
- * route fit, the table's panorama, a change of tilt. A lower one counts as served, since
+ * same time go by rank: follow camera, ski frame, dropped pin, search flight, the valley when
+ * it is asked for, lone end, route fit, the table as it opens, a change of tilt. A lower one counts as served, since
  * MapLibre's next move would replace it.
  */
 export function decideCamera(
@@ -145,9 +146,10 @@ export function decideCamera(
     }) ||
     (pin && { kind: "centre", at: pin.at }) ||
     (flyTo && { kind: "fly", at: [flyTo.lng, flyTo.lat] }) ||
+    (valley && { kind: "panorama" }) ||
     (lone && !w.inView(lone.at) && { kind: "centre", at: lone.at }) ||
     (route && !pinReplacedCard && fitRoute(route)) ||
-    ((home || valley) && { kind: "panorama" }) ||
+    (home && { kind: "panorama" }) ||
     (turned && free && !w.piloting && { kind: "tilt" }) ||
     null;
   return {
