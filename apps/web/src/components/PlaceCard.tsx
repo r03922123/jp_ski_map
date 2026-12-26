@@ -127,7 +127,11 @@ export function PlaceCard({
             {t.busesFromHere}
           </button>
         )}
-        <HotelButton place={place} />
+        <HotelButton
+          place={place}
+          // on a phone a resort is one line here; its page has the button
+          className={resort ? "max-md:hidden" : undefined}
+        />
         {!resort && !onStart && (
           <SaveButton place={place} className="ml-auto" />
         )}

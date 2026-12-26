@@ -767,7 +767,7 @@ export function MapShell() {
                   ref={planRouteButton}
                   type="button"
                   disabled={!linkRead}
-                  className="inline-flex min-h-11 items-center justify-center gap-1 shrink-0 rounded-xl px-3 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 shrink-0 rounded-xl px-3 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
                   onClick={() => {
                     setSavedOpen(false);
                     setExplorePlace(null);
@@ -776,8 +776,15 @@ export function MapShell() {
                     focusTripHeader();
                   }}
                 >
-                  <Route className="hidden sm:block" size={16} aria-hidden />{" "}
-                  {t.planRoute}
+                  {/* the icon alone while someone types: the search box needs the room */}
+                  <Route
+                    className="hidden sm:block group-has-[input:focus]/bar:block"
+                    size={16}
+                    aria-hidden
+                  />
+                  <span className="group-has-[input:focus]/bar:sr-only">
+                    {t.planRoute}
+                  </span>
                 </button>
               }
               from={

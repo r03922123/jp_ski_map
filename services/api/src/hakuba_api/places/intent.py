@@ -27,24 +27,29 @@ FOOD_TAGS = (
     "shop:coffee",
 )
 COFFEE_TAGS = ("amenity:cafe", "shop:coffee")
+BAR_TAGS = ("amenity:bar", "amenity:pub")
+BAKERY_TAGS = ("shop:bakery",)
 ONSEN_TAGS = ("amenity:public_bath", "leisure:spa", "natural:hot_spring")
 
-# word → (category, whether it asks for coffee in particular)
-_WORDS: dict[str, tuple[Category, bool]] = {
-    **{w: ("food", True) for w in ("coffee", "cafe", "café", "cafes", "cafés", "espresso",
+# word → (category, the OSM tags that answer it): "coffee" is answered by cafés alone, and
+# never filled up with restaurants, which a skier who asked for coffee did not ask for
+_WORDS: dict[str, tuple[Category, tuple[str, ...]]] = {
+    **{w: ("food", COFFEE_TAGS) for w in ("coffee", "cafe", "café", "cafes", "cafés", "espresso",
                                    "latte", "かふぇ", "こーひー", "珈琲", "喫茶")},
-    **{w: ("food", False) for w in ("food", "eat", "restaurant", "restaurants", "ramen",
-                                    "sushi", "soba", "udon", "pizza", "burger", "bakery",
-                                    "bar", "bars", "pub", "izakaya", "beer", "drink", "drinks",
+    **{w: ("food", BAR_TAGS) for w in ("bar", "bars", "pub", "beer")},
+    **{w: ("food", BAKERY_TAGS) for w in ("bakery",)},
+    **{w: ("food", FOOD_TAGS) for w in ("food", "eat", "restaurant", "restaurants", "ramen",
+                                    "sushi", "soba", "udon", "pizza", "burger",
+                                    "izakaya", "drink", "drinks",
                                     "lunch", "dinner", "breakfast", "brunch", "dining",
                                     "れすとらん", "らーめん", "ラーメン", "居酒屋", "食事")},
-    **{w: ("onsen", False) for w in ("onsen", "onsens", "spa", "bath", "baths", "温泉",
+    **{w: ("onsen", ONSEN_TAGS) for w in ("onsen", "onsens", "spa", "bath", "baths", "温泉",
                                      "日帰り温泉", "銭湯")},
 }  # fmt: skip
-_PHRASES: dict[str, tuple[Category, bool]] = {
-    "hot spring": ("onsen", False),
-    "hot springs": ("onsen", False),
-    "public bath": ("onsen", False),
+_PHRASES: dict[str, tuple[Category, tuple[str, ...]]] = {
+    "hot spring": ("onsen", ONSEN_TAGS),
+    "hot springs": ("onsen", ONSEN_TAGS),
+    "public bath": ("onsen", ONSEN_TAGS),
 }
 _PLACE_WORDS = frozenset({"near", "in", "at", "around", "by", "close", "to", "nearby", "の近く"})
 _FILLER = frozenset({"a", "the", "some", "good", "best", "place", "places", "for", "get", "me",
@@ -55,11 +60,11 @@ _SPLIT = re.compile(r"\s+")
 @dataclass(frozen=True)
 class Intent:
     category: Category
-    coffee: bool  # the query asks for coffee in particular: cafés come first
+    tags: tuple[str, ...]  # the OSM tags of what was asked for, and of nothing else
     anchor: str | None  # the place after "near" ("happo"), resolved against the index
 
 
-def _hit(word: str) -> tuple[Category, bool] | None:
+def _hit(word: str) -> tuple[Category, tuple[str, ...]] | None:
     return _WORDS.get(word) or _PHRASES.get(word.replace("_", " "))
 
 
@@ -80,7 +85,7 @@ def parse_intent(query: str) -> Intent | None:
             if head is None or head.anchor is not None:
                 return None
             return replace(head, anchor=name.replace("_", " ") or None)
-    found: list[tuple[Category, bool]] = []
+    found: list[tuple[Category, tuple[str, ...]]] = []
     rest: list[str] = []
     for w in words:
         hit = _hit(w)
@@ -98,4 +103,7 @@ def parse_intent(query: str) -> Intent | None:
         if place_word != 0:
             return None
         anchor = " ".join(w for w in rest if w not in _PLACE_WORDS) or None
-    return Intent(category=found[0][0], coffee=any(c for _, c in found), anchor=anchor)
+    # "coffee bakery" asks for both; "food" beside a narrower word adds nothing ("coffee, food")
+    narrow = [tags for _, tags in found if tags != FOOD_TAGS] or [found[0][1]]
+    tags = tuple(dict.fromkeys(t for ts in narrow for t in ts))
+    return Intent(category=found[0][0], tags=tags, anchor=anchor)

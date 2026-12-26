@@ -393,7 +393,7 @@ export function SearchBox({
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         placeholder={placeholder}
-        className={`w-full rounded-full border bg-background py-2 ${text ? "pr-10" : "pr-2"} text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen ? "pl-12" : searchIcon ? "pl-9" : "pl-4"}`}
+        className={`w-full rounded-full border bg-background py-2 ${text ? "pr-10" : "pr-2"} text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen || searchIcon ? "pl-9" : "pl-4"}`}
         value={text}
         onChange={(e) => {
           setTyped(true);
@@ -406,6 +406,8 @@ export function SearchBox({
         // keeps focus, so a pick never blurs first; on touch, choose() blurs after
         // onSelect and its own setText(s.name) wins
         onBlur={(e) => {
+          // typing scrolled a long text to its end; at rest it is read from its start
+          e.currentTarget.scrollLeft = 0;
           // Tab onto a chip in the panel is still in the search
           if (panelRef.current?.contains(e.relatedTarget)) return;
           leave();
