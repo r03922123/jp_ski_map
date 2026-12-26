@@ -21,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A search that failed says so**: when the map service behind "coffee near Happo" is slow or down, the box says that search is unavailable. It said "No matches found".
 - **Loading, with saved places**: a saved place's star no longer stands on the loading text.
 
+### Changed
+- **The map layers open as a sheet on a phone** ([#266](https://github.com/r03922123/jp_ski_map/pull/266)), with the model in view above it. Close and the language stay on its foot, and the button counts the layers that are on.
+
 ### Added
 - **The e2e suite runs in CI** on every pull request, and a deploy waits for it ([SPEC-e2e-ci](docs/specs/SPEC-e2e-ci.md)).
 
