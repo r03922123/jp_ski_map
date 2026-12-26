@@ -1,10 +1,11 @@
 import { Marker } from "react-map-gl/maplibre";
+import { NewSnow, useNewSnowName } from "@/components/NewSnow";
 import type { Resort, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Projection } from "@/lib/projection";
 import { shortResortName } from "@/lib/resort-name";
-import { fmtCm, type ResortSnow } from "@/lib/snow-contract";
-import { isStale } from "@/lib/snow-source";
+import { fmtCm, headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
+import { isStale, readSource, sourceTime } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 import { span } from "@/lib/valley-now";
 
@@ -38,6 +39,7 @@ export function ResortMarkers({
   onSelectResort: (id: string) => void;
 }) {
   const { locale, t } = useI18n();
+  const newSnowName = useNewSnowName();
   const now = useNow(60_000);
   return resorts
     .filter((r) => !shownResortIds || shownResortIds.includes(r.id))
@@ -48,9 +50,27 @@ export function ResortMarkers({
       const w = weatherByResort?.get(r.id);
       const s = snowByResort?.get(r.id);
       const closed = w?.isOpen === false;
+      const fresh = headlineNewSnow(s);
+      // where the number shown is from, and when: the same time as in the list and on the page
+      const [from, at] =
+        projection === "snow"
+          ? [s?.newSnowSource, s?.newSnowAsOf]
+          : projection === "lifts"
+            ? [s?.lifts?.source, s?.lifts?.asOf]
+            : projection === "air"
+              ? [s?.temperatureSource, s?.temperatureAsOf]
+              : [s?.source, s?.asOf];
+      const read = readSource(from);
+      const provenance =
+        read && at
+          ? `${{ reported: t.kindReported, model: t.kindModel, forecast: t.kindForecast }[read.kind]} · ${read.provider} · ${sourceTime(at, now, locale)}`
+          : undefined;
       const projected =
         projection === "snow"
-          ? { name: t.projectionTitle.snow, value: fmtCm(s?.newSnowCm) }
+          ? {
+              name: newSnowName(s),
+              value: `${fmtCm(fresh?.cm)}${fresh?.reported === false ? ` ${t.estShort}` : ""}`,
+            }
           : projection === "lifts"
             ? {
                 name: t.liftsRunning,
@@ -83,12 +103,15 @@ export function ResortMarkers({
         >
           <button
             type="button"
+            title={provenance}
+            data-as-of={at}
             // all it shows, in words: a label replaces the text inside
             aria-label={[
               locale === "ja" ? r.name.ja : r.name.en,
               closed && t.closedNow,
               s && `${t.snowReportedDepth} ${fmtCm(s.reportedDepthCm)}`,
               projected && `${projected.name} ${projected.value}`,
+              provenance,
             ]
               .filter(Boolean)
               .join(", ")}
@@ -116,7 +139,11 @@ export function ResortMarkers({
                 data-projected={projection}
                 className="font-bold leading-tight tabular-nums"
               >
-                {projected.value}
+                {projection === "snow" ? (
+                  <NewSnow snow={s} unit />
+                ) : (
+                  projected.value
+                )}
               </span>
             )}
             {s && !projected && !selected && !cardOpen && (

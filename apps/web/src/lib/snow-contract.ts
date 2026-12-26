@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { fetchResortSnow, type ResortSnow } from "@/lib/api";
+import { readSource } from "@/lib/snow-source";
 
 /** The API's record (services/api snow/conditions.py), generated into api-types.ts. */
 export type { ResortSnow } from "@/lib/api";
@@ -96,6 +97,20 @@ export function headlineDepth(
   if (snow?.summitDepthCm != null)
     return { cm: snow.summitDepthCm, reported: false };
   return null;
+}
+
+/**
+ * The one new-snow figure: today's as the resort reports it, else the model's past 24 h. A
+ * source we can't read counts as an estimate, so nothing passes for a report by accident.
+ */
+export function headlineNewSnow(
+  snow: ResortSnow | null | undefined,
+): { cm: number; reported: boolean } | null {
+  if (snow?.newSnowCm == null) return null;
+  return {
+    cm: snow.newSnowCm,
+    reported: readSource(snow.newSnowSource)?.kind === "reported",
+  };
 }
 
 // The measuring points the resorts publish (seen 2026-12-22), for readers without Japanese

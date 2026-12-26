@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 
 from hakuba_api.common.models import ApiModel
 from hakuba_api.snow.surface import Surface
@@ -21,7 +21,8 @@ class SnowDepth(ApiModel):
 
 
 class NewSnow(ApiModel):
-    """Centimetres; None when any hour in the window is missing (never 0)."""
+    """Centimetres. The four windows are the model's, None when any hour in one is missing
+    (never 0). `reported` is the resort's own "today's snowfall" and wins over `past24h`."""
 
     # to_camel would turn past24h into past24H; these names are already wire-ready
     model_config = ConfigDict(alias_generator=None)
@@ -30,6 +31,9 @@ class NewSnow(ApiModel):
     past72h: float | None
     next24h: float | None
     next72h: float | None
+    reported: float | None = None
+    provider: str = "Open-Meteo model estimate"  # of `reported`, else of `past24h`
+    as_of: datetime | None = Field(default=None, serialization_alias="asOf")
 
 
 class SummitTemps(ApiModel):

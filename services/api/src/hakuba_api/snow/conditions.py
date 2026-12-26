@@ -12,7 +12,7 @@ from typing import Literal
 
 from hakuba_api.catalog.models import Resort
 from hakuba_api.common.models import ApiModel
-from hakuba_api.snow.models import LiftStatus, SnowDepth, SnowReport, SummitTemps
+from hakuba_api.snow.models import LiftStatus, NewSnow, SnowDepth, SnowReport, SummitTemps
 from hakuba_api.snow.reported import RESORT_REPORT, ReportedDepth, ReportedSnow
 from hakuba_api.snow.surface import surface_of
 from hakuba_api.snow.weathernews import WeathernewsFcst
@@ -28,7 +28,7 @@ class ResortSnow(ApiModel):
     resort_id: str
     base_depth_cm: int | None
     summit_depth_cm: int | None
-    new_snow_cm: float | None  # past 24 h at the summit
+    new_snow_cm: float | None  # the resort's "today", else the model's past 24 h at the summit
     temperature_c: float | None  # forecast for the current hour, at `elevation_m`
     elevation_m: int | None  # elevation the temperature refers to; None = model terrain height
     source: str  # of the depth
@@ -48,6 +48,11 @@ def headline_depth_cm(depth: SnowDepth) -> int | None:
     return depth.reported if depth.source == "reported" else depth.summit
 
 
+def headline_new_snow_cm(new: NewSnow) -> float | None:
+    """The one new-snow figure: what the resort reports, else the model's past 24 h."""
+    return new.past24h if new.reported is None else new.reported
+
+
 def with_reported(report: SnowReport, reported: ReportedSnow | None, now: datetime) -> SnowReport:
     """The model's report with what is reported or forecast by Weathernews put ahead of it."""
     if reported is None:
@@ -55,6 +60,10 @@ def with_reported(report: SnowReport, reported: ReportedSnow | None, now: dateti
     update: dict[str, object] = {}
     if reported.depth is not None:
         update["depth_cm"] = _reported_depth(reported.depth)
+    if (new := reported.new_snow) is not None:
+        update["new_snow_cm"] = report.new_snow_cm.model_copy(
+            update={"reported": float(new.cm), "provider": new.provider, "as_of": new.as_of}
+        )
     if (temps := _forecast_temps(reported.forecast, now)) is not None:
         update["temp_c"] = temps
     if (lifts := reported.lifts) is not None:
@@ -102,7 +111,7 @@ def resort_snow(report: SnowReport, resort: Resort) -> ResortSnow:
         resort_id=report.resort_id,
         base_depth_cm=depth.base,
         summit_depth_cm=depth.summit,
-        new_snow_cm=report.new_snow_cm.past24h,
+        new_snow_cm=headline_new_snow_cm(report.new_snow_cm),
         temperature_c=temps.summit_now,
         elevation_m=elevation,
         source=depth.provider if known else NO_DEPTH,
@@ -110,8 +119,8 @@ def resort_snow(report: SnowReport, resort: Resort) -> ResortSnow:
         depth_source=depth.source if known else None,
         reported_depth_cm=depth.reported,
         reported_depth_at=depth.reported_at,
-        new_snow_as_of=report.as_of,
-        new_snow_source="Open-Meteo model estimate",
+        new_snow_as_of=report.new_snow_cm.as_of or report.as_of,
+        new_snow_source=report.new_snow_cm.provider,
         temperature_source=temps.source,
         temperature_as_of=temps.as_of or report.as_of,
         lifts=report.lifts,

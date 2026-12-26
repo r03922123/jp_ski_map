@@ -376,12 +376,12 @@ test.describe("on a device that keeps up", () => {
     const legend = page.locator("[data-projection-legend]");
     await pick("snow");
     await expect(legend).toHaveAttribute("data-projection-legend", "snow");
-    await expect(legend).toContainText(/Model estimate/);
+    await expect(legend).toContainText(/Reported|Model estimate/);
     await expect(page.locator("[data-projected=snow]")).toHaveCount(10);
     for (const text of await page
       .locator("[data-projected=snow]")
       .allInnerTexts())
-      expect(text).toMatch(/^(\d+ cm|—)$/);
+      expect(text).toMatch(/^((<1|\d+) cm( est\.)?|—)$/);
 
     // the bus lines hide the depths, not what is projected
     const snow = page.locator("[data-projected=snow]");

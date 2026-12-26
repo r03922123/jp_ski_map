@@ -13,6 +13,7 @@ import {
   Thermometer,
   Wind,
 } from "lucide-react";
+import { estimatedCm } from "@/components/NewSnow";
 import type { ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Projection } from "@/lib/projection";
@@ -109,9 +110,18 @@ export function TableNow({
       parts: [
         {
           Icon: Snowflake,
-          name: t.mostNewSnow,
-          value: v.newSnowCm === null ? "—" : String(Math.round(v.newSnowCm)),
-          unit: v.newSnowCm === null ? "" : "cm",
+          name:
+            v.newSnow?.reported === false ? t.mostNewSnowModel : t.mostNewSnow,
+          value: !v.newSnow
+            ? "—"
+            : v.newSnow.reported
+              ? String(Math.round(v.newSnow.cm))
+              : estimatedCm(v.newSnow.cm),
+          unit: !v.newSnow
+            ? ""
+            : v.newSnow.reported
+              ? "cm"
+              : `cm ${t.estShort}`,
         },
       ],
     },

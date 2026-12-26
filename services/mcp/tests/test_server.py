@@ -33,6 +33,7 @@ RESORT_SNOW = {
     "reportedDepthCm": None,
     "reportedDepthAt": None,
     "newSnowSource": "Open-Meteo model estimate",
+    "newSnowAsOf": "2026-12-27T07:00:00+09:00",
     "temperatureSource": "Weathernews forecast",
     "temperatureAsOf": "2026-12-27T07:00:00+09:00",
 }
@@ -97,6 +98,7 @@ def test_rank_resorts_maps_params_drops_none_and_trims() -> None:
         "walkMin": 10.0,
         "reportedDepthCm": None,
         "summitDepthCm": 120,
+        "reportedNewSnowCm": None,
         "newSnow24hCm": 12.0,
         "snowAsOf": "2026-12-27T07:00",  # the API serves an older report in an outage
     }
@@ -284,6 +286,7 @@ def test_snow_conditions_trims_each_resorts_snow() -> None:
             "resortId": "happo-one",
             "summitDepthCm": 120,
             "baseDepthCm": 40,
+            "reportedNewSnowCm": None,
             "newSnowPast24hCm": 12.0,
             "newSnowNext24hCm": 5.0,
             "newSnowNext72hCm": 9.0,
@@ -293,6 +296,7 @@ def test_snow_conditions_trims_each_resorts_snow() -> None:
             "source": "Open-Meteo model estimate",
             "snowAsOf": "2026-12-27T07:00",
             "newSnowSource": "Open-Meteo model estimate",
+            "newSnowAsOf": "2026-12-27T07:00",
             "temperatureC": -6.5,
             "elevationM": 1831,
             "temperatureSource": "Weathernews forecast",

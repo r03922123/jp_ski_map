@@ -13,7 +13,7 @@ import {
 } from "@/lib/projection";
 import { shortResortName } from "@/lib/resort-name";
 import type { ResortSnow } from "@/lib/snow-contract";
-import { oldestBySource } from "@/lib/snow-source";
+import { timesBySource } from "@/lib/snow-source";
 import { cn } from "@/lib/utils";
 import { span, valleyNow } from "@/lib/valley-now";
 import { weatherKindOf } from "@/lib/weather-ui";
@@ -101,10 +101,12 @@ export function ProjectionLegend({
             ]}
           />
           <Sources
-            of={snow.map((s) => ({
-              source: s.newSnowSource,
-              at: s.newSnowAsOf,
-            }))}
+            of={snow
+              .filter((s) => s.newSnowCm !== null)
+              .map((s) => ({
+                source: s.newSnowSource,
+                at: s.newSnowAsOf,
+              }))}
           />
         </>
       )}
@@ -228,8 +230,8 @@ function Swatches({ items }: { items: { color: string; label: string }[] }) {
   );
 }
 
-function Sources({ of }: { of: Parameters<typeof oldestBySource>[0] }) {
-  return oldestBySource(of).map((s) => (
+function Sources({ of }: { of: Parameters<typeof timesBySource>[0] }) {
+  return timesBySource(of).map((s) => (
     <SourceLabel key={s.source} {...s} className="mt-1" />
   ));
 }

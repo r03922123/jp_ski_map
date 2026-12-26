@@ -1,11 +1,12 @@
-"""Resort-reported snow depth, snow surface and lift status from hakubavalley.com
+"""Resort-reported snow depth, new snow, snow surface and lift status from hakubavalley.com
 (SPEC-snow-conditions).
 
 One server-rendered page per resort. Its snow table has one row: the measuring point, the
-weather, and the depth the resort itself publishes, under the time of its last update. The page
-says where the snow was measured ("黒菱", "Top(1450)", "山麓") or nothing at all; it never says
-"base depth" or "summit depth", so neither do we. A second table lists every lift as OPEN or
-CLOSED, under its own update time. Fixtures recorded 2026-12-22 (tests/fixtures/hakubavalley).
+weather, the depth and today's snowfall as the resort itself publishes them, under the time of
+its last update. The page says where the snow was measured ("黒菱", "Top(1450)", "山麓") or
+nothing at all; it never says "base depth" or "summit depth", so neither do we. A second
+table lists every lift as OPEN or CLOSED, under its own update time. Fixtures recorded
+2026-12-22 and 2026-12-26 (tests/fixtures/hakubavalley).
 """
 
 import re
@@ -20,9 +21,11 @@ from hakuba_api.snow.compute import JST
 
 DETAIL_URL = "https://www.hakubavalley.com/en/weather_en/detail_{slug}_en/"
 DEPTH_HEADER = "Snow Depth(cm)"
+NEW_SNOW_HEADER = "today’s snowfall(cm)"  # noqa: RUF001 - the page's own apostrophe
 SURFACE_HEADER = "Snow Condition"
 LIFT_HEADER = "lift name"
 MAX_DEPTH_CM = 900  # 999 is a common "no data" sentinel, and no resort here gets near it
+MAX_NEW_SNOW_CM = 300  # in a day; above it a sentinel, not snow
 # A resort that stopped updating (season over, page forgotten) no longer reports today's snow
 MAX_AGE = timedelta(hours=72)
 MAX_CLOCK_SKEW = timedelta(hours=1)
@@ -35,6 +38,12 @@ class DepthReading:
     depth_cm: int
     at: str | None  # the measuring point as published; None when the page names none
     as_of: datetime  # when the resort updated it
+
+
+@dataclass(frozen=True)
+class NewSnowReading:
+    new_snow_cm: int  # "today's snowfall": the resort's own day, not a rolling 24 h
+    as_of: datetime
 
 
 @dataclass(frozen=True)
@@ -51,6 +60,7 @@ class PageReading:
     depth: DepthReading | None
     surface: str | None  # as published: "Groomed", "Corn Snow Snow", "Icy"
     lifts: LiftReading | None
+    new_snow: NewSnowReading | None = None
 
 
 class _Rows(HTMLParser):
@@ -103,14 +113,18 @@ def _table(html: str, header: str) -> tuple[datetime, list[list[str]]] | None:
     return as_of, parser.rows
 
 
-def _snow_row(html: str, now: datetime) -> tuple[datetime, dict[str, str]] | None:
-    """The snow table's one filled row by header; None when missing or too old."""
+def _snow_row(
+    html: str, now: datetime, filled: str = DEPTH_HEADER
+) -> tuple[datetime, dict[str, str]] | None:
+    """The snow table's one row with a number under `filled`; None when missing or too old."""
     table = _table(html, DEPTH_HEADER)
     if table is None or not -MAX_CLOCK_SKEW <= now - table[0] <= MAX_AGE:
         return None
     as_of, (header, *rows) = table
+    if filled not in header:
+        return None
     for row in rows:
-        if len(row) == len(header) and row[header.index(DEPTH_HEADER)].isdecimal():
+        if len(row) == len(header) and row[header.index(filled)].isdecimal():
             return as_of, dict(zip(header, row, strict=True)) | {"": row[0]}
     return None
 
@@ -123,6 +137,19 @@ def parse_detail(html: str, now: datetime) -> DepthReading | None:
     as_of, row = found
     depth = int(row[DEPTH_HEADER])
     return DepthReading(depth, _point(row[""]), as_of) if depth <= MAX_DEPTH_CM else None
+
+
+def parse_new_snow(html: str, now: datetime) -> NewSnowReading | None:
+    """Today's snowfall, from today's update only: under yesterday's time it is yesterday's.
+
+    A blank cell is no report. A published 0 is one, like the depth's.
+    """
+    found = _snow_row(html, now, NEW_SNOW_HEADER)
+    if found is None or found[0].date() != now.astimezone(JST).date():
+        return None
+    as_of, row = found
+    cm = int(row[NEW_SNOW_HEADER])
+    return NewSnowReading(cm, as_of) if cm <= MAX_NEW_SNOW_CM else None
 
 
 def parse_surface(html: str, now: datetime) -> str | None:
@@ -160,7 +187,10 @@ def fetch_page(slug: str, client: httpx.Client, now: datetime) -> PageReading:
         r = client.get(DETAIL_URL.format(slug=slug), headers={"User-Agent": USER_AGENT}, timeout=8)
         r.raise_for_status()
         return PageReading(
-            parse_detail(r.text, now), parse_surface(r.text, now), parse_lifts(r.text, now)
+            parse_detail(r.text, now),
+            parse_surface(r.text, now),
+            parse_lifts(r.text, now),
+            parse_new_snow(r.text, now),
         )
     except (httpx.HTTPError, ValueError):
         return PageReading(None, None, None)

@@ -125,7 +125,7 @@ describe("ResortList", () => {
     const item = screen.getByRole("button", { name: /Happo-One/ });
     expect(item).toHaveTextContent(/^1Happo-One~ 6 min walk/);
     expect(cells(item)).toEqual({
-      "new-snow": "New snow, 24 h 46 cm",
+      "new-snow": "New snow, 24 h 46 cm est.",
       // a night with no day known is unknown, not the night alone
       days: "next three ski days 20, —, — cm——",
       lifts: "Lifts 3/19",
@@ -174,7 +174,7 @@ describe("ResortList", () => {
     );
   });
 
-  it("dates each column by its oldest value, not the first resort's", () => {
+  it("dates each column from its oldest value to its newest, and each resort by its own", () => {
     const lifts = (hour: string) => ({
       open: 3,
       total: 19,
@@ -193,7 +193,7 @@ describe("ResortList", () => {
       ],
     );
     const line = screen.getByText("Lifts:").parentElement;
-    expect(line).toHaveTextContent(/06:00$/);
+    expect(line).toHaveTextContent(/06:00–(12 Jan )?09:30$|06:00–.*09:30$/);
   });
 
   it("opens a resort's page from the row's own button", () => {

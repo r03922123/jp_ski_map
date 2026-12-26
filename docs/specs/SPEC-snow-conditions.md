@@ -13,7 +13,8 @@ One source per quantity and resort, in this order. A value from the next source 
 |---|---|---|---|
 | Snow depth | **hakubavalley.com** resort page (`/en/weather_en/detail_<resort>_en/`), `source: "Reported by the resort (hakubavalley.com)"` | **Weathernews** `spotobs/<spotid>.json` `depth` (999 means no report), "Reported depth (Weathernews)" | **Open-Meteo** summit depth, "Open-Meteo model estimate"; none at all → `null`, "No depth data" |
 | Temperature (summit, this hour) | **Weathernews** `fcst_v2/<spotid>.json`, the row whose `tm` is the current hour | — | **Open-Meteo**, for that resort's summit and base together |
-| New snow, past and next | **Open-Meteo** (always labelled a model estimate) | — | `null` |
+| New snow, latest | **hakubavalley.com** "today's snowfall", from an update made today | — | **Open-Meteo** past 24 h at the summit, "Open-Meteo model estimate"; none → `null` |
+| New snow, next 24/72 h | **Open-Meteo** (always labelled a model estimate) | — | `null` |
 | Lifts open n/m, snow surface chip | see [SPEC-snow-presentation](SPEC-snow-presentation.md) | – | `null` |
 | Open status, snow quality | Weathernews | SURF&SNOW (`surfsnow.jp`), cached 1 h | — |
 
@@ -24,7 +25,7 @@ One source per quantity and resort, in this order. A value from the next source 
 - Open-Meteo is asked with `elevation=<m>` set, so the result isn't taken from the grid cell's average height.
 
 ## Interface
-- `GET /api/snow` → `SnowReport[]`: the model's `depthCm` base and summit, `depthCm.source` (`"model"` or `"reported"`), and with a report `reported` (cm), `reportedAt` (the page's measuring point), `provider`, `asOf`; `newSnowCm`, `tempC`.
+- `GET /api/snow` → `SnowReport[]`: the model's `depthCm` base and summit, `depthCm.source` (`"model"` or `"reported"`), and with a report `reported` (cm), `reportedAt` (the page's measuring point), `provider`, `asOf`; `newSnowCm` (the model's windows; with a report also `reported`, `provider`, `asOf`), `tempC`.
 - `GET /api/snow/resorts` → `ResortSnow[]`, what the map, lists and cards show:
 ```jsonc
 { "resortId": "happo-one", "baseDepthCm": null, "summitDepthCm": null, "newSnowCm": 0,
@@ -68,8 +69,26 @@ Page: https://www.hakubavalley.com/en/weather_en/ (lift status at `#lift`, per-r
 ## Built 2026-12-22: what the season's pages showed
 - Reported on 2026-12-22: nine of ten resorts, Kashimayari and Hakuba47 included. Only Iwatake is blank on both sites and keeps the model.
 - The detail page has one row per measuring point (Happo-One 黒菱, Tsugaike 栂の森, Jigatake 山麓, the foot of the mountain), in cm, with its own update time.
-- The page's "today's snowfall" isn't used: it isn't a past-24 h figure, and mixing the two would make resorts incomparable.
+- The page's "today's snowfall" wasn't used then: it isn't a past-24 h figure. Reversed on 2026-12-26, below.
 - A depth reported at one point is not the same measurement as the model's summit depth, so a ranking that mixes nine reports with Iwatake's model value is only roughly comparable. The label says which is which.
+
+## Changed 2026-12-26: reported new snow first (owner)
+On a heavy snow day the site led with the model, and the resorts said otherwise:
+
+| cm | Happo-One | Cortina | Goryu | Tsugaike |
+|---|---|---|---|---|
+| Model, past 24 h, 19:00 | 39 | 20 | 26 | 22 |
+| Resort, today | 10 | 35 | 15 | 5 |
+
+- `newSnowCm` of `/api/snow/resorts` is the resort's "today's snowfall" when its page has one, with that page's time,
+  and the model's past 24 h only when it hasn't. `newSnowSource` says which. The ranking and the agent tools follow.
+- The two aren't the same window. So the UI calls the first "New snow today" and the second "New snow, 24 h", and
+  draws the second light, grey and with "est." beside the number.
+- Only an update made today counts: from midnight to the morning report the model answers, marked.
+- A blank cell is `null`; a published 0 is a report. On 2026-12-26 Iwatake published 0 cm of depth, 0 cm of new snow and
+  0 °C while its neighbours had 5 to 35 cm of new snow: perhaps a form nobody filled in, but it is shown as published.
+- All ten pages carried the figure that day. Weathernews publishes no new snow, and SURF&SNOW only the change in depth
+  since the day before, so neither is a second source.
 
 ## Open Questions
 - Where a report's measuring point sits (height): the pages don't say.

@@ -19,12 +19,13 @@ from hakuba_api.ranking.rank import RankInput, factors_for
 from hakuba_api.routing.models import MatrixCell
 from hakuba_api.snow import router as snow_router
 from hakuba_api.snow.compute import JST, HourlySeries
-from hakuba_api.snow.hakubavalley import DETAIL_URL, parse_detail
+from hakuba_api.snow.hakubavalley import DETAIL_URL, NEW_SNOW_HEADER, parse_detail, parse_new_snow
 from hakuba_api.snow.openmeteo import parse_hourly
 from hakuba_api.snow.reported import (
     RESORT_REPORT,
     WEATHERNEWS_REPORT,
     ReportedDepth,
+    ReportedNewSnow,
     ReportedSnow,
     fetch_reported,
 )
@@ -34,11 +35,12 @@ from hakuba_api.snow.weathernews import FCST_V2_URL, SPOTOBS_URL, fetch_spot_fcs
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 RECORDED = datetime(2026, 12, 22, 15, 30, tzinfo=JST)
+STORM = datetime(2026, 12, 26, 20, 0, tzinfo=JST)  # a heavy snow day, ten new pages
 MODEL_NOW = datetime(2026, 1, 12, 7, 10, tzinfo=JST)  # inside the Open-Meteo fixture
 
 
-def page(slug: str) -> str:
-    return (FIXTURES / "hakubavalley" / f"2026-12-22_{slug}.html").read_text()
+def page(slug: str, day: int = 22) -> str:
+    return (FIXTURES / "hakubavalley" / f"2026-12-{day}_{slug}.html").read_text()
 
 
 # --- the page -----------------------------------------------------------------
@@ -89,6 +91,49 @@ def test_a_changed_page_is_no_report_rather_than_a_guess(html: str) -> None:
 
 def test_a_report_nobody_updates_any_more_is_dropped() -> None:
     assert parse_detail(page("happo"), RECORDED + timedelta(days=4)) is None
+
+
+@pytest.mark.parametrize(
+    ("slug", "cm"),
+    [
+        ("happo", 10),
+        ("cortina", 35),
+        ("goryu", 15),
+        ("tsugaike", 5),
+        ("hakuba47", 15),
+        ("norikura", 20),
+        ("sanosaka", 30),
+        ("jiigatake", 0),  # a published 0 is a report, unlike a blank
+        ("kashimayari", 0),
+        ("iwatake", 0),
+    ],
+)
+def test_each_page_of_a_snow_day_gives_the_new_snow_the_resort_reports(slug: str, cm: int) -> None:
+    reading = parse_new_snow(page(slug, 26), STORM)
+    assert reading is not None
+    assert reading.new_snow_cm == cm
+    assert reading.as_of.date() == STORM.date()
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        page("happo", 26).replace("<td>10</td>", "<td></td>"),  # blank is unknown, never 0
+        page("happo", 26).replace("<td>10</td>", "<td>999</td>"),
+        page("happo", 26).replace("<td>10</td>", "<td>10-15</td>"),
+        page("happo", 26).replace(NEW_SNOW_HEADER, "snowfall this week(cm)"),
+    ],
+)
+def test_no_new_snow_figure_is_no_report_and_leaves_the_depth(html: str) -> None:
+    assert parse_new_snow(html, STORM) is None
+    depth = parse_detail(html, STORM)
+    assert depth is not None and depth.depth_cm == 110
+
+
+def test_todays_snowfall_is_not_todays_any_more_after_midnight() -> None:
+    next_morning = datetime(2026, 12, 27, 0, 10, tzinfo=JST)
+    assert parse_new_snow(page("cortina", 26), next_morning) is None
+    assert parse_detail(page("cortina", 26), next_morning) is not None  # the depth still stands
 
 
 def test_the_forecast_is_read_by_hour_not_by_position() -> None:
@@ -167,7 +212,9 @@ class Reported:
             MODEL_NOW,
         )
         depth = ReportedDepth(70, "黒菱", MODEL_NOW - timedelta(hours=1), RESORT_REPORT)
-        self.answer = {"happo-one": ReportedSnow(depth, forecast), "goryu": ReportedSnow()}
+        new = ReportedNewSnow(10, MODEL_NOW - timedelta(hours=1), RESORT_REPORT)
+        happo = ReportedSnow(depth, forecast, new_snow=new)
+        self.answer = {"happo-one": happo, "goryu": ReportedSnow()}
 
     def __call__(self, now: datetime) -> dict[str, ReportedSnow]:
         self.calls.append(now)
@@ -205,6 +252,20 @@ def test_a_reported_depth_wins_and_is_not_called_base_or_summit(reported: Report
     assert happo["depthSource"] == "reported"
     assert happo["source"] == RESORT_REPORT
     assert happo["asOf"] == "2026-01-12T06:10:00+09:00"  # the resort's update, not ours
+
+
+def test_reported_new_snow_wins_with_the_time_of_the_same_report(reported: Reported) -> None:
+    rows = by_id()
+    happo, goryu = rows["happo-one"], rows["goryu"]
+    assert (happo["newSnowCm"], happo["newSnowSource"]) == (10, RESORT_REPORT)
+    assert happo["newSnowAsOf"] == happo["asOf"]  # one page, one time
+    assert goryu["newSnowSource"] == "Open-Meteo model estimate"
+    assert goryu["newSnowCm"] > 10  # the model's figure stays only where nobody reports
+
+    full = by_id("/api/snow")["happo-one"]["newSnowCm"]
+    assert (full["reported"], full["provider"]) == (10, RESORT_REPORT)
+    assert full["asOf"] == happo["asOf"]
+    assert full["past24h"] != 10  # the model's own window keeps its meaning
 
 
 def test_without_a_report_the_model_answers_and_says_so(reported: Reported) -> None:
@@ -255,7 +316,7 @@ def test_loads_inside_one_half_hour_are_identical_and_read_the_resorts_once(
     assert reported.calls == [MODEL_NOW.replace(minute=0), MODEL_NOW.replace(minute=30)]
 
 
-def test_ranking_compares_resorts_by_the_depth_the_card_shows(reported: Reported) -> None:
+def test_ranking_compares_resorts_by_the_numbers_the_card_shows(reported: Reported) -> None:
     fetch = app.dependency_overrides[get_hourly_fetcher]()
     reports = {r.resort_id: r for r in snow_router.get_snow(fetch, MODEL_NOW)}
     rows = by_id()
@@ -265,3 +326,4 @@ def test_ranking_compares_resorts_by_the_depth_the_card_shows(reported: Reported
         row = rows[resort.id]
         shown = row["reportedDepthCm"]
         assert factors_for(item).snow_depth == (row["summitDepthCm"] if shown is None else shown)
+        assert factors_for(item).new_snow == row["newSnowCm"]

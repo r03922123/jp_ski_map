@@ -71,7 +71,7 @@ Picked in the layers panel, on the table only. The number on each resort's label
 
 | Projection | Reads | Draws |
 |---|---|---|
-| New snow | `newSnowCm` of `/api/snow/resorts`, a model's estimate and labelled so | A glow over each resort's own runs, five steps, brighter with more snow; the dimmest grey when there is no number |
+| New snow | `newSnowCm` of `/api/snow/resorts`: the resort's report, else a model's estimate marked "est." | A glow over each resort's own runs, five steps, brighter with more snow; the dimmest grey when there is no number |
 | Lifts | `lifts {open, total}` of the same | Each resort's lift lines lit green, amber or out; only a running resort glows. Resorts publish how many run, not which, so all of one resort's lines share a light |
 | Shuttles | `/api/bus/map` | Lights along the roads. They are not bus positions, which nobody publishes, and the card says so |
 | Sunlight | `sun` in each hour of `/api/snow/ski-days` | Slopes lit from the sun's direction, the ridges' shadows over the valley (T7), and a button that plays 24 hours. A clear sky is assumed, and a slow device draws no shadows of the ridges; the card says both |
@@ -228,7 +228,7 @@ The owner, 2026-12-23: the app opens on the table with no panel at all, and not 
 | Question | Kept | Dropped, and why |
 |---|---|---|
 | When does the bus go? | The next one, and "All buses" for the board | The two after it (on the board); the chips "Next bus", "Food nearby", "Ski today" and "My hotel" (each a second way to something already on the screen) |
-| Where to ski today? | Depth as on the resort's label, "+12" when new snow fell, lifts running, the ride | The sort and filters: all ten resorts take the Hakuba Valley pass, five of ten don't say whether they have night skiing, and nobody walks to most of them. The three-day bars and walking time are on the resort's page and in a trip |
+| Where to ski today? | Depth as on the resort's label, new snow, lifts running, the ride | The sort and filters: all ten resorts take the Hakuba Valley pass, five of ten don't say whether they have night skiing, and nobody walks to most of them. The three-day bars and walking time are on the resort's page and in a trip |
 
 - Deepest first. A closed resort, or one with no lift running, is last and says so: on a day with no new snow the old
   order was in truth "nearest", with a closed resort second. The Walk tab of a trip keeps the ranking and its filters.

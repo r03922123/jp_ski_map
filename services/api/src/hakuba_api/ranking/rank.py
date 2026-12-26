@@ -6,7 +6,7 @@ from typing import Literal
 from hakuba_api.catalog.models import Resort
 from hakuba_api.common.models import ApiModel
 from hakuba_api.routing.models import MatrixCell
-from hakuba_api.snow.conditions import headline_depth_cm
+from hakuba_api.snow.conditions import headline_depth_cm, headline_new_snow_cm
 from hakuba_api.snow.models import SnowReport
 
 SortKey = Literal[
@@ -29,8 +29,8 @@ class Factors(ApiModel):
     """Raw values, in their natural units; None = unknown."""
 
     walk_time: float | None  # seconds
-    new_snow: float | None  # cm, past 24 h: the number the resort page leads with
-    fresh_snow: float | None  # cm: past 24 h + half of next 24 h
+    new_snow: float | None  # cm: reported today, else the model's past 24 h
+    fresh_snow: float | None  # cm: new_snow + half of next 24 h
     snow_depth: float | None  # cm: reported, else the model at the summit
     lifts_open: float | None  # 0-1: open / all lifts in the resort's report
     runs: float | None  # as the resort counts them
@@ -71,7 +71,7 @@ class Filters:
 def _fresh_snow(snow: SnowReport | None) -> float | None:
     if snow is None:
         return None
-    past, upcoming = snow.new_snow_cm.past24h, snow.new_snow_cm.next24h
+    past, upcoming = headline_new_snow_cm(snow.new_snow_cm), snow.new_snow_cm.next24h
     if past is None or upcoming is None:
         return None
     return past + 0.5 * upcoming
@@ -87,7 +87,7 @@ def factors_for(item: RankInput) -> Factors:
     stats = item.resort.stats
     return Factors(
         walk_time=item.walk.duration_s,
-        new_snow=item.snow.new_snow_cm.past24h if item.snow else None,
+        new_snow=headline_new_snow_cm(item.snow.new_snow_cm) if item.snow else None,
         fresh_snow=_fresh_snow(item.snow),
         snow_depth=headline_depth_cm(item.snow.depth_cm) if item.snow else None,
         lifts_open=_lifts_open(item.snow),

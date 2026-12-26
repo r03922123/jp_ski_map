@@ -555,6 +555,10 @@
   [data-snow-badge][data-stale] {
   color: #b9c3d1;
 }
+/* a model's estimate stays the dimmer of the two on the table's dark */
+[data-map-view="table"] .resort-label [data-new-snow="model"] {
+  color: #b9c3d1;
+}
 [data-theme="Relief"] .resort-label {
   border-radius: 8px;
   border-color: #45837b;

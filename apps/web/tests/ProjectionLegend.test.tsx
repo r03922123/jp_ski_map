@@ -8,7 +8,7 @@ const AT = "2026-12-23T08:00:00+09:00";
 const snow = [
   {
     resortId: "happo-one",
-    newSnowCm: null,
+    newSnowCm: 4,
     newSnowSource: "Open-Meteo model estimate",
     newSnowAsOf: AT,
     lifts: null,
