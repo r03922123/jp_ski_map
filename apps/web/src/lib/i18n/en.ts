@@ -400,6 +400,28 @@ export const en = {
   cardShape: "Shape",
   cardShapes: { feed: "Post 4:5", story: "Story 9:16" },
   drawingCard: "Drawing the card…",
+  briefTitle: "Hakuba this morning",
+  powderPick: "Powder Pick",
+  noPick: "No pick today",
+  noPickWhy: (why: "too_few_reports" | "no_new_snow", n: number) =>
+    why === "no_new_snow"
+      ? "No resort reports new snow today"
+      : n === 0
+        ? "No resort has reported new snow yet today"
+        : `Only ${n} ${n === 1 ? "resort has" : "resorts have"} reported new snow so far today`,
+  briefOrder: (n: number, total: number) =>
+    `${n} of ${total} resorts have reported new snow today. Most new snow first; a tie goes to more lifts open.`,
+  briefNumbers: {
+    newSnow: "New snow today",
+    depth: "Depth",
+    lifts: "Lifts open",
+  },
+  notReported: "Not reported",
+  readingReports: "Reading the snow reports…",
+  briefFailed:
+    "The snow reports can't be read right now. Try again in a few minutes.",
+  openTheMap: "Open the map",
+  seeOnMap: (name: string) => `See ${name} on the map`,
   cardFailed: "The card couldn't be drawn. Check your connection.",
   startWord: "Start",
   fromHere: "From here",

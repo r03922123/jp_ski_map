@@ -1,4 +1,5 @@
-import type { Resort, ResortSnow } from "@/lib/api";
+import type { Brief, Resort, ResortSnow } from "@/lib/api";
+import { en } from "@/lib/i18n/en";
 import { shortResortName } from "@/lib/resort-name";
 import { readSource, timesBySource } from "@/lib/snow-source";
 
@@ -8,6 +9,8 @@ import { readSource, timesBySource } from "@/lib/snow-source";
  */
 
 export const VALLEY = "valley";
+/** the morning brief's card: its Powder Pick, or that there is none */
+export const TODAY = "today";
 export const NOT_REPORTED = "Not reported";
 
 export type Fact = {
@@ -21,7 +24,10 @@ export type Fact = {
 };
 
 export type CardFacts = {
+  /** whose mountain is in the picture */
   area: string;
+  /** above the name: why this resort */
+  kicker?: string;
   title: string;
   subtitle: string;
   date: string;
@@ -140,5 +146,18 @@ export function cardFacts(
           : null,
       source: sourceLine(lifts.map((l) => ({ source: l.source, at: l.asOf }))),
     },
+  };
+}
+
+/** The brief's card. The API picked (ranking/brief.py): nothing is ranked here. */
+export function briefFacts(brief: Brief, resorts: Resort[]): CardFacts {
+  const noon = new Date(`${brief.day}T12:00:00+09:00`);
+  const of = (area: string) => cardFacts(area, resorts, brief.resorts, noon);
+  const picked = brief.pick && of(brief.pick);
+  if (picked) return { ...picked, kicker: en.powderPick };
+  return {
+    ...(of(VALLEY) as CardFacts),
+    title: en.noPick,
+    subtitle: en.noPickWhy(brief.noPick ?? "too_few_reports", brief.reporting),
   };
 }

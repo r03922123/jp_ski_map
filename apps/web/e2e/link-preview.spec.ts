@@ -40,3 +40,12 @@ test("a link to no resort is shown the valley", async ({ request }) => {
   ).text();
   expect(html).toContain("/card/valley?format=og");
 });
+
+test("a link to the brief unfurls to its pick", async ({ request }) => {
+  const html = await (
+    await request.get("/today", {
+      headers: { "User-Agent": "facebookexternalhit/1.1;line-poker/1.0" },
+    })
+  ).text();
+  expect(html.split("</head>")[0]).toContain("/card/today?format=og");
+});

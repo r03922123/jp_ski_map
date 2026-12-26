@@ -24,6 +24,7 @@ const NOT_HERE = [
   "visual.spec.ts",
   "demo-video.spec.ts", // makes a film, tests nothing
   "share-card.spec.ts", // holds the pictures against the live reports
+  "today.spec.ts", // so does the brief: the server reads it, so a test can't bring its own
 ];
 
 const API_PORT = 8010;

@@ -16,7 +16,7 @@ One picture of the table that leaves the app: a resort's snow, or the valley's, 
 
 ## How it is drawn
 
-- `/card/<resort id | valley>?format=feed|story|og` answers with a PNG, 1080 × 1350, 1080 × 1920 or 1200 × 630
+- `/card/<resort id | valley | today>?format=feed|story|og` answers with a PNG, 1080 × 1350, 1080 × 1920 or 1200 × 630
   (`apps/web/src/lib/share/layout.tsx`, drawn by `next/og`). A story keeps its words clear of the first 250 px and the last 340, where
   Instagram puts its buttons.
 - **The terrain is the table itself**, photographed ahead of time by `apps/web/scripts/build-card-terrain.mjs` into
@@ -46,9 +46,21 @@ One picture of the table that leaves the app: a resort's snow, or the valley's, 
 - `robots.txt` lets in the programs that fetch previews, by name; search engines stay out.
 - The page is still prerendered: only the tags wait for the request, and a browser doesn't wait for them.
 
+## The morning brief
+
+- `/today` lists all ten resorts by the new snow they reported today, with depth and lifts, each under its source and time.
+  On top is the **Powder Pick**: the most reported new snow, and between equals the one with more lifts open.
+- `GET /api/brief` decides both (`services/api/src/hakuba_api/ranking/brief.py`): it gives the ranking's own `new_snow` sort
+  only what was reported today, never the model, and asks it to break ties by lifts open. The page ranks nothing.
+- **No pick** when fewer than half the resorts have reported new snow today, or when none has any: the deepest fall may be at one
+  still to report. The page and the card then say which it is.
+- `/card/today` is the pick's card in every shape, or the valley's with "No pick today".
+- The page is always the current day's. Past days are not kept, so there is no address for one.
+
 ## Checks
 
 `apps/web/tests/share-card.test.ts` (what is said), `apps/web/tests/link-preview.test.ts` and
 `apps/web/e2e/link-preview.spec.ts` (a link's tags), `apps/web/e2e/share-card.spec.ts` (every picture against the live API),
-`apps/web/e2e/share-phone.spec.ts` (an emulated iPhone, also with `--project=webkit`), and
+`apps/web/tests/morning-brief.test.tsx`, `services/api/tests/ranking/test_brief.py` and `apps/web/e2e/today.spec.ts` (the brief, the
+last against the live API), `apps/web/e2e/share-phone.spec.ts` (an emulated iPhone, also with `--project=webkit`), and
 `apps/web/e2e-prod/smoke.spec.ts` (a deploy that lost the pictures or the font does not go live).

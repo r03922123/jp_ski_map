@@ -401,6 +401,23 @@ export const ja: Messages = {
   cardShape: "形",
   cardShapes: { feed: "投稿 4:5", story: "ストーリー 9:16" },
   drawingCard: "カードを作成中…",
+  briefTitle: "今朝の白馬",
+  powderPick: "今日のパウダーピック",
+  noPick: "今日のピックはありません",
+  noPickWhy: (why, n) =>
+    why === "no_new_snow"
+      ? "今日の新雪を発表したスキー場はありません"
+      : n === 0
+        ? "今日の新雪はまだ発表されていません"
+        : `今日の新雪を発表したのはまだ${n}か所だけです`,
+  briefOrder: (n, total) =>
+    `${total}か所中${n}か所が今日の新雪を発表。新雪の多い順、同じなら運行リフトの多い順。`,
+  briefNumbers: { newSnow: "今日の新雪", depth: "積雪", lifts: "運行リフト" },
+  notReported: "発表なし",
+  readingReports: "積雪情報を読み込み中…",
+  briefFailed: "積雪情報を読み込めません。数分後にもう一度お試しください。",
+  openTheMap: "地図を開く",
+  seeOnMap: (name) => `${name}を地図で見る`,
   cardFailed: "カードを作成できませんでした。接続を確認してください。",
   startWord: "開始",
   fromHere: "ここから",

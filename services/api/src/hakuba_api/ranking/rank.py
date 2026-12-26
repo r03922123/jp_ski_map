@@ -115,7 +115,17 @@ def _keep(item: RankInput, filters: Filters) -> bool:
     return True
 
 
-def rank(items: list[RankInput], sort: SortKey, filters: Filters) -> list[RankedResort]:
+def _open_lifts(item: RankInput) -> int:
+    return item.snow.lifts.open if item.snow and item.snow.lifts else 0
+
+
+def rank(
+    items: list[RankInput],
+    sort: SortKey,
+    filters: Filters,
+    tie: Literal["lifts_open"] | None = None,
+) -> list[RankedResort]:
+    """Best first. `tie="lifts_open"` puts more open lifts ahead of a shorter walk."""
     sign = 1 if sort in LOWER_IS_BETTER else -1
     scored = [(item, factors_for(item)) for item in items if _keep(item, filters)]
 
@@ -123,6 +133,8 @@ def rank(items: list[RankInput], sort: SortKey, filters: Filters) -> list[Ranked
         item, factors = entry
         value: float | None = getattr(factors, sort)
         lift_tiebreak = -_lifts(item.resort) if sort in SIZE_SORTS else 0
+        if tie == "lifts_open":
+            lift_tiebreak = -_open_lifts(item)
         walk = item.walk.duration_s
         return (
             value is None,  # unknowns last

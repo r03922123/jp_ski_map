@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 /** They fetch a link someone posted, to show its preview: LINE, Instagram, Threads, X and chats. */
 const PREVIEWS = [
   "facebookexternalhit",
+  "line-poker", // LINE sends "facebookexternalhit/1.1;line-poker/1.0"
   "Facebot",
   "meta-externalfetcher",
   "Twitterbot",

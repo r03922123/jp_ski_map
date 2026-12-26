@@ -39,7 +39,7 @@ const column: CSSProperties = { display: "flex", flexDirection: "column" };
 const row: CSSProperties = { display: "flex" };
 
 /** The picked resort's label on the table: amber, with a drawing frame's four corners. */
-function nameplate({ title, subtitle, date }: CardFacts) {
+function nameplate({ kicker, title, subtitle, date }: CardFacts) {
   const corner = (at: CSSProperties, sides: CSSProperties) => (
     <div
       style={{
@@ -56,6 +56,23 @@ function nameplate({ title, subtitle, date }: CardFacts) {
   );
   return (
     <div style={{ ...column, alignItems: "flex-start" }}>
+      {kicker && (
+        <div
+          style={{
+            ...row,
+            marginLeft: 14,
+            marginBottom: 10,
+            background: "#050c16d9",
+            color: CYAN,
+            borderRadius: 6,
+            padding: "4px 18px 7px",
+            fontSize: 40,
+            fontWeight: 700,
+          }}
+        >
+          {kicker}
+        </div>
+      )}
       <div style={{ ...row, position: "relative", padding: 14 }}>
         {corner({ top: 0, left: 0 }, { borderTopWidth: 3, borderLeftWidth: 3 })}
         {corner(
