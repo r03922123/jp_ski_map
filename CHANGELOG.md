@@ -6,6 +6,52 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2026-12-26] — Fix round from physical tests
+
+### Fixed
+- **New snow is what the resort reports** ([#261](https://github.com/r03922123/jp_ski_map/pull/261)). The model's figure stands in only when there is no report, muted and marked "est.". A resort has one report time on its map label, in the lists and on its card. Lifts running and lifts in the catalogue no longer share a label.
+- **Back to the whole valley** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): the Table button and "Remove destination" fly back to it.
+- **A start for every trip** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): any place or resort card can set My hotel, and without one "Use my location" is offered under the empty box.
+- **Place search** ([#264](https://github.com/r03922123/jp_ski_map/pull/264)): "coffee near Happo" lists only cafés, nearest first. The search box shows the start of a long text.
+- **Loading** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): resort labels appear with the terrain under them and with their numbers. A value on its way is a grey bar; "—" means nobody reports it.
+- **Clipping** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): on the flat map Jigatake's label stands clear of the credits, and the language buttons stay in sight with the layers menu open.
+
+### Documentation
+- [DATA-LICENSES.md](DATA-LICENSES.md) names hakubavalley.com, Weathernews and SURF&SNOW and what each is used for.
+
+## [2026-12-23] — The 3D table comes first
+
+### Added
+- **The valley this hour on the table** ([#254](https://github.com/r03922123/jp_ski_map/pull/254)): the sun where it stands, this hour's snow and wind, and one line of numbers that open their source.
+- **The table as a hologram of the valley's data** ([#255](https://github.com/r03922123/jp_ski_map/pull/255)): scan lines, a compass ring, the sun's path, and a column for each reported depth.
+
+### Changed
+- **The site opens on the 3D table alone** ([#256](https://github.com/r03922123/jp_ski_map/pull/256)), with a "Search · Today" panel when asked for. The table fills every shape of window, phones on their side included ([#257](https://github.com/r03922123/jp_ski_map/pull/257)).
+- **More map on a phone** ([#253](https://github.com/r03922123/jp_ski_map/pull/253)): the map's buttons are one strip, and the categories fold into search.
+- **The resort card leads with the depth its map label shows** ([#252](https://github.com/r03922123/jp_ski_map/pull/252)).
+- **One set of rules for every coding agent** ([#258](https://github.com/r03922123/jp_ski_map/pull/258)): `AGENTS.md`, which `CLAUDE.md` imports.
+
+### Fixed
+- A tap opens the resort whose label is under it ([#251](https://github.com/r03922123/jp_ski_map/pull/251)), and the run or lift nearest to it, or asks which one ([#259](https://github.com/r03922123/jp_ski_map/pull/259)).
+- A device judged too slow for the table gets another try after one day, not seven ([#260](https://github.com/r03922123/jp_ski_map/pull/260)).
+- The terrain is saved for offline only when its PMTiles file is whole. Devices that hold a cut-off file repair themselves ([#249](https://github.com/r03922123/jp_ski_map/pull/249)).
+
+### Security
+- Updated `transformers` to 5.25.0 ([#242](https://github.com/r03922123/jp_ski_map/pull/242), [#248](https://github.com/r03922123/jp_ski_map/pull/248)) and `postcss-selector-parser` to 7.2.1 ([#250](https://github.com/r03922123/jp_ski_map/pull/250)).
+
+## [2026-12-22] — Reported snow first, and the Hakuba table
+
+### Added
+- **Phase 3, the Hakuba table** ([#246](https://github.com/r03922123/jp_ski_map/pull/246)): the valley as one 3D terrain model from Copernicus GLO-30, with projections of snow, lifts, shuttles and sunlight. The valley, then a resort's region, then the flat map once a route is asked for.
+- **Light and atmosphere on the table** ([#247](https://github.com/r03922123/jp_ski_map/pull/247)): mountain shadows, haze, and a lamp that follows the pointer.
+- **Phase 2, slopes-style data** ([#245](https://github.com/r03922123/jp_ski_map/pull/245)): an elevation profile and ski-day strip, lift counts and snow surface, our own winter map style, and resort cards that lead with the snow
+
+### Changed
+- Snow depth is what a resort reports, ahead of the model ([#243](https://github.com/r03922123/jp_ski_map/pull/243)).
+
+### Fixed
+- Six defects found in production after that release ([#244](https://github.com/r03922123/jp_ski_map/pull/244)).
+
 ## [2026-12-19] — Hakuba trip planner enters Maintenance Mode
 
 ### Added
