@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import type { ResortSnow } from "../src/lib/api";
+import type { Resort, ResortSnow } from "../src/lib/api";
 import { cardFacts } from "../src/lib/share/facts";
 import { readText } from "../src/lib/share/png-text";
 import { GPU, tableSeen } from "./table-state";
@@ -174,5 +174,27 @@ test("320 px: the share button covers nothing on a resort's card", async ({
       b.y >= box.y + box.height ||
       b.y + b.height <= box.y;
     expect(apart, await other.innerText()).toBe(true);
+  }
+});
+
+test("a link preview's picture says what the API reports", async ({
+  request,
+}) => {
+  const card = await request.get("/card/happo-one?format=og");
+  expect(card.headers()["content-type"]).toBe("image/png");
+  const png = await card.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+
+  const [resorts, snow] = (await Promise.all(
+    ["/api/resorts", "/api/snow/resorts"].map(async (path) =>
+      (await request.get(path)).json(),
+    ),
+  )) as [Resort[], ResortSnow[]];
+  const facts = cardFacts("happo-one", resorts, snow, new Date());
+  const lines = readText(png)?.split("\n") ?? [];
+  for (const fact of [facts?.newSnow, facts?.depth, facts?.lifts]) {
+    const at = lines.indexOf(fact?.label ?? "");
+    expect(lines[at + 1]).toBe(fact?.value);
+    expect(lines).toContain(fact?.source);
   }
 });

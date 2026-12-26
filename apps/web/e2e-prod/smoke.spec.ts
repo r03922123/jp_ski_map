@@ -142,3 +142,21 @@ test("a share card is drawn, with its terrain, font and words", async ({
     expect.arrayContaining(["Happo-One", "New snow today", "Lifts open"]),
   );
 });
+
+test("a resort's link unfurls to its card", async ({ page }) => {
+  await page.goto("/?area=happo-one");
+  const image = page.locator('meta[property="og:image"]');
+  await expect(image).toHaveAttribute(
+    "content",
+    /\/card\/happo-one\?format=og/,
+  );
+  // the address is production's: read the same path from this deploy
+  const { pathname, search } = new URL(
+    (await image.getAttribute("content")) ?? "",
+  );
+  const res = await page.goto(`${pathname}${search}`);
+  expect(res?.status()).toBe(200);
+  expect(readText((await res?.body()) ?? Buffer.alloc(0))).toContain(
+    "Happo-One",
+  );
+});

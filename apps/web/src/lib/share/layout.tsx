@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactElement } from "react";
-import type { CardFacts, Fact } from "@/lib/share/facts";
+import { type CardFacts, type Fact, VALLEY } from "@/lib/share/facts";
 
 /**
  * The share card's drawing, for next/og: flexbox and inline styles only. Plain functions, not
@@ -12,6 +12,8 @@ export const FORMATS = {
   feed: { width: 1080, height: 1350 },
   /** a story or a reel's cover, 9:16 */
   story: { width: 1080, height: 1920 },
+  /** a link's preview in a chat or a feed (Open Graph) */
+  og: { width: 1200, height: 630 },
 } as const;
 export type Format = keyof typeof FORMATS;
 export const isFormat = (x: string): x is Format => Object.hasOwn(FORMATS, x);
@@ -225,12 +227,12 @@ function plate({ newSnow, depth, lifts }: CardFacts) {
   );
 }
 
-const credits = (
+const credits = (size: number) => (
   <div
     style={{
       ...column,
       marginTop: 14,
-      fontSize: 14,
+      fontSize: size,
       lineHeight: 1.35,
       color: "#c3d0dd",
     }}
@@ -280,11 +282,71 @@ const rim = (at: CSSProperties) => (
   </div>
 );
 
+/** The feed card's two parts, smaller, over the picture's left; the mountain is right. */
+function linkPreview(facts: CardFacts, terrain: string): ReactElement {
+  // the valley's plate also names resorts, and may have reports of two sources and two days
+  const long = [facts.depth, facts.lifts].some((f) => f.source.length > 60);
+  const scale = long ? 0.62 : facts.area === VALLEY ? 0.7 : 0.74;
+  const small = (at: CSSProperties, origin: string, part: ReactElement) => (
+    <div
+      style={{
+        ...column,
+        position: "absolute",
+        left: 32,
+        width: 968,
+        transform: `scale(${scale})`,
+        transformOrigin: origin,
+        ...at,
+      }}
+    >
+      {part}
+    </div>
+  );
+  return (
+    <div
+      style={{
+        ...row,
+        position: "relative",
+        ...FORMATS.og,
+        background: ROOM,
+        fontFamily: "Inter",
+        color: TEXT,
+      }}
+    >
+      {/* biome-ignore lint/performance/noImgElement: next/og draws an <img>, not a page */}
+      <img
+        alt=""
+        src={terrain}
+        width={918}
+        height={1148}
+        style={{ position: "absolute", left: 480, top: -130 }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 860,
+          backgroundImage: `linear-gradient(to right, ${ROOM} 56%, ${ROOM}00)`,
+        }}
+      />
+      {shade({ bottom: 0, height: 120 }, "bottom", ROOM)}
+      {small({ top: 18 }, "left top", nameplate(facts))}
+      {small({ bottom: 58 }, "left bottom", plate(facts))}
+      <div style={{ ...row, position: "absolute", left: 32, bottom: 12 }}>
+        {credits(12)}
+      </div>
+    </div>
+  );
+}
+
 export function shareCard(
   facts: CardFacts,
   format: Format,
   terrain: string,
 ): ReactElement {
+  if (format === "og") return linkPreview(facts, terrain);
   const { width, height } = FORMATS[format];
   const story = format === "story";
   // Instagram lays its own buttons over a story's first 250 px and last 340
@@ -335,7 +397,7 @@ export function shareCard(
         {nameplate(facts)}
         <div style={{ ...column }}>
           {plate(facts)}
-          {credits}
+          {credits(14)}
         </div>
       </div>
     </div>

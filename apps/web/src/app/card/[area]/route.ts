@@ -1,16 +1,13 @@
 import type { NextRequest } from "next/server";
 import { cardFacts } from "@/lib/share/facts";
 import { isFormat } from "@/lib/share/layout";
-import {
-  fetchCardData,
-  renderCard,
-  secondsLeftInSlot,
-} from "@/lib/share/render";
+import { fetchCardData, renderCard } from "@/lib/share/render";
+import { secondsLeftInSlot } from "@/lib/share/slot";
 
 const refuse = (status: number, why: string) =>
   new Response(why, { status, headers: { "Cache-Control": "no-store" } });
 
-/** /card/<resort id | valley>?format=feed|story: the share card as a PNG (SPEC-share-cards). */
+/** /card/<resort id | valley>?format=feed|story|og: the share card as a PNG (SPEC-share-cards). */
 export async function GET(
   request: NextRequest,
   { params }: RouteContext<"/card/[area]">,
