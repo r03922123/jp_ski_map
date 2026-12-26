@@ -58,6 +58,9 @@ export const en = {
 
   // Map controls & layers
   mapLayers: "Map layers",
+  layersOn: (n: number) => `${n} ${n === 1 ? "layer" : "layers"} on`,
+  onTheMap: "On the map",
+  mapLook: "Map look",
   busLines: "Bus lines",
   liftLines: "Lift lines",
   cams: "Cams",
