@@ -51,6 +51,8 @@ Filters: `nightSkiing`, `hakubaValleyPass`, `maxWalkMin`.
 
 ## Rules
 - Sort by the raw value in the key's direction. Ties are broken by `walk_time`, then by `resortId`.
+- The morning brief (`GET /api/brief`, [SPEC-share-cards](SPEC-share-cards.md)) has no origin: it uses the `new_snow` sort on reported
+  values only, with ties to more lifts open.
 - `null` sorts last for its key and is shown as "—" in the UI.
 - Walk time comes from one Valhalla walking matrix call (origin → all access points), taking the min per resort.
 - Ranking is a pure function `rank(resorts, factors, sort, filters) -> list[RankedResort]`. Data fetching happens in the router.

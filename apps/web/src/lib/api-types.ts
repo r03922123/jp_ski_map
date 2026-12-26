@@ -279,6 +279,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Brief
+         * @description The day's reported snow, most new snow first, and the Powder Pick if there is one.
+         */
+        get: operations["get_brief_api_brief_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bus/season": {
         parameters: {
             query?: never;
@@ -494,6 +514,22 @@ export interface components {
             coord: components["schemas"]["Coord"];
             /** Coordsource */
             coordSource: string;
+        };
+        /** Brief */
+        Brief: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Pick */
+            pick: string | null;
+            /** Nopick */
+            noPick: ("too_few_reports" | "no_new_snow") | null;
+            /** Reporting */
+            reporting: number;
+            /** Resorts */
+            resorts: components["schemas"]["ResortSnow"][];
         };
         /** BusOption */
         BusOption: {
@@ -1969,6 +2005,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brief_api_brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brief"];
                 };
             };
         };
