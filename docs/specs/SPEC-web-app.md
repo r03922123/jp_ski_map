@@ -768,7 +768,7 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
 3. The map's buttons (layers, table, my location) are one strip at the right edge; below 640 px of height it lies as a
    row. A route's ends are fitted clear of it. The open layers menu closes when a search starts. The rider badge is only
    a picture, and is left out below 760 px.
-4. Away from home the language button is in the layers menu. At home, where a first visitor starts, it stays on the map.
+4. Away from home the language button is in the layers menu, on its foot (SPEC-hakuba-table T11). At home, where a first visitor starts, it stays on the map.
 5. On a touch phone the compass shows only while the map is turned; a tap on it turns the map north and it goes.
 6. A resort card's buttons share the row by the length of their words, so "Full report" stays inside its button at 320 px.
 7. A searched resort, or one that is the start, is one line in the top card: name, status, one depth (a model's says so)
@@ -788,7 +788,8 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
 
 1. On the table a resort's label waits for two things: the terrain it stands on and its number. Until the terrain is in,
    the dark stage says "Loading the mountains…". Neither wait is for ever: the map shows without its terrain after 6 s,
-   and a name shows without its number 8 s after that.
+   and a name shows without its number 8 s after that. A saved place's star waits for the terrain too, and
+   both fade in with it: on a slow device that fade takes seconds.
 2. A value on its way is a grey bar (`Waiting.tsx`), in the lists, the resort card's snow and the table's line. "—" is
    kept for a value nobody reported.
 3. From 768 px the flat map's opening view moves south, and out if it must, by just enough for all ten labels to stand

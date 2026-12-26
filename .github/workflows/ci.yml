@@ -177,6 +177,7 @@ jobs:
       matrix:
         include:
           - { part: table, args: "--project=table --workers=1" }
+          - { part: iPhone 390x844 Chromium, args: "--project=iphone --workers=1" }
           # one worker each: two software-3D pages on one runner starve each other of frames
           - { part: flows 1/8, args: "--project=flows --workers=1 --shard=1/8" }
           - { part: flows 2/8, args: "--project=flows --workers=1 --shard=2/8" }

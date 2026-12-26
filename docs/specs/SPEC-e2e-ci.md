@@ -36,3 +36,12 @@ A pull request that breaks a flow a person uses turns red before it is merged.
 - [x] The tap tests of #259 (`table-lines.spec.ts`) and the retry of #260 (`table-slow.spec.ts`: flat at 23 hours, the
   table again at 25) run on every pull request.
 - [x] The deploy job needs them.
+
+## The iPhone check
+
+The owner, 2026-12-26: a green check must say which width it covers. `e2e/iphone.spec.ts` runs as **e2e (iPhone 390x844
+Chromium)**, apart from the others: Playwright's iPhone 14 profile (Safari's name, touch, three device pixels to one) at
+390 × 844. It covers the layers sheet (open, drag, close), the language button, a tap on a lift and on a run, a search that
+fails and its Back button, a saved star's timing on a load and a reload, and the search box's text.
+
+The engine is Chromium's. An iPhone runs WebKit, which this check does not cover.

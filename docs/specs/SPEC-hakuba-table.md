@@ -241,7 +241,7 @@ The owner, 2026-12-23: the app opens on the table with no panel at all, and not 
 - Over the table the panels are its own dark glass (`data-glass` on `main`), by the tokens they are drawn with.
 - When the panel comes, the model is framed for the room it leaves. A phone's half sheet hides the button for north
   (the ring is a compass) and the resorts' labels (the list has them all, with the same numbers).
-- The language is in the layers menu while the table's glass is on.
+- The language is on the foot of the layers panel while the table's glass is on (T11).
 
 Tests: `apps/web/e2e/table-first.spec.ts`, `apps/web/tests/SnowToday.test.tsx`, `apps/web/tests/MapShell.test.tsx`,
 `apps/web/tests/use-trip.test.ts`, `apps/web/tests/url-state.test.ts`.
@@ -275,3 +275,27 @@ Dropped: a button for the browser's full screen (an iPhone has none for a page),
 scrolling the page (its bars take their colour from the page and show no drawing).
 
 Tests: `apps/web/e2e/full-bleed.spec.ts`, `apps/web/tests/table.test.ts`.
+
+## T11: the layers sheet
+
+The owner, 2026-12-26: build the first proposal of the Outmap study. With bus lines on, the layers pop-up pushed the
+language button below its own fold: at 390 × 664 none of it showed.
+
+| Window | The layers panel |
+|---|---|
+| Upright phone (under 768 px wide, from 480 px high) | A sheet on the bottom edge. It stops short of the strip it was opened from, and the model stays in view above it |
+| Any other | A pop-up beside the button, as before |
+
+- Three groups: **On the table** (the projections, on the table only), **On the map** (bus lines, lift lines, cams) and
+  **Map look** (3D, Alpine, Relief, Sport).
+- Only the groups scroll. **Close** and the language are on a foot that does not, at every width
+  (SPEC-web-app v1.39, 4).
+- The button carries the number of layers that are on: bus lines, cams and a projection. Lift lines are on from the
+  start and are not counted; with them off and nothing else on, the button has a dot.
+- A projection closes the panel, for its legend card. A switch leaves it open. Escape, Back, a tap on the map and a
+  search close it, and Escape closes it before a card or the folded panels.
+- The colours stay T8's cyan and ice (the owner, 2026-12-26).
+
+Not done: moving the button strip itself to the lower right while the panels are folded. It is a separate decision.
+
+Tests: `apps/web/e2e/layers-sheet.spec.ts`.

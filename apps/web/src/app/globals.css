@@ -615,6 +615,16 @@
 [data-map-tiles="false"] :is(.resort-label, [data-saved-marker]) {
   visibility: hidden !important;
 }
+/* and in step with the ground's own fade, which a slow device draws out for seconds */
+[data-map-tiles="true"]
+  :is(.resort-label:not([data-waiting]), [data-saved-marker]) {
+  animation: with-the-ground 250ms;
+}
+@keyframes with-the-ground {
+  from {
+    opacity: 0;
+  }
+}
 .resort-label[data-waiting] {
   visibility: hidden;
 }
@@ -668,6 +678,34 @@
       border-radius: 999px;
       border-top: 0;
     }
+  }
+}
+/* the layers panel of an upright phone (SPEC-hakuba-table T11): a sheet from the bottom edge.
+   It stops short of the strip it was opened from, which is a row below 640 px of height */
+@media (width < 48rem) and (height >= 480px) {
+  main [data-map-buttons]:has(> [data-layers-panel]) {
+    /* a blur would make the strip, not the window, what the sheet is fixed to */
+    backdrop-filter: none;
+  }
+  [data-map-buttons] > [data-layers-panel] {
+    --strip: 10rem;
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-width: none;
+    max-height: calc(
+      100dvh -
+      var(--trip-header-height) -
+      var(--safe-top) -
+      var(--strip)
+    );
+    padding-bottom: var(--safe-bottom);
+    border-radius: 22px 22px 0 0;
+  }
+}
+@media (width < 48rem) and (480px <= height < 640px) {
+  [data-map-buttons] > [data-layers-panel] {
+    --strip: 5rem;
   }
 }
 /* most phones on their side are wider than md: a row there too, up in the sky (T10) */

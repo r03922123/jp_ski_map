@@ -16,6 +16,7 @@ import {
 import dynamic from "next/dynamic";
 import {
   type CSSProperties,
+  type ReactNode,
   useEffect,
   useMemo,
   useRef,
@@ -100,6 +101,19 @@ const NO_PINS: ReturnType<typeof useLodging> = [];
 const PANEL_MOVES_MS = 260;
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
+
+const LAYER_BUTTON =
+  "flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 px-1 font-medium leading-tight [word-break:keep-all] aria-pressed:bg-primary aria-pressed:text-white";
+
+/** A named row of the layers panel: three to a line on a phone's sheet, two in the pop-up. */
+function LayerGroup({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <fieldset className="grid grid-cols-2 gap-1 max-md:[@media(min-height:480px)]:grid-cols-3">
+      <legend className="mb-1 text-xs font-semibold">{name}</legend>
+      {children}
+    </fieldset>
+  );
+}
 
 export function MapShell() {
   const { locale, t } = useI18n();
@@ -246,6 +260,10 @@ export function MapShell() {
   const layersButton = useRef<HTMLButtonElement>(null);
   const [style, setStyle] = useState("Alpine");
   useBackToClose(layersOpen, () => setLayersOpen(false));
+  const closeLayers = () => {
+    setLayersOpen(false);
+    layersButton.current?.focus({ preventScroll: true });
+  };
   // the open menu lies over the search panel on a phone: a search closes it
   useEffect(() => {
     if (!layersOpen) return;
@@ -253,8 +271,20 @@ export function MapShell() {
       if ((e.target as Element).matches("[role=combobox]"))
         setLayersOpen(false);
     };
+    // the topmost thing open, so its Escape comes before a card's or the folded panels'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLayersOpen(false);
+      layersButton.current?.focus({ preventScroll: true });
+    };
     document.addEventListener("focusin", onFocus);
-    return () => document.removeEventListener("focusin", onFocus);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("keydown", onKey, true);
+    };
   }, [layersOpen]);
   const [showCams, setShowCams] = useState(false);
   const [showSkiLines, setShowSkiLines] = useState(true);
@@ -699,10 +729,7 @@ export function MapShell() {
     heldFocus.current = false;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || cardUp.current) return;
-      if (menuUp.current) {
-        setLayersOpen(false);
-        layersButton.current?.focus({ preventScroll: true });
-      } else unfoldRef.current();
+      unfoldRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -712,8 +739,6 @@ export function MapShell() {
   // Escape is first for what is open over the model
   const cardUp = useRef(false);
   cardUp.current = card.view !== null;
-  const menuUp = useRef(false);
-  menuUp.current = layersOpen;
 
   // the whole valley is no place looked at: search from the village
   const near = (in3D ? atHome && !area : view && showsValley(view.bbox))
@@ -733,6 +758,9 @@ export function MapShell() {
     !card.view &&
     !area;
 
+  // lift lines are on from the start, so they are not counted
+  const layerCount =
+    Number(showBusLines) + Number(showCams) + Number(in3D && !!projection);
   const headerRoom = `${immersed ? 0 : tripHeaderHeight}px`;
   return (
     <main
@@ -1370,6 +1398,7 @@ export function MapShell() {
               ref={layersButton}
               aria-label={t.mapLayers}
               aria-expanded={layersOpen}
+              aria-describedby={layerCount ? "layer-count" : undefined}
               onClick={() => setLayersOpen(!layersOpen)}
             >
               {showBusLines && routeFilter ? (
@@ -1379,122 +1408,158 @@ export function MapShell() {
               ) : (
                 <Layers size={21} aria-hidden />
               )}
-              {(showBusLines || showCams || !showSkiLines) && (
-                <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
+              {layerCount > 0 ? (
+                <>
+                  <span
+                    aria-hidden
+                    data-layer-count
+                    className="absolute -top-1 -right-1 grid size-[18px] place-items-center rounded-full bg-primary text-[11px] font-bold leading-none text-white ring-2 ring-white"
+                  >
+                    {layerCount}
+                  </span>
+                  <span id="layer-count" hidden>
+                    {t.layersOn(layerCount)}
+                  </span>
+                </>
+              ) : (
+                !showSkiLines && (
+                  <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
+                )
               )}
             </button>
             {layersOpen && (
-              <fieldset className="surface absolute top-0 right-13 max-md:[@media(max-height:639px)]:top-13 max-md:[@media(max-height:639px)]:right-0 [@media(max-height:479px)]:top-13 [@media(max-height:479px)]:right-0 grid w-72 max-w-[calc(100vw-5rem)] grid-cols-2 gap-1 rounded-2xl p-3 text-sm max-h-[48dvh] max-md:[@media(min-height:480px)]:max-h-[min(60dvh,calc(100dvh-var(--trip-header-height)-var(--safe-top)-var(--safe-bottom)-5rem))] overflow-auto">
+              // T11: a sheet from the bottom edge on an upright phone, else a pop-up by the
+              // button. Only the middle scrolls: the language on the foot is always in sight
+              <fieldset
+                data-layers-panel
+                className="surface absolute top-0 right-13 max-md:[@media(max-height:479px)]:top-13 [@media(max-height:479px)]:top-13 [@media(max-height:479px)]:right-0 flex w-72 max-w-[calc(100vw-5rem)] flex-col rounded-2xl text-sm max-h-[calc(100dvh-var(--trip-header-height)-var(--safe-top)-5.5rem)] md:max-h-[calc(100dvh-var(--safe-top)-5.5rem)] md:[@media(min-height:480px)]:max-h-[min(36rem,calc(100dvh-8rem))]"
+              >
                 <legend className="sr-only">{t.mapLayers}</legend>
-                {[
-                  {
-                    id: "bus",
-                    label: t.busLines,
-                    Icon: BusFront,
-                    active: showBusLines,
-                    run: () => {
-                      if (showBusLines && card.isBusStop) card.close();
-                      setShowBusLines(!showBusLines);
-                    },
-                  },
-                  {
-                    id: "lifts",
-                    label: t.liftLines,
-                    Icon: CableCar,
-                    active: showSkiLines,
-                    run: () => setShowSkiLines(!showSkiLines),
-                  },
-                  {
-                    id: "cams",
-                    label: t.cams,
-                    Icon: Video,
-                    active: showCams,
-                    run: () => setShowCams(!showCams),
-                  },
-                  {
-                    id: "3d",
-                    label: t.view3D,
-                    Icon: Mountain,
-                    active: in3D,
-                    run: () => {
-                      setTableLook(in3D ? "flat" : "full");
-                      if (!in3D) setPickedView(planning ? null : "table");
-                    },
-                  },
-                ].map(({ id, label, active, run, Icon }) => (
-                  <button
-                    type="button"
-                    key={id}
-                    aria-pressed={active}
-                    data-3d-toggle={id === "3d" || undefined}
-                    onClick={run}
-                    className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 px-1 font-medium [word-break:keep-all] aria-pressed:bg-primary aria-pressed:text-white"
-                  >
-                    <Icon size={16} aria-hidden />
-                    {label}
-                  </button>
-                ))}
-                {in3D && (
-                  <fieldset className="col-span-2 mt-1 grid grid-cols-2 gap-1">
-                    <legend className="mb-1 text-xs font-semibold">
-                      {t.projection}
-                    </legend>
-                    {PROJECTIONS.map((p) => (
+                <div className="grid min-h-0 gap-2 overflow-auto overscroll-contain p-3">
+                  {in3D && (
+                    <LayerGroup name={t.projection}>
+                      {PROJECTIONS.map((p) => (
+                        <button
+                          type="button"
+                          key={p}
+                          aria-pressed={projection === p}
+                          data-projection={p}
+                          onClick={() => {
+                            setProjection(projection === p ? null : p);
+                            closeLayers();
+                          }}
+                          className={LAYER_BUTTON}
+                        >
+                          {t.projections[p]}
+                        </button>
+                      ))}
+                    </LayerGroup>
+                  )}
+                  <LayerGroup name={t.onTheMap}>
+                    {[
+                      {
+                        id: "bus",
+                        label: t.busLines,
+                        Icon: BusFront,
+                        active: showBusLines,
+                        run: () => {
+                          if (showBusLines && card.isBusStop) card.close();
+                          setShowBusLines(!showBusLines);
+                        },
+                      },
+                      {
+                        id: "lifts",
+                        label: t.liftLines,
+                        Icon: CableCar,
+                        active: showSkiLines,
+                        run: () => setShowSkiLines(!showSkiLines),
+                      },
+                      {
+                        id: "cams",
+                        label: t.cams,
+                        Icon: Video,
+                        active: showCams,
+                        run: () => setShowCams(!showCams),
+                      },
+                    ].map(({ id, label, active, run, Icon }) => (
                       <button
                         type="button"
-                        key={p}
-                        aria-pressed={projection === p}
-                        data-projection={p}
-                        onClick={() => {
-                          setProjection(projection === p ? null : p);
-                          setLayersOpen(false);
-                          layersButton.current?.focus();
-                        }}
-                        className="min-h-11 rounded-xl bg-slate-100 font-medium aria-pressed:bg-primary aria-pressed:text-white"
+                        key={id}
+                        aria-pressed={active}
+                        onClick={run}
+                        // on the sheet the icon is over the word: 320 px holds the Japanese
+                        className={cn(
+                          LAYER_BUTTON,
+                          "max-md:[@media(min-height:480px)]:flex-col max-md:[@media(min-height:480px)]:gap-0.5 max-md:[@media(min-height:480px)]:text-xs",
+                        )}
                       >
-                        {t.projections[p]}
+                        <Icon size={16} aria-hidden className="shrink-0" />
+                        {label}
                       </button>
                     ))}
-                  </fieldset>
-                )}
-                {showBusLines && (
-                  <label className="col-span-2 text-xs font-semibold mt-1">
-                    {t.shuttleRoute}
-                    <select
-                      className="block w-full rounded-lg border px-2 text-sm min-h-11"
-                      value={routeFilter}
-                      onChange={(e) => setRouteFilter(e.target.value)}
-                    >
-                      <option value="">{t.allRoutes}</option>
-                      {routeIds.map((id) => (
-                        <option key={id} value={id}>
-                          {id.toUpperCase()}
-                        </option>
-                      ))}
-                    </select>
-                    {routeFilter && (
-                      <span className="text-muted-foreground font-normal">
-                        {t.allStopPinsVisible}
-                      </span>
+                    {showBusLines && (
+                      <label className="col-span-full text-xs font-semibold">
+                        {t.shuttleRoute}
+                        <select
+                          className="block w-full rounded-lg border px-2 text-sm min-h-11"
+                          value={routeFilter}
+                          onChange={(e) => setRouteFilter(e.target.value)}
+                        >
+                          <option value="">{t.allRoutes}</option>
+                          {routeIds.map((id) => (
+                            <option key={id} value={id}>
+                              {id.toUpperCase()}
+                            </option>
+                          ))}
+                        </select>
+                        {routeFilter && (
+                          <span className="text-muted-foreground font-normal">
+                            {t.allStopPinsVisible}
+                          </span>
+                        )}
+                      </label>
                     )}
-                  </label>
-                )}
-                <div className="col-span-2 mt-2 flex rounded-xl bg-slate-100 p-1">
-                  {["Alpine", "Relief", "Sport"].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      aria-pressed={style === t}
-                      onClick={() => setStyle(t)}
-                      className="min-h-11 flex-1 rounded-lg text-xs font-semibold aria-pressed:bg-white aria-pressed:text-primary"
-                    >
-                      {t}
-                    </button>
-                  ))}
+                  </LayerGroup>
+                  <LayerGroup name={t.mapLook}>
+                    <div className="col-span-full flex gap-1 max-md:flex-row md:flex-col">
+                      <button
+                        type="button"
+                        aria-pressed={in3D}
+                        data-3d-toggle
+                        onClick={() => {
+                          setTableLook(in3D ? "flat" : "full");
+                          if (!in3D) setPickedView(planning ? null : "table");
+                        }}
+                        className={cn(LAYER_BUTTON, "max-md:w-20")}
+                      >
+                        <Mountain size={16} aria-hidden />
+                        {t.view3D}
+                      </button>
+                      <div className="flex flex-1 rounded-xl bg-slate-100">
+                        {["Alpine", "Relief", "Sport"].map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            aria-pressed={style === t}
+                            onClick={() => setStyle(t)}
+                            className="min-h-11 flex-1 rounded-xl text-xs font-semibold aria-pressed:bg-white aria-pressed:text-primary"
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </LayerGroup>
                 </div>
-                {/* the open menu would lie over the toggle under the buttons, so it takes it in;
-                    it stays in sight however far the rest is scrolled */}
-                <div className="sticky -bottom-3 z-10 col-span-2 -mx-3 -mb-3 flex justify-end bg-inherit px-3 pt-1 pb-3">
+                {/* the open menu would lie over the toggle under the buttons, so it takes it in */}
+                <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
+                  <button
+                    type="button"
+                    onClick={closeLayers}
+                    className="min-h-11 rounded-full px-3 font-semibold"
+                  >
+                    {t.closeWord}
+                  </button>
                   <LanguageToggle compact />
                 </div>
               </fieldset>
