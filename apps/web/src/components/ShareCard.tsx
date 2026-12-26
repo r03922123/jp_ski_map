@@ -184,7 +184,7 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
             <output>{t.drawingCard}</output>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canShare && ready && (
             <button
               type="button"
@@ -192,7 +192,7 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
                 // closing the phone's share sheet is an answer, not an error
                 navigator.share({ files: [ready.file] }).catch(() => {});
               }}
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[14px] bg-primary px-3 font-bold text-primary-foreground"
+              className="flex min-h-12 flex-auto items-center justify-center gap-2 rounded-[14px] bg-primary px-3 font-bold whitespace-nowrap text-primary-foreground"
             >
               <Share aria-hidden="true" className="size-4" />
               {t.shareWord}
@@ -203,7 +203,7 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
             download={ready?.file.name}
             aria-disabled={!ready}
             className={cn(
-              "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[14px] px-3 font-bold aria-disabled:opacity-50",
+              "flex min-h-12 flex-auto items-center justify-center gap-2 rounded-[14px] px-3 font-bold whitespace-nowrap aria-disabled:opacity-50",
               canShare
                 ? "bg-secondary text-secondary-foreground"
                 : "bg-primary text-primary-foreground",
@@ -215,7 +215,7 @@ function ShareDialog({ area, onClose }: { area: string; onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="min-h-12 rounded-[14px] border px-4 font-semibold"
+            className="min-h-12 flex-auto rounded-[14px] border px-4 font-semibold"
           >
             {t.closeWord}
           </button>

@@ -100,6 +100,11 @@ test("a resort's card: tap Share, choose a shape, hand it to the phone", async (
     sheet.getByRole("button", { name: "Close" }),
   ])
     await reachable(page, control);
+  // one line each
+  expect(
+    (await sheet.getByRole("link", { name: "Save image" }).boundingBox())
+      ?.height,
+  ).toBeLessThan(50);
   await page.screenshot({ path: test.info().outputPath("resort-feed.png") });
 
   await sheet.getByRole("button", { name: "Story 9:16" }).tap();
