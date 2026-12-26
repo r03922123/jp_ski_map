@@ -9,21 +9,45 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, Depends
 
-from hakuba_api.common.cache import TtlCache
-from hakuba_api.snow.compute import JST
-from hakuba_api.snow.conditions import headline_depth_cm
-from hakuba_api.snow.models import SnowReport
-from hakuba_api.snow.reported import RESORT_REPORT
-from hakuba_api.snow.router import get_snow_by_resort
-from hakuba_api.snow.sources import HAKUBA_SOURCES, ResortSourceIds
-from hakuba_api.snow.surface import surface_of
+from hakuba_api.common import ApiModel, TtlCache
+from hakuba_api.snow.models import SnowReport, Surface, surface_of
+from hakuba_api.snow.report import headline_depth_cm
+from hakuba_api.snow.reported import HAKUBA_SOURCES, RESORT_REPORT, ResortSourceIds
+from hakuba_api.snow.router import get_now, get_snow_by_resort
 from hakuba_api.snow.surfsnow import fetch_snow_quality
-from hakuba_api.snow.weather_models import RadarLayer, ResortWeather, WeatherSnapshot
-from hakuba_api.snow.weathernews import (
-    fetch_ameyuki_radar,
-    fetch_spot_fcst,
-    fetch_spot_obs,
-)
+from hakuba_api.snow.weathernews import fetch_ameyuki_radar, fetch_spot_fcst, fetch_spot_obs
+
+
+class ResortWeather(ApiModel):
+    resort_id: str
+    as_of: datetime
+    is_open: bool | None
+    status_text: str | None
+    snow_depth_cm: int | None
+    snow_quality: str | None
+    headline: str | None
+    summit_temp_c: float | None
+    base_temp_c: float | None
+    wind_speed_ms: float | None
+    wind_dir_deg: float | None
+    snowfall_next24h_cm: float | None
+    weather_code: int | None
+    # SURF&SNOW's report, else the resort's own; None = no report, so no chip
+    surface: Surface | None = None
+    surface_source: str | None = None
+
+
+class RadarLayer(ApiModel):
+    tile_url_template: str
+    max_zoom: int
+    observed_at: datetime
+
+
+class WeatherSnapshot(ApiModel):
+    as_of: datetime
+    radar: RadarLayer | None
+    resorts: list[ResortWeather]
+
 
 router = APIRouter(prefix="/api")
 
@@ -85,10 +109,6 @@ def get_weather_fetcher() -> SnapshotFetcher:
     return fetch_weather_snapshot
 
 
-def get_weather_now() -> datetime:
-    return datetime.now(JST)
-
-
 def get_weather_snow() -> SnowByResort:
     return get_snow_by_resort
 
@@ -120,7 +140,7 @@ def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> Weather
 @router.get("/weather", response_model=WeatherSnapshot, response_model_by_alias=True)
 def get_weather(
     fetch: Annotated[SnapshotFetcher, Depends(get_weather_fetcher)],
-    now: Annotated[datetime, Depends(get_weather_now)],
+    now: Annotated[datetime, Depends(get_now)],
     snow: Annotated[SnowByResort, Depends(get_weather_snow)],
 ) -> WeatherSnapshot:
     return with_snow(_weathernews_snapshot(fetch, now), snow())

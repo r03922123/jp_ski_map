@@ -78,7 +78,7 @@ Picked in the layers panel, on the table only. The number on each resort's label
 
 - On a phone the table turns side-on (−74°) while a projection is up, because up the valley the slopes are under the
   labels, and back when it is closed.
-- The sun's position is worked out by the API (`services/api/src/hakuba_api/snow/sun.py`), so the page draws a contract
+- The sun's position is worked out by the API (`services/api/src/hakuba_api/snow/ski_day.py`), so the page draws a contract
   value. It covers the 24 hours the forecast has.
 - MapLibre keeps what it drew onto the terrain until a tile, the zoom or the set of visible layers changes: a paint
   change alone shows nothing. `apps/web/src/components/map/ProjectionLayers.tsx` flips the style's empty `table-redraw` layer for the length of a

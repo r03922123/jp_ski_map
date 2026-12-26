@@ -16,9 +16,13 @@ from fastapi.testclient import TestClient
 from valhalla import ValhallaError  # pyright: ignore[reportMissingTypeStubs]
 
 from hakuba_api.main import app
-from hakuba_api.routing import engine as engine_module
-from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError
-from hakuba_api.routing.engine import InProcessEngine, get_engine
+from hakuba_api.routing import client as engine_module
+from hakuba_api.routing.client import (
+    InProcessEngine,
+    NoRouteError,
+    RoutingUnavailableError,
+    get_engine,
+)
 
 VALHALLA = "http://valhalla.test"
 TILES = "/deploy/valhalla_tiles.tar"

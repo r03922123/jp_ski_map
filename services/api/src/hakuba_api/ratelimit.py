@@ -19,7 +19,7 @@ import threading
 import time
 from collections.abc import Callable
 
-from hakuba_api.common.upstream import UpstreamBusyError
+from hakuba_api.common import UpstreamBusyError
 
 # source -> (tokens per second, burst); the caches in front keep real traffic far below
 UPSTREAM_BUDGETS: dict[str, tuple[float, int]] = {

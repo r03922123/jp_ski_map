@@ -2,7 +2,7 @@ import math
 
 import pytest
 from fastapi.testclient import TestClient
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.places.index import Entry
 
 from hakuba_search import server

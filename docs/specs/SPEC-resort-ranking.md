@@ -132,7 +132,7 @@ factor values and the crowd reasons, but no source links and no weights (checked
 `pyright`; `pnpm --dir apps/web gen:api` (API on :8010), `pnpm --dir apps/web test tests/ResortList.test.tsx`,
 `pnpm --dir apps/web exec biome ci`, `pnpm --dir apps/web typecheck`.
 
-**Files.** `services/api/src/hakuba_api/crowd/{models,heuristic}.py`, `ranking/rank.py` (+ where RankedResort is
+**Files.** `services/api/src/hakuba_api/crowd/{models,heuristic}.py`, `ranking.py` (+ where RankedResort is
 built), their tests; `apps/web/src/lib/api-types.ts`; `apps/web/src/components/ResortList.tsx`, its test.
 About 150 changed lines: one PR.
 

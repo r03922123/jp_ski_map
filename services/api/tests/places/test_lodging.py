@@ -5,11 +5,10 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.common import UpstreamError
 from hakuba_api.main import app
 from hakuba_api.places.lodging import load_lodging
-from hakuba_api.places.overpass import fetch_overpass
-from hakuba_api.places.refresh_lodging import elements_to_places
+from hakuba_api.places.refresh_lodging import elements_to_places, fetch_overpass
 
 MIRRORS = ["https://a.test/api/interpreter", "https://b.test/api/interpreter"]
 OK_BODY: dict[str, list[object]] = {"elements": []}
@@ -113,9 +112,9 @@ def test_lodging_endpoint_rejects_large_or_malformed_bbox(bbox: str) -> None:
 
 
 def test_validate_lodging_flags_duplicates_strays_and_overlap() -> None:
-    from hakuba_api.common.geo import Coord
-    from hakuba_api.places.models import Place
-    from hakuba_api.places.validate import validate_lodging
+    from hakuba_api.common import Coord
+    from hakuba_api.places.lodging import Place
+    from hakuba_api.validate import validate_lodging
 
     def place(pid: str, name: str, lat: float, source: str) -> Place:
         return Place(
@@ -141,6 +140,6 @@ def test_validate_lodging_flags_duplicates_strays_and_overlap() -> None:
 
 def test_the_committed_lodging_snapshots_are_valid() -> None:
     from hakuba_api.places.lodging import load_osm_lodging, load_overture_lodging
-    from hakuba_api.places.validate import validate_lodging
+    from hakuba_api.validate import validate_lodging
 
     assert validate_lodging(load_osm_lodging(), load_overture_lodging()) == []

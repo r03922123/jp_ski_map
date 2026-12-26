@@ -2,10 +2,9 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from hakuba_api.catalog.models import Resort
-from hakuba_api.catalog.store import load_resorts
-from hakuba_api.catalog.validate import validate_resorts
+from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.main import app
+from hakuba_api.validate import validate_resorts
 
 
 def make_resort(**overrides: Any) -> Resort:

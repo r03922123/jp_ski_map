@@ -1,4 +1,4 @@
-from hakuba_api.common.models import ApiModel
+from hakuba_api.common import ApiModel
 
 
 class Example(ApiModel):

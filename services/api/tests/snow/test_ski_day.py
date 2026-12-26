@@ -8,11 +8,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.common import JST, UpstreamError
 from hakuba_api.main import app
 from hakuba_api.snow import router as snow_router
-from hakuba_api.snow.compute import JST, HourlySeries
-from hakuba_api.snow.openmeteo import parse_hourly
+from hakuba_api.snow.openmeteo import HourlySeries, parse_hourly
 from hakuba_api.snow.reported import ReportedSnow
 from hakuba_api.snow.router import get_hourly_fetcher, get_now
 from hakuba_api.snow.ski_day import (
@@ -24,8 +23,8 @@ from hakuba_api.snow.ski_day import (
     from_open_meteo,
     from_weathernews,
     ski_day_of,
+    sun_at,
 )
-from hakuba_api.snow.sun import sun_at
 from hakuba_api.snow.weathernews import parse_spot_fcst
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"

@@ -17,11 +17,15 @@ import json
 from collections.abc import Callable, Iterable, Sequence
 from importlib import metadata
 
-from hakuba_api.data.paths import data_dir
+from hakuba_api.common import data_dir
 from hakuba_api.places.kana import to_romaji
-from hakuba_api.places.lodging import load_lodging
-from hakuba_api.places.lodging_extras import READINGS_FILE, LodgingReading, ReadingsFile
-from hakuba_api.places.models import Place
+from hakuba_api.places.lodging import (
+    READINGS_FILE,
+    LodgingReading,
+    Place,
+    ReadingsFile,
+    load_lodging,
+)
 
 # Kanji the dictionary reads one way and inn names another. Keep it short and tested:
 # each entry changes every name that carries the kanji.

@@ -1,8 +1,9 @@
 import pytest
 import respx
 
-from hakuba_api.common.geo import Coord
-from hakuba_api.places import photon, semantic, suggest
+from hakuba_api.common import Coord
+from hakuba_api.places import cascade as semantic
+from hakuba_api.places import photon, suggest
 from hakuba_api.places.photon import PHOTON_URL
 from hakuba_api.places.rerank import (
     distinctive_iou,

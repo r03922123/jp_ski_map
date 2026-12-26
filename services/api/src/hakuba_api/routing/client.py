@@ -1,12 +1,90 @@
-from typing import Any
+"""Valhalla, over HTTP or inside this process, and its answers turned into Route and MatrixCell."""
+
+import importlib
+import logging
+import threading
+from typing import Any, Protocol
 
 import httpx
 
-from hakuba_api.common.geo import Coord
-from hakuba_api.common.timing import timed
-from hakuba_api.routing.maneuvers import Lang, maneuver_for, route_summary
-from hakuba_api.routing.models import LineString, MatrixCell, Mode, Route, RouteSet, Step
-from hakuba_api.routing.polyline import decode_polyline
+from hakuba_api.common import Coord
+from hakuba_api.routing.models import (
+    Lang,
+    LineString,
+    Maneuver,
+    MatrixCell,
+    Mode,
+    Route,
+    RouteSet,
+    Step,
+)
+from hakuba_api.timing import timed
+
+# https://valhalla.github.io/valhalla/api/turn-by-turn/api-reference/#maneuver-types
+_BY_TYPE: dict[int, Maneuver] = {
+    1: "depart", 2: "depart", 3: "depart",
+    4: "arrive", 5: "arrive", 6: "arrive",
+    9: "slight-right", 10: "right", 11: "sharp-right",
+    12: "uturn", 13: "uturn",
+    14: "sharp-left", 15: "left", 16: "slight-left",
+    18: "ramp-right", 19: "ramp-left", 20: "ramp-right", 21: "ramp-left",
+    23: "keep-right", 24: "keep-left",
+    25: "merge", 37: "merge", 38: "merge",
+    26: "roundabout", 27: "roundabout",
+    28: "ferry", 29: "ferry",
+}  # fmt: skip
+
+
+def maneuver_for(valhalla_type: int) -> Maneuver:
+    return _BY_TYPE.get(valhalla_type, "straight")
+
+
+def _road_label(street_names: list[str]) -> str | None:
+    """A road's name, else its route number ("433" → "Route 433")."""
+    named = [n for n in street_names if not n.isdigit()]
+    if named:
+        return named[0]
+    return f"Route {street_names[0]}" if street_names else None
+
+
+def route_summary(legs: list[tuple[list[str], float]], lang: Lang = "en") -> str | None:
+    """'via A and B': the one or two roads the route spends the longest distance on."""
+    totals: dict[str, float] = {}
+    for street_names, length in legs:
+        label = _road_label(street_names)
+        if label:
+            totals[label] = totals.get(label, 0.0) + length
+    top = sorted(totals, key=lambda k: -totals[k])[:2]
+    if not top:
+        return None
+    return f"{'・'.join(top)} 経由" if lang == "ja" else f"via {' and '.join(top)}"
+
+
+def decode_polyline(encoded: str, precision: int = 6) -> list[tuple[float, float]]:
+    """Decode an encoded polyline into GeoJSON-ordered (lng, lat) pairs.
+
+    Valhalla uses precision 6; Google's reference format uses 5.
+    """
+    factor = 10**precision
+    points: list[tuple[float, float]] = []
+    index = lat = lng = 0
+    while index < len(encoded):
+        deltas: list[int] = []
+        for _ in range(2):
+            shift = result = 0
+            while True:
+                byte = ord(encoded[index]) - 63
+                index += 1
+                result |= (byte & 0x1F) << shift
+                shift += 5
+                if byte < 0x20:
+                    break
+            deltas.append(~(result >> 1) if result & 1 else result >> 1)
+        lat += deltas[0]
+        lng += deltas[1]
+        points.append((round(lng / factor, precision), round(lat / factor, precision)))
+    return points
+
 
 COSTING: dict[Mode, str] = {"bus": "bus", "walk": "pedestrian"}
 MAX_ALTERNATE_RATIO = 1.5  # slower alternates are detours nobody would pick
@@ -100,9 +178,6 @@ class ValhallaClient:
     @timed("valhalla")
     def _post(self, path: str, body: dict[str, Any]) -> Any:
         if self._tiles:
-            # Imported here because engine.py needs this module's errors
-            from hakuba_api.routing.engine import get_engine
-
             return get_engine(self._tiles).post(path, body)
         try:
             response = httpx.post(f"{self._base_url}{path}", json=body, timeout=self._timeout_s)
@@ -176,3 +251,61 @@ class ValhallaClient:
             )
             for (target_id, _), cell in zip(targets, cells, strict=True)
         ]
+
+
+# Valhalla inside this process, for hosts with no Valhalla server (SPEC-deploy.md Phase B).
+
+log = logging.getLogger(__name__)
+
+LOCK_WAIT_S = 10.0
+
+
+class Actor(Protocol):
+    def route(self, req: dict[str, Any]) -> Any: ...
+
+    def matrix(self, req: dict[str, Any]) -> Any: ...
+
+
+class InProcessEngine:
+    """One Actor, one call at a time: the binding drops the GIL, and concurrent calls crash."""
+
+    def __init__(
+        self, actor: Actor, binding_error: type[Exception], wait_s: float = LOCK_WAIT_S
+    ) -> None:
+        self._call = {"/route": actor.route, "/sources_to_targets": actor.matrix}
+        self._binding_error = binding_error
+        self._wait_s = wait_s
+        self._lock = threading.Lock()
+
+    def post(self, path: str, body: dict[str, Any]) -> Any:
+        if not self._lock.acquire(timeout=self._wait_s):
+            raise RoutingUnavailableError("routing busy")
+        try:
+            return self._call[path](body)
+        except Exception as e:  # not only ValhallaError: the binding can raise other C++ errors
+            if isinstance(e, self._binding_error) and getattr(e, "http_code", None) == 400:
+                raise NoRouteError(getattr(e, "message", str(e))) from e
+            raise RoutingUnavailableError(str(e)) from e
+        finally:
+            self._lock.release()
+
+
+_build_lock = threading.Lock()
+_engine: InProcessEngine | None = None
+
+
+def get_engine(tiles: str) -> InProcessEngine:
+    """The process's one engine, built on first use. A failed build isn't kept, so the next
+    request retries. Not `functools.cache`: racing threads may each run its function."""
+    global _engine
+    with _build_lock:
+        if _engine is None:
+            try:
+                # Loaded here so the HTTP backend never needs it; it ships without type stubs
+                binding: Any = importlib.import_module("valhalla")
+                config = binding.get_config(tile_extract=tiles, tile_dir="", verbose=False)
+                _engine = InProcessEngine(binding.Actor(config), binding.ValhallaError)
+            except Exception as e:
+                log.warning("could not start routing: %s", e)  # callers only ever see a 503
+                raise RoutingUnavailableError(f"could not start routing: {e}") from e
+        return _engine

@@ -382,7 +382,7 @@ def test_server_lists_seven_read_only_tools_and_the_prompt() -> None:
 
 def test_sort_keys_match_the_api() -> None:
     # services/mcp does not depend on hakuba-api, so read its SortKey from the source
-    rank_py = Path(__file__).parents[2] / "api/src/hakuba_api/ranking/rank.py"
+    rank_py = Path(__file__).parents[2] / "api/src/hakuba_api/ranking.py"
     tree = ast.parse(rank_py.read_text())
     literal = next(
         n.value

@@ -9,12 +9,12 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.main import app
 from hakuba_api.places import cascade, photon
 from hakuba_api.places import suggest as suggest_mod
-from hakuba_api.places.intent import parse_intent
 from hakuba_api.places.photon import PHOTON_REVERSE_URL, PHOTON_URL
+from hakuba_api.places.query import parse_intent
 from hakuba_api.places.suggest import Suggestion, dedupe, suggest
 
 MEILI = "http://127.0.0.1:7799"

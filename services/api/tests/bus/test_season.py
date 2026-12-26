@@ -8,16 +8,15 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from hakuba_api.bus.models import Timetable
+from hakuba_api.bus.models import Timetable, load_manifest_season, load_stops, load_timetables
 from hakuba_api.bus.query import BusResult, bus_options, night_departures
-from hakuba_api.bus.router import get_bus_data, get_manifest_season, get_walks
+from hakuba_api.bus.router import get_walks
 from hakuba_api.bus.season import (
     effective_timetables,
     next_service_date,
     official_season_span,
     shift_years,
 )
-from hakuba_api.bus.store import load_stops, load_timetables
 from hakuba_api.main import app
 
 JST = ZoneInfo("Asia/Tokyo")
@@ -137,8 +136,8 @@ def test_endpoint_flags_a_newer_season_on_the_operator_page() -> None:
         return "2026-27"
 
     app.dependency_overrides[get_walks] = walks
-    app.dependency_overrides[get_bus_data] = data
-    app.dependency_overrides[get_manifest_season] = newer
+    app.dependency_overrides[load_timetables] = data
+    app.dependency_overrides[load_manifest_season] = newer
     try:
         body: Any = (
             TestClient(app)
@@ -231,8 +230,8 @@ def test_endpoint_flag_ignores_unreviewed_transcriptions() -> None:
         return "2026-27"
 
     app.dependency_overrides[get_walks] = walks
-    app.dependency_overrides[get_bus_data] = data
-    app.dependency_overrides[get_manifest_season] = manifest
+    app.dependency_overrides[load_timetables] = data
+    app.dependency_overrides[load_manifest_season] = manifest
     try:
         body: Any = (
             TestClient(app)

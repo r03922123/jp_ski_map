@@ -28,9 +28,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from hakuba_api.bus import shapes as bus_shapes
-from hakuba_api.bus.estimates import EstimateArtifact, digest
-from hakuba_api.bus.models import BusStop, Direction, Timetable, Trip
-from hakuba_api.data.paths import data_dir
+from hakuba_api.bus.models import (
+    BusStop,
+    Direction,
+    EstimateArtifact,
+    Timetable,
+    Trip,
+    digest,
+    seconds_of,
+)
+from hakuba_api.common import data_dir
 
 AGENCY_ID = "hakuba-valley"
 SOURCE_CREDIT = "Hakuba Valley Promotion Board"
@@ -90,11 +97,6 @@ def _offsets(table: Timetable, path: Path) -> dict[str, dict[int, dict[int, int]
     return estimates.offsets
 
 
-def _seconds(hhmm: str) -> int:
-    h, m = map(int, hhmm.split(":"))
-    return (h * 60 + m) * 60
-
-
 def _hms(seconds: int) -> str:
     return f"{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
 
@@ -124,9 +126,9 @@ def _stop_times(
             continue
         printed = trip.times[k]
         if printed is not None:
-            rows.append((k, stop_id, _seconds(printed), True))
+            rows.append((k, stop_id, seconds_of(printed), True))
         elif anchor is not None and k in offsets and not d.variable_stop_order:
-            rows.append((k, stop_id, _seconds(anchor) + offsets[k], False))
+            rows.append((k, stop_id, seconds_of(anchor) + offsets[k], False))
         else:
             rows.append((k, stop_id, None, False))
     timed = [i for i, r in enumerate(rows) if r[2] is not None]

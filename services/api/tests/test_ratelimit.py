@@ -8,11 +8,11 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common import ratelimit
-from hakuba_api.common.ratelimit import Limits, TokenBucket, client_key
-from hakuba_api.common.upstream import user_agent
+from hakuba_api import ratelimit
+from hakuba_api.common import user_agent
 from hakuba_api.main import app
 from hakuba_api.places.photon import PHOTON_URL, clear_cache
+from hakuba_api.ratelimit import Limits, TokenBucket, client_key
 
 PHOTON = json.loads(
     (Path(__file__).parent / "fixtures" / "photon" / "hotel_hakuba.json").read_text()

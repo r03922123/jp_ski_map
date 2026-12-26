@@ -1,14 +1,8 @@
 from pathlib import Path
 
-from hakuba_api.bus.import_mymaps import (
-    Placemark,
-    agreement_m,
-    match_stop,
-    merge_points,
-    parse_kml,
-)
+from hakuba_api.bus.import_mymaps import Placemark, agreement_m, match_stop, merge_points, parse_kml
 from hakuba_api.bus.models import BusStop
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 
 SAMPLE = Path(__file__).parents[1] / "fixtures" / "mymaps" / "sample.kml"
 

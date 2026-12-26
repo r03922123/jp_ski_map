@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 from hakuba_api.bus.estimates import estimate_offsets
-from hakuba_api.bus.store import load_stops
-from hakuba_api.catalog.store import load_resorts
+from hakuba_api.bus.models import load_stops
+from hakuba_api.catalog import load_resorts
 
 from timetable_vlm.consensus import RouteReportItem, compare_routes, render_html_report
 from timetable_vlm.extractors import parse_paddle_otsl, parse_qwen_visual_json

@@ -19,10 +19,10 @@ from dataclasses import dataclass
 
 import httpx
 
-from hakuba_api.bus.models import BusStop, Timetable
-from hakuba_api.bus.validate import BUS_BBOX
-from hakuba_api.common.geo import Coord
-from hakuba_api.common.upstream import USER_AGENT
+from hakuba_api.bus.models import BusStop, Timetable, in_bus_area, load_stops, load_timetables
+from hakuba_api.common import USER_AGENT, Coord, data_dir
+from hakuba_api.routing.client import NoRouteError
+from hakuba_api.routing.router import get_valhalla
 
 GSI_URL = "https://msearch.gsi.go.jp/address-search/AddressSearch"
 
@@ -152,11 +152,6 @@ def uncorroborated(
     return lonely
 
 
-def _in_bus_area(c: Coord) -> bool:
-    b = BUS_BBOX
-    return b["south"] <= c.lat <= b["north"] and b["west"] <= c.lng <= b["east"]
-
-
 def apply_results(
     stops: list[BusStop], accepted: dict[str, tuple[Coord, str]], rejected: dict[str, str]
 ) -> list[BusStop]:
@@ -175,10 +170,6 @@ def apply_results(
 
 
 def main(write: bool) -> int:
-    from hakuba_api.bus.store import load_stops, load_timetables
-    from hakuba_api.data.paths import data_dir
-    from hakuba_api.routing.client import NoRouteError
-    from hakuba_api.routing.router import get_valhalla
 
     stops = load_stops()
     evidence = json.loads((data_dir() / "bus" / "stop_evidence.json").read_text())["stops"]
@@ -200,7 +191,7 @@ def main(write: bool) -> int:
                 continue
             c, how = found, f"gsi:{ev['address']} (lot-level, approximate)"
             geocoded[stop_id] = (found, ev["address"])
-        if not _in_bus_area(c):
+        if not in_bus_area(c):
             rejected[stop_id] = "outside the bus area"
             continue
         approx = " (approximate)" if ev.get("approx") else ""

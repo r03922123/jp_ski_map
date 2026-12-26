@@ -4,12 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 
-from hakuba_api.common.geo import Coord
-from hakuba_api.common.models import ApiModel
-from hakuba_api.common.params import parse_lat_lng
+from hakuba_api.common import ApiModel, Coord, parse_lat_lng
 from hakuba_api.routing.client import ValhallaClient
-from hakuba_api.routing.maneuvers import Lang
-from hakuba_api.routing.models import MatrixCell, Mode, Route, RouteSet
+from hakuba_api.routing.models import Lang, MatrixCell, Mode, Route, RouteSet
 
 router = APIRouter(prefix="/api")
 

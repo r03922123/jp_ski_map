@@ -12,16 +12,16 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.catalog.store import load_resorts
-from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.catalog import load_resorts
+from hakuba_api.common import JST, UpstreamError
 from hakuba_api.main import app
-from hakuba_api.ranking.rank import RankInput, factors_for
+from hakuba_api.ranking import RankInput, factors_for
 from hakuba_api.routing.models import MatrixCell
 from hakuba_api.snow import router as snow_router
-from hakuba_api.snow.compute import JST, HourlySeries
 from hakuba_api.snow.hakubavalley import DETAIL_URL, NEW_SNOW_HEADER, parse_detail, parse_new_snow
-from hakuba_api.snow.openmeteo import parse_hourly
+from hakuba_api.snow.openmeteo import HourlySeries, parse_hourly
 from hakuba_api.snow.reported import (
+    HAKUBA_SOURCES,
     RESORT_REPORT,
     WEATHERNEWS_REPORT,
     ReportedDepth,
@@ -30,7 +30,6 @@ from hakuba_api.snow.reported import (
     fetch_reported,
 )
 from hakuba_api.snow.router import get_hourly_fetcher, get_now
-from hakuba_api.snow.sources import HAKUBA_SOURCES
 from hakuba_api.snow.weathernews import FCST_V2_URL, SPOTOBS_URL, fetch_spot_fcst, parse_spot_fcst
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"

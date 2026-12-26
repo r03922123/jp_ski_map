@@ -19,13 +19,9 @@ from typing import NotRequired, TypedDict
 
 import httpx
 
-from hakuba_api.common.geo import HAKUBA_BBOX, Coord, km
-from hakuba_api.data.paths import data_dir
-from hakuba_api.places.index import (
-    _tokens,  # pyright: ignore[reportPrivateUsage]
-    normalize,
-)
-from hakuba_api.places.models import Place, PlaceKind
+from hakuba_api.common import HAKUBA_BBOX, Coord, data_dir, km
+from hakuba_api.places.index import normalize, tokenize  # pyright: ignore[reportPrivateUsage]
+from hakuba_api.places.lodging import Place, PlaceKind, load_osm_lodging
 
 BUCKET_URL = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com"
 MIN_CONFIDENCE = 0.5
@@ -165,7 +161,7 @@ _NOT_IDENTITY = {"the", "by", "and", "&", "of", "hakuba", "japan", "nagano", "re
 
 
 def _identity(name: str) -> set[str]:
-    return {t for t in _tokens(normalize(name)) if t not in _NOT_IDENTITY}
+    return {t for t in tokenize(normalize(name)) if t not in _NOT_IDENTITY}
 
 
 def _same_place(a: Place, b: Place) -> bool:
@@ -266,7 +262,6 @@ def fetch_rows(release: str) -> list[OvertureRow]:  # pragma: no cover - network
 
 
 def main() -> int:  # pragma: no cover - network
-    from hakuba_api.places.lodging import load_osm_lodging
 
     listing = httpx.get(
         BUCKET_URL, params={"list-type": "2", "prefix": "release/", "delimiter": "/"}, timeout=30

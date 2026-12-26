@@ -13,8 +13,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
-from hakuba_api.common.geo import Coord
-from hakuba_api.places import eval_search, semantic
+from hakuba_api.common import Coord
+from hakuba_api.places import cascade, eval_search
 from hakuba_api.places.index import Entry
 from hakuba_api.places.suggest import load_index, suggest
 
@@ -89,13 +89,14 @@ def searcher(
 ) -> Callable[[str], list[Place]]:
     index: dict[str, Entry] = {e.id: e for e in load_index()}
 
-    def by_meaning(q: str, k: int) -> list[str]:
+    def by_meaning(q: str, k: int) -> list[tuple[str, float]]:
         assert emb is not None
-        return [h.id for h in emb.search(q, k, min_score)]
+        # one flat score, below HIGH_CONFIDENCE_SEMANTIC: every engine is measured by its order
+        return [(h.id, 0.60) for h in emb.search(q, k, min_score)]
 
     if mode == "semantic":
-        return lambda q: [index[i] for i in by_meaning(q, K)]
-    semantic.semantic_ids = by_meaning if mode == "hybrid" else (lambda q, k: [])
+        return lambda q: [index[i] for i, _ in by_meaning(q, K)]
+    cascade.semantic_hits = by_meaning if mode == "hybrid" else (lambda q, k: [])
     return lambda q: list(suggest(q, NEAR, K, use_photon=False))
 
 

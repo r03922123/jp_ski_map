@@ -16,7 +16,7 @@ Users: the author and friends planning a day in Hakuba, on a phone or a laptop.
 ## Done means
 
 1. `data/ski_lines.json` holds the operating runs and lifts of the 10 resorts (`data/resorts.json`), refreshed by
-   one command, validated by `python -m hakuba_api.data.validate`.
+   one command, validated by `python -m hakuba_api.validate`.
 2. `GET /api/ski-lines` serves them as one GeoJSON FeatureCollection.
 3. From zoom 12 the map draws runs coloured by difficulty and lifts as dark red lines, under the routes and
    markers; names appear from zoom 14.
@@ -34,7 +34,7 @@ Users: the author and friends planning a day in Hakuba, on a phone or a laptop.
 | same with `types=lift` | 200, 93 lifts, 460 KB |
 | both, trimmed to the fields below, coordinates rounded to 5 dp | 152 KB, 31 KB gzipped |
 
-The bbox is `HAKUBA_BBOX` (`services/api/src/hakuba_api/common/geo.py`). Every one of the 10 resorts appears as an
+The bbox is `HAKUBA_BBOX` (`services/api/src/hakuba_api/common.py`). Every one of the 10 resorts appears as an
 `operating` ski area (Sakka's runs sit under Happo One). 10 runs have no ski area; they are dropped.
 
 Why OpenSkiMap rather than our own Overpass query (the `places/refresh_lodging.py` pattern): OpenSkiMap's processor
@@ -85,15 +85,15 @@ OpenSkiMap warns its format may change (attributes added, renamed or removed). T
 fails loudly on a missing field; the app only ever reads the committed snapshot, so a format change can break the
 refresh, never the site.
 
-**Validator** (joins `hakuba_api.data.validate`): `minElevationM` ≤ `maxElevationM`; no ride time on a run; unique ids; every coordinate inside `HAKUBA_BBOX`; each line has
+**Validator** (joins `hakuba_api.validate`): `minElevationM` ≤ `maxElevationM`; no ride time on a run; unique ids; every coordinate inside `HAKUBA_BBOX`; each line has
 ≥ 2 points (a Polygon ring ≥ 4, closed); `difficulty` and `liftType` in their enums; every `resortId` exists in `resorts.json`; each of the
 10 resorts has ≥ 1 lift.
 
 ## Interface
 
 `GET /api/ski-lines` → GeoJSON `FeatureCollection`; each feature's properties are the table above minus
-`geometry`. Loaded lazily once per process with `@cache`, like `catalog/store.py`, and served with the shared
-`STATIC_CACHE` header (`catalog/router.py:8`, one hour), so a refreshed snapshot shows within an hour of a deploy.
+`geometry`. Loaded lazily once per process with `@cache`, like `catalog.py`, and served with the shared
+`STATIC_CACHE` header (`catalog.py:8`, one hour), so a refreshed snapshot shows within an hour of a deploy.
 No query parameters: the whole valley is 31 KB gzipped.
 
 ## Map (web-app)

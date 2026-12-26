@@ -1,6 +1,6 @@
 import dataclasses
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.places.index import Entry, Hit, build_index, normalize, rank
 
 HAPPO = Coord(lat=36.70, lng=137.845)
@@ -132,8 +132,8 @@ def test_typo_is_forgiven_when_the_query_is_long_enough() -> None:
 
 
 def test_build_index_covers_every_source() -> None:
-    from hakuba_api.bus.store import load_stops
-    from hakuba_api.catalog.store import load_resorts
+    from hakuba_api.bus.models import load_stops
+    from hakuba_api.catalog import load_resorts
     from hakuba_api.places.lodging import load_lodging
 
     index = build_index(load_stops(), load_resorts(), load_lodging())
@@ -213,7 +213,7 @@ def test_english_finds_a_katakana_only_hotel_over_a_namesake() -> None:
 
 
 def test_readings_come_from_japanese_names() -> None:
-    from hakuba_api.places.models import Place
+    from hakuba_api.places.lodging import Place
 
     granjam = Place(
         id="overture:1",

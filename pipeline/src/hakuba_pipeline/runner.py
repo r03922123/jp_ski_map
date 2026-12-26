@@ -17,7 +17,7 @@ from types import ModuleType
 from typing import Any, cast
 
 import httpx
-from hakuba_api.common.upstream import USER_AGENT
+from hakuba_api.common import USER_AGENT
 
 ROOT = Path(__file__).parents[2]
 

@@ -74,7 +74,7 @@ saved clock times, marked "cached".
   current hour, so a segment already under way is Open-Meteo's. The two are never added together.
 - `asOf` is per segment: in an outage the last model run is served for up to six hours, under its own time.
 - `sun` is worked out, not forecast: where the sun stands over the valley at that hour, from north and from the
-  horizon (`services/api/src/hakuba_api/snow/sun.py`). The table's sunlight reads it ([SPEC-hakuba-table](SPEC-hakuba-table.md)).
+  horizon (`services/api/src/hakuba_api/snow/ski_day.py`). The table's sunlight reads it ([SPEC-hakuba-table](SPEC-hakuba-table.md)).
 - One missing hour makes the sum `null`, never a smaller number.
 
 | Flag | Rule |
@@ -89,7 +89,7 @@ saved clock times, marked "cached".
   resort's hakubavalley.com page, the page the depth comes from. Only an update from today counts. A lift listed twice
   (day and night) is one lift, open if either row is. An unknown status, or a table cut short, gives `null`.
 - `ResortWeather.surface`, `surfaceSource` (`/api/weather`): SURF&SNOW's report first, then the resort's own word for
-  it. Words outside the table in `services/api/src/hakuba_api/snow/surface.py` give `null`. The model is never asked.
+  it. Words outside the table in `services/api/src/hakuba_api/snow/models.py` give `null`. The model is never asked.
 
 ## Checks
 - `services/api/tests/snow/test_ski_day.py`, `services/api/tests/snow/test_lifts_and_surface.py`,

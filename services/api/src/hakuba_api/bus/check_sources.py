@@ -16,9 +16,8 @@ from dataclasses import dataclass
 
 import httpx
 
-from hakuba_api.common.models import ApiModel
-from hakuba_api.common.upstream import USER_AGENT, UpstreamError
-from hakuba_api.data.paths import data_dir
+from hakuba_api.bus.models import MyMapSource, SourceAsset, SourcesManifest
+from hakuba_api.common import USER_AGENT, UpstreamError, data_dir
 
 PAGE_URL = "https://www.hakubavalley.com/en/access_en/shuttlebus_en/"
 _UPLOAD_LINK = re.compile(
@@ -37,28 +36,6 @@ _UPLOAD_IMAGE = re.compile(r"uploads/\d{4}/\d{2}/([A-Za-z0-9_-]+?)(?:-\d+x\d+)?\
 def kml_url(mid: str) -> str:
     """Official KML export of a My Maps layer."""
     return f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1"
-
-
-class SourceAsset(ApiModel):
-    url: str
-    file: str
-    sha256: str
-    season: str | None = None
-
-
-class MyMapSource(ApiModel):
-    mid: str
-    timetable_file: str  # the timetable image this stop map sits next to
-    file: str  # mymaps/<mid>.kml under data/bus/raw/<season>/
-    sha256: str
-
-
-class SourcesManifest(ApiModel):
-    season: str
-    page_url: str
-    line_resorts: dict[str, list[str]]  # resort name as printed -> line ids
-    assets: list[SourceAsset]
-    my_maps: list[MyMapSource] = []
 
 
 @dataclass(frozen=True)

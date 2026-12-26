@@ -5,11 +5,10 @@ import logging
 import re
 from functools import cache
 
-from hakuba_api.common.cache import TtlCache
-from hakuba_api.common.geo import Coord, in_hakuba, km
-from hakuba_api.common.models import ApiModel
-from hakuba_api.common.upstream import UpstreamError
-from hakuba_api.places import cascade, semantic
+from hakuba_api.bus.models import load_stops
+from hakuba_api.catalog import load_resorts
+from hakuba_api.common import ApiModel, Coord, TtlCache, UpstreamError, in_hakuba, km
+from hakuba_api.places import cascade
 from hakuba_api.places.address import (
     ParsedAddress,
     match_lodging_by_address,
@@ -27,18 +26,25 @@ from hakuba_api.places.index import (
     only_lodging_words,
     rank,
     shares_distinctive_word,
-    tokens,
+    tokenize,
 )
-from hakuba_api.places.intent import (
+from hakuba_api.places.lodging import (
+    Place,
+    load_aliases_file,
+    load_lodging,
+    load_readings_file,
+    readings_by_id,
+    reviewed_aliases,
+)
+from hakuba_api.places.photon import nearby_photon, search_photon
+from hakuba_api.places.query import (
     FOOD_TAGS,
     ONSEN_TAGS,
     Category,
     Intent,
+    clean_query,
     parse_intent,
 )
-from hakuba_api.places.models import Place
-from hakuba_api.places.photon import nearby_photon, search_photon
-from hakuba_api.places.query_clean import clean_query
 from hakuba_api.places.rerank import (
     distinctive_iou,
     geo_decay,
@@ -81,15 +87,6 @@ class Suggestion(ApiModel):
 
 @cache
 def load_index() -> list[Entry]:
-    from hakuba_api.bus.store import load_stops
-    from hakuba_api.catalog.store import load_resorts
-    from hakuba_api.places.lodging import load_lodging
-    from hakuba_api.places.lodging_extras import (
-        load_aliases_file,
-        load_readings_file,
-        readings_by_id,
-        reviewed_aliases,
-    )
 
     return build_index(
         load_stops(),
@@ -133,12 +130,6 @@ def from_place(p: Place) -> Suggestion:
 
 def _close(a: Coord, b: Coord) -> bool:
     return abs(a.lat - b.lat) < DEDUPE_M / 111_000 and abs(a.lng - b.lng) < DEDUPE_M / 90_000
-
-
-def _fetch_semantic(query: str, limit: int) -> list[tuple[str, float]]:
-    if semantic.semantic_ids is semantic._DEFAULT_SEMANTIC_IDS:  # pyright: ignore[reportPrivateUsage]
-        return semantic.semantic_hits(query, limit)
-    return [(entry_id, 0.60) for entry_id in semantic.semantic_ids(query, limit)]
 
 
 KIND_CATEGORY: dict[str, Category] = {"resort": "resorts", "stop": "stops", "lodging": "stays"}
@@ -310,7 +301,7 @@ def _resorts_first(query: str, near: Coord, index: list[Entry]) -> list[Suggesti
     """For a query of only area words ("Goryu", "Hakuba Goryu") the resort itself, as the
     lexical ranker already does with RESORT_PROMINENCE. Meilisearch's page has no such prior,
     and on production "Goryu" gave three bus stops and a hotel twice, but no resort."""
-    if distinctive(tokens(normalize(query))):
+    if distinctive(tokenize(normalize(query))):
         return []
     resorts = [e for e in index if e.kind == "resort" and ":" not in e.id]
     return [_from_hit(h) for h in rank(resorts, query, near, 2)]
@@ -336,8 +327,7 @@ def _name_suggest(
             round(near.lng, 3),
             limit,
             use_photon,
-            id(semantic.semantic_ids),
-            id(semantic.semantic_hits),
+            id(cascade.semantic_hits),  # evals swap it: never serve another engine's page
         )
         if (cached := _suggest_cache.get(cache_key)) is not None:
             return cached
@@ -377,7 +367,7 @@ def _name_suggest(
             return addr_hits[:limit]
 
     # Appended after lexical hits, so a full page of them leaves no room: skip the call.
-    meaning = _fetch_semantic(query, limit) if len(hits) < limit else []
+    meaning = cascade.semantic_hits(query, limit) if len(hits) < limit else []
     local = [_from_hit(h) for h in hits]
     # Page order: lexical, then Photon, then Stage-2 reranked semantic hits.
     extra = _photon_extra(query, limit, local) if use_photon else []
@@ -428,7 +418,6 @@ def _address_suggestions(
     include_lodging: bool,
     use_remote: bool,
 ) -> list[Suggestion]:
-    from hakuba_api.places.lodging import load_lodging
 
     if include_lodging:
         matched = match_lodging_by_address(parsed, load_lodging(), near, limit)

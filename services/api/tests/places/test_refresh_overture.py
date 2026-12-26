@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.main import app
-from hakuba_api.places.models import Place
+from hakuba_api.places.lodging import Place
 from hakuba_api.places.refresh_overture import (
     KNOWN_LICENSES,
     NOTICES,

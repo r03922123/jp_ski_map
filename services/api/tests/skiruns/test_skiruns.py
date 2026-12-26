@@ -9,13 +9,13 @@ import respx
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from hakuba_api.catalog.store import load_resorts
-from hakuba_api.data.paths import data_dir
+from hakuba_api.catalog import load_resorts
+from hakuba_api.common import data_dir
 from hakuba_api.main import app
 from hakuba_api.skiruns import refresh
 from hakuba_api.skiruns.models import LineString, Polygon, Profile, SkiLines
 from hakuba_api.skiruns.refresh import API, OPENSKIMAP_NAMES, build, fetch
-from hakuba_api.skiruns.validate import validate_ski_lines
+from hakuba_api.validate import validate_ski_lines
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REPO_DATA = data_dir()

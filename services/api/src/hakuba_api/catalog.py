@@ -1,7 +1,12 @@
+"""The resort catalogue, data/resorts.json: models, loader and /api/resorts."""
+
+from functools import cache
 from typing import Literal
 
-from hakuba_api.common.geo import Coord, LocalizedName
-from hakuba_api.common.models import ApiModel
+from fastapi import APIRouter, Response
+from pydantic import TypeAdapter
+
+from hakuba_api.common import ApiModel, Coord, LocalizedName, data_dir
 
 
 class AccessPoint(ApiModel):
@@ -55,3 +60,23 @@ class Resort(ApiModel):
     hakuba_valley_pass: bool
     stats_source: str
     live_cameras: list[LiveCamera] = []
+
+
+_resorts_adapter = TypeAdapter(list[Resort])
+
+
+@cache
+def load_resorts() -> list[Resort]:
+    return _resorts_adapter.validate_json((data_dir() / "resorts.json").read_bytes())
+
+
+router = APIRouter(prefix="/api")
+
+STATIC_CACHE = "public, max-age=3600"
+
+
+@router.get("/resorts", response_model=list[Resort], response_model_by_alias=True)
+def list_resorts(response: Response) -> list[Resort]:
+    # the catalogue changes with a deploy, not during a visit
+    response.headers["Cache-Control"] = STATIC_CACHE
+    return load_resorts()

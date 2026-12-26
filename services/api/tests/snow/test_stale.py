@@ -12,14 +12,13 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common import ratelimit
-from hakuba_api.common.ratelimit import Limits
-from hakuba_api.common.upstream import UpstreamError
+from hakuba_api import ratelimit
+from hakuba_api.common import JST, UpstreamError
 from hakuba_api.main import app
-from hakuba_api.ranking.router import get_snow_reports
+from hakuba_api.ranking import get_snow_by_resort
+from hakuba_api.ratelimit import Limits
 from hakuba_api.snow import router as snow_router
-from hakuba_api.snow.compute import JST, HourlySeries
-from hakuba_api.snow.openmeteo import OPEN_METEO_URL, parse_hourly
+from hakuba_api.snow.openmeteo import OPEN_METEO_URL, HourlySeries, parse_hourly
 from hakuba_api.snow.router import get_hourly_fetcher, get_now, get_snow
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "openmeteo" / "winter_week.json"
@@ -122,11 +121,11 @@ def test_rank_keeps_its_snow_through_an_outage() -> None:
     # /api/rank reads snow through the real fetcher, so Open-Meteo itself is faked here
     with respx.mock() as openmeteo:
         openmeteo.get(OPEN_METEO_URL).respond(json=json.loads(FIXTURE.read_text()))
-        assert len(get_snow_reports()) == 10
+        assert len(get_snow_by_resort()) == 10
         openmeteo.get(OPEN_METEO_URL).respond(503)
         snow_router._cache.clear()  # pyright: ignore[reportPrivateUsage]  the hour is over
 
-        assert len(get_snow_reports()) == 10  # was {}: the ranked list lost its snow
+        assert len(get_snow_by_resort()) == 10  # was {}: the ranked list lost its snow
 
 
 def test_a_failure_is_logged_once_with_its_cause(

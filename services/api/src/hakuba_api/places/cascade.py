@@ -20,15 +20,46 @@ from typing import Any
 
 import httpx
 
-from hakuba_api.common.timing import timed
-from hakuba_api.places import semantic
 from hakuba_api.places.index import Entry, normalize
+from hakuba_api.timing import timed
 
 log = logging.getLogger(__name__)
+# httpx logs every full URL at INFO, which Vercel keeps: that is search text and the server's key.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+TIMEOUT_S = 0.3  # per engine: typing must stay responsive; lexical results stand on their own
+
+# One client for every search: opening a connection each time costs more than the search itself.
+_client = httpx.Client(limits=httpx.Limits(keepalive_expiry=60))
+
+
+def semantic_url() -> str:
+    """The embedding server's address (services/search-worker in production, ml/search locally),
+    or "" when semantic search is off."""
+    return os.environ.get("HAKUBA_SEMANTIC_URL", "").strip().rstrip("/")
+
+
+def semantic_hits(query: str, k: int) -> list[tuple[str, float]]:
+    """(entry_id, cosine_score) pairs from the embedding server; [] when off, down or slow."""
+    base = semantic_url()
+    if not base:
+        return []
+    start = time.perf_counter()
+    try:
+        with timed("semantic"):
+            resp = _client.get(f"{base}/search", params={"q": query, "k": k}, timeout=TIMEOUT_S)
+        resp.raise_for_status()
+        hits = [(str(hit["id"]), float(hit.get("score", 0.0))) for hit in resp.json()]
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, TypeError, KeyError) as e:
+        log.warning("semantic search unavailable, lexical only: %s", type(e).__name__)
+        return []
+    # counts and timing only: query text is user data and never logged
+    log.info("semantic search ms=%.0f hits=%d", (time.perf_counter() - start) * 1000, len(hits))
+    return hits
+
 
 INDEX_UID = "places"
 SEARCHABLE = ["name", "name_ja", "aliases", "readings"]  # attribute order is a ranking rule
-TIMEOUT_S = 0.3  # same budget as semantic search: typing must stay responsive
 
 MEILI_MIN = 0.35  # Meilisearch ranking score kept on the page
 MEILI_SURE = 0.95  # at or above this best score, BGE-M3 is not asked
@@ -37,10 +68,8 @@ BGE_GAP = 0.05  # BGE-M3 abstains when its top two are closer than this
 DEPTH = 10  # candidates read from each engine
 PAGE = 5  # the frozen config was scored on the top 5; more places were never measured
 
-_client = httpx.Client(limits=httpx.Limits(keepalive_expiry=60))
 
-
-def base_url() -> str:
+def meili_url() -> str:
     return os.environ.get("HAKUBA_MEILI_URL", "").strip().rstrip("/")
 
 
@@ -66,7 +95,7 @@ def documents(entries: list[Entry]) -> list[dict[str, Any]]:
 
 def meili_hits(query: str, k: int) -> list[tuple[str, float]] | None:
     """(entry_id, ranking score) best first; None when Meilisearch is off, down or slow."""
-    base = base_url()
+    base = meili_url()
     if not base:
         return None
     body = {
@@ -99,7 +128,7 @@ def _bge_ids(query: str) -> list[str]:
     # The Worker drops hits under its MIN_SCORE (0.46), so when the second-best place is
     # below that, the gap is measured against nothing and a lone hit is kept: a little
     # less abstention than the frozen config (fp32, no floor) had.
-    hits = semantic.semantic_hits(query, DEPTH)
+    hits = semantic_hits(query, DEPTH)
     if not hits or hits[0][1] < BGE_MIN:
         return []
     if len(hits) > 1 and hits[0][1] - hits[1][1] < BGE_GAP:
@@ -119,7 +148,7 @@ def cascade_page(query: str, limit: int) -> list[str] | None:
 
 
 def _call(method: str, path: str, body: Any = None) -> Any:
-    resp = httpx.request(method, base_url() + path, json=body, headers=_headers(), timeout=30)
+    resp = httpx.request(method, meili_url() + path, json=body, headers=_headers(), timeout=30)
     resp.raise_for_status()
     return resp.json()
 
@@ -156,6 +185,6 @@ def build(entries: list[Entry]) -> int:
 if __name__ == "__main__":
     from hakuba_api.places.suggest import load_index
 
-    if not base_url():
+    if not meili_url():
         sys.exit("set HAKUBA_MEILI_URL (and HAKUBA_MEILI_KEY) first")
     print(f"indexed {build(load_index())} places into {INDEX_UID}")

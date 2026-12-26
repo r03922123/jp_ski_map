@@ -32,7 +32,7 @@ MAX_COMMITS = 60  # per role; beyond this the role gets subjects only
 ROLES: dict[str, dict] = {
     "mle": {
         "pattern": r"^(ml/(search|timetable_vlm)/|pipeline/|infra/|data/|\.github/|vercel\.json"
-        r"|api/|scripts/(?!daily)|services/api/src/hakuba_api/ranking/"
+        r"|api/|scripts/(?!daily)|services/api/src/hakuba_api/ranking\.py"
         r"|docs/specs/SPEC-(pipeline|deploy|routing|bus-schedules|resort-ranking|place-search)\.md)",
         "specs": [
             "docs/specs/SPEC-pipeline.md",

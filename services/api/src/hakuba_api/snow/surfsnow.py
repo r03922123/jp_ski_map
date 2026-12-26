@@ -4,7 +4,7 @@ import re
 
 import httpx
 
-from hakuba_api.common.upstream import USER_AGENT
+from hakuba_api.common import USER_AGENT
 
 SURFSNOW_SPOT_URL = "https://surfsnow.jp/guide/htm/{surfsnow_id}s.htm"
 JSG_EN_SPOT_URL = "https://japan-skiguide.com/guide/htm/{surfsnow_id}ens.htm"

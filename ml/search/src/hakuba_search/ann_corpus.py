@@ -11,9 +11,9 @@ import random
 from pathlib import Path
 
 import numpy as np
-from hakuba_api.common.geo import in_hakuba
+from hakuba_api.common import in_hakuba
 from hakuba_api.places.index import build_index
-from hakuba_api.places.models import Place
+from hakuba_api.places.lodging import Place
 from hakuba_api.places.refresh_overture import (
     MIN_CONFIDENCE,
     SAME_PLACE_M,

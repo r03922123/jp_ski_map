@@ -50,7 +50,7 @@ One picture of the table that leaves the app: a resort's snow, or the valley's, 
 
 - `/today` lists all ten resorts by the new snow they reported today, with depth and lifts, each under its source and time.
   On top is the **Powder Pick**: the most reported new snow, and between equals the one with more lifts open.
-- `GET /api/brief` decides both (`services/api/src/hakuba_api/ranking/brief.py`): it gives the ranking's own `new_snow` sort
+- `GET /api/brief` decides both (`services/api/src/hakuba_api/ranking.py`): it gives the ranking's own `new_snow` sort
   only what was reported today, never the model, and asks it to break ties by lifts open. The page ranks nothing.
 - **No pick** when fewer than half the resorts have reported new snow today, or when none has any: the deepest fall may be at one
   still to report. The page and the card then say which it is.

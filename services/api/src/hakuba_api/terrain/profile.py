@@ -5,17 +5,44 @@ import math
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import Literal
 
 import httpx
+from fastapi import APIRouter, Response
 
-from hakuba_api.catalog.models import Resort
-from hakuba_api.catalog.store import load_resorts
-from hakuba_api.common.geo import Coord, km
-from hakuba_api.common.upstream import UpstreamError
+from hakuba_api.catalog import Resort, load_resorts
+from hakuba_api.common import ApiModel, Coord, UpstreamError, km
 from hakuba_api.skiruns.models import LineString, SkiLine
-from hakuba_api.skiruns.store import load_ski_lines
+from hakuba_api.skiruns.router import load_ski_lines
 from hakuba_api.terrain.dem import Heights, Tile, fetch_tile, sample, tiles_for
-from hakuba_api.terrain.models import ElevationProfile, ProfileLift, ProfilePoint
+
+
+class ProfilePoint(ApiModel):
+    distance_m: int  # over the ground from the base, not along the slope
+    elevation_m: int
+
+
+class ProfileLift(ApiModel):
+    id: str  # its feature in /api/ski-lines
+    name: str | None
+    lift_type: str
+    base_elevation_m: int
+    top_elevation_m: int
+
+
+class ElevationProfile(ApiModel):
+    """A resort's side view: the ground under a straight line from its base to the top of its
+    highest ski lift. Not a run: nobody skis this line."""
+
+    resort_id: str
+    points: list[ProfilePoint]  # base first; two of them when `shape` is "straight"
+    shape: Literal["terrain", "straight"]  # "straight": the terrain tiles couldn't be read
+    source: str
+    # the ground beside the line, further away each time, at the same distances: what stands
+    # behind the slope in a drawing. Empty when the shape is "straight"
+    ridges: list[list[int]] = []
+    lifts: list[ProfileLift]  # tallest climb first
+
 
 POINTS = 61
 RIDGES_KM = (0.6, 1.2)  # beside the line, to the left of someone looking uphill
@@ -177,3 +204,19 @@ def all_profiles() -> list[ElevationProfile]:
             ]
         )
     return [p for r in load_resorts() if (p := resort_profile(r)) is not None]
+
+
+router = APIRouter(prefix="/api")
+
+
+@router.get(
+    "/elevation-profiles", response_model=list[ElevationProfile], response_model_by_alias=True
+)
+def elevation_profiles(response: Response) -> list[ElevationProfile]:
+    """Every resort's base-to-summit profile, so one answer also serves the app offline."""
+    profiles = all_profiles()
+    whole = all(p.shape == "terrain" for p in profiles)
+    # the ground doesn't change; a straight stand-in is replaced soon after the tiles are back
+    keep = 86_400 if whole else 60
+    response.headers["Cache-Control"] = f"public, max-age=0, s-maxage={keep}"
+    return profiles

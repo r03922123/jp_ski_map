@@ -3,7 +3,7 @@
 import math
 from collections.abc import Sequence
 
-from hakuba_api.common.geo import Coord, km
+from hakuba_api.common import Coord, km
 from hakuba_api.places.index import (
     GENERIC,
     Kind,

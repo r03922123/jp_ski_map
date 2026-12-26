@@ -1,20 +1,20 @@
 """Generated readings and reviewed aliases for lodging (SPEC-place-search v1.5)."""
 
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 from hakuba_api.places.index import Entry, Hit, build_index, rank
-from hakuba_api.places.lodging import load_lodging
-from hakuba_api.places.lodging_extras import (
+from hakuba_api.places.lodging import (
     AliasesFile,
     LodgingAlias,
     LodgingReading,
+    Place,
     ReadingsFile,
+    load_lodging,
     load_readings_file,
     readings_by_id,
     reviewed_aliases,
 )
-from hakuba_api.places.models import Place
 from hakuba_api.places.refresh_readings import build_readings, read, word_kana
-from hakuba_api.places.validate import validate_extras
+from hakuba_api.validate import validate_extras
 
 HAPPO = Coord(lat=36.7005, lng=137.8436)
 YUKINOSO_ID = "overture:b0c9aede-1e85-423a-b3b4-07fa674b3b18"

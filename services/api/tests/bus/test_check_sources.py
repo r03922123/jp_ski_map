@@ -6,15 +6,8 @@ from pathlib import Path
 import pytest
 import respx
 
-from hakuba_api.bus.check_sources import (
-    PAGE_URL,
-    SourceAsset,
-    SourcesManifest,
-    diff_assets,
-    kml_url,
-    parse_page,
-    run,
-)
+from hakuba_api.bus.check_sources import PAGE_URL, diff_assets, kml_url, parse_page, run
+from hakuba_api.bus.models import SourceAsset, SourcesManifest
 
 PAGE_HTML = (Path(__file__).parents[1] / "fixtures" / "hv" / "shuttle.html").read_text()
 

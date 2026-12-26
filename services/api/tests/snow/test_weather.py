@@ -7,17 +7,15 @@ import respx
 from fastapi.testclient import TestClient
 
 from hakuba_api.main import app
-from hakuba_api.snow.sources import HAKUBA_SOURCES
-from hakuba_api.snow.surfsnow import (
-    fetch_snow_quality,
-    parse_snow_quality,
-    parse_snow_quality_en,
-)
-from hakuba_api.snow.weather_models import RadarLayer, ResortWeather, WeatherSnapshot
-from hakuba_api.snow.weather_router import (
+from hakuba_api.snow.reported import HAKUBA_SOURCES
+from hakuba_api.snow.surfsnow import fetch_snow_quality, parse_snow_quality, parse_snow_quality_en
+from hakuba_api.snow.weather import (
+    RadarLayer,
+    ResortWeather,
+    WeatherSnapshot,
     clear_weather_cache,
+    get_now,
     get_weather_fetcher,
-    get_weather_now,
     get_weather_snow,
 )
 from hakuba_api.snow.weathernews import (
@@ -192,7 +190,7 @@ def test_weather_endpoint_caches_snapshot() -> None:
         )
 
     app.dependency_overrides[get_weather_fetcher] = lambda: fake_fetch
-    app.dependency_overrides[get_weather_now] = lambda: NOW
+    app.dependency_overrides[get_now] = lambda: NOW
     app.dependency_overrides[get_weather_snow] = lambda: dict
     try:
         client = TestClient(app)

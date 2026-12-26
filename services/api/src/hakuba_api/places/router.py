@@ -2,17 +2,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
-from hakuba_api.common.params import MAX_QUERY_CHARS, parse_lat_lng
-from hakuba_api.places.gmaps_link import (
+from hakuba_api.common import MAX_QUERY_CHARS, parse_lat_lng
+from hakuba_api.places.lodging import MAX_BBOX_DEG, Place, lodging_in_bbox
+from hakuba_api.places.photon import search_photon
+from hakuba_api.places.query import (
+    Category,
     is_google_maps_url,
     is_short_link,
     parse_google_maps_url,
     resolve_short_link,
 )
-from hakuba_api.places.intent import Category
-from hakuba_api.places.lodging import MAX_BBOX_DEG, lodging_in_bbox
-from hakuba_api.places.models import Place
-from hakuba_api.places.photon import search_photon
 from hakuba_api.places.suggest import Suggestion, from_place, resolve_place, suggest
 
 router = APIRouter(prefix="/api/places")

@@ -9,9 +9,8 @@ from functools import cache
 from pathlib import Path
 
 from hakuba_api.bus.estimates import estimate_offsets
-from hakuba_api.bus.models import Timetable
-from hakuba_api.bus.store import load_stops, load_timetables, stop_by_alias
-from hakuba_api.catalog.store import load_resorts
+from hakuba_api.bus.models import Timetable, load_stops, load_timetables
+from hakuba_api.catalog import load_resorts
 
 from timetable_vlm.consensus import RouteReportItem, compare_routes, render_html_report
 from timetable_vlm.extractors import (
@@ -33,7 +32,7 @@ def _valhalla_leg_fn(tiles: Path | None) -> Callable[[str, str], int | None] | N
         return None
     from hakuba_api.routing.client import NoRouteError, ValhallaClient
 
-    stops = stop_by_alias()
+    stops = {alias: s for s in load_stops() for alias in s.aliases}
     client = ValhallaClient("", tiles=str(tiles.resolve()))
 
     @cache

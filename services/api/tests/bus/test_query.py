@@ -6,11 +6,10 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from hakuba_api.bus.models import BusStop, Timetable
+from hakuba_api.bus.models import BusStop, Timetable, load_stops, load_timetables
 from hakuba_api.bus.query import bus_options, bus_options_to_place, night_departures
-from hakuba_api.bus.router import get_bus_data, get_walks, get_walks_to
-from hakuba_api.bus.store import load_stops, load_timetables
-from hakuba_api.data.paths import data_dir
+from hakuba_api.bus.router import get_walks, get_walks_to
+from hakuba_api.common import data_dir
 from hakuba_api.main import app
 
 JST = ZoneInfo("Asia/Tokyo")
@@ -262,7 +261,7 @@ def api() -> Any:
         return [table("line-v-v2")]
 
     app.dependency_overrides[get_walks] = walks
-    app.dependency_overrides[get_bus_data] = data
+    app.dependency_overrides[load_timetables] = data
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -340,7 +339,7 @@ def test_matching_hotel_stop_is_walk_zero_even_without_coordinates(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from hakuba_api.bus import router as bus_router
-    from hakuba_api.common.geo import Coord
+    from hakuba_api.common import Coord
     from hakuba_api.routing.models import MatrixCell, Mode
 
     unlocated = STOPS["stop-double-black-hotel"].model_copy(update={"coord": None})
@@ -723,7 +722,7 @@ def test_first_stop_only_trip_never_stops_where_it_prints_a_dash() -> None:
 def place_api() -> Any:
     app.dependency_overrides[get_walks] = lambda: {ESCAL: 120}
     app.dependency_overrides[get_walks_to] = lambda: {TERMINAL: 300}
-    app.dependency_overrides[get_bus_data] = lambda: [table("line-v-v2")]
+    app.dependency_overrides[load_timetables] = lambda: [table("line-v-v2")]
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -773,7 +772,7 @@ def test_lodging_that_is_a_stop_is_walk_zero_at_the_far_end(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from hakuba_api.bus import router as bus_router
-    from hakuba_api.common.geo import Coord
+    from hakuba_api.common import Coord
     from hakuba_api.routing.models import MatrixCell, Mode
 
     monkeypatch.setattr(bus_router, "load_stops", lambda: [STOPS["stop-double-black-hotel"]])

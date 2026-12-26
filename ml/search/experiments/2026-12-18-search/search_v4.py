@@ -12,21 +12,20 @@ import sys
 import time
 from pathlib import Path
 
-from hakuba_api.places import semantic
+from hakuba_api.places import cascade as semantic
 from hakuba_api.places.suggest import suggest
 
 from hakuba_search import evaluate as ev
 
 cases_file = ev.EVALS / sys.argv[1]
-assert semantic.base_url(), "HAKUBA_SEMANTIC_URL is not set"
+assert semantic.semantic_url(), "HAKUBA_SEMANTIC_URL is not set"
 
-lex = ev.run("lexical", None, 0.0, cases_file)  # run() sets semantic_ids to "no hits"
+_real = semantic.semantic_hits  # the HTTP client, put back below
+lex = ev.run("lexical", None, 0.0, cases_file)  # run() sets semantic_hits to "no hits"
 
-semantic.semantic_ids = semantic._DEFAULT_SEMANTIC_IDS  # back to the HTTP client
 semantic.TIMEOUT_S = 2.0
 lat_ms: list[float] = []
 fails = 0
-_real = semantic.semantic_hits
 
 
 def timed_hits(q: str, k: int):

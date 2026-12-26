@@ -12,12 +12,10 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel
 
-from hakuba_api.catalog.store import load_resorts
-from hakuba_api.common.geo import HAKUBA_BBOX, Coord, km
-from hakuba_api.common.upstream import USER_AGENT
-from hakuba_api.data.paths import data_dir
+from hakuba_api.catalog import load_resorts
+from hakuba_api.common import HAKUBA_BBOX, USER_AGENT, Coord, data_dir, km
 from hakuba_api.skiruns.models import Difficulty, LiftType, SkiLine, SkiLines
-from hakuba_api.skiruns.validate import validate_ski_lines
+from hakuba_api.validate import validate_ski_lines
 
 API = "https://api.openskimap.org/features.geojson"
 Kind = Literal["run", "lift"]

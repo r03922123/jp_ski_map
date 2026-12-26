@@ -12,7 +12,7 @@ from hakuba_api.bus.locate_stops import (
     legs_from_timetables,
 )
 from hakuba_api.bus.models import BusStop, Timetable
-from hakuba_api.common.geo import Coord
+from hakuba_api.common import Coord
 
 
 @pytest.fixture
