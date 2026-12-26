@@ -62,10 +62,10 @@ export function ReportTime({
   const { locale, t } = useI18n();
   if (!snow || snow.depthSource !== "reported") return null;
   return (
-    // a narrow column breaks the line before the time, and never cuts it off
-    <span className="text-[11px] leading-4 text-mute">
-      {t.kindReported} ·{" "}
-      <time dateTime={snow.asOf} className="whitespace-nowrap">
+    // in a narrow column the word gives way, never the time
+    <span className="flex min-w-0 gap-1 text-[11px] leading-4 tracking-tight text-mute">
+      <span className="truncate">{t.kindReported}</span>
+      <time dateTime={snow.asOf} className="shrink-0">
         {sourceTime(snow.asOf, now, locale)}
       </time>
     </span>
