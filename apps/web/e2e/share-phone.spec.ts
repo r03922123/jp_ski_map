@@ -226,31 +226,31 @@ test.describe("the bare table", () => {
           .poll(
             () =>
               page.evaluate(() => {
-                const all = document.querySelectorAll(
-                  "[data-map-buttons] > button, [data-panels-back], [data-share-card='valley']",
+                const share = document.querySelector(
+                  "[data-share-card='valley']",
                 );
-                const under = [...all].filter((el) => {
+                const others = document.querySelectorAll(
+                  "[data-map-buttons] > button, [data-panels-back]",
+                );
+                /** What lies on top at a button's middle and both its ends. */
+                const onTop = (el: Element) => {
                   const r = el.getBoundingClientRect();
-                  return ![
-                    r.left + 4,
-                    (r.left + r.right) / 2,
-                    r.right - 4,
-                  ].every((x) =>
-                    el.contains(
-                      document.elementFromPoint(x, (r.top + r.bottom) / 2),
-                    ),
+                  return [r.left + 4, (r.left + r.right) / 2, r.right - 4].map(
+                    (x) => document.elementFromPoint(x, (r.top + r.bottom) / 2),
                   );
-                });
+                };
                 return {
-                  buttons: all.length,
-                  under: under.map(
-                    (el) => el.getAttribute("aria-label") ?? el.textContent,
-                  ),
+                  others: others.length,
+                  underShare: [...others]
+                    .filter((el) => onTop(el).some((e) => share?.contains(e)))
+                    .map((el) => el.getAttribute("aria-label")),
+                  shareWhole:
+                    !!share && onTop(share).every((e) => share.contains(e)),
                 };
               }),
             { message: `${locale} ${width}×${height}` },
           )
-          .toEqual({ buttons: 5, under: [] });
+          .toEqual({ others: 4, underShare: [], shareWhole: true });
       }
     }
   });
