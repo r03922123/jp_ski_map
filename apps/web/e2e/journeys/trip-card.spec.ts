@@ -250,6 +250,8 @@ test.describe("mouse clicks on the map (v1.13 rule 8)", () => {
     await page.goto(TRIP);
     await routeReady(page);
     const at = await bareMap(page);
+    // the start's name comes after the route on a slow machine
+    await expect(fromBox(page)).not.toHaveValue("");
     const before = await fromBox(page).inputValue();
 
     await page.mouse.click(at.x, at.y);

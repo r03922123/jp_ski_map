@@ -115,7 +115,13 @@ export function MapShell() {
   const planRouteButton = useRef<HTMLButtonElement>(null);
   const tripHeader = useRef<HTMLDivElement>(null);
   function focusTripHeader() {
-    requestAnimationFrame(() => tripHeader.current?.focus());
+    const from = document.activeElement;
+    requestAnimationFrame(() => {
+      // a slow device draws that frame late: whoever is in a box by then stays in it
+      const at = document.activeElement;
+      if (at !== from && at instanceof HTMLInputElement) return;
+      tripHeader.current?.focus();
+    });
   }
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);

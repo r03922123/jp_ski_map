@@ -300,6 +300,22 @@ describe("SearchBox", () => {
     );
   });
 
+  it("asks once more when the API was sparing Photon (503)", async () => {
+    const fetch = vi
+      .spyOn(api, "fetchSuggestions")
+      .mockRejectedValueOnce(new api.ApiError("upstream_busy", 503))
+      .mockResolvedValue([hotelHakuba]);
+    const { input } = renderBox();
+
+    fireEvent.change(input, { target: { value: "Hotel" } });
+
+    expect(
+      await screen.findByRole("option", {}, { timeout: 4000 }),
+    ).toHaveTextContent("Hotel Hakuba");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("clears the text and the starting point with the ✕ button", async () => {
     vi.spyOn(api, "fetchSuggestions").mockResolvedValue([hotelHakuba]);
     const { input, onClear } = renderBox();

@@ -66,3 +66,32 @@ test("pasting a Booking.com hotel link or name finds the hotel", async ({
     { timeout: 15_000 },
   );
 });
+
+// CI's slow machine, 2026-12-26: the header took the focus a frame after "Use as start", and
+// the box of whoever was typing by then went back to the old name
+test("typing the next place right after a start is set keeps the text", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const search = page.getByRole("combobox", { name: /search/i });
+  await search.fill("Hotel Hakuba");
+  await page
+    .getByRole("option", { name: /Hotel Hakuba/ })
+    .first()
+    .click({ timeout: 15_000 });
+  const start = page.getByRole("button", { name: "Use as start" });
+  await expect(start).toBeVisible();
+  // a device whose next frame comes a second later
+  await page.evaluate(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (run) =>
+      frame(() => window.setTimeout(() => run(performance.now()), 1_000));
+  });
+  await start.click();
+  await search.fill("Hakuba Tokyu");
+  await page.waitForTimeout(2_000);
+  await expect(search).toHaveValue("Hakuba Tokyu");
+  await expect(
+    page.getByRole("option", { name: /Tokyu/ }).first(),
+  ).toBeVisible();
+});

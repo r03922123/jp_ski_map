@@ -332,3 +332,15 @@ filled up with every food tag.
 - The kind is the OpenStreetMap tag, so a café mapped as a restaurant (ルーツカフェ) comes with "food", not with "coffee".
 - The search box: while someone types, "Plan route" is its icon alone, so "coffee near Happo" fits. A longer text scrolls
   with the caret, and shows its start again once the box is left (`e2e/search-text.spec.ts`).
+
+## v1.15 — "No matches" only when somebody looked (production, 2026-12-26)
+
+**Problem.** At 22:03 "coffee near Happo" said "No matches found". The log: `photon category search failed: ReadTimeout`. From
+Vercel Photon takes 1.0 to 1.5 s and the limit was 1.5 s, so after each deploy, with the cache empty, the first search
+could time out, and the API answered 200 with an empty list.
+
+- A kind of place has no other source than Photon. When Photon fails and nothing was found, the API answers 502 (503 while
+  it spares Photon) and the search box says that search is unavailable. What was found before the failure is still shown.
+- Such a search waits up to 4 s. A name search keeps 1.5 s, since it has local results.
+- The box asks once more after a 503.
+- Every deploy is checked for it: `e2e-prod/smoke.spec.ts` fails when "coffee near Happo" gives no café or anything else.

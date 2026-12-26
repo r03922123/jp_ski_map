@@ -612,7 +612,7 @@
 }
 /* a resort's label comes with the ground it stands on and with its number; a snow answer more
    than 8 s behind the ground doesn't keep the names away */
-[data-map-tiles="false"] .resort-label {
+[data-map-tiles="false"] :is(.resort-label, [data-saved-marker]) {
   visibility: hidden !important;
 }
 .resort-label[data-waiting] {
