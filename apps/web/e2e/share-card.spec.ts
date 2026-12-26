@@ -99,14 +99,18 @@ test("the whole valley's card, from the table", async ({
   browser,
   baseURL,
 }) => {
-  test.setTimeout(90_000); // the 3D table, on the CPU where there is no GPU
   const context = await browser.newContext({
     baseURL,
+    viewport: { width: 390, height: 844 },
     storageState: tableSeen(new URL(baseURL ?? "").origin, "full"),
     reducedMotion: "reduce",
     serviceWorkers: "block",
   });
   const page = await context.newPage();
+  // the table's look, not its mountains: drawn on the CPU they hold the page for 20 s
+  await page.route(/tiles\.openfreemap\.org|\/map\/.*pmtiles/, (r) =>
+    r.abort(),
+  );
   await page.goto("/");
   const button = page.locator("[data-share-card='valley']");
   const [response] = await Promise.all([answered(page), button.click()]);
@@ -114,7 +118,9 @@ test("the whole valley's card, from the table", async ({
   const resorts = await (
     await page.request.get(`${baseURL}/api/resorts`)
   ).json();
-  await expect(page.locator("[data-share-picture='feed']")).toBeVisible();
+  await expect(page.locator("[data-share-picture='feed']")).toBeVisible({
+    timeout: 15_000,
+  });
   const { lines, name } = await saved(page, save(page));
   expect(name).toBe("hakuba-valley-feed.png");
   const facts = cardFacts("valley", resorts, snow, new Date());
