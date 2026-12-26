@@ -298,7 +298,7 @@ export function SearchBox({
     found === undefined &&
     savedRows.length === 0;
   // T2: a Back action while the search surface is open, as in Google Maps
-  const surfaceOpen = showList || showRecent || searching;
+  const surfaceOpen = showList || showRecent || searching || (open && failed);
 
   const panelRef = useRef<HTMLDivElement>(null);
   // a chip nobody can see must not go on filtering: it goes when its row folds, and when the
@@ -477,6 +477,15 @@ export function SearchBox({
               className="rounded-xl bg-background p-1 shadow-lg md:hidden"
             />
           )}
+          {failed && (
+            // in the panel, or the chips would lie over it on a phone
+            <p
+              role="alert"
+              className="rounded-xl border bg-background px-4 py-2 text-sm text-destructive shadow-lg"
+            >
+              {t.searchUnavailable}
+            </p>
+          )}
           {searching && !failed && (
             <output className="block rounded-xl border bg-background px-4 py-2 text-sm text-muted-foreground shadow-lg">
               {t.searching}
@@ -548,7 +557,7 @@ export function SearchBox({
           ✕
         </button>
       )}
-      {failed && (
+      {failed && !open && (
         <p role="alert" className="mt-1 px-2 text-xs text-destructive">
           {t.searchUnavailable}
         </p>

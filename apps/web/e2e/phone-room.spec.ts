@@ -93,6 +93,32 @@ test.describe("the categories away from home", () => {
     await expect(chip(page, "onsen")).toHaveAttribute("aria-pressed", "false");
   });
 
+  // 2026-12-26: Photon down, a chip said nothing and left no way back
+  test("a chip whose search fails says so, and Back still lands", async ({
+    page,
+  }) => {
+    await page.route("**/api/places/suggest?*", (r) =>
+      r.fulfill({ status: 502, json: { error: "upstream_unavailable" } }),
+    );
+    await open(page, START);
+    await search(page).tap();
+    await chip(page, "onsen").tap();
+    const says = page.getByRole("alert").filter({ hasText: /unavailable/ });
+    await expect(says).toBeInViewport();
+    // nothing lies over it
+    expect(
+      await says.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return e.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+        );
+      }),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Back" }).tap();
+    await expect(chip(page, "onsen")).toHaveCount(0);
+    await expect(says).toHaveCount(0);
+  });
+
   test("the keyboard reaches them", async ({ page }) => {
     await open(page, START);
     await search(page).focus();
