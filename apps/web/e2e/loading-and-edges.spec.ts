@@ -41,6 +41,25 @@ test.describe("a cold load of the table", () => {
       await snowHeld;
       await r.fallback();
     });
+    await page.addInitScript(() => {
+      const star = {
+        id: "stop-jr-hakuba",
+        name: "JR Hakuba Station",
+        kind: "stop",
+        coord: { lat: 36.6982, lng: 137.8617 },
+        lists: ["favorites"],
+        savedAt: "2026-12-26T00:00:00Z",
+      };
+      const list = { id: "favorites", name: "Favorites", icon: "heart" };
+      localStorage.setItem(
+        "hakuba:saved",
+        JSON.stringify({
+          version: 1,
+          lists: [{ ...list, hidden: false, builtIn: true }],
+          places: [star],
+        }),
+      );
+    });
     await page.goto("/");
     await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
     // the dark stage says what it waits for
@@ -51,6 +70,10 @@ test.describe("a cold load of the table", () => {
     ).toBeVisible();
     await page.waitForTimeout(2_000);
     expect((await labels(page)).filter((l) => l.shown)).toEqual([]);
+    // nor a saved place's star, which stood on the loading text
+    const star = page.locator("[data-saved-marker]");
+    await expect(star).toHaveCount(1);
+    await expect(star).toBeHidden();
 
     // the numbers alone don't bring the labels
     snow();
@@ -64,6 +87,7 @@ test.describe("a cold load of the table", () => {
       })
       .toBe(10);
     await expect(page.getByText("Loading the mountains…")).toHaveCount(0);
+    await expect(star).toBeVisible();
     // jigatake has no depth in this day: its dash says so
     for (const { text } of await labels(page))
       expect(text).toMatch(/\d+ cm$|—$/);

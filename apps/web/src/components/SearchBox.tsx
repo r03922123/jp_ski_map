@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  ApiError,
   type Coord,
   fetchSuggestions,
   type SearchCategory,
@@ -256,7 +257,9 @@ export function SearchBox({
         : fetchSuggestions(query, near);
     },
     enabled: query !== "" || category !== null,
-    retry: false,
+    // 503: the API spared Photon while someone typed fast; a second later it asks again
+    retry: (tries, e) => tries < 1 && e instanceof ApiError && e.status === 503,
+    retryDelay: 1200,
     staleTime: 60_000,
     // the map moved: the same question's rows stay up while the nearer ones load. New text
     // or another chip shows none, or Enter could pick a row of the old question

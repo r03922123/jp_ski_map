@@ -18,6 +18,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Hotels in the village first**: with the whole valley on a laptop's flat map, a search ranks from Hakuba village again, not from the map's middle.
 - **Typing the next place**: the name of the place picked before no longer replaces it.
 
+- **A search that failed says so**: when the map service behind "coffee near Happo" is slow or down, the box says that search is unavailable. It said "No matches found".
+- **Loading, with saved places**: a saved place's star no longer stands on the loading text.
+
 ### Added
 - **The e2e suite runs in CI** on every pull request, and a deploy waits for it ([SPEC-e2e-ci](docs/specs/SPEC-e2e-ci.md)).
 

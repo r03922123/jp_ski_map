@@ -193,8 +193,28 @@ def test_no_cafe_close_by_looks_further_for_a_cafe(mock: respx.MockRouter) -> No
     assert _names(suggest("coffee near Cortina", NEAR, 8)) == ["Penguin Cafe", "Lion Cafe"]
 
 
-def test_photon_down_gives_an_empty_category_page(mock: respx.MockRouter) -> None:
-    mock.get(PHOTON_REVERSE_URL).respond(503)
+# production, 2026-12-26 22:03: Photon took over 1.5 s and the page said "No matches"
+@pytest.mark.parametrize("failure", [httpx.ReadTimeout("slow"), httpx.Response(503)])
+def test_photon_down_is_an_error_and_never_no_cafes(
+    mock: respx.MockRouter, failure: httpx.ReadTimeout | httpx.Response
+) -> None:
+    if isinstance(failure, httpx.Response):
+        mock.get(PHOTON_REVERSE_URL).mock(return_value=failure)
+    else:
+        mock.get(PHOTON_REVERSE_URL).mock(side_effect=failure)
+    r = TestClient(app).get("/api/places/suggest", params={"q": "coffee near Happo"})
+    assert r.status_code == 502
+    assert r.json() == {"error": "upstream_unavailable", "source": "photon"}
+
+
+def test_a_kind_of_place_waits_for_a_slow_photon(mock: respx.MockRouter) -> None:
+    route = mock.get(PHOTON_REVERSE_URL).mock(side_effect=_photon(AROUND_HAPPO))
+    suggest("coffee near Happo", NEAR, 5)
+    assert route.calls.last.request.extensions["timeout"]["read"] >= 4  # it takes up to 1.5 s
+
+
+def test_no_cafe_anywhere_near_is_an_empty_page(mock: respx.MockRouter) -> None:
+    mock.get(PHOTON_REVERSE_URL).respond(json={"features": []})
     assert suggest("coffee near Happo", NEAR, 5) == []
 
 

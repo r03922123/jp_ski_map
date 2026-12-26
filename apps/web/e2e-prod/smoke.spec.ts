@@ -51,6 +51,19 @@ test("place search finds a hotel and sets the origin", async ({ page }) => {
   await expect(page).toHaveURL(/from=36\.697\d*%2C137\.853/);
 });
 
+// zero cafés next to a resort is a broken search, however politely it is said (2026-12-26)
+test("coffee near a resort finds cafés, and only cafés", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("combobox", { name: /search/i })
+    .fill("coffee near Happo");
+  const options = page.getByRole("option");
+  await expect(options.first()).toBeVisible({ timeout: 15_000 });
+  for (const row of await options.allTextContents())
+    expect(row).toMatch(/Café|Coffee shop/);
+  expect(await options.count()).toBeGreaterThanOrEqual(3);
+});
+
 test("bus mode shows a departure and its journey", async ({ page }) => {
   await page.goto(`${HOTEL_HAKUBA}&mode=bus`);
   // 20 January: mid-season, and inside the picker's today..+1 year range

@@ -52,6 +52,8 @@ log = logging.getLogger(__name__)
 MIN_LOCAL_HITS = 3  # fewer than this → ask Photon too
 MIN_PHOTON_QUERY_LEN = 3
 SUGGEST_PHOTON_TIMEOUT_S = 1.5
+# A kind of place has no local answer to fall back on, and from Vercel Photon takes 1.0 to 1.5 s
+CATEGORY_PHOTON_TIMEOUT_S = 4.0
 DEDUPE_M = 50
 # Chinese words for a hotel. Only a fallback: 白馬飯店 is a real restaurant here.
 _CHINESE_HOTEL = re.compile("飯店|饭店|酒店|旅馆")
@@ -235,7 +237,9 @@ def _category_suggest(
     anchor = _anchor(intent.anchor if intent else None, near, index)
     try:
         if intent is None and text:  # a name typed under the chip: "Lion" with Food & drink
-            named = nearby_photon(near, tags, limit, query=text, timeout_s=SUGGEST_PHOTON_TIMEOUT_S)
+            named = nearby_photon(
+                near, tags, limit, query=text, timeout_s=CATEGORY_PHOTON_TIMEOUT_S
+            )
         # a narrow kind may have none close by ("coffee near Cortina"): further away, but
         # still that kind
         radii = (NEARBY_RADIUS_KM, VALLEY_RADIUS_KM) if intent else (NEARBY_RADIUS_KM,)
@@ -243,10 +247,12 @@ def _category_suggest(
             if found or len(named) >= limit:
                 break
             found = nearby_photon(
-                anchor, tags, limit, radius_km=radius_km, timeout_s=SUGGEST_PHOTON_TIMEOUT_S
+                anchor, tags, limit, radius_km=radius_km, timeout_s=CATEGORY_PHOTON_TIMEOUT_S
             )
-    except UpstreamError as e:  # Photon is the only source here: what it gave so far, not a 500
+    except UpstreamError as e:  # Photon is the only source here: what it gave so far
         log.warning("photon category search failed: %s", e)
+        if not named and not found:  # "no cafés" would be a guess: nobody answered
+            raise
     # what the name matched keeps Photon's order; the rest goes by the distance each row shows
     found = sorted(found, key=lambda f: km(anchor, f[0].coord))
     return [_from_osm(p, value, anchor, cat) for p, value in named + found]
