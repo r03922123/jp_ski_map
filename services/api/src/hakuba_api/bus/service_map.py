@@ -6,6 +6,7 @@ The checks read only the finished map and its inputs, so they also catch a map b
 
 from collections import Counter
 from datetime import date, timedelta
+from functools import cache
 from itertools import pairwise
 from typing import Literal
 
@@ -118,5 +119,6 @@ def coverage_gaps(built: ServiceMap, services: list[Service]) -> list[str]:
 _exceptions = TypeAdapter(list[ServiceException])
 
 
+@cache
 def load_exceptions() -> list[ServiceException]:
     return _exceptions.validate_json((data_dir() / "bus" / "service_exceptions.json").read_bytes())

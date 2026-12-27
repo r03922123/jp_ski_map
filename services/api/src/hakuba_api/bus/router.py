@@ -26,6 +26,7 @@ from hakuba_api.bus.query import (
     night_departures,
 )
 from hakuba_api.bus.season import official_season_span
+from hakuba_api.bus.service_map import ServiceException, load_exceptions
 from hakuba_api.common import JST, PlausibleDateTime, parse_lat_lng
 from hakuba_api.routing.client import ValhallaClient
 from hakuba_api.routing.router import get_valhalla
@@ -147,6 +148,7 @@ def get_bus_options(
     walks: Annotated[dict[str, int], Depends(get_walks)],
     timetables: Annotated[list[Timetable], Depends(load_timetables)],
     manifest_season: Annotated[str | None, Depends(load_manifest_season)],
+    exceptions: Annotated[list[ServiceException], Depends(load_exceptions)],
     at: PlausibleDateTime | None = None,
     free_only: Annotated[bool, Query(alias="freeOnly")] = False,
 ) -> BusResult:
@@ -154,7 +156,14 @@ def get_bus_options(
     alias = stop_alias_map()
     newer = _newer_source(manifest_season, timetables)
     return bus_options(
-        walks, _when(at), timetables, stops, alias, newer_source_pending=newer, free_only=free_only
+        walks,
+        _when(at),
+        timetables,
+        stops,
+        alias,
+        newer_source_pending=newer,
+        free_only=free_only,
+        exceptions=exceptions,
     )
 
 
@@ -164,6 +173,7 @@ def get_bus_to_place(
     walks_to: Annotated[dict[str, int], Depends(get_walks_to)],
     timetables: Annotated[list[Timetable], Depends(load_timetables)],
     manifest_season: Annotated[str | None, Depends(load_manifest_season)],
+    exceptions: Annotated[list[ServiceException], Depends(load_exceptions)],
     at: PlausibleDateTime | None = None,
     free_only: Annotated[bool, Query(alias="freeOnly")] = False,
 ) -> PlaceBusResult:
@@ -179,6 +189,7 @@ def get_bus_to_place(
         alias,
         newer_source_pending=newer,
         free_only=free_only,
+        exceptions=exceptions,
     )
 
 
@@ -187,12 +198,21 @@ def get_night_bus(
     walks: Annotated[dict[str, int], Depends(get_walks)],
     timetables: Annotated[list[Timetable], Depends(load_timetables)],
     manifest_season: Annotated[str | None, Depends(load_manifest_season)],
+    exceptions: Annotated[list[ServiceException], Depends(load_exceptions)],
     at: PlausibleDateTime | None = None,
 ) -> NightResult:
     stops = stops_by_id()
     alias = stop_alias_map()
     newer = _newer_source(manifest_season, timetables)
-    return night_departures(walks, _when(at), timetables, stops, alias, newer_source_pending=newer)
+    return night_departures(
+        walks,
+        _when(at),
+        timetables,
+        stops,
+        alias,
+        newer_source_pending=newer,
+        exceptions=exceptions,
+    )
 
 
 @router.get("/stops/{stop_id}/lines", response_model=StopLines, response_model_by_alias=True)
