@@ -129,7 +129,7 @@ def _newer_source(manifest_season: str | None, timetables: list[Timetable]) -> b
     return manifest_season is not None and (not reviewed or manifest_season > max(reviewed))
 
 
-def _when(at: datetime | None) -> datetime:
+def when(at: datetime | None) -> datetime:
     return (at or datetime.now(JST)).astimezone(JST)
 
 
@@ -157,7 +157,7 @@ def get_bus_options(
     newer = _newer_source(manifest_season, timetables)
     return bus_options(
         walks,
-        _when(at),
+        when(at),
         timetables,
         stops,
         alias,
@@ -183,7 +183,7 @@ def get_bus_to_place(
     return bus_options_to_place(
         walks_from,
         walks_to,
-        _when(at),
+        when(at),
         timetables,
         stops,
         alias,
@@ -206,7 +206,7 @@ def get_night_bus(
     newer = _newer_source(manifest_season, timetables)
     return night_departures(
         walks,
-        _when(at),
+        when(at),
         timetables,
         stops,
         alias,
@@ -224,7 +224,7 @@ def get_stop_lines(
     stop = stops_by_id().get(stop_id)
     if stop is None:
         raise HTTPException(status_code=404, detail=f"unknown stop {stop_id!r}")
-    return stop_lines(stop, _when(at), timetables, stop_alias_map())
+    return stop_lines(stop, when(at), timetables, stop_alias_map())
 
 
 @router.get("/lines/{route_id}", response_model=LineStops, response_model_by_alias=True)
@@ -234,7 +234,7 @@ def get_line_stops(
     at: PlausibleDateTime | None = None,
 ) -> LineStops:
     found = line_stops(
-        route_id.lower(), _when(at).date(), timetables, stops_by_id(), stop_alias_map()
+        route_id.lower(), when(at).date(), timetables, stops_by_id(), stop_alias_map()
     )
     if found is None:
         raise HTTPException(status_code=404, detail=f"no line {route_id!r} runs that day")
