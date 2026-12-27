@@ -1,0 +1,127 @@
+"""The door-to-door answer: what each number is, and when there is none to give."""
+
+from datetime import datetime, timedelta
+from itertools import pairwise
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hakuba_api.common import Coord, km
+from hakuba_api.main import app
+from hakuba_api.routing.client import NoRouteError
+from hakuba_api.routing.models import MatrixCell, Mode
+from hakuba_api.routing.router import get_valhalla
+from hakuba_api.routing.walk_cost import load_footpaths
+
+HAPPO, GORYU = "36.7015,137.8456", "36.6646,137.8330"
+GONDOLA, SANOSAKA = "36.70179,137.83683", "36.6282,137.84181"  # two changes, one on foot
+MORNING = "2026-12-28T09:00:00+09:00"
+
+
+class StraightLines:
+    """Walks as the crow flies, so no route tiles are needed."""
+
+    def matrix(
+        self, mode: Mode, origin: Coord, targets: list[tuple[str, Coord]]
+    ) -> list[MatrixCell]:
+        far = [(i, round(km(origin, c) * 1000)) for i, c in targets]
+        return [MatrixCell(id=i, duration_s=m, distance_m=m) for i, m in far]
+
+
+class NoWalks:
+    def matrix(self, *_: object) -> list[MatrixCell]:
+        raise NoRouteError
+
+
+@pytest.fixture
+def api() -> Any:
+    app.dependency_overrides[get_valhalla] = StraightLines
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def ask(api: TestClient, start: str, end: str, at: str = MORNING, **more: str) -> Any:
+    response = api.get("/api/bus/journeys", params={"from": start, "to": end, "at": at, **more})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_every_number_says_what_it_is_and_where_it_comes_from(api: TestClient) -> None:
+    body = ask(api, GONDOLA, SANOSAKA)
+
+    assert body["journeys"]
+    walks = [body["walk"]]
+    for journey in body["journeys"]:
+        assert journey["leaves"]["kind"] == journey["arrives"]["kind"] == "walk-estimate"
+        walks += [journey["walkToPlace"], *(r["walk"] for r in journey["rides"])]
+        for ride in journey["rides"]:
+            for time in (ride["departs"], ride["arrives"]):
+                assert time["kind"] == "scheduled"
+                assert time["source"] in ("timetable", "road-estimate")
+    for walk in walks:
+        assert walk["kind"] == "walk-estimate"
+        assert walk["source"] in ("slope", "flat", "same-place")
+        assert walk["fastS"] <= walk["slowS"]
+
+
+def test_a_slow_walker_catches_every_bus(api: TestClient) -> None:
+    changes = 0
+    for start, end in ((GONDOLA, SANOSAKA), (GORYU, SANOSAKA), (HAPPO, GORYU)):
+        for journey in ask(api, start, end)["journeys"]:
+            here = datetime.fromisoformat(MORNING)
+            for ride in journey["rides"]:
+                departs = datetime.fromisoformat(ride["departs"]["at"])
+                assert here + timedelta(seconds=ride["walk"]["slowS"]) <= departs
+                here = datetime.fromisoformat(ride["arrives"]["at"])
+            end_walk = journey["walkToPlace"]
+            earliest, latest = (here + timedelta(seconds=end_walk[k]) for k in ("fastS", "slowS"))
+            assert datetime.fromisoformat(journey["arrives"]["earliest"]) == earliest
+            assert datetime.fromisoformat(journey["arrives"]["latest"]) == latest
+            changes = max(changes, journey["changes"])
+    assert changes >= 1  # or this proves nothing about changing
+
+
+def test_a_walk_between_buses_is_the_stored_one_with_its_slope(api: TestClient) -> None:
+    paths = load_footpaths().paths
+    between: list[tuple[str, str, Any]] = []
+    for journey in ask(api, GONDOLA, SANOSAKA)["journeys"]:
+        rides: list[Any] = journey["rides"]
+        between += [
+            (last["alight"]["id"], ride["board"]["id"], ride["walk"])
+            for last, ride in pairwise(rides)
+        ]
+
+    on_foot = [(a, b, walk) for a, b, walk in between if a != b]
+    assert on_foot
+    for a, b, walk in on_foot:
+        assert (walk["source"], walk["slowS"]) == ("slope", paths[a][b].slow_s)
+    assert all(walk["source"] == "same-place" for a, b, walk in between if a == b)
+
+
+def test_the_searched_hotel_is_its_own_stop(api: TestClient) -> None:
+    far = "36.72,137.90"  # its own coordinates are off, the name still finds the stop
+    rides = [j["rides"][0] for j in ask(api, far, GORYU, name="Hakuba Tokyu Hotel")["journeys"]]
+    assert any(r["walk"]["source"] == "same-place" for r in rides)
+
+
+def test_after_the_last_bus_only_the_walk_is_left(api: TestClient) -> None:
+    body = ask(api, HAPPO, GORYU, "2026-12-28T23:30:00+09:00")
+    assert (body["status"], body["code"], body["journeys"]) == ("ok", "SERVICE_ENDED", [])
+    assert body["walk"]["slowS"] > 0
+
+
+def test_a_day_without_service_names_the_nearest_one(api: TestClient) -> None:
+    body = ask(api, HAPPO, GORYU, "2026-11-01T09:00:00+09:00")
+    assert (body["status"], body["code"]) == ("no_service", "NO_DATA")
+    assert body["nearestServiceDate"] == "2026-12-12"
+    assert body["journeys"] == []
+
+
+def test_no_walking_network_is_an_error_and_not_an_empty_answer() -> None:
+    app.dependency_overrides[get_valhalla] = NoWalks
+    try:
+        response = TestClient(app).get("/api/bus/journeys", params={"from": HAPPO, "to": GORYU})
+        assert response.status_code == 404
+    finally:
+        app.dependency_overrides.clear()

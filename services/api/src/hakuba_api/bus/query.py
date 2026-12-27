@@ -152,7 +152,7 @@ class _Day(NamedTuple):
     meta: dict[str, Any]
 
 
-def _service_on(
+def service_on(
     day: date,
     timetables: list[Timetable],
     exceptions: list[ServiceException],
@@ -191,7 +191,7 @@ def _service_on(
     return _Day(active, status, code, message, next_date, nearest, meta)
 
 
-def _midnight(day: date, like: datetime) -> datetime:
+def midnight_of(day: date, like: datetime) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=like.tzinfo)
 
 
@@ -250,7 +250,7 @@ def bus_options(
     exceptions: Sequence[ServiceException] = (),
 ) -> BusResult:
     def on(day: date) -> _Day:
-        return _service_on(
+        return service_on(
             day, timetables, list(exceptions), newer_source_pending, free_only=free_only
         )
 
@@ -267,10 +267,10 @@ def bus_options(
         )
     resorts = _to_resorts(walks, at, today.tables, stops, alias)
     ended: dict[str, Any] = {}
-    if not resorts and _to_resorts(walks, _midnight(at.date(), at), today.tables, stops, alias):
+    if not resorts and _to_resorts(walks, midnight_of(at.date(), at), today.tables, stops, alias):
         first = None
         if today.next_date:
-            start = _midnight(today.next_date, at)
+            start = midnight_of(today.next_date, at)
             ahead = _to_resorts(walks, start, on(today.next_date).tables, stops, alias)
             first = min((o for r in ahead for o in r.options), key=_leaves, default=None)
         ended = _ended(at.date(), first)
@@ -377,7 +377,7 @@ def bus_options_to_place(
     """The next direct shuttles to a place, such as back to the lodging (spec v1.2)."""
 
     def on(day: date) -> _Day:
-        return _service_on(
+        return service_on(
             day, timetables, list(exceptions), newer_source_pending, free_only=free_only
         )
 
@@ -395,10 +395,10 @@ def bus_options_to_place(
     walk = (walks_from, walks_to)
     options = _to_place(*walk, at, today.tables, stops, alias)
     ended: dict[str, Any] = {}
-    if not options and _to_place(*walk, _midnight(at.date(), at), today.tables, stops, alias):
+    if not options and _to_place(*walk, midnight_of(at.date(), at), today.tables, stops, alias):
         first = None
         if today.next_date:
-            start = _midnight(today.next_date, at)
+            start = midnight_of(today.next_date, at)
             ahead = _to_place(*walk, start, on(today.next_date).tables, stops, alias)
             first = min(ahead, key=_leaves, default=None)
         ended = _ended(at.date(), first)
@@ -514,7 +514,7 @@ def night_departures(
 ) -> NightResult:
     day = at.date()
     found: list[NightDeparture] = []
-    tonight = _service_on(day, timetables, list(exceptions), newer_source_pending, "night")
+    tonight = service_on(day, timetables, list(exceptions), newer_source_pending, "night")
     for t, _, trip, ids, _ in runs_of(tonight.tables, alias):
         for i, board in enumerate(ids[:-1]):
             time = trip.times[i]
