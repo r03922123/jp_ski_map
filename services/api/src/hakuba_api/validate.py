@@ -14,6 +14,7 @@ from hakuba_api.bus.models import (
     load_stops,
     load_timetables,
 )
+from hakuba_api.bus.service_map import build, coverage_gaps, errors_in, load_exceptions, service_of
 from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.common import Coord, data_dir, in_hakuba
 from hakuba_api.places.lodging import (
@@ -27,6 +28,7 @@ from hakuba_api.places.lodging import (
     load_readings_file,
 )
 from hakuba_api.places.refresh_overture import _same_place  # pyright: ignore[reportPrivateUsage]
+from hakuba_api.routing import walk_cost
 from hakuba_api.skiruns.models import LineString, SkiLines
 from hakuba_api.skiruns.router import load_ski_lines
 
@@ -254,18 +256,33 @@ def validate_seasons(manifest_season: str, transcribed: list[str]) -> list[str]:
     return []
 
 
+def validate_services(timetables: list[Timetable]) -> list[str]:
+    """The service map of the reviewed timetables; a gap in a route's days is only printed."""
+    services = [service_of(t) for t in timetables if t.reviewed]
+    exceptions = load_exceptions()
+    built = build(services, exceptions)
+    for gap in coverage_gaps(built, services):
+        print(f"WARNING service map: {gap}", file=sys.stderr)
+    return [f"service map: {e}" for e in errors_in(built, services, exceptions)]
+
+
 def validate_repository() -> list[str]:
     manifest_path = data_dir() / "bus" / "sources.json"
     manifest = SourcesManifest.model_validate_json(manifest_path.read_text())
     timetables = load_timetables()
-    return validate_bus(
-        load_stops(),
-        timetables,
-        {a.file for a in manifest.assets},
-        {r.id for r in load_resorts()},
-    ) + validate_seasons(
-        max([manifest.season, *(asset.season for asset in manifest.assets if asset.season)]),
-        [t.season for t in timetables],
+    return (
+        validate_bus(
+            load_stops(),
+            timetables,
+            {a.file for a in manifest.assets},
+            {r.id for r in load_resorts()},
+        )
+        + validate_seasons(
+            max([manifest.season, *(asset.season for asset in manifest.assets if asset.season)]),
+            [t.season for t in timetables],
+        )
+        + validate_services(timetables)
+        + walk_cost.errors_in(walk_cost.load_footpaths(), load_stops(), walk_cost.pace_digest())
     )
 
 

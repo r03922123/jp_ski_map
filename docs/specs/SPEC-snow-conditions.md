@@ -25,6 +25,7 @@ One source per quantity and resort, in this order. A value from the next source 
 - Open-Meteo is asked with `elevation=<m>` set, so the result isn't taken from the grid cell's average height.
 
 ## Interface
+- What each value must carry, and what may be shown after its day: [SPEC-api-contract](SPEC-api-contract.md).
 - `GET /api/snow` → `SnowReport[]`: the model's `depthCm` base and summit, `depthCm.source` (`"model"` or `"reported"`), and with a report `reported` (cm), `reportedAt` (the page's measuring point), `provider`, `asOf`; `newSnowCm` (the model's windows; with a report also `reported`, `provider`, `asOf`), `tempC`.
 - `GET /api/snow/resorts` → `ResortSnow[]`, what the map, lists and cards show:
 ```jsonc

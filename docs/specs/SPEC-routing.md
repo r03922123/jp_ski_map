@@ -35,7 +35,7 @@ Give walking routes and ETAs, plus a one-to-many time matrix, using a self-hoste
 - Never: commit tiles.
 
 ## Notes
-- ETAs come from typical road speeds, with no live traffic. Winter road conditions are not modeled, so the UI shows "ETA ~". **Decision (2026-10-28): show the raw Valhalla ETA with no winter multiplier.**
+- ETAs come from typical road speeds, with no live traffic. Winter road conditions are not modeled, so the UI shows "ETA ~". **Decision (2026-10-28): show the raw Valhalla ETA with no winter multiplier.** For walks this ends once the range below is served (owner, 2026-12-27).
 
 ## v1.1 — Google-Maps-style routes (approved scope 2026-10-30)
 Goal: the route experience reads like Google Maps directions. This section is the backend half; the UI is in [SPEC-web-app.md](SPEC-web-app.md#v11).
@@ -56,3 +56,18 @@ Goal: the route experience reads like Google Maps directions. This section is th
 - [ ] Maneuver mapping: a unit table covers every Valhalla type 0–39, and unknown types fall back to `straight`.
 - [ ] `shapeRange` of consecutive steps tiles the geometry (end of step i == begin of step i+1).
 - [ ] `/api/route/path` with 4 points returns one Route whose geometry passes within 50 m of every point.
+
+## Walking time with slope (2026-12-27)
+
+Built for the walks between shuttle stops, which a change of bus needs ([SPEC-bus-schedules](SPEC-bus-schedules.md),
+"Journeys with changes"). **No endpoint serves it yet**, and walks from an address still use Valhalla's own time.
+
+- **Pace:** `data/walk_pace.json` gives seconds per km for each slope, fast and slow. Between rows it is a straight line,
+  beyond ±30% it stays level. Correct a number there and rebuild. The numbers are first choices, not measured in Hakuba.
+- **A walk is a range, never one number.** The slow end plans a change of bus.
+- **Both directions are stored,** each with its own route: up takes longer than down.
+- **Heights** come from Copernicus GLO-30, every 30 m along Valhalla's walking route, with a running mean over five
+  samples. The source sees roofs and trees as ground, and the mean takes most of that out.
+- **Build:** `python -m hakuba_pipeline.footpaths` writes `data/bus/footpaths.json`: every pair of stops up to 1.5 km
+  apart on foot. The file names the stops, pace table, route tiles and elevation files it was made from.
+  `make validate-data` fails if a stop or the table changed since, and a test if the tiles did.

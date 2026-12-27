@@ -52,7 +52,6 @@ function ranked(overrides: Partial<RankedResort> = {}): RankedResort {
       walkTime: 368,
       newSnow: null,
       liftsOpen: null,
-      freshSnow: 46.8,
       snowDepth: 299,
       runs: 16,
       area: 220,

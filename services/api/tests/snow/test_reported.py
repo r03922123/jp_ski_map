@@ -186,7 +186,8 @@ def test_resort_page_first_then_weathernews_then_nothing() -> None:
     assert happo is not None and goryu is not None
     assert (happo.depth_cm, happo.at, happo.provider) == (70, "黒菱", RESORT_REPORT)
     assert (goryu.depth_cm, goryu.at, goryu.provider) == (62, None, WEATHERNEWS_REPORT)
-    assert got["tsugaike"] == ReportedSnow(None, None)
+    assert got["tsugaike"] == ReportedSnow(fetched_at=got["tsugaike"].fetched_at)
+    assert got["tsugaike"].fetched_at is not None  # we did read it: it had nothing
     assert len(got) == 10
 
 
@@ -315,7 +316,9 @@ def test_loads_inside_one_half_hour_are_identical_and_read_the_resorts_once(
     assert reported.calls == [MODEL_NOW.replace(minute=0), MODEL_NOW.replace(minute=30)]
 
 
-def test_ranking_compares_resorts_by_the_numbers_the_card_shows(reported: Reported) -> None:
+def test_ranking_compares_resorts_by_the_reported_numbers_the_card_shows(
+    reported: Reported,
+) -> None:
     fetch = app.dependency_overrides[get_hourly_fetcher]()
     reports = {r.resort_id: r for r in snow_router.get_snow(fetch, MODEL_NOW)}
     rows = by_id()
@@ -323,6 +326,9 @@ def test_ranking_compares_resorts_by_the_numbers_the_card_shows(reported: Report
         cell = MatrixCell(id=resort.id, duration_s=None, distance_m=None)
         item = RankInput(resort=resort, walk=cell, snow=reports[resort.id])
         row = rows[resort.id]
-        shown = row["reportedDepthCm"]
-        assert factors_for(item).snow_depth == (row["summitDepthCm"] if shown is None else shown)
-        assert factors_for(item).new_snow == row["newSnowCm"]
+        factors = factors_for(item, MODEL_NOW)
+        # Weathernews gives its depth no time, so it is shown but not ranked
+        dated = row["source"] == RESORT_REPORT
+        assert factors.snow_depth == (row["reportedDepthCm"] if dated else None)
+        reported_today = row["newSnowSource"] == RESORT_REPORT
+        assert factors.new_snow == (row["newSnowCm"] if reported_today else None)

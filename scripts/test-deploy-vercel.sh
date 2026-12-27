@@ -33,6 +33,7 @@ printf '%s\n' "$*" >>"$VERCEL_STUB_LOG"
 printf '%s %s\n' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" >"$VERCEL_STUB_LOG.link"
 pwd >"$VERCEL_STUB_LOG.cwd"
 find . -type f | sort >"$VERCEL_STUB_LOG.files"
+cat services/api/src/hakuba_api/build_id.txt >"$VERCEL_STUB_LOG.build"
 staged='{"deployment":{"url":"jp-ski-abc.vercel.app"}}'
 case " $* " in *" --json "*) printf '%s\n' "${VERCEL_STUB_JSON:-$staged}" ;; esac
 exit "${VERCEL_STUB_EXIT:-0}"
@@ -60,7 +61,7 @@ new_repo() {
   printf '%s\n' 'import os, pathlib, sys' 'p = pathlib.Path(sys.argv[1], "src/valhalla")' \
     'p.mkdir(parents=True); (p / "__init__.py").write_text("")' \
     'sys.exit(int(os.environ.get("VENDOR_STUB_EXIT", 0)))' >"$REPO/scripts/vendor_valhalla.py"
-  for f in resorts.json bus_stops.json bus/sources.json lodging_osm.json lodging_overture.json \
+  for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json lodging_osm.json lodging_overture.json \
     lodging_readings.json lodging_aliases.json ski_lines.json bus/stop_evidence.json \
     bus/timetables/2025-26/line-a.json bus/estimates/2025-26/line-a.json bus/shapes/2025-26.geojson; do
     echo '[]' >"$REPO/data/$f"
@@ -128,12 +129,13 @@ new_repo
 deploy
 expect_args "deploy --environment preview"
 grep -q "$(git_q rev-parse HEAD)" "$OUT" || fail "commit not printed"
-for f in resorts.json bus_stops.json bus/sources.json lodging_osm.json lodging_overture.json \
+for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json lodging_osm.json lodging_overture.json \
   lodging_readings.json lodging_aliases.json ski_lines.json \
   bus/timetables/2025-26/line-a.json; do
   uploaded "services/api/data/$f" || fail "not uploaded: services/api/data/$f"
 done
 uploaded services/api/tiles/valhalla_tiles.tar || fail "tiles not uploaded"
+[[ $(cat "$VERCEL_STUB_LOG.build") == "$(git_q rev-parse HEAD)" ]] || fail "build id is not the commit"
 # bus/models.py serves the road-time estimates only if they ship (SPEC-bus-schedules v1.4)
 uploaded services/api/data/bus/estimates/2025-26/line-a.json || fail "estimates not uploaded"
 uploaded services/api/data/bus/shapes/2025-26.geojson || fail "line shapes not uploaded"
@@ -168,7 +170,7 @@ expect_stop "unknown flag" "usage:"
 deploy --prod extra
 expect_stop "extra argument" "usage:"
 
-for item in resorts.json bus_stops.json bus/timetables bus/sources.json lodging_osm.json \
+for item in resorts.json bus_stops.json bus/timetables bus/sources.json bus/service_exceptions.json lodging_osm.json \
   lodging_overture.json lodging_readings.json lodging_aliases.json ski_lines.json; do
   new_repo
   rm -rf "${REPO:?}/data/$item"

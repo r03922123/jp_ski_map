@@ -13,6 +13,7 @@ from datetime import datetime
 
 import httpx
 
+from hakuba_api.common import JST
 from hakuba_api.snow.hakubavalley import LiftReading, fetch_page
 from hakuba_api.snow.weathernews import WeathernewsFcst, fetch_spot_fcst, fetch_spot_obs
 
@@ -68,6 +69,7 @@ class ReportedSnow:
     lifts: LiftReading | None = None
     surface: str | None = None  # the resort's own words
     new_snow: ReportedNewSnow | None = None
+    fetched_at: datetime | None = None  # when we read it; without it no value is a quadruple
 
 
 def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> ReportedSnow:
@@ -83,7 +85,9 @@ def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Rep
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
     n = page.new_snow
     new_snow = ReportedNewSnow(n.new_snow_cm, n.as_of, RESORT_REPORT) if n else None
-    return ReportedSnow(depth, forecast, page.lifts, page.surface, new_snow)
+    return ReportedSnow(
+        depth, forecast, page.lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
+    )
 
 
 def fetch_reported(now: datetime) -> dict[str, ReportedSnow]:

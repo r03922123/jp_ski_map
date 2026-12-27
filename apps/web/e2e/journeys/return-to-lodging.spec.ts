@@ -374,6 +374,8 @@ for (const device of DEVICES) {
       // a destination already set: with only a start there is one bar (v1.13 rule 1)
       await page.goto(`/?from=${RESORT_END}&mode=bus&resort=happo-one`);
       await page.getByLabel("Leave after").fill("2026-03-20T14:30");
+      // the resort's name loads late, and joins what is typed if the box just got the focus
+      await expect(toBox(page)).toHaveValue(/Happo-One/, { timeout: 15_000 });
 
       const back = page.waitForRequest(isToPlace);
       await pickTo(page, "Hakuba Station", /Station/);
