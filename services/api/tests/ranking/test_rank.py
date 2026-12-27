@@ -362,3 +362,11 @@ def test_new_snow_and_open_lifts_rank_highest_first_with_unknown_last() -> None:
     # the share, not the count: 3 of 4 before 5 of 20
     ranked = rank([a, b, c], "lifts_open", Filters())
     assert [(r.resort_id, r.sort_value) for r in ranked] == [("a", 0.75), ("b", 0.25), ("c", None)]
+
+
+def test_activate_waits_until_no_model_value_ranks_a_resort() -> None:
+    """`inputs()` has model values only: nobody in it has reported. Snow format 2 may be written
+    only while such a resort gets no place in a snow sort."""
+    for sort in ("new_snow", "snow_depth"):
+        ranked = [r.resort_id for r in rank(inputs(), sort, Filters()) if r.rank is not None]
+        assert not ranked, f"the model ranks {ranked} by {sort}"

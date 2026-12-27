@@ -11,6 +11,7 @@ from hakuba_api import ratelimit
 from hakuba_api.bus.router import router as bus_router
 from hakuba_api.catalog import router as catalog_router
 from hakuba_api.common import Coord, UpstreamBusyError, UpstreamError
+from hakuba_api.contract import Contract, Health, current_contract, current_health
 from hakuba_api.places.cascade import semantic_url
 from hakuba_api.places.router import router as places_router
 from hakuba_api.places.suggest import load_index
@@ -145,8 +146,16 @@ def upstream_unavailable(_: Request, exc: UpstreamError) -> JSONResponse:
 
 
 @app.get("/api/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health(response: Response) -> Health:
+    """Which build and which data answer. Calls no upstream, and no cache may keep it."""
+    response.headers["Cache-Control"] = "no-store"
+    return current_health()
+
+
+@app.get("/api/contract")
+def contract() -> Contract:
+    """Error codes, sources, and which data may outlive its day (SPEC-api-contract)."""
+    return current_contract()
 
 
 @app.get("/api/readyz")

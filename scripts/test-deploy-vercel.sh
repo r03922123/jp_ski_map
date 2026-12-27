@@ -33,6 +33,7 @@ printf '%s\n' "$*" >>"$VERCEL_STUB_LOG"
 printf '%s %s\n' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" >"$VERCEL_STUB_LOG.link"
 pwd >"$VERCEL_STUB_LOG.cwd"
 find . -type f | sort >"$VERCEL_STUB_LOG.files"
+cat services/api/src/hakuba_api/build_id.txt >"$VERCEL_STUB_LOG.build"
 staged='{"deployment":{"url":"jp-ski-abc.vercel.app"}}'
 case " $* " in *" --json "*) printf '%s\n' "${VERCEL_STUB_JSON:-$staged}" ;; esac
 exit "${VERCEL_STUB_EXIT:-0}"
@@ -129,6 +130,7 @@ for f in resorts.json bus_stops.json bus/sources.json lodging_osm.json lodging_o
   uploaded "services/api/data/$f" || fail "not uploaded: services/api/data/$f"
 done
 uploaded services/api/tiles/valhalla_tiles.tar || fail "tiles not uploaded"
+[[ $(cat "$VERCEL_STUB_LOG.build") == "$(git_q rev-parse HEAD)" ]] || fail "build id is not the commit"
 # bus/models.py serves the road-time estimates only if they ship (SPEC-bus-schedules v1.4)
 uploaded services/api/data/bus/estimates/2025-26/line-a.json || fail "estimates not uploaded"
 uploaded services/api/data/bus/shapes/2025-26.geojson || fail "line shapes not uploaded"

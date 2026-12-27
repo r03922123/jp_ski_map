@@ -1,9 +1,11 @@
 from datetime import datetime
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import ConfigDict, Field
 
 from hakuba_api.common import ApiModel
+from hakuba_api.contract import ModelEstimate, Reported, Served
 
 # One word for the snow surface, from what a resort or SURF&SNOW reports.
 #
@@ -92,6 +94,45 @@ class LiftStatus(ApiModel):
     source: str
 
 
+class LiftCount(ApiModel):
+    open: int
+    total: int
+
+
+class OpenStatus(StrEnum):
+    OPEN = "open"
+    CLOSED = "closed"
+
+
+class ReportedDepth(Reported[int]):
+    """cm at the resort's one measuring point. No source says it is the base's or the summit's."""
+
+    measurement_location: str | None = None  # as published ("黒菱"); None = not named
+
+
+class ReportedValues(Served):
+    """Measured values only. An empty one stays empty: nothing here is ever a model's."""
+
+    reported_depth: ReportedDepth = ReportedDepth()
+    new_snow: Reported[int] = Reported[int]()  # cm, the resort's "today's snowfall"
+    lifts: Reported[LiftCount] = Reported[LiftCount]()
+    # From the lift report: "closed" when it lists every lift as closed
+    status: Reported[OpenStatus] = Reported[OpenStatus]()
+    # Another day's figure, for "Reported 26 Dec: 20 cm" on the home page. Filled only while the
+    # field above is empty, and never ranked. Empty until a store remembers (SPEC-api-contract).
+    last_new_snow: Reported[int] = Reported[int]()
+    last_lifts: Reported[LiftCount] = Reported[LiftCount]()
+
+
+class ModelValues(Served):
+    """Estimates only, whether or not the resort reported."""
+
+    depth_at_base: ModelEstimate[int] = ModelEstimate[int]()  # cm
+    depth_at_summit: ModelEstimate[int] = ModelEstimate[int]()  # cm
+    new_snow_past_day: ModelEstimate[float] = ModelEstimate[float]()  # cm, past 24 h at the summit
+    temperature: ModelEstimate[float] = ModelEstimate[float]()  # °C at the summit, this hour
+
+
 class SnowReport(ApiModel):
     resort_id: str
     as_of: datetime
@@ -100,3 +141,5 @@ class SnowReport(ApiModel):
     temp_c: SummitTemps
     lifts: LiftStatus | None = None  # None: not reported today
     surface: Surface | None = None  # the resort's own report
+    # What is measured, unmixed, for ResortSnow; not on this model's wire
+    reported_values: ReportedValues = Field(default_factory=ReportedValues, exclude=True)
