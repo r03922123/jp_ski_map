@@ -1,0 +1,182 @@
+{
+  "rule": "Only stage `production` may serve. A model gets there with a blind report that says promote (hakuba_search.registry checks it).",
+  "models": [
+    {
+      "id": "bge-m3",
+      "kind": "place-embedder",
+      "version": "bge-m3",
+      "stage": "production",
+      "since": "2026-12-19",
+      "weights": {
+        "id": "BAAI/bge-m3",
+        "revision": null
+      },
+      "trainingData": null,
+      "codeCommit": null,
+      "config": {
+        "servedAs": "@cf/baai/bge-m3",
+        "minScore": 0.46,
+        "pageMin": 0.5,
+        "topTwoGap": 0.05
+      },
+      "blindReport": null,
+      "note": "Off the shelf. Served by services/search-worker and asked only when Meilisearch is unsure. Cloudflare does not name a revision, so a silent change there would not show here."
+    },
+    {
+      "id": "e5-hakuba",
+      "kind": "place-embedder",
+      "version": "e5-hakuba-v1",
+      "stage": "candidate",
+      "since": "2026-12-12",
+      "weights": {
+        "id": "ml/search/models/e5-hakuba",
+        "revision": null
+      },
+      "trainingData": "e5-hakuba-pairs-v1",
+      "codeCommit": null,
+      "config": {
+        "base": "intfloat/multilingual-e5-small",
+        "minScore": 0.5387
+      },
+      "blindReport": null,
+      "note": "Fine-tuned in December on data now marked invalid. Never in production. Weights are on the owner's Mac."
+    },
+    {
+      "id": "reranker",
+      "kind": "place-reranker",
+      "version": "reranker-v1",
+      "stage": "candidate",
+      "since": "2026-12-12",
+      "weights": {
+        "id": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+        "revision": null
+      },
+      "trainingData": null,
+      "codeCommit": null,
+      "config": {
+        "recallModel": "intfloat/multilingual-e5-small",
+        "recallK": 15,
+        "platt": {
+          "a": 0.224,
+          "b": -2.545
+        },
+        "threshold": 0.3
+      },
+      "blindReport": null,
+      "calibration": {
+        "fittingSet": {
+          "file": "eval_dev.json",
+          "sha256": null
+        },
+        "checks": {
+          "disjointFromTraining": "unknown",
+          "disjointFromBlind": "6 near-copies in blind sets that were open by then"
+        },
+        "raisedThreshold": null,
+        "reviews": []
+      },
+      "note": "The blind test gave 38/48 against 37/48 for lexical, which is not a win. These are loose parts, so no server loads them: build v2 with hakuba_search.artefact."
+    },
+    {
+      "id": "paddleocr-vl",
+      "kind": "timetable-reader-table",
+      "version": "paddleocr-vl-4bit",
+      "stage": "production",
+      "since": "2026-12-10",
+      "weights": {
+        "id": "mlx-community/PaddleOCR-VL-4bit",
+        "revision": "7bdffc598cde0149a4101ea9fe4cc71cbfd33351"
+      },
+      "trainingData": null,
+      "codeCommit": null,
+      "config": {
+        "role": "extractor B"
+      },
+      "blindReport": null,
+      "note": "Off the shelf, run offline on the owner's Mac. A route is accepted only when both readers agree."
+    },
+    {
+      "id": "qwen3-vl",
+      "kind": "timetable-reader-visual",
+      "version": "qwen3-vl-4b-4bit",
+      "stage": "production",
+      "since": "2026-12-10",
+      "weights": {
+        "id": "mlx-community/Qwen3-VL-4B-Instruct-4bit",
+        "revision": "2fd8dacbdb8f1e54b8c005f081ec5bf79c56376b"
+      },
+      "trainingData": null,
+      "codeCommit": null,
+      "config": {
+        "role": "extractor A"
+      },
+      "blindReport": null,
+      "note": "Off the shelf, run offline on the owner's Mac."
+    },
+    {
+      "id": "open-meteo-snow",
+      "kind": "snow-estimate",
+      "version": "open-meteo-best-match",
+      "stage": "production",
+      "since": "2026-12-10",
+      "weights": {
+        "id": "https://api.open-meteo.com/v1/forecast",
+        "revision": null
+      },
+      "trainingData": null,
+      "codeCommit": null,
+      "config": {
+        "hourly": "snowfall,snow_depth,temperature_2m"
+      },
+      "blindReport": null,
+      "note": "A weather model we call, not one we train. Shown only as a labelled estimate where a resort reports nothing. Its vendor names no version."
+    }
+  ],
+  "externalLlms": [
+    {
+      "role": "agent",
+      "needsBaseline": false,
+      "baseline": null,
+      "pinned": true,
+      "versions": [
+        {
+          "version": "claude-haiku-5-5",
+          "activated": "2026-12-22",
+          "gateReport": null,
+          "revalidated": []
+        }
+      ],
+      "note": "MODEL in services/mcp/src/hakuba_mcp/ask.py."
+    },
+    {
+      "role": "judge",
+      "needsBaseline": true,
+      "baseline": null,
+      "pinned": false,
+      "versions": [
+        {
+          "version": "agy-default",
+          "activated": "2026-12-10",
+          "gateReport": null,
+          "revalidated": []
+        }
+      ],
+      "note": "Not pinned: evals/graders.py runs `agy -p` with the CLI's own default model, and the CLI has no temperature setting. Its scores can't be cited until a version is named here and calibrated on human labels."
+    },
+    {
+      "role": "timetable-tiebreaker",
+      "needsBaseline": true,
+      "baseline": null,
+      "pinned": true,
+      "versions": [
+        {
+          "version": "mlx-community/Qwen3-VL-8B-Instruct-4bit",
+          "activated": "2026-12-08",
+          "gateReport": null,
+          "revalidated": []
+        }
+      ],
+      "note": "Optional (`--tiebreaker-model`), local, at a fixed revision."
+    }
+  ]
+}
