@@ -53,10 +53,12 @@ tools' results. Never state a fact, time, place or number that no tool returned.
 
 - Cite every fact: each sentence about a place, bus, route or snow figure must cite the search \
 result it came from. A place you mention without citing it will not appear on the map.
-- Bus times are timetable estimates, not live positions; say so when you give one. Snow depth \
-is what the resort reported, or a model estimate when `depthSource` is "model": say which, and \
-give `snowAsOf` when you quote snow. No tool has crowd data.
-- When the user names a hotel or place, find it with search_place first and pass its coord on.
+- Bus times are timetable estimates, not live positions; say so when you give one. Snow with \
+`provenance` "reported" is the resort's own figure: give its source and `asOf`. A null `value` \
+is not reported: say so, never 0. Anything under `modelEstimate` or `forecast` is an estimate: \
+call it one, and never compare resorts by it. No tool has crowd data.
+- When the user names a hotel or place, find it with search_place first and pass its coord on, \
+also as `near` when they want something close to it.
 - If the tools can't answer, say what is missing instead of guessing.
 - Answer in the language of the question, in at most 5 short sentences, plain text, no \
 markdown headings or tables.

@@ -21,7 +21,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from hakuba_mcp import scope, tracing
+from hakuba_mcp import provenance, scope, tracing
 from hakuba_mcp.errors import POLICY, UPSTREAM, ErrorCode, ToolFailure, breaker
 
 log = logging.getLogger(__name__)
@@ -276,16 +276,22 @@ def public_tool(title: str):
 
 
 @public_tool("Find a place in Hakuba")
-def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
+def search_place(query: str, limit: int = 5, near: str | None = None) -> list[dict[str, Any]]:
     """Find a hotel, station or any place in Hakuba by name (English or Japanese) or a
     Google Maps link. A category query such as 'coffee near Happo' or 'onsen' returns
     only places of that category, nearest first.
+
+    near: 'lat,lng' to search from. Pass it for any "nearest", "closest" or "nearby" question
+    (the user's hotel or stop, found with this tool first). Without it the village centre counts
+    as the start, which is wrong for someone staying in Goryu or Tsugaike.
 
     Returns places with `coord` as a 'lat,lng' string, a stable `id`, and `category`
     (resorts, stops, food, stays, onsen, or null). No match is the error NOT_FOUND, a place
     outside the valley OUT_OF_SCOPE.
     """
-    places = _get("/api/places/suggest", {"q": query, "limit": limit}, list)
+    if near is not None:
+        _in_area(near)
+    places = _get("/api/places/suggest", {"q": query, "limit": limit, "near": near}, list)
     outside = scope.outside_name(query)
     names = [f"{p['name']} {p.get('nameJa') or ''}" for p in places]
     if outside and not scope.names_it(outside, names):
@@ -323,15 +329,15 @@ def rank_resorts(
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
     origin: 'lat,lng'. sort: walk_time (shortest walk first), new_snow
-    (cm, today as the resort reports it, else the model's past 24 h), snow_depth
-    (cm, reported by the resort, else the model's summit),
+    (cm, today as the resort reports it), snow_depth (cm, as the resort reports it),
     lifts_open (share of lifts open, 0 to 1, as the resort reports today),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
-    Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit)
-    and snow in cm: reportedDepthCm where the resort reports a depth, else the model
-    estimate summitDepthCm; reportedNewSnowCm where the resort reports today's snowfall, else
-    the model estimate newSnow24hCm. snowAsOf is the local time (JST) of the depth.
+    Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit) and
+    the resort's own depthCm and newSnowCm: value, source, asOf (JST), fetchedAt, provenance.
+    Snow and lifts rank by reports only. rank null = that resort did not report it: it comes
+    last and has no place, so never call it the least snowy. modelEstimate appears only where a
+    report is missing: say it is an estimate, and never rank or compare by it.
     """
     _in_area(origin)
     ranked = _get(
@@ -358,7 +364,20 @@ def rank_resorts(
     out: list[dict[str, Any]] = []
     for r in ranked[:top]:
         snow = _obj(r.get("snow"))
-        depth = _obj(snow.get("depthCm"))
+        depth, new = _obj(snow.get("depthCm")), _obj(snow.get("newSnowCm"))
+        reported = {
+            "snow_depth": provenance.reading(
+                depth.get("reported"), depth.get("provider"), depth.get("asOf")
+            ),
+            "new_snow": provenance.reading(
+                new.get("reported"), new.get("provider"), new.get("asOf")
+            ),
+        }
+        placed = r["rank"] is not None or r["sortValue"] is not None
+        if sort in reported and placed and r["sortValue"] != reported[sort]["value"]:
+            # A place earned by anything but the report would be a model's: refuse the ranking.
+            # (The other way round is fine: a report too old to rank is still shown.)
+            raise _malformed("a snow rank without a report")
         out.append(
             {
                 "rank": r["rank"],
@@ -366,11 +385,11 @@ def rank_resorts(
                 "name": r["name"],
                 "sortValue": r["sortValue"],
                 "walkMin": _min(r.get("walkS")),
-                "reportedDepthCm": depth.get("reported"),
-                "summitDepthCm": depth.get("summit"),
-                "reportedNewSnowCm": _obj(snow.get("newSnowCm")).get("reported"),
-                "newSnow24hCm": _obj(snow.get("newSnowCm")).get("past24h"),
-                "snowAsOf": _to_minute(depth.get("asOf") or snow.get("asOf")),
+                "depthCm": reported["snow_depth"],
+                "newSnowCm": reported["new_snow"],
+                **provenance.fallback(
+                    snow, reported["snow_depth"]["value"], reported["new_snow"]["value"]
+                ),
             }
         )
     return out
@@ -658,14 +677,13 @@ def route(origin: str, destination: str) -> dict[str, Any]:
 def snow_conditions() -> list[dict[str, Any]]:
     """Current snow depth, new snow and temperature for every Hakuba resort.
 
-    Depth is what the resort reports (reportedDepthCm, measured at reportedDepthAt; the
-    resort doesn't say if that is base or summit) or, only where nothing is reported, a
-    model estimate (summitDepthCm, baseDepthCm). depthSource says which ("reported" or
-    "model"), source names it and snowAsOf gives its time in Japan time, which can be hours
-    old. reportedNewSnowCm is today's snowfall as the resort reports it, at newSnowAsOf: use it
-    when it isn't null. newSnowPast24hCm, newSnowNext24hCm and newSnowNext72hCm are always model
-    estimates: say so when you give one. temperatureC is a forecast for this hour
-    at elevationM metres. null means unknown, not 0. No crowd data is included.
+    depthCm and newSnowCm (today's snowfall) are what the resort itself reports. Each has value,
+    source, asOf (when the source reported it, JST; null = it prints no time), fetchedAt (when
+    we read it; null = unknown) and provenance "reported". value null = not reported: say so,
+    never 0. measuredAt is the resort's measuring point where it names one; no page says base or
+    summit. modelEstimate appears only where a report is missing, with provenance "model": call
+    it an estimate. forecast is the model's new snow for the next 24 and 72 h. temperatureC is a
+    forecast for this hour at elevationM metres. No crowd data is included.
     """
     reports = _get("/api/snow", None, list)
     if not reports:
@@ -674,24 +692,15 @@ def snow_conditions() -> list[dict[str, Any]]:
     contract = {c["resortId"]: c for c in _get("/api/snow/resorts", None, list)}
     out: list[dict[str, Any]] = []
     for s in reports:
-        depth, new = _obj(s.get("depthCm")), _obj(s.get("newSnowCm"))
         c = contract[s["resortId"]]  # missing: a broken answer, not "nothing reported"
+        depth, new = provenance.depth(c), provenance.new_snow(c, s)
         out.append(
             {
                 "resortId": s["resortId"],
-                "summitDepthCm": depth.get("summit"),
-                "baseDepthCm": depth.get("base"),
-                "reportedNewSnowCm": new.get("reported"),
-                "newSnowPast24hCm": new.get("past24h"),
-                "newSnowNext24hCm": new.get("next24h"),
-                "newSnowNext72hCm": new.get("next72h"),
-                "reportedDepthCm": c.get("reportedDepthCm"),
-                "reportedDepthAt": c.get("reportedDepthAt"),
-                "depthSource": c.get("depthSource"),
-                "source": c.get("source"),
-                "snowAsOf": _to_minute(c.get("asOf") or s.get("asOf")),
-                "newSnowSource": c.get("newSnowSource"),
-                "newSnowAsOf": _to_minute(c.get("newSnowAsOf")),
+                "depthCm": depth | {"measuredAt": provenance.measured_at(c)},
+                "newSnowCm": new,
+                **provenance.fallback(s, depth["value"], new["value"]),
+                "forecast": provenance.forecast(s),
                 "temperatureC": c.get("temperatureC"),
                 "elevationM": c.get("elevationM"),
                 "temperatureSource": c.get("temperatureSource"),
