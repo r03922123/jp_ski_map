@@ -3,8 +3,8 @@
 Each rule mimics a way people really type a place: dropped or added area words, typos,
 romaji readings, Chinese characters for Japanese words, and stop or resort words. Rules like
 these regenerate test queries word for word ("Goryu ski resort"), so `make_pairs` drops every
-query equal to one in a hand-written eval set (evals/hard_queries.json, evals/heldout_v2.json)
-after normalising. Near-duplicates ("Goryu ski resort hakuba") can remain.
+query that equals or nearly copies one in a hand-written eval set (`textsim.near_copies`). Until
+2026-12-27 only equal ones were dropped, and 518 of 4,170 training queries were near-copies.
 """
 
 import hashlib
@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from hakuba_api.places.index import Entry, normalize
+
+from hakuba_search.textsim import near_copies
 
 EVALS = Path(__file__).parents[2] / "evals"
 HELD_OUT = (
@@ -122,4 +124,7 @@ def make_pairs(
         pairs[split_of(e.id)].extend(
             Pair(q, e.id) for q in queries_for(e, rng) if normalize(q) not in banned
         )
+    for split, mine in pairs.items():
+        copies = {q for q, _, _ in near_copies([p.query for p in mine], banned)}
+        pairs[split] = [p for p in mine if p.query not in copies]
     return pairs

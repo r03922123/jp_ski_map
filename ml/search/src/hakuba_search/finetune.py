@@ -1,8 +1,9 @@
-"""Contrastive fine-tune of the embedding model on synthetic pairs (in-batch negatives).
+"""Contrastive fine-tune of the embedding model on synthetic pairs, each with a hard negative.
 
 Run: `uv run python -m hakuba_search.finetune [--epochs 1] [--out models/e5-hakuba]`
 Reports recall@1 / MRR@10 on the dev split (entries never seen in training) before and after,
-and logs both to MLflow.
+and logs both to MLflow. The training data is checked for leaks first, saved as
+`out/<name>-pairs.jsonl` and recorded in ml/registry/datasets.json; a leak stops the run.
 """
 
 import argparse
@@ -20,7 +21,8 @@ from sentence_transformers.losses import MultipleNegativesRankingLoss
 from sentence_transformers.training_args import BatchSamplers
 
 from hakuba_search.embed import BASE_MODEL, PASSAGE, QUERY, device, entry_text
-from hakuba_search.synth import Pair, make_pairs, rebalance
+from hakuba_search.leakage import Triple, hard_negative, problems, record, write
+from hakuba_search.synth import Pair, held_out, make_pairs, rebalance
 
 ROOT = Path(__file__).parents[2]
 
@@ -61,6 +63,19 @@ def main() -> None:
     pairs = make_pairs(entries)
     kind_of = {e.id: e.kind for e in entries}
     pairs["train"] = rebalance(pairs["train"], kind_of, args.max_kind_share)
+    index = {e.id: e for e in entries}
+    wrong = {i: hard_negative(index[i], entries) for i in {p.entry_id for p in pairs["train"]}}
+    # a place that looks like no neighbour teaches nothing about lookalikes
+    triples = [
+        Triple(p.query, p.entry_id, n.id) for p in pairs["train"] if (n := wrong[p.entry_id])
+    ]
+    found = problems(triples, entries, held_out())
+    if any(found.values()):
+        parser.error(f"the training data is not clean: {found}")
+    name = Path(args.out).name
+    (ROOT / "out").mkdir(exist_ok=True)
+    write(ROOT / "out" / f"{name}-pairs.jsonl", triples)
+    dataset = record(f"{name}-pairs", triples, found)
     print(f"pairs: train {len(pairs['train'])}, dev {len(pairs['dev'])}")
 
     model = SentenceTransformer(BASE_MODEL, device=device())
@@ -69,8 +84,9 @@ def main() -> None:
 
     train = Dataset.from_dict(
         {
-            "anchor": [QUERY + p.query for p in pairs["train"]],
-            "positive": [PASSAGE + texts[p.entry_id] for p in pairs["train"]],
+            "anchor": [QUERY + t.query for t in triples],
+            "positive": [PASSAGE + texts[t.positive] for t in triples],
+            "negative": [PASSAGE + texts[t.negative] for t in triples if t.negative],
         }
     )
     targs = SentenceTransformerTrainingArguments(
@@ -100,7 +116,10 @@ def main() -> None:
     mlflow.set_tracking_uri(f"sqlite:///{ROOT / 'mlflow.db'}")
     mlflow.set_experiment("place-search-finetune")
     with mlflow.start_run(run_name=Path(args.out).name):
-        mlflow.log_params(vars(args) | {"base": BASE_MODEL, "train_pairs": len(pairs["train"])})
+        mlflow.log_params(
+            vars(args)
+            | {"base": BASE_MODEL, "train_pairs": len(triples), "data": dataset["sha256"]}
+        )
         mlflow.log_metrics({f"before_{k}": v for k, v in before.items()})
         mlflow.log_metrics({f"after_{k}": v for k, v in after.items()})
         mlflow.log_metric("train_loss", result.training_loss)

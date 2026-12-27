@@ -8,7 +8,9 @@ Design and acceptance: [SPEC-place-search.md v1.4](../../docs/specs/SPEC-place-s
 | `src/hakuba_search/embed.py` | Embeds the 1,100 index entries (`name \| name_ja \| aliases \| detail`) with `intfloat/multilingual-e5-small`; exact cosine search as one matrix product |
 | `src/hakuba_search/server.py` | The local server the API calls when `HAKUBA_SEMANTIC_URL` is set |
 | `src/hakuba_search/synth.py` | Synthetic (query, entry) pairs from the index: typos, dropped area words, romaji readings, Chinese characters, stop and resort words; split 80/20 by entry |
-| `src/hakuba_search/finetune.py` | Contrastive fine-tune (MultipleNegativesRankingLoss, in-batch negatives, no duplicate entries per batch) on the Mac's GPU (MPS) |
+| `src/hakuba_search/finetune.py` | Contrastive fine-tune (MultipleNegativesRankingLoss, each query with a hard negative, no duplicate entries per batch; stops if the data leaks) on the Mac's GPU (MPS) |
+| `src/hakuba_search/leakage.py`, `textsim.py` | Checks training data against the blind sets, and makes hard negatives ([SPEC-model-registry](../../docs/specs/SPEC-model-registry.md)) |
+| `src/hakuba_search/blindsets.py`, `gate.py`, `cases.py` | The sealed sets, and the gate that scores a candidate against production on one, once |
 | `src/hakuba_search/calibrate.py` | Per-model cosine threshold: the lowest score whose top-1 answers on the dev split are ≥ 90% correct. Fine-tuning moves the score scale (0.9127 → 0.5387), so a threshold never carries over between models |
 | `src/hakuba_search/evaluate.py` | lexical vs semantic vs hybrid on `evals/hard_queries.json` (40 hand-written queries) and the API's `booking_eval.json` regression set; logs to MLflow |
 | `src/hakuba_search/fusion.py`, `fusion_eval.py` | [Latest data and RRF experiment](../../docs/experiments/2026-12-09-latest-data-and-rrf.md) (SPEC v1.11): rank fusion of lexical and embedding results, with two floors; compare with production lexical on any data snapshot |
