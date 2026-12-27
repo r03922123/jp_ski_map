@@ -110,6 +110,15 @@ after that resort's cutoff, 06:00 by default. A figure above 0 stamped earlier i
 3. `python -m hakuba_api.validate` stops on an orphan or duplicate service, a doubled or unknown exception, a removed
    date still active, or two services of one route on a day. A gap in a route's days is a warning.
 
+`/api/bus/options`, `/api/bus/to-place` and `/api/bus/night` ask the map first. Only a published, reviewed timetable that
+runs on that date is used; last season's is never moved onto it. The first two also say why there is no bus:
+
+| Case | `status` | `code` | Also |
+|---|---|---|---|
+| No service that date | `no_service` or `awaiting_review` | `NO_DATA` | `message`, `nearestServiceDate`, `nextServiceDate` |
+| The last bus from here has gone | `ok` | `SERVICE_ENDED` | `message`, `nextFirstBus` on the next service day |
+| No direct bus from here at any time | `ok` | `null` | |
+
 The 2026-27 season is 40 timetables for 37 routes (V2 has four periods), from 2026-12-12 to 2027-03-31, with no gap.
 
 ## Snapshots, by source
@@ -155,7 +164,7 @@ are control plane: when they fail, promotion stops and serving goes on.
   wrong again on the next comparable run is a failure: one alert, and the last good value stays. Each run reports its
   counts. A resort with no pass for 48 h alerts at most once a day.
 - **C5 Activate.** Format 2 written, and a source with a spread for `model`.
-- **C2.** `/api/bus/*` still picks its timetables with `season.py`.
+- **C2.** The stop and line pages (`/api/bus/stops/…`, `/api/bus/lines/…`) still pick their timetables with `season.py`.
 - **C6.** The key registry with each class's limits, short negative caching (never of an upstream failure), one retry
   budget per error code, separate policies for snow and timetables and for tiles, and the codes in answers.
 - **C7.** The check in the deploy job, the upgrade-downgrade test that blocks a promotion, three SLIs in each release
