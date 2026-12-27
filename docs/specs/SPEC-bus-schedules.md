@@ -85,6 +85,9 @@ Lines F/G (and N's return) publish only first-stop departures. The bus query lis
 - Is the full-season PDF a better single source than the per-line JPGs? It has fonts, so it may have extractable text. Check this during the first transcription.
 
 ## v1.1 — Season-agnostic schedules and "expected" times (approved scope 2026-10-30)
+> **2026-12-27: no projection in the bus queries.** Options, to-place and night answer only from a published timetable that
+> runs on the date ([SPEC-api-contract](SPEC-api-contract.md), "Service map"). The rule below now applies to the stop and line pages only.
+
 **Problem:** the data is in `2025-26/`, and today (2026-10-30) every query says `no_service`. The UI also mentions seasons and years the user doesn't care about.
 
 **Projection rule (pure function `effective_timetables(day, timetables)`), decided per route after the 2026-10-30 adversarial review:**
