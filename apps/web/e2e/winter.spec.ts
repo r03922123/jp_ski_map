@@ -122,7 +122,14 @@ test("isolate a shuttle and switch terrain without losing the route", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const layers = page.getByRole("button", { name: "Map layers" });
-  await layers.click();
+  // on a slow machine the first click can come before the page listens
+  await expect(async () => {
+    if ((await layers.getAttribute("aria-expanded")) !== "true")
+      await layers.click();
+    await expect(layers).toHaveAttribute("aria-expanded", "true", {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole("button", { name: "Bus lines" }).click();
   const picker = page.getByLabel("Shuttle route");
   await expect(picker).toBeVisible({ timeout: 6000 });
