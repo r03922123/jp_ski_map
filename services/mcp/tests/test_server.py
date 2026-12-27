@@ -86,9 +86,9 @@ def test_search_place_sends_query_and_returns_coord_string() -> None:
 @respx.mock
 def test_rank_resorts_maps_params_drops_none_and_trims() -> None:
     route = respx.get(f"{API}/api/rank").respond(json=[ranked(i) for i in range(1, 8)])
-    out = s.rank_resorts(ORIGIN, sort="fresh_snow", night_skiing=True, top=3)
+    out = s.rank_resorts(ORIGIN, sort="new_snow", night_skiing=True, top=3)
     params = route.calls.last.request.url.params
-    assert dict(params) == {"from": ORIGIN, "sort": "fresh_snow", "nightSkiing": "true"}
+    assert dict(params) == {"from": ORIGIN, "sort": "new_snow", "nightSkiing": "true"}
     assert len(out) == 3
     assert out[0] == {
         "rank": 1,
