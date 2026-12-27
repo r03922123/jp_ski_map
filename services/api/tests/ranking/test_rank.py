@@ -1,21 +1,57 @@
-from datetime import datetime
-from typing import Any
+from datetime import datetime, timedelta
+from typing import Any, get_args
 from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
 
-from hakuba_api import contract
 from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.common import Coord
 from hakuba_api.main import app
-from hakuba_api.ranking import Filters, RankInput, SortKey, get_snow_by_resort, rank
+from hakuba_api.ranking import (
+    Filters,
+    RankedResort,
+    RankInput,
+    SortKey,
+    get_snow_by_resort,
+)
+from hakuba_api.ranking import rank as rank_at
 from hakuba_api.routing.models import MatrixCell, Mode
 from hakuba_api.routing.router import get_valhalla
-from hakuba_api.snow.models import LiftStatus, NewSnow, SnowDepth, SnowReport, SummitTemps
+from hakuba_api.snow.hakubavalley import LiftReading
+from hakuba_api.snow.models import (
+    NewSnow,
+    SnowDepth,
+    SnowReport,
+    SummitTemps,
+)
+from hakuba_api.snow.report import with_reported
+from hakuba_api.snow.reported import RESORT_REPORT, ReportedDepth, ReportedNewSnow, ReportedSnow
 
 JST = ZoneInfo("Asia/Tokyo")
 RESORTS = {r.id: r for r in load_resorts()}
+NOW = datetime(2026, 1, 12, 7, 30, tzinfo=JST)
+
+
+def rank(items: list[RankInput], sort: SortKey, filters: Filters) -> list[RankedResort]:
+    return rank_at(items, sort, filters, NOW)
+
+
+def says(
+    model: SnowReport,
+    new: int | None = None,
+    depth: int | None = None,
+    at: datetime = NOW,
+    provider: str = RESORT_REPORT,
+    lifts: tuple[int, int] | None = None,
+) -> SnowReport:
+    """The model's report with the resort's own on top."""
+    reported = ReportedSnow(
+        depth=None if depth is None else ReportedDepth(depth, None, at, provider),
+        new_snow=None if new is None else ReportedNewSnow(new, at, RESORT_REPORT),
+        lifts=None if lifts is None else LiftReading(*lifts, at),
+    )
+    return with_reported(model, reported, NOW)
 
 
 def resort(resort_id: str, **stats: Any) -> Resort:
@@ -86,8 +122,6 @@ def inputs() -> list[RankInput]:
     ("sort", "expected"),
     [
         ("walk_time", ["c", "a", "b"]),  # lower is better
-        ("fresh_snow", ["b", "a", "c"]),  # b: 30, a: 10 + 5 = 15, c: unknown -> last
-        ("snow_depth", ["b", "a", "c"]),  # c unknown -> last
         ("runs", ["b", "c", "a"]),
         ("area", ["c", "b", "a"]),
         ("run_length", ["a", "b", "c"]),
@@ -99,16 +133,61 @@ def test_each_sort_key_orders_resorts(sort: str, expected: list[str]) -> None:
     ranked = rank(inputs(), sort, Filters())  # type: ignore[arg-type]
 
     assert [r.resort_id for r in ranked] == expected
-    assert [r.rank for r in ranked] == [1, 2, 3]
+    unknown = [r.sort_value is None for r in ranked]
+    assert [r.rank for r in ranked] == ([1, 2, None] if any(unknown) else [1, 2, 3])
 
 
 def test_sort_value_and_factors_carry_raw_values() -> None:
-    ranked = rank(inputs(), "fresh_snow", Filters())
+    ranked = rank(inputs(), "price", Filters())
 
-    assert ranked[1].sort_value == 15
+    assert ranked[1].sort_value == 6000
     assert ranked[1].factors.walk_time == 600
-    assert ranked[2].sort_value is None
-    assert ranked[2].factors.price == 5000
+    assert (ranked[2].sort_value, ranked[2].rank) == (None, None)
+    assert ranked[2].factors.vertical == 900
+
+
+def test_a_resort_that_reported_nothing_gets_no_place_and_a_labelled_estimate() -> None:
+    a, b, c = inputs()  # the model says 10, 30 and nothing
+    a.snow = says(snow(10, 10, 200), new=0, depth=40)
+
+    for sort, value, estimate in (("new_snow", 0, 30), ("snow_depth", 40, 300)):
+        first, *rest = rank([b, c, a], sort, Filters())  # type: ignore[arg-type]
+        assert (first.resort_id, first.rank, first.sort_value) == ("a", 1, value)
+        assert first.model_fallback is None
+        assert [(r.resort_id, r.rank, r.sort_value) for r in rest] == [
+            ("c", None, None),  # the shorter walk first
+            ("b", None, None),
+        ]
+        assert rest[0].model_fallback is None
+        fallback = rest[1].model_fallback
+        assert fallback and (fallback.value, fallback.source) == (estimate, "model")
+
+
+@pytest.mark.parametrize(
+    ("age", "provider", "depth", "placed"),
+    [
+        (timedelta(hours=47), RESORT_REPORT, 80, True),
+        (timedelta(hours=49), RESORT_REPORT, 80, False),
+        (timedelta(0), "Weathernews", 80, False),  # it gives no time, so its age is unknown
+        (timedelta(0), RESORT_REPORT, 0, False),  # 0 cm needs a resort that says it is closed
+    ],
+)
+def test_a_depth_ranks_for_48_hours(
+    age: timedelta, provider: str, depth: int, placed: bool
+) -> None:
+    a = inputs()[0]
+    a.snow = says(snow(10, 10, 200), depth=depth, at=NOW - age, provider=provider)
+
+    [got] = rank([a], "snow_depth", Filters())
+
+    assert (got.rank, got.sort_value) == ((1, depth) if placed else (None, None))
+
+
+def test_yesterdays_snowfall_does_not_rank_today() -> None:
+    a = inputs()[0]
+    a.snow = says(snow(10, 10, 200), new=25, at=NOW - timedelta(hours=8))
+
+    assert rank([a], "new_snow", Filters())[0].rank is None
 
 
 def test_ties_break_by_walk_time_then_id() -> None:
@@ -175,8 +254,7 @@ def test_missing_snow_is_null_factors() -> None:
     ranked = rank(data, "snow_depth", Filters())
 
     a = next(r for r in ranked if r.resort_id == "a")
-    assert (a.factors.fresh_snow, a.factors.snow_depth) == (None, None)
-    assert ranked[-1].resort_id == "a"
+    assert (a.factors.new_snow, a.factors.snow_depth, a.rank) == (None, None, None)
 
 
 # --- endpoint -----------------------------------------------------------------
@@ -222,11 +300,13 @@ def test_rank_endpoint_ranks_by_walking_not_road_times(api: TestClient) -> None:
     assert FakeValhalla.modes == ["walk"]
 
 
-@pytest.mark.parametrize("sort", ["drive_time", "crowd"])
+@pytest.mark.parametrize("sort", ["drive_time", "crowd", "fresh_snow", "forecast_snow"])
 def test_rank_endpoint_rejects_removed_sorts(api: TestClient, sort: str) -> None:
     response = api.get("/api/rank", params={"from": "36.6987,137.8617", "sort": sort})
 
     assert response.status_code == 422
+    for valid in get_args(SortKey):  # the error says what there is
+        assert f"'{valid}'" in response.text
 
 
 def test_rank_endpoint_has_no_crowd_field(api: TestClient) -> None:
@@ -275,11 +355,9 @@ def test_rank_endpoint_carries_each_resorts_sources(api: TestClient) -> None:
 
 def test_new_snow_and_open_lifts_rank_highest_first_with_unknown_last() -> None:
     a, b, c = inputs()
-    assert a.snow and b.snow
-    a.snow.lifts = LiftStatus(open=3, total=4, as_of=a.snow.as_of, source="s")
-    b.snow.lifts = LiftStatus(open=5, total=20, as_of=b.snow.as_of, source="s")
+    a.snow = says(snow(99, 0, None), new=10, lifts=(3, 4))
+    b.snow = says(snow(0, 0, None), new=30, lifts=(5, 20))
     c.snow = None
-    # past 24 h alone: 30 cm fell at b, 10 at a
     assert [r.resort_id for r in rank([a, b, c], "new_snow", Filters())] == ["b", "a", "c"]
     # the share, not the count: 3 of 4 before 5 of 20
     ranked = rank([a, b, c], "lifts_open", Filters())
@@ -288,12 +366,7 @@ def test_new_snow_and_open_lifts_rank_highest_first_with_unknown_last() -> None:
 
 def test_activate_waits_until_no_model_value_ranks_a_resort() -> None:
     """`inputs()` has model values only: nobody in it has reported. Snow format 2 may be written
-    only once such a resort gets no place in a snow sort."""
-    sorts: tuple[SortKey, ...] = ("new_snow", "snow_depth")
-    ranked = {
-        s: [r.resort_id for r in rank(inputs(), s, Filters()) if r.sort_value is not None]
-        for s in sorts
-    }
-    assert contract.SNOW_FORMAT_WRITTEN == 1 or not any(ranked.values()), (
-        f"snow format {contract.SNOW_FORMAT_WRITTEN} is written, but the model ranks {ranked}"
-    )
+    only while such a resort gets no place in a snow sort."""
+    for sort in ("new_snow", "snow_depth"):
+        ranked = [r.resort_id for r in rank(inputs(), sort, Filters()) if r.rank is not None]
+        assert not ranked, f"the model ranks {ranked} by {sort}"

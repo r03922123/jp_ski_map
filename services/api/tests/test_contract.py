@@ -22,13 +22,15 @@ client = TestClient(app)
 AT = datetime(2026, 12, 27, 8, 5, tzinfo=JST)
 
 
-def test_a_value_is_refused_without_its_source_time_or_reading_time() -> None:
+def test_a_value_is_refused_without_its_source_or_reading_time() -> None:
     full = {"source": "hakubavalley", "as_of": AT, "fetched_at": AT}
     assert Reported[int].model_validate({"value": 0, **full}).value == 0
-    for missing in full:
-        with pytest.raises(ValidationError, match="source, asOf and fetchedAt"):
+    for missing in ("source", "fetched_at"):
+        with pytest.raises(ValidationError, match="its source and fetchedAt"):
             Reported[int].model_validate({"value": 0, **full, missing: None})
     assert Reported[int]().value is None  # unknown needs nothing
+    undated = Reported[int].model_validate({"value": 70, **full, "as_of": None})
+    assert undated.as_of is None  # the source prints no time; ours never stands in for it
 
 
 def test_a_model_can_not_pass_for_a_report_nor_a_report_for_a_model() -> None:
@@ -54,6 +56,14 @@ def test_a_depth_outlives_the_night_and_goes_after_seven_days() -> None:
     week = timedelta(days=7)
     assert servable("reportedDepth", reading(), AT + week).value == 9
     assert servable("reportedDepth", reading(), AT + week + timedelta(minutes=1)).value is None
+
+
+def test_without_a_time_of_its_own_a_depth_goes_by_our_reading_and_nothing_is_todays() -> None:
+    undated = reading().model_copy(update={"as_of": None})
+    assert servable("reportedDepth", undated, AT + timedelta(days=7)).value == 9
+    late = AT + timedelta(days=7, minutes=1)
+    assert servable("reportedDepth", undated, late).value is None
+    assert servable("newSnow", undated, AT).value is None
 
 
 def test_an_estimate_needs_a_spread_and_a_vague_one_is_left_out() -> None:
@@ -89,6 +99,7 @@ def test_the_contract_is_served() -> None:
     assert rules["weather"]["ranking"] is None
     assert (got["undeclared"]["api"], got["undeclared"]["home"]) == ("today-only",) * 2
     assert got["snowFormatWritten"] == 1
+    assert (got["notCheckedAfterS"], got["unchangedAfterS"]) == (12 * 3600, 72 * 3600)
 
 
 def test_the_build_id_is_the_stamp_the_deploy_wrote(

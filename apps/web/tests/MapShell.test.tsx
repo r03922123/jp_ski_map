@@ -871,7 +871,6 @@ const ranked: api.RankedResort = {
     walkTime: 463,
     newSnow: null,
     liftsOpen: null,
-    freshSnow: null,
     snowDepth: null,
     runs: null,
     area: null,

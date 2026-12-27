@@ -14,10 +14,14 @@ test("walk mode ranks every resort and re-sorts on demand", async ({
   const first = list.getByRole("listitem").first();
   await expect(first.locator("[data-cell]")).toHaveCount(4);
   expect((await first.boundingBox())?.height).toBeCloseTo(64, 0);
+  // only what a resort reported has a place; the others follow, whatever a model estimates
   const fallen = await list
     .locator("[data-cell='new-snow']")
     .evaluateAll((cells) =>
-      cells.map((c) => Number(c.textContent?.match(/([\d.]+) cm/)?.[1] ?? -1)),
+      cells.map((c) => {
+        const cm = c.querySelector("[data-new-snow='reported']")?.textContent;
+        return Number(cm?.match(/([\d.]+) cm/)?.[1] ?? -1);
+      }),
     );
   expect(fallen).toEqual([...fallen].sort((a, b) => b - a));
 

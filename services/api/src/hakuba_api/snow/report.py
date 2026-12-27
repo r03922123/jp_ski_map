@@ -15,7 +15,7 @@ from pydantic import Field
 from hakuba_api import contract
 from hakuba_api.catalog import Resort
 from hakuba_api.common import JST, ApiModel
-from hakuba_api.contract import Reported, servable
+from hakuba_api.contract import Reported, ReportedSource, servable
 from hakuba_api.snow.models import (
     LiftCount,
     LiftStatus,
@@ -166,12 +166,17 @@ def with_reported(report: SnowReport, reported: ReportedSnow | None, now: dateti
 
 
 def _reported_values(r: ReportedSnow, now: datetime) -> ReportedValues:
-    """What the contract calls reported. Anything short of a full quadruple is left out."""
+    """What the contract calls reported."""
     if r.fetched_at is None:
         return ReportedValues()
 
-    def read[T](data_class: str, value: T, as_of: datetime) -> Reported[T]:
-        reading = Reported(value=value, source="hakubavalley", as_of=as_of, fetched_at=r.fetched_at)
+    def read[T](
+        data_class: str,
+        value: T,
+        as_of: datetime | None,
+        source: ReportedSource = "hakubavalley",
+    ) -> Reported[T]:
+        reading = Reported(value=value, source=source, as_of=as_of, fetched_at=r.fetched_at)
         return servable(data_class, reading, now)
 
     values = ReportedValues()
@@ -183,11 +188,13 @@ def _reported_values(r: ReportedSnow, now: datetime) -> ReportedValues:
     if r.new_snow is not None:
         # A 0 here is a number the resort published today; the parser reads a blank as no report
         values.new_snow = read("newSnow", r.new_snow.cm, r.new_snow.as_of)
-    # Weathernews gives its depth no time of its own, so that depth can't be a quadruple.
     # No snow on the ground is believed only of a resort that says it is closed.
-    depth = r.depth if r.depth and r.depth.provider == RESORT_REPORT else None
+    depth = r.depth
     if depth and (depth.depth_cm > 0 or values.status.value is OpenStatus.CLOSED):
-        reading = read("reportedDepth", depth.depth_cm, depth.as_of)
+        if depth.provider == RESORT_REPORT:
+            reading = read("reportedDepth", depth.depth_cm, depth.as_of)
+        else:  # Weathernews prints no time; its `as_of` is only when we read it
+            reading = read("reportedDepth", depth.depth_cm, None, "weathernews")
         values.reported_depth = ReportedDepthValue(**dict(reading), measurement_location=depth.at)
     return values
 
