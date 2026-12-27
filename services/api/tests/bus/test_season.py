@@ -1,4 +1,5 @@
-"""Season projection: serve last season's timetable, labelled Expected, until the new one is out."""
+"""Season projection, which only the line and stop pages still use, and what the bus queries say of
+a day it would have covered."""
 
 from datetime import date, datetime
 from typing import Any
@@ -9,7 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from hakuba_api.bus.models import Timetable, load_manifest_season, load_stops, load_timetables
-from hakuba_api.bus.query import BusResult, bus_options, night_departures
+from hakuba_api.bus.query import bus_options, night_departures
 from hakuba_api.bus.router import get_walks
 from hakuba_api.bus.season import (
     effective_timetables,
@@ -85,41 +86,30 @@ def test_unreviewed_timetables_are_never_projected() -> None:
 # --- through the query ---------------------------------------------------------
 
 
-def _times(result: BusResult) -> list[tuple[str, str]]:
-    return [
-        (r.resort_id, o.departs_at.strftime("%H:%M")) for r in result.resorts for o in r.options
-    ]
-
-
-def test_expected_query_gives_last_seasons_times_on_the_requested_day() -> None:
+def test_a_day_without_a_published_timetable_is_not_answered_with_last_seasons() -> None:
     walks = {"stop-happo-bus-terminal": 0}
-    now = bus_options(walks, datetime(2026, 1, 15, 8, 0, tzinfo=JST), ALL, STOPS, ALIAS)
-    later = bus_options(walks, datetime(2027, 1, 15, 8, 0, tzinfo=JST), ALL, STOPS, ALIAS)
+    result = bus_options(walks, datetime(2027, 1, 15, 8, 0, tzinfo=JST), ALL, STOPS, ALIAS)
 
-    assert (now.basis, later.basis) == ("published", "expected")
-    assert later.based_on_season == "2025-26"
-    assert _times(later) == _times(now)
-    assert later.resorts[0].options[0].departs_at.year == 2027
+    assert (result.status, result.code, result.resorts) == ("no_service", "NO_DATA", [])
+    assert result.message == ("no bus service on 2027-01-15; nearest service day is 2026-03-31")
+    assert (result.nearest_service_date, result.next_service_date) == (date(2026, 3, 31), None)
 
 
-def test_no_service_result_carries_basis_and_next_date() -> None:
-    result = bus_options({}, datetime(2026, 10, 30, 8, 0, tzinfo=JST), ALL, STOPS, ALIAS)
+def test_before_the_season_the_nearest_day_is_the_first_one() -> None:
+    result = bus_options({}, datetime(2025, 12, 1, 8, 0, tzinfo=JST), ALL, STOPS, ALIAS)
 
     assert result.status == "no_service"
-    assert result.next_service_date == date(2026, 12, 13)
-    assert result.basis == "expected"
+    assert result.next_service_date == result.nearest_service_date == date(2025, 12, 13)
+    assert result.basis == "published"
 
 
-def test_night_bus_is_projected_too() -> None:
+def test_the_night_bus_is_not_projected_either() -> None:
     walks = {"stop-happo-bus-terminal": 120}
     now = night_departures(walks, datetime(2026, 1, 20, 17, 0, tzinfo=JST), ALL, STOPS, ALIAS)
     later = night_departures(walks, datetime(2027, 1, 20, 17, 0, tzinfo=JST), ALL, STOPS, ALIAS)
 
-    assert [d.departs_at.strftime("%H:%M") for d in later.departures] == [
-        d.departs_at.strftime("%H:%M") for d in now.departures
-    ]
-    assert later.departures[0].departs_at.year == 2027
-    assert (now.basis, later.basis) == ("published", "expected")
+    assert now.departures
+    assert later.departures == []
 
 
 # --- endpoint: newer timetable published but not transcribed yet ---------------
@@ -150,8 +140,7 @@ def test_endpoint_flags_a_newer_season_on_the_operator_page() -> None:
     finally:
         app.dependency_overrides.clear()
 
-    assert body["basis"] == "expected"
-    assert body["basedOnSeason"] == "2025-26"
+    assert (body["status"], body["code"]) == ("no_service", "NO_DATA")
     assert body["newerSourcePending"] is True
 
 
@@ -204,18 +193,18 @@ def test_season_strings_are_validated(season: str) -> None:
         Timetable.model_validate(raw)
 
 
-def test_newer_source_only_matters_while_projecting() -> None:
+def test_a_newer_source_only_matters_on_a_day_without_a_timetable() -> None:
     walks = {"stop-happo-bus-terminal": 0}
     kw: dict[str, Any] = {"newer_source_pending": True}
     march = bus_options(walks, datetime(2026, 3, 20, 8, 0, tzinfo=JST), ALL, STOPS, ALIAS, **kw)
     january = bus_options(walks, datetime(2027, 1, 15, 8, 0, tzinfo=JST), ALL, STOPS, ALIAS, **kw)
 
-    assert (march.basis, march.newer_source_pending) == ("published", False)
-    assert (january.basis, january.newer_source_pending) == ("expected", True)
+    assert (march.status, march.newer_source_pending) == ("ok", False)
+    assert (january.status, january.newer_source_pending) == ("no_service", True)
 
 
 def test_endpoint_flag_ignores_unreviewed_transcriptions() -> None:
-    """2026-27 transcribed but not reviewed: still projected from 2025-26, and flagged."""
+    """2026-27 transcribed but not reviewed: no times yet, and flagged."""
     drafts = [
         shift_years(t, 1).model_copy(update={"season": "2026-27", "reviewed": False}) for t in ALL
     ]
@@ -252,14 +241,9 @@ def test_endpoint_flag_ignores_unreviewed_transcriptions() -> None:
     finally:
         app.dependency_overrides.clear()
 
-    assert body["status"] == "ok"
-    assert (body["basis"], body["basedOnSeason"], body["newerSourcePending"]) == (
-        "expected",
-        "2025-26",
-        True,
-    )
-    assert (night["basis"], night["newerSourcePending"]) == ("expected", True)
-    assert night["departures"][0]["departsAt"].startswith("2027-01-20T17:")
+    assert (body["status"], body["code"]) == ("awaiting_review", "NO_DATA")
+    assert (body["resorts"], body["newerSourcePending"]) == ([], True)
+    assert (night["departures"], night["newerSourcePending"]) == ([], True)
 
 
 def test_2026_27_peak_day_is_published_without_discontinued_routes() -> None:
