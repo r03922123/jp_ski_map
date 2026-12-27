@@ -1,10 +1,23 @@
+import re
 from datetime import datetime, timedelta
+from pathlib import Path
 
+import httpx
 import pytest
+import respx
 
 from hakuba_api.common import JST
-from hakuba_api.snow.crosscheck import Outcome, Seen, State, compare, served_side, summary
-from hakuba_api.snow.reported import RESORT_REPORT
+from hakuba_api.snow.crosscheck import (
+    Outcome,
+    Seen,
+    State,
+    compare,
+    page_side,
+    served_side,
+    summary,
+)
+from hakuba_api.snow.hakubavalley import DETAIL_URL
+from hakuba_api.snow.reported import HAKUBA_SOURCES, RESORT_REPORT
 
 NOW = datetime(2026, 12, 27, 14, 5, tzinfo=JST)
 STAMP = NOW - timedelta(minutes=57)  # the page's own time, before production read it
@@ -139,3 +152,15 @@ def test_a_models_value_is_not_served_as_a_report():
     assert [side[f].value for f in ("reportedDepth", "newSnow", "lifts")] == [None] * 3
     reported = row | {"newSnowCm": 20.0, "newSnowSource": RESORT_REPORT}
     assert served_side([reported], NOW)["happo-one"]["newSnow"].value == "20"
+
+
+@pytest.mark.parametrize(("stamp", "lifts_count"), [("05:08", False), ("06:08", True)])
+def test_the_page_is_read_by_the_cutoff_production_uses(stamp: str, lifts_count: bool):
+    """Else every early check would call yesterday's restamped lifts a mismatch."""
+    recorded = Path(__file__).parents[1] / "fixtures/hakubavalley/2026-12-22-lifts_tsugaike.html"
+    html = re.sub(r"2026/12/22 \d{2}:\d{2}", f"2026/12/27 {stamp}", recorded.read_text())
+    tsugaike = next(s for s in HAKUBA_SOURCES if s.resort_id == "tsugaike")
+    with respx.mock() as mock, httpx.Client() as client:
+        mock.get(DETAIL_URL.format(slug="tsugaike")).respond(text=html)
+        side = page_side(tsugaike, client, NOW.replace(hour=6, minute=41))
+    assert (side["lifts"].value is not None) == lifts_count

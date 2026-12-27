@@ -25,7 +25,13 @@ from pydantic import BaseModel, Field
 from hakuba_api.common import JST, USER_AGENT
 from hakuba_api.snow.hakubavalley import fetch_page
 from hakuba_api.snow.report import ResortSnow
-from hakuba_api.snow.reported import HAKUBA_SOURCES, RESORT_REPORT, ResortSourceIds, todays_snowfall
+from hakuba_api.snow.reported import (
+    HAKUBA_SOURCES,
+    RESORT_REPORT,
+    ResortSourceIds,
+    todays_lifts,
+    todays_snowfall,
+)
 from hakuba_api.snow.router import slot_of
 
 COMPARABLE_WITHIN = timedelta(minutes=90)  # between the two report times
@@ -166,7 +172,7 @@ def served_side(rows: list[Any], fetched_at: datetime) -> dict[str, Side]:
 def page_side(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Side:
     page = fetch_page(src.hakubavalley_slug, client, now)
     new = todays_snowfall(src, page.new_snow)
-    depth, lifts = page.depth, page.lifts
+    depth, lifts = page.depth, todays_lifts(src, page.lifts)
     return {
         "reportedDepth": Seen(str(depth.depth_cm), depth.as_of, now)
         if depth
