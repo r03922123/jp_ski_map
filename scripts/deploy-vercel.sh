@@ -111,6 +111,18 @@ expected=$(cut -d' ' -f1 "$HASH_FILE")
 actual=$(shasum -a 256 "$API/tiles/valhalla_tiles.tar" | cut -d' ' -f1)
 [[ -n $expected && $actual == "$expected" ]] || die "tile hash mismatch: got $actual, want $expected"
 
+# A browser keeps the terrain files for good, so a wrong one can't be taken back.
+python3 - "$STAGE" <<'PY' || die "terrain check failed"
+import hashlib, json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+files = json.loads((root / "pipeline/terrain.fingerprint.json").read_text())["files"]
+if not files:
+    sys.exit("terrain fingerprint names no files")
+for name, want in files.items():
+    if hashlib.sha256((root / "apps/web/public/map" / name).read_bytes()).hexdigest() != want:
+        sys.exit(f"terrain fingerprint mismatch: {name}")
+PY
+
 # Installed, pyvalhalla alone is over Vercel's 225 MB standard size, and then every new instance
 # installs packages before it answers. A padding-free copy as plain files keeps the bundle under it.
 python3 "$STAGE/scripts/vendor_valhalla.py" "$API" || die "could not vendor a slim pyvalhalla"
