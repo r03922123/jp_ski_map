@@ -125,7 +125,8 @@ export interface paths {
          * @description Search-as-you-type: a pasted Google Maps link, else the local index, else Photon.
          *
          *     `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
-         *     place; with an empty `q` it lists the nearest ones to `near`.
+         *     place; with an empty `q` it lists the nearest ones to `near`, on foot.
+         *     `distanceKind` says when a distance is only a straight line.
          */
         get: operations["suggest_places_api_places_suggest_get"];
         put?: never;
@@ -1772,6 +1773,10 @@ export interface components {
             source: string;
             /** Category */
             category?: ("resorts" | "stops" | "food" | "stays" | "onsen") | null;
+            /** Distancem */
+            distanceM?: number | null;
+            /** Distancekind */
+            distanceKind?: ("walk" | "straight-line") | null;
         };
         /**
          * SummitTemps
