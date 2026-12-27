@@ -1,18 +1,23 @@
-"""Single-criterion resort ranking (pure; no I/O). See SPEC-resort-ranking.md."""
+"""Single-criterion resort ranking (pure; no I/O). See SPEC-resort-ranking.md.
+
+Snow and lifts rank by what a resort reported, never by a model. A resort without a value for
+the sort gets no place: rank None, after the ranked ones."""
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
+from pydantic import Field
 
 from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.common import JST, ApiModel, parse_lat_lng
 from hakuba_api.routing.client import ValhallaClient
 from hakuba_api.routing.models import MatrixCell
 from hakuba_api.routing.router import get_valhalla
-from hakuba_api.snow.models import SnowReport
-from hakuba_api.snow.report import ResortSnow, headline_depth_cm, headline_new_snow_cm, resort_snow
+from hakuba_api.snow.models import LiftStatus, SnowReport
+from hakuba_api.snow.report import ResortSnow, resort_snow
+from hakuba_api.snow.reported import RESORT_REPORT
 from hakuba_api.snow.router import (
     HourlyFetcher,
     get_hourly_fetcher,
@@ -25,7 +30,6 @@ from hakuba_api.snow.router import (
 SortKey = Literal[
     "walk_time",
     "new_snow",
-    "fresh_snow",
     "snow_depth",
     "lifts_open",
     "runs",
@@ -36,15 +40,15 @@ SortKey = Literal[
 ]
 LOWER_IS_BETTER: set[SortKey] = {"walk_time", "price"}
 SIZE_SORTS: set[SortKey] = {"runs", "area", "run_length"}
+DEPTH_RANKS_FOR = timedelta(hours=48)  # after the resort reported it
 
 
 class Factors(ApiModel):
     """Raw values, in their natural units; None = unknown."""
 
     walk_time: float | None  # seconds
-    new_snow: float | None  # cm: reported today, else the model's past 24 h
-    fresh_snow: float | None  # cm: new_snow + half of next 24 h
-    snow_depth: float | None  # cm: reported, else the model at the summit
+    new_snow: float | None  # cm: reported today
+    snow_depth: float | None  # cm: reported in the last 48 h
     lifts_open: float | None  # 0-1: open / all lifts in the resort's report
     runs: float | None  # as the resort counts them
     area: float | None  # ha skiable
@@ -53,11 +57,21 @@ class Factors(ApiModel):
     price: float | None  # JPY day ticket
 
 
+class ModelFallback(ApiModel):
+    """What a model says where the resort reported nothing. To show beside it, never to rank by."""
+
+    value: float  # cm
+    source: Literal["model"] = "model"
+    provider: str = "Open-Meteo model estimate"
+    as_of: datetime
+
+
 class RankedResort(ApiModel):
     resort_id: str
     name: str
-    rank: int
+    rank: int | None  # None: no value to rank by ("not reported" in a snow or lift sort)
     sort_value: float | None
+    model_fallback: ModelFallback | None = Field(default=None, exclude_if=lambda v: v is None)
     walk_s: int | None
     walk_distance_m: int | None
     access_point_id: str
@@ -81,29 +95,51 @@ class Filters:
     max_walk_min: float | None = None
 
 
-def _fresh_snow(snow: SnowReport | None) -> float | None:
+def _is_today(at: datetime | None, now: datetime) -> bool:
+    return at is not None and at.astimezone(JST).date() == now.astimezone(JST).date()
+
+
+def _new_snow(snow: SnowReport, now: datetime) -> float | None:
+    new = snow.new_snow_cm
+    return new.reported if _is_today(new.as_of, now) else None
+
+
+def _lifts_today(snow: SnowReport, now: datetime) -> LiftStatus | None:
+    return snow.lifts if snow.lifts and _is_today(snow.lifts.as_of, now) else None
+
+
+def _depth(snow: SnowReport, now: datetime) -> float | None:
+    depth, lifts = snow.depth_cm, _lifts_today(snow, now)
+    # Weathernews gives its depth no time (`as_of` is when we read it), so its age is unknown
+    if depth.provider != RESORT_REPORT or depth.as_of is None or depth.source != "reported":
+        return None
+    if now - depth.as_of > DEPTH_RANKS_FOR:
+        return None
+    if depth.reported == 0 and (lifts is None or lifts.open):
+        return None  # no snow at all is believed only of a resort that says it is closed
+    return depth.reported
+
+
+def _lifts_open(snow: SnowReport, now: datetime) -> float | None:
+    lifts = _lifts_today(snow, now)
+    return lifts.open / lifts.total if lifts and lifts.total else None
+
+
+def _model_fallback(snow: SnowReport | None, sort: SortKey) -> ModelFallback | None:
     if snow is None:
         return None
-    past, upcoming = headline_new_snow_cm(snow.new_snow_cm), snow.new_snow_cm.next24h
-    if past is None or upcoming is None:
-        return None
-    return past + 0.5 * upcoming
+    value = {"new_snow": snow.new_snow_cm.past24h, "snow_depth": snow.depth_cm.summit}.get(sort)
+    return None if value is None else ModelFallback(value=value, as_of=snow.as_of)
 
 
-def _lifts_open(snow: SnowReport | None) -> float | None:
-    if snow is None or snow.lifts is None or not snow.lifts.total:
-        return None
-    return snow.lifts.open / snow.lifts.total
-
-
-def factors_for(item: RankInput) -> Factors:
+def factors_for(item: RankInput, now: datetime) -> Factors:
+    snow = item.snow
     stats = item.resort.stats
     return Factors(
         walk_time=item.walk.duration_s,
-        new_snow=headline_new_snow_cm(item.snow.new_snow_cm) if item.snow else None,
-        fresh_snow=_fresh_snow(item.snow),
-        snow_depth=headline_depth_cm(item.snow.depth_cm) if item.snow else None,
-        lifts_open=_lifts_open(item.snow),
+        new_snow=_new_snow(snow, now) if snow else None,
+        snow_depth=_depth(snow, now) if snow else None,
+        lifts_open=_lifts_open(snow, now) if snow else None,
         runs=stats.runs,
         area=stats.area_ha,
         run_length=stats.total_runs_m,
@@ -136,11 +172,12 @@ def rank(
     items: list[RankInput],
     sort: SortKey,
     filters: Filters,
+    now: datetime,
     tie: Literal["lifts_open"] | None = None,
 ) -> list[RankedResort]:
     """Best first. `tie="lifts_open"` puts more open lifts ahead of a shorter walk."""
     sign = 1 if sort in LOWER_IS_BETTER else -1
-    scored = [(item, factors_for(item)) for item in items if _keep(item, filters)]
+    scored = [(item, factors_for(item, now)) for item in items if _keep(item, filters)]
 
     def order(entry: tuple[RankInput, Factors]) -> tuple[bool, float, int, float, str]:
         item, factors = entry
@@ -150,7 +187,7 @@ def rank(
             lift_tiebreak = -_open_lifts(item)
         walk = item.walk.duration_s
         return (
-            value is None,  # unknowns last
+            value is None,  # no place: after the ranked
             sign * (value or 0),
             lift_tiebreak,
             float("inf") if walk is None else walk,
@@ -161,8 +198,11 @@ def rank(
         RankedResort(
             resort_id=item.resort.id,
             name=item.resort.name.en,
-            rank=position,
+            rank=None if getattr(factors, sort) is None else position,
             sort_value=getattr(factors, sort),
+            model_fallback=_model_fallback(item.snow, sort)
+            if getattr(factors, sort) is None
+            else None,
             walk_s=item.walk.duration_s,
             walk_distance_m=item.walk.distance_m,
             access_point_id=item.walk.id,
@@ -177,8 +217,8 @@ def rank(
 
 # The morning brief: every resort by reported new snow, and the day's Powder Pick (pure; no I/O).
 #
-# The order is `rank`'s own `new_snow` sort. What differs is what goes in: only what a resort
-# reported today, never the model that `/api/rank` falls back to (SPEC-share-cards).
+# The order is `rank`'s own `new_snow` sort. What it shows is also only what a resort reported
+# (SPEC-share-cards).
 
 # Fewer resorts than this share of them, and the most new snow may be at one still to report
 QUORUM = 0.5
@@ -192,14 +232,11 @@ class Brief(ApiModel):
     resorts: list[ResortSnow]  # ranked; reported values only, None where there is no report
 
 
-def reported_today(report: SnowReport, day: date) -> SnowReport:
+def reported_today(report: SnowReport, now: datetime) -> SnowReport:
     """The report without the model's snow, and without new snow or lifts of another day."""
 
-    def is_today(at: datetime | None) -> bool:
-        return at is not None and at.astimezone(JST).date() == day
-
     new, depth = report.new_snow_cm, report.depth_cm
-    fresh = new.reported is not None and is_today(new.as_of)
+    fresh = new.reported is not None and _is_today(new.as_of, now)
     return report.model_copy(
         update={
             "new_snow_cm": new.model_copy(
@@ -212,7 +249,7 @@ def reported_today(report: SnowReport, day: date) -> SnowReport:
             "depth_cm": depth
             if depth.source == "reported"
             else depth.model_copy(update={"base": None, "summit": None}),
-            "lifts": report.lifts if report.lifts and is_today(report.lifts.as_of) else None,
+            "lifts": report.lifts if report.lifts and _is_today(report.lifts.as_of, now) else None,
         }
     )
 
@@ -220,7 +257,7 @@ def reported_today(report: SnowReport, day: date) -> SnowReport:
 def build_brief(resorts: list[Resort], snow: list[SnowReport], now: datetime) -> Brief:
     day = now.astimezone(JST).date()
     by_id = {r.id: r for r in resorts}
-    reports = {s.resort_id: reported_today(s, day) for s in snow if s.resort_id in by_id}
+    reports = {s.resort_id: reported_today(s, now) for s in snow if s.resort_id in by_id}
     # from nowhere in particular: no walk time
     items = [
         RankInput(
@@ -231,7 +268,7 @@ def build_brief(resorts: list[Resort], snow: list[SnowReport], now: datetime) ->
         for r in resorts
         if r.id in reports
     ]
-    ranked = rank(items, "new_snow", Filters(), tie="lifts_open")
+    ranked = rank(items, "new_snow", Filters(), now, tie="lifts_open")
     reporting = sum(r.sort_value is not None for r in ranked)
     no_pick: Literal["too_few_reports", "no_new_snow"] | None = None
     if reporting < max(1, len(resorts) * QUORUM):
@@ -255,6 +292,7 @@ def get_rank(
     origin: Annotated[str, Query(alias="from")],
     valhalla: Annotated[ValhallaClient, Depends(get_valhalla)],
     snow: Annotated[dict[str, SnowReport], Depends(get_snow_by_resort)],
+    now: Annotated[datetime, Depends(get_now)],
     sort: SortKey = "walk_time",
     night_skiing: Annotated[bool | None, Query(alias="nightSkiing")] = None,
     hakuba_valley_pass: Annotated[bool | None, Query(alias="hakubaValleyPass")] = None,
@@ -282,7 +320,7 @@ def get_rank(
         hakuba_valley_pass=hakuba_valley_pass,
         max_walk_min=max_walk_min,
     )
-    return rank(items, sort, filters)
+    return rank(items, sort, filters, now)
 
 
 @router.get("/brief", response_model=Brief, response_model_by_alias=True)

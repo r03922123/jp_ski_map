@@ -459,10 +459,11 @@ test.describe("ranked list · laptop 1440x900", () => {
       // the re-sorted list renders after its response: read the top card once it is stable
       let name = "";
       await expect(async () => {
+        // its own element: a resort without a value for the sort has no rank before its name
         const read = async () =>
-          (await ranked(page).getByRole("button").first().innerText())
-            .split("\n")[1]
-            ?.trim() ?? "";
+          (
+            await ranked(page).locator("[id^='ranked-']").first().innerText()
+          ).trim();
         const a = await read();
         await page.waitForTimeout(300);
         expect(a, `top resort under ${sort}`).not.toBe("");

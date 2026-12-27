@@ -11,6 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A link to a resort shows its snow card** in LINE, Instagram, Threads and X. Any other link shows the valley's.
 - **The morning brief** at `/today`: all ten resorts by the new snow they reported today, with the day's Powder Pick on top. No pick until half of them have reported.
 
+### Changed
+- **Resorts rank by what they report.** A resort that hasn't reported its new snow or depth no longer gets a place from a model's estimate: it comes after the others, unranked. The API's `fresh_snow` sort, which mixed in a forecast, is removed.
+
 ## [2026-12-26] — Fix round from physical tests
 
 ### Fixed
