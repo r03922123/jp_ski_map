@@ -88,7 +88,8 @@ def _plausible_day(day: date) -> date:
 
 def _plausible_moment(moment: datetime) -> datetime:
     _plausible_day(moment.date())  # before any time-zone arithmetic can overflow
-    return moment
+    # A time without a zone is Hakuba's. Python would take it for the server's: UTC on Vercel
+    return moment if moment.tzinfo else moment.replace(tzinfo=JST)
 
 
 PlausibleDateTime = Annotated[datetime, AfterValidator(_plausible_moment)]
