@@ -14,7 +14,7 @@ import argparse
 import json
 import math
 import sys
-from itertools import pairwise, permutations
+from itertools import accumulate, pairwise, permutations
 from pathlib import Path
 from typing import Any
 
@@ -47,12 +47,13 @@ def along(
 ) -> tuple[NDArray[np.floating[Any]], float]:
     """Points at equal steps along a (lng, lat) line, both ends included, and the step in metres."""
     points = [Coord(lat=lat, lng=lng) for lng, lat in line]
-    at = np.concatenate([[0.0], np.cumsum([km(a, b) * 1000 for a, b in pairwise(points)])])
+    legs = [km(a, b) * 1000 for a, b in pairwise(points)]
+    at = [0.0, *accumulate(legs)]
     steps = max(1, math.ceil(at[-1] / spacing_m))
-    where = np.linspace(0, at[-1], steps + 1)
+    where: NDArray[np.float64] = np.linspace(0.0, at[-1], steps + 1)
     lng = np.interp(where, at, [p.lng for p in points])
     lat = np.interp(where, at, [p.lat for p in points])
-    return np.stack([lat, lng]), float(at[-1] / steps)
+    return np.stack([lat, lng]), at[-1] / steps
 
 
 def smooth(heights: NDArray[np.floating[Any]]) -> NDArray[np.floating[Any]]:
