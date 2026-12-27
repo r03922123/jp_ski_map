@@ -660,6 +660,10 @@ export interface components {
             /** Displayrules */
             displayRules: components["schemas"]["DisplayRule"][];
             undeclared: components["schemas"]["DisplayRule"];
+            /** Notcheckedafters */
+            notCheckedAfterS: number;
+            /** Unchangedafters */
+            unchangedAfterS: number;
         };
         /** Coord */
         Coord: {
@@ -675,7 +679,7 @@ export interface components {
         Display: "today-only" | "last-known" | "until-valid-time";
         /**
          * DisplayRule
-         * @description Ages count from asOf, the time the source reports.
+         * @description Ages count from asOf, the time the source reports, or from fetchedAt where it prints none.
          */
         DisplayRule: {
             /** Dataclass */
@@ -731,8 +735,6 @@ export interface components {
             walkTime: number | null;
             /** Newsnow */
             newSnow: number | null;
-            /** Freshsnow */
-            freshSnow: number | null;
             /** Snowdepth */
             snowDepth: number | null;
             /** Liftsopen */
@@ -962,6 +964,30 @@ export interface components {
             provider: string | null;
         };
         /**
+         * ModelFallback
+         * @description What a model says where the resort reported nothing. To show beside it, never to rank by.
+         */
+        ModelFallback: {
+            /** Value */
+            value: number;
+            /**
+             * Source
+             * @default model
+             * @constant
+             */
+            source: "model";
+            /**
+             * Provider
+             * @default Open-Meteo model estimate
+             */
+            provider: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+        };
+        /**
          * ModelValues
          * @description Estimates only, whether or not the resort reported.
          */
@@ -1188,9 +1214,10 @@ export interface components {
             /** Name */
             name: string;
             /** Rank */
-            rank: number;
+            rank: number | null;
             /** Sortvalue */
             sortValue: number | null;
+            modelFallback?: components["schemas"]["ModelFallback"] | null;
             /** Walks */
             walkS: number | null;
             /** Walkdistancem */
@@ -2241,7 +2268,7 @@ export interface operations {
         parameters: {
             query: {
                 from: string;
-                sort?: "walk_time" | "new_snow" | "fresh_snow" | "snow_depth" | "lifts_open" | "runs" | "area" | "run_length" | "vertical" | "price";
+                sort?: "walk_time" | "new_snow" | "snow_depth" | "lifts_open" | "runs" | "area" | "run_length" | "vertical" | "price";
                 nightSkiing?: boolean | null;
                 hakubaValleyPass?: boolean | null;
                 maxWalkMin?: number | null;

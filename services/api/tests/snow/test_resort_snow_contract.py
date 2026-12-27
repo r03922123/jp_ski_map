@@ -133,7 +133,7 @@ def test_overnight_the_depth_stands_and_todays_figures_go() -> None:
     assert got.reported_depth.value == 110
 
 
-def test_a_depth_without_a_time_of_its_own_is_not_served_as_reported() -> None:
+def test_a_depth_without_a_time_of_its_own_says_so() -> None:
     reading = ReportedSnow(depth=depth(70, WEATHERNEWS_REPORT), fetched_at=NOW)
-    assert values(reading).reported_depth.value is None
-    assert served(reading).reported_depth_cm == 70  # the older field still has it
+    got = values(reading).reported_depth
+    assert (got.value, got.source, got.as_of, got.fetched_at) == (70, "weathernews", None, NOW)

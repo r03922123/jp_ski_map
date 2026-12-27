@@ -14,8 +14,8 @@ This covers `ResortSnow`, snapshots, cached objects and API answers.
 2. **Bake.** Prepare is live for at least one full deploy cycle, with a deploy-complete check passed.
 3. **Activate.** A pull request of its own starts writing the new format.
 
-For snow format 2, Activate also waits for the ranking fix (a test in `services/api/tests/ranking/test_rank.py` fails
-without it), a rehearsed rollback, and one whole midnight-to-morning cycle with the right output.
+For snow format 2, Activate also needs the ranking tests green (one in `services/api/tests/ranking/test_rank.py` fails if a
+model's value ranks a resort), a rehearsed rollback, and one whole midnight-to-morning cycle with the right output.
 
 A rollback (deployment, snapshot pointer or PMTiles URL) may only go to a version that completed Prepare. With no such
 version, a change is not activated.
@@ -30,7 +30,8 @@ reader of format 1 still works. A reader that wants `reported` must work without
 
 ## The quadruple
 
-A served value is `{value, source, asOf, fetchedAt}`. A value without the other three is refused when it is built.
+A served value is `{value, source, asOf, fetchedAt}`. A value without its source or `fetchedAt` is refused when it is
+built. `asOf` is `null` where the source prints no time, and is never filled from `fetchedAt`.
 An unknown value is `null`, shown as "—", never 0.
 
 `ResortSnow` (`services/api/src/hakuba_api/snow/report.py`) is defined once. Format 2 adds two halves:
@@ -49,14 +50,14 @@ An unknown value is `null`, shown as "—", never 0.
   resort published a 0 today; a blank is no report.
 - `status` comes from today's lift report: `closed` when it lists every lift as closed. That is also what it says after
   the last lift of the day, so read it with its `asOf`.
-- Weathernews gives its depth no time, so that depth can't be a quadruple and is not in `reported`.
+- Weathernews gives its depth no time: `asOf` is `null`. The older flat `asOf` still holds our reading time there.
 - A model estimate needs its `spread` (value ± spread). One wider than `MAX_SPREAD` is left out: 50 cm of depth, 10 cm of
   new snow, 5 °C. These limits are a first choice, not measured. Today's Open-Meteo call gives no spread, so `model`
   stays empty until a source that does is added.
 
 ## How long a value may be shown
 
-Ages count from `asOf`, the time the source reports. Midnight is 00:00 in Japan.
+Ages count from `asOf`, the time the source reports, or from `fetchedAt` where it is `null`. Midnight is 00:00 in Japan.
 
 | Class | API | Home page | `/today` | Ranking |
 |---|---|---|---|---|
@@ -66,7 +67,16 @@ Ages count from `asOf`, the time the source reports. Midnight is 00:00 in Japan.
 | `weather` | until the hour it is for | same | same | never |
 | anything not listed | today's | today's | today's | today's |
 
-- A depth is marked stale after 48 h, and shows "—" after 7 days or once the season closes.
+- Each limit is a named constant in `contract.py`, and served by `/api/contract`:
+
+  | Since | Longer than | Shows |
+  |---|---|---|
+  | `fetchedAt` | 12 h | "Not checked since {time}" |
+  | `asOf` | 48 h | "Old report" |
+  | `asOf` | 7 days, or the season closed (not built) | "—" |
+  | `valueChangedAt` | 72 h | "unchanged since {date}": plain text only, never a badge, a drop or a move in a ranking |
+
+- A depth with no time of its own is shown but not ranked.
 - An old figure is never called today's, and a missing one is never 0.
 - The dated last-known figures also go after 7 days. That limit is ours, chosen to match the depth's.
 - Weather is always labelled a forecast.
@@ -77,12 +87,13 @@ Ages count from `asOf`, the time the source reports. Midnight is 00:00 in Japan.
 - **Six resorts restamp by machine.** Jigatake, Sanosaka, Goryu, Tsugaike, Norikura and Cortina moved from 14:08 to 15:08
   with every value the same, and their recorded pages of 22 and 26 December carry the same minute. Their `asOf` says
   the feed runs, not that anyone measured. The other four kept their morning time.
-- **Weathernews:** it prints no time. The older `asOf` for its depth is our reading time, so an old depth looks new. That
-  depth is not in `reported`.
+- **Weathernews:** it prints no time. The older flat `asOf` for its depth is our reading time, so an old depth looks new.
 
 So three times are kept: `asOf` (a store's `reportedAt`), `fetchedAt` and `valueChangedAt`, when we first read this value
-rather than another. Staleness goes by `asOf`, and `valueChangedAt` shows what a restamp hides. **Open:** whether a
-restamp after midnight dates yesterday's snowfall today. It has to be settled before Activate.
+rather than another. `valueChangedAt` shows what a restamp hides.
+
+**Agreed, not built:** a resort that restamps is marked so in config. Its new snow counts as today's only if stamped at or
+after that resort's cutoff, 06:00 by default. A figure above 0 stamped earlier is logged, not dropped in silence.
 
 ## Error codes
 
@@ -136,12 +147,22 @@ are control plane: when they fail, promotion stops and serving goes on.
 ## Agreed, not built
 
 - **Snapshot store:** a private Vercel Blob behind `getCurrent`, `putSnapshot` and `switchPointer`.
-  - `raw/{runId}` is one bundled upload per run. `snapshots/{hash}` is never overwritten. `current.json` names the current
-    and the previous snapshot. When the normalised data is unchanged, neither of the last two is written.
-  - The pointer is read uncached and written with `ifMatch`, so a second writer gets an error. The API reads it cached.
-  - A rollback pins the pointer, or the next run would undo it. Each deploy carries a last good snapshot for an outage.
+  - At most 16 runs a day, hourly from 05:00 to 20:00 JST, from production only. The free plan allows 2,000 writes a month;
+    this takes about 1,488.
+  - `raw/{runId}.json.gz` is one bundle per run, deleted after 90 days. `runId` is the UTC time to the second.
+  - `latest.json` is what the API reads. Every successful run writes it, from each source's last good values, with
+    `ifMatch` on the ETag of an uncached read. On a conflict the run logs it and stops, without a retry.
+  - `snapshots/{runId}.json` is the archive, never overwritten. It is written when a value changed, not for new
+    timestamps alone.
+  - Rollback copies an archived snapshot into `latest.json` with `pinned: true`. A run that finds it pinned stops after
+    its raw upload. Unpinning is by hand.
+  - The API reads `latest.json` cached, then falls back to its copy in memory, then to the snapshot shipped with the deploy.
+  - Never browse or upload in the Vercel dashboard: that spends the same writes.
   - Until it exists `snapshotVersion` and the per-source fields are `null`, and the check is told `--snapshot none`.
-- **Ranking fix, the next pull request.** Today `/api/rank` ranks a resort without a report by the model's value.
+- **Cross-check between sources.** Compared only when both were read in one run and their `asOf` are on one day in Japan
+  and within 90 minutes; otherwise inconclusive, with the reason. A first mismatch is inconclusive too. The same field
+  wrong again on the next comparable run is a failure: one alert, and the last good value stays. Each run reports its
+  counts. A resort with no pass for 48 h alerts at most once a day.
 - **C5 Activate.** Format 2 written, and a source with a spread for `model`.
 - **C2.** The stop and line pages (`/api/bus/stops/…`, `/api/bus/lines/…`) still pick their timetables with `season.py`.
 - **C6.** The key registry with each class's limits, short negative caching (never of an upstream failure), one retry

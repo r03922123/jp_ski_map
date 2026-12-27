@@ -1,7 +1,7 @@
-"""Ranking gives what it gave before the snow format work: recorded on main at ad121b8, from real
-pages of 2026-12-26 with two resorts left unreported so that the model stands in for them.
+"""Every sort and the brief, recorded: from real pages of 2026-12-26, with two resorts left
+unreported. A change to the ranking shows as a change to the recording, to be read in review.
 
-    RECORD_RANKING=1 uv run pytest tests/ranking/test_rank_unchanged.py   # only for a wanted change
+    RECORD_RANKING=1 uv run pytest tests/ranking/test_rank_recorded.py   # only for a wanted change
 """
 
 import json
@@ -20,7 +20,7 @@ from hakuba_api.ranking import SortKey, get_snow_by_resort
 from hakuba_api.routing.models import MatrixCell, Mode
 from hakuba_api.routing.router import get_valhalla
 from hakuba_api.snow import router as snow_router
-from hakuba_api.snow.hakubavalley import parse_detail, parse_new_snow
+from hakuba_api.snow.hakubavalley import parse_detail, parse_lifts, parse_new_snow
 from hakuba_api.snow.openmeteo import HourlySeries, Point
 from hakuba_api.snow.reported import (
     HAKUBA_SOURCES,
@@ -48,6 +48,7 @@ def pages(_now: datetime) -> dict[str, ReportedSnow]:
         out[s.resort_id] = ReportedSnow(
             depth=ReportedDepth(d.depth_cm, d.at, d.as_of, RESORT_REPORT),
             new_snow=ReportedNewSnow(n.new_snow_cm, n.as_of, RESORT_REPORT),
+            lifts=parse_lifts(html, NOW),
         )
     return out
 
@@ -84,7 +85,7 @@ def api(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     app.dependency_overrides.clear()
 
 
-def test_every_sort_and_the_brief_answer_as_before(api: TestClient) -> None:
+def test_every_sort_and_the_brief_answer_as_recorded(api: TestClient) -> None:
     got: dict[str, Any] = {
         sort: api.get("/api/rank", params={"from": "36.7,137.86", "sort": sort}).json()
         for sort in get_args(SortKey)

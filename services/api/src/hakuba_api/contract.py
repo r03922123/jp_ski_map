@@ -16,7 +16,7 @@ from pydantic import ConfigDict, Field, model_validator
 from hakuba_api.common import JST, ApiModel
 
 # Raise it with any change to a shape or a rule in this file, `ResortSnow` or `Health`.
-CONTRACT_VERSION = 3  # 2: the ranking change; 3: `code` and dates in the bus answers
+CONTRACT_VERSION = 2  # 2: `code` and dates in the bus answers
 
 # ResortSnow as written: 1 is the flat fields, 2 adds `reported` and `model`. Every reader takes
 # both. Raising it is the Activate release, on its own, after this one has been live for a full
@@ -47,19 +47,19 @@ class Served(ApiModel):
 
 
 class _Quadruple(Served):
-    """A value without its source, its own time and our reading time is refused, not served."""
+    """A value without its source and our reading time is refused, not served."""
 
-    # When the source says it reported it (a store calls this reportedAt), never our reading time
+    # When the source says it reported it (a store calls this reportedAt). None when it prints no
+    # time: never filled from `fetched_at`
     as_of: datetime | None = None
-    fetched_at: datetime | None = None  # when we read it
+    fetched_at: datetime | None = None  # the last reading that passed validation
 
     @model_validator(mode="after")
     def _complete(self) -> Self:
         # `value` and `source` are declared, with their types, by the two kinds below
         known = getattr(self, "value", None) is not None
-        parts = (getattr(self, "source", None), self.as_of, self.fetched_at)
-        if known and None in parts:
-            raise ValueError("a value needs its source, asOf and fetchedAt")
+        if known and None in (getattr(self, "source", None), self.fetched_at):
+            raise ValueError("a value needs its source and fetchedAt")
         return self
 
 
@@ -84,8 +84,8 @@ class ModelEstimate[T](_Quadruple):
 
     @model_validator(mode="after")
     def _has_spread(self) -> Self:
-        if self.value is not None and self.spread is None:
-            raise ValueError("a model estimate needs its spread")
+        if self.value is not None and None in (self.spread, self.as_of):
+            raise ValueError("a model estimate needs its spread and asOf")
         return self
 
 
@@ -112,7 +112,7 @@ class Display(StrEnum):
 
 
 class DisplayRule(ApiModel):
-    """Ages count from asOf, the time the source reports."""
+    """Ages count from asOf, the time the source reports, or from fetchedAt where it prints none."""
 
     data_class: str
     api: Display
@@ -124,8 +124,17 @@ class DisplayRule(ApiModel):
     drop_after_s: int | None  # show "—"
 
 
-_HOUR_S = 3600
-_STALE_S, _DROP_S = 48 * _HOUR_S, 7 * 24 * _HOUR_S
+NOT_CHECKED_AFTER = timedelta(hours=12)  # since fetchedAt: "Not checked since {time}"
+OLD_REPORT_AFTER = timedelta(hours=48)  # "Old report"
+DROP_AFTER = timedelta(days=7)  # "—"
+# since valueChangedAt: the neutral text "unchanged since {date}". It never marks a value, drops
+# it or moves it in a ranking
+UNCHANGED_AFTER = timedelta(hours=72)
+DEPTH_RANKS_FOR = timedelta(hours=48)
+
+
+def _s(limit: timedelta) -> int:
+    return int(limit.total_seconds())
 
 
 def _todays(data_class: str, home: Display) -> DisplayRule:
@@ -137,7 +146,7 @@ def _todays(data_class: str, home: Display) -> DisplayRule:
         ranking=Display.TODAY_ONLY,
         ranking_max_age_s=None,
         stale_after_s=None,
-        drop_after_s=_DROP_S if home is Display.LAST_KNOWN else None,
+        drop_after_s=_s(DROP_AFTER) if home is Display.LAST_KNOWN else None,
     )
 
 
@@ -148,9 +157,9 @@ DISPLAY_RULES: tuple[DisplayRule, ...] = (
         home=Display.LAST_KNOWN,
         today_page=Display.TODAY_ONLY,
         ranking=Display.LAST_KNOWN,
-        ranking_max_age_s=_STALE_S,
-        stale_after_s=_STALE_S,
-        drop_after_s=_DROP_S,
+        ranking_max_age_s=_s(DEPTH_RANKS_FOR),
+        stale_after_s=_s(OLD_REPORT_AFTER),
+        drop_after_s=_s(DROP_AFTER),
     ),
     _todays("newSnow", home=Display.LAST_KNOWN),
     _todays("lifts", home=Display.LAST_KNOWN),
@@ -176,13 +185,13 @@ def rule_for(data_class: str) -> DisplayRule:
 def servable[T](data_class: str, reading: Reported[T], now: datetime) -> Reported[T]:
     """The reading while the API may serve it. After that the value goes and its asOf stays,
     so the page can say when the last one was."""
-    if reading.as_of is None:
-        return reading
     rule = rule_for(data_class)
     if rule.api is Display.LAST_KNOWN:
-        keep = now - reading.as_of <= timedelta(seconds=rule.drop_after_s or 0)
-    else:
-        keep = reading.as_of.astimezone(JST).date() == now.astimezone(JST).date()
+        at = reading.as_of or reading.fetched_at
+        keep = at is not None and now - at <= timedelta(seconds=rule.drop_after_s or 0)
+    else:  # without a time of its own, nothing says that it is today's
+        at = reading.as_of
+        keep = at is not None and at.astimezone(JST).date() == now.astimezone(JST).date()
     return reading if keep else reading.model_copy(update={"value": None})
 
 
@@ -193,6 +202,8 @@ class Contract(ApiModel):
     reported_sources: list[ReportedSource]
     display_rules: list[DisplayRule]
     undeclared: DisplayRule
+    not_checked_after_s: int  # since fetchedAt
+    unchanged_after_s: int  # since valueChangedAt; text only
 
 
 def current_contract() -> Contract:
@@ -203,6 +214,8 @@ def current_contract() -> Contract:
         reported_sources=list(REPORTED_SOURCES),
         display_rules=list(DISPLAY_RULES),
         undeclared=UNDECLARED,
+        not_checked_after_s=_s(NOT_CHECKED_AFTER),
+        unchanged_after_s=_s(UNCHANGED_AFTER),
     )
 
 
