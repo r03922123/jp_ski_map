@@ -143,7 +143,8 @@ are control plane: when they fail, promotion stops and serving goes on.
 2. Production `/api/health` reports the expected build id and snapshot version.
 3. Two reads in a row agree.
 
-`scripts/deploy_complete.py` checks exactly this, exits 1 with the reasons if not, and writes the release record.
+`scripts/deploy_complete.py` checks exactly this, exits 1 with the reasons if not, and writes the release record. CI's
+deploy job runs it after every promotion ([SPEC-deploy](SPEC-deploy.md), "Release gate").
 
 ## Agreed, not built
 
@@ -168,5 +169,5 @@ are control plane: when they fail, promotion stops and serving goes on.
 - **C2.** The stop and line pages (`/api/bus/stops/…`, `/api/bus/lines/…`) still pick their timetables with `season.py`.
 - **C6.** The key registry with each class's limits, short negative caching (never of an upstream failure), one retry
   budget per error code, separate policies for snow and timetables and for tiles, and the codes in answers.
-- **C7.** The check in the deploy job, the upgrade-downgrade test that blocks a promotion, three SLIs in each release
+- **C7.** The upgrade-downgrade test that blocks a promotion, three SLIs in each release
   record, the cold-cache drill, the traffic classes and `retryAfterSeconds`.

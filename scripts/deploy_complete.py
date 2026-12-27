@@ -9,16 +9,18 @@ Complete means all three:
 2. production /api/health reports the expected build id and snapshot version;
 3. two reads in a row agree.
 Exits 1 and says why when it isn't. No production test counts before it exits 0.
-Needs the `vercel` CLI, signed in or with VERCEL_TOKEN.
+A domain can lag its promotion, so an incomplete deploy is asked again for about a minute.
+Needs VERCEL_TOKEN and VERCEL_ORG_ID (Vercel's REST API, GET /v13/deployments/{id or hostname}).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import subprocess
+import os
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,6 +28,8 @@ from typing import Any
 
 Json = dict[str, Any]
 READS_APART_S = 3
+TRIES = 6
+TRY_AGAIN_S = 10
 
 
 def reasons_incomplete(
@@ -49,10 +53,17 @@ def reasons_incomplete(
 
 
 def _inspect(target: str) -> Json:
-    out = subprocess.run(
-        ["vercel", "inspect", target, "--json"], capture_output=True, text=True, check=True
+    host = target.split("://", 1)[-1].rstrip("/")
+    team = urllib.parse.quote(os.environ["VERCEL_ORG_ID"], safe="")
+    request = urllib.request.Request(
+        f"https://api.vercel.com/v13/deployments/{host}?teamId={team}",
+        headers={"Authorization": f"Bearer {os.environ['VERCEL_TOKEN']}"},
     )
-    return json.loads(out.stdout)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            return json.load(answer)
+    except (OSError, ValueError) as e:  # an incomplete deploy with a reason, not a crash
+        return {"readyState": f"unknown ({e})"}
 
 
 def _health(origin: str) -> Json:
@@ -76,12 +87,16 @@ def main() -> int:
     args.add_argument("--record", type=Path, help="write the outcome here as JSON")
     a = args.parse_args()
 
-    domain = a.origin.split("://", 1)[-1].rstrip("/")
-    staged, live = _inspect(a.staged), _inspect(domain)
-    first = _health(a.origin)
-    time.sleep(READS_APART_S)
-    reads = [first, _health(a.origin)]
-    why = reasons_incomplete(staged, live, reads, a.build, a.snapshot)
+    for attempt in range(TRIES):
+        if attempt:
+            time.sleep(TRY_AGAIN_S)
+        staged, live = _inspect(a.staged), _inspect(a.origin)
+        first = _health(a.origin)
+        time.sleep(READS_APART_S)
+        reads = [first, _health(a.origin)]
+        why = reasons_incomplete(staged, live, reads, a.build, a.snapshot)
+        if not why:
+            break
     record = {
         "commit": a.build,
         "deploymentId": staged.get("id"),

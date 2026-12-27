@@ -25,10 +25,20 @@ if [[ $head != "$tip" ]]; then
   exit 0
 fi
 
-vercel promote "$url" --yes
-
 id_of() { vercel inspect "$1" --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])'; }
 want=$(id_of "$url")
+# What a rollback would return to, and whether it may: only a build that reports a contract version
+# has been through Prepare (SPEC-api-contract, "Changing a format").
+previous=$(id_of "$domain")
+prepared=false
+if curl -fsS --max-time 30 "https://$domain/api/health" | grep -q '"contractVersion"'; then prepared=true; fi
+
+vercel promote "$url" --yes
+{
+  echo "promoted=true"
+  echo "previous=$previous"
+  echo "previous_prepared=$prepared"
+} >>"${GITHUB_OUTPUT:-/dev/null}"
 # Vercel moves domains in a background job, so the domain can lag the promote by a few seconds.
 for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
   if [[ $(id_of "$domain") == "$want" ]]; then

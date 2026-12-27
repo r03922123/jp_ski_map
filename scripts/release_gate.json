@@ -1,0 +1,19 @@
+{
+  "staged": [
+    "chromium › place search finds a hotel and sets the origin",
+    "chromium › coffee near a resort finds cafés, and only cafés",
+    "chromium › ホテル with the whole valley in view starts in the village",
+    "chromium › bus mode shows a departure and its journey",
+    "chromium › walk mode routes to a ranked resort with time and distance"
+  ],
+  "after-deploy": [
+    "phone › place search finds a hotel and sets the origin",
+    "phone › bus mode shows a departure and its journey",
+    "phone › walk mode routes to a ranked resort with time and distance",
+    "phone › in Japanese, the page and a walk to a resort are Japanese",
+    "laptop › place search finds a hotel and sets the origin",
+    "laptop › bus mode shows a departure and its journey",
+    "laptop › walk mode routes to a ranked resort with time and distance",
+    "laptop › in Japanese, the page and a walk to a resort are Japanese"
+  ]
+}

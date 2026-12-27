@@ -39,6 +39,13 @@ case " $* " in *" --json "*) printf '%s\n' "${VERCEL_STUB_JSON:-$staged}" ;; esa
 exit "${VERCEL_STUB_EXIT:-0}"
 STUB
 chmod +x "$WORK/bin/vercel"
+# curl only ever asks production's health here; empty STUB_HEALTH: it doesn't answer.
+cat >"$WORK/bin/curl" <<'STUB'
+#!/bin/sh
+[ -n "${STUB_HEALTH:-}" ] || exit 22
+printf '%s' "$STUB_HEALTH"
+STUB
+chmod +x "$WORK/bin/curl"
 if [[ $(command -v vercel) != "$WORK/bin/vercel" ]]; then
   echo "refusing to run: the stub is not the vercel on PATH" >&2
   exit 2
@@ -56,7 +63,7 @@ new_repo() {
   mkdir -p "$REPO/scripts" "$REPO/data/bus/timetables/2025-26" "$REPO/data/bus/raw" \
     "$REPO/data/bus/estimates/2025-26" "$REPO/data/bus/shapes" \
     "$REPO/infra/valhalla/custom_files/hakuba" "$REPO/.vercel" "$REPO/services/api" "$REPO/.ux-evidence" "$REPO/.run"
-  cp "$HERE/deploy-vercel.sh" "$HERE/promote-vercel.sh" "$REPO/scripts/"
+  cp "$HERE/deploy-vercel.sh" "$HERE/promote-vercel.sh" "$HERE/rollback-vercel.sh" "$REPO/scripts/"
   # Stub: the real one downloads a wheel. Writes what the real one would and fails on VENDOR_STUB_EXIT.
   printf '%s\n' 'import os, pathlib, sys' 'p = pathlib.Path(sys.argv[1], "src/valhalla")' \
     'p.mkdir(parents=True); (p / "__init__.py").write_text("")' \
@@ -114,6 +121,12 @@ promote() {
   rm -f "$VERCEL_STUB_LOG" "$VERCEL_STUB_LOG".*
   STATUS=0
   PROMOTE_POLL_S=0 "$REPO/scripts/promote-vercel.sh" "$@" >"$OUT" 2>&1 || STATUS=$?
+}
+
+rollback() {
+  rm -f "$VERCEL_STUB_LOG" "$VERCEL_STUB_LOG".*
+  STATUS=0
+  PROMOTE_POLL_S=0 "$REPO/scripts/rollback-vercel.sh" "$@" >"$OUT" 2>&1 || STATUS=$?
 }
 
 # A bare repo as origin whose main is the fixture commit.
@@ -340,6 +353,30 @@ promote https://jp-ski-abc.vercel.app prod.example
 expect_stop "promote with no origin" "fatal"
 promote https://jp-ski-abc.vercel.app
 expect_stop "promote with one argument" "usage:"
+
+echo "promote says what a rollback would return to, and whether it may"
+new_repo
+with_origin
+for health in '{"status":"ok"}' '{"status":"ok","contractVersion":1}'; do
+  : >"$WORK/output"
+  STUB_HEALTH=$health GITHUB_OUTPUT=$WORK/output STUB_DOMAIN=prod.example STUB_DOMAIN_ID=dpl_staged \
+    promote https://jp-ski-abc.vercel.app prod.example
+  want=false
+  [[ $health != *contractVersion* ]] || want=true
+  printf 'promoted=true\nprevious=dpl_staged\nprevious_prepared=%s\n' "$want" | cmp -s - "$WORK/output" ||
+    fail "outputs for $health: $(cat "$WORK/output")"
+done
+
+echo "rollback returns to the deployment before, and checks it"
+STUB_DOMAIN=prod.example STUB_DOMAIN_ID=dpl_old rollback dpl_old prod.example true
+expect_args "rollback dpl_old --yes"
+STUB_DOMAIN=prod.example STUB_DOMAIN_ID=dpl_new rollback dpl_old prod.example true
+[[ $STATUS -ne 0 ]] || fail "exit status was 0"
+grep -q "still doesn't serve" "$OUT" || fail "expected 'still doesn't serve' in: $(cat "$OUT")"
+rollback dpl_old prod.example false
+expect_stop "rollback to a build that never completed Prepare" "fix forward"
+rollback "" prod.example true
+expect_stop "rollback without a deployment" "not a deployment id"
 
 echo "uses the npx copy when vercel is not on PATH"
 new_repo

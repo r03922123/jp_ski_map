@@ -13,6 +13,7 @@ if (!PROD_URL) {
 
 export default defineConfig({
   testDir: ".",
+  testIgnore: "after-deploy.spec.ts", // production only, after a complete deploy
   // one browser, one retry: a few dozen API calls stay far under the per-client limit
   workers: 1,
   retries: 1,
