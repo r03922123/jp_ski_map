@@ -16,13 +16,43 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 | `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
 | `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng` or a resort id); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary` |
 | `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow` | — | per resort `resortId, reportedDepthCm, reportedDepthAt, depthSource, summitDepthCm, baseDepthCm` (the last two are the model's), `reportedNewSnowCm` (today's, as the resort reports it, at `newSnowAsOf`), `newSnowPast24hCm, newSnowNext24hCm, newSnowNext72hCm` (always the model's), `newSnowSource, newSnowAsOf, temperatureSource, snowAsOf` |
-| `stop_lines` (2026-12-18, MCP clients only) | `GET /api/bus/stops/{id}/lines` | `stop_id` (e.g. `stop-hotel-hakuba`), `at?` | `stop, basis`, per line `routeId, route, toward, rule, nextTimes, lastTime, service, freeWithPass, adultJpy` |
+| `stop_lines` (2026-12-18, MCP clients only) | `GET /api/bus/stops/{id}/lines` | `stop_id` (e.g. `stop-hotel-hakuba`), `at?` | `stop, basis`, `code` (`SERVICE_ENDED` once the day's last bus there has gone, else null), per line `routeId, route, toward, rule, nextTimes, lastTime, service, freeWithPass, adultJpy` |
 | `line_stops` (2026-12-18, MCP clients only) | `GET /api/bus/lines/{route}` | `route_id` (e.g. `e2`), `at?` | `routeId, route, basis, service, freeWithPass, adultJpy`, per direction its stops with `rule, first, last` |
 
 - Prompt `plan_ski_day(start, date)`: origin → snow → rank → bus or walk → answer with times, and say bus times are timetable estimates.
 - `snowAsOf` is the local time the snow figures are from. The API serves its last good snow report for up to 6 h when Open-Meteo is down (SPEC-snow-conditions), so both tool descriptions tell the model to say that time whenever it quotes snow figures. The rule is unconditional because the tools don't give the model the current time, so it could not tell an old report from a fresh one.
-- Errors: a 4xx/5xx becomes a `ToolError` with the API's `detail` ("Hakuba API 422 on /api/rank: from must be 'lat,lng'"); a connection failure says the API is not reachable. The model reads these and can retry.
+- Errors: see "Errors" below.
 - Base URL: env `HAKUBA_API_URL`, default `http://127.0.0.1:8010` (the dev API; set the production URL to use the deployed API).
+
+## Errors
+A tool that can't answer returns a successful JSON-RPC result with `isError: true` and the text
+`<CODE>: <what happened> Next step: <what to do>`. A failure is never an empty result. The six codes are the API's
+([SPEC-api-contract](SPEC-api-contract.md)); `services/mcp/src/hakuba_mcp/errors.py` holds their policy.
+
+| Code | When | Retries by the server |
+|---|---|---|
+| `UPSTREAM_TIMEOUT` | no answer in time, or a 504 | 1 |
+| `UPSTREAM_UNAVAILABLE` | unreachable, 5xx, 429, an answer of the wrong shape, or a snow sort whose snow source is down | 1, none when told how long to wait |
+| `NOT_FOUND` | no such place, stop, line or way on foot; no resort passes the filters | 0 |
+| `NO_DATA` | no bus from there on that date, a timetable not checked yet, or no snow report at all | 0 |
+| `SERVICE_ENDED` | buses ran from there that day and the last has gone | 0 |
+| `OUT_OF_SCOPE` | a place or coordinate outside the valley and Omachi | 0 |
+
+- The API's own `code` wins, then its status. `retryAfterSeconds` (or `Retry-After`) goes into the text and the next step.
+- Refused arguments (422, or the SDK's own check) have no code: none of the six means that. The text says to correct them.
+- **Time.** A tool's calls and retries share 50 s (`TOOL_LIMIT_S`), inside the endpoint's 60 s.
+- **Circuit breaker.** After 3 failed calls in a row in a session (`BREAKER_FAILURES`), the API is not called for 30 s and
+  tools return `UPSTREAM_UNAVAILABLE` saying so. A session is one stdio process or one Ask question. The public endpoint
+  is stateless, so there it is one client address on one instance.
+- **`SERVICE_ENDED` or `NO_DATA`.** `next_buses` takes the API's `code`. Without one it asks again from 00:00 that day.
+  `line_stops` asks about the middle of the season, because the API answers 404 for an unknown line and for one that
+  doesn't run that day. `stop_lines` gives `SERVICE_ENDED` as a field: its lines are still an answer.
+- **Scope.** Coordinates are checked before any call (`services/mcp/src/hakuba_mcp/scope.py`). A search that names a
+  place outside is refused unless a result carries that name.
+- An `at` without an offset is Japan time.
+- Every tool only reads, and its `_meta` says `hakuba/risk: low`. A tool that writes needs a change to this contract first.
+- `services/mcp/tests/test_error_contract.py` injects each fault into each tool, and fails when an `except` in the MCP or
+  API code ends in an empty result that is not on its list.
 
 ## Eval
 `services/mcp/evals/trip_questions.json`: 41 trip questions in English, Chinese and Japanese (12 until v4, below; 53 until the crowd estimate went on 2026-11-26, when the 12 questions whose answer was a crowd level were dropped and one became `nodata-happo-crowd`, [ADR-0011](../adr/0011-remove-crowd-estimate.md)). Each lists `required` tools, `optional` tools that are fine to call, and `check`, the expected answer written from the production tool output; an `any_of` group counts as one required tool met by any member, for facts two tools both give (snow comes from `snow_conditions` or from `rank_resorts`). `run_eval.py` runs each through headless Claude Code (`claude -p … --mcp-config … --strict-mcp-config --tools "" --allowedTools "mcp__hakuba__*" --output-format stream-json`), reads the `tool_use` events, and prints:
