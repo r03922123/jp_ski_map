@@ -11,13 +11,15 @@ import statistics
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 from hakuba_api.common import Coord
 from hakuba_api.places import cascade, eval_search
 from hakuba_api.places.index import Entry
 from hakuba_api.places.suggest import load_index, suggest
 
+from hakuba_search import blindsets
+from hakuba_search.cases import Place, hit_at
 from hakuba_search.embed import BASE_MODEL, Embedder
 from hakuba_search.reranker import (
     DEFAULT_CROSS_MODEL,
@@ -30,36 +32,6 @@ from hakuba_search.reranker import (
 EVALS = Path(__file__).parents[2] / "evals"
 NEAR = Coord(lat=36.70, lng=137.86)
 K = 5
-EXPECT_M = 150  # the toleranceM of booking_eval.json and eval_dev.json
-
-
-class Place(Protocol):
-    id: str
-    kind: str
-    name: str
-    name_ja: str | None
-    detail: str | None
-    coord: Coord
-
-
-def matches(case: dict[str, Any], p: Place) -> bool:
-    """Does one result satisfy a hard-set case (see the `about` text in the JSON)?"""
-    if "id_prefix" in case:
-        return any(p.id.startswith(x) for x in case["id_prefix"])
-    if "detail_any" in case:
-        return any(x in (p.detail or "") for x in case["detail_any"])
-    if "expect" in case:
-        return any(
-            eval_search.distance_m(p.coord, (x[0], x[1])) <= EXPECT_M for x in case["expect"]
-        )
-    if "kind" in case:
-        return p.kind == case["kind"]
-    names = p.name + " " + (p.name_ja or "")
-    return any(x in names for x in case["name_any"])
-
-
-def hit_at(case: dict[str, Any], results: list[Place], k: int) -> bool:
-    return any(matches(case, p) for p in results[:k])
 
 
 def mean_se(xs: Sequence[float]) -> tuple[float, float]:
@@ -200,6 +172,7 @@ def main() -> None:
     use_reranker = not args.no_reranker
     min_score = args.min_score if args.min_score is not None else (0.3 if use_reranker else 0.9127)
     cases_file = EVALS / args.cases
+    blindsets.refuse_sealed(cases_file)
     entries = load_index()
     emb = Embedder(entries, args.model)
     ranker: Embedder | HybridSearcher = (

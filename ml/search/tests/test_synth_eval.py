@@ -6,8 +6,9 @@ import pytest
 from hakuba_api.common import Coord
 from hakuba_api.places.index import Entry
 
+from hakuba_search.cases import hit_at, matches
 from hakuba_search.embed import prefixes
-from hakuba_search.evaluate import hit_at, matches, mean_se, paired_diff
+from hakuba_search.evaluate import mean_se, paired_diff
 from hakuba_search.synth import Pair, make_pairs, queries_for, rebalance, split_of, to_zh, typo
 
 AT = Coord(lat=36.7, lng=137.86)

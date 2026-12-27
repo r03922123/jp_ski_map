@@ -2,5 +2,6 @@
   "progress/B1-error-contract.json": "75ba049e134780ceb3620be9d481e63fefe99c325bb1f1b1ee5a2fa7c526bffb",
   "progress/B2-grader-invariants.json": "348a27e045bb34b34e1a27631d947d81fb7de81bf916fb1bfa0868b4aa042b0d",
   "progress/B3-snow-and-near-contracts.json": "48b6822f84a3ed98473cf49273a33e0ff97458d0bb9621596180cb1541bb6cbc",
+  "progress/B4-blind-sets-and-gate.json": "e48d525dbdbe26e8b454ab4b71db9d5d0006b5a1958892d666149c5b4d996f58",
   "tool_selection.json": "4505fd726c6d3243449ab86c3f48a1375614668cf13930bb86963573f6c26b4e"
 }
