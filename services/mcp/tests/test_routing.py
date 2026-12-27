@@ -220,13 +220,16 @@ def test_a_saved_run_is_read_by_position_and_keeps_its_route(tmp_path: Path) -> 
 
 def test_mlflow_finds_a_session_by_its_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import mlflow
+    from mlflow.entities.trace_location import MlflowExperimentLocation
 
+    monkeypatch.delenv("MLFLOW_EXPERIMENT_ID", raising=False)
+    where = MlflowExperimentLocation(experiment_id=tracing.experiment())
     before = mlflow.get_tracking_uri()
     mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'm.db'}")
     try:
         for name, tools in (("ask-a", ["search_place", "route"]), ("ask-b", ["next_buses"])):
             for i, tool in enumerate(tools, start=1):
-                with mlflow.start_span(name=tool) as span:
+                with mlflow.start_span(name=tool, trace_destination=where) as span:
                     mlflow.update_current_trace(
                         metadata={tracing.SESSION: name, tracing.POSITION: str(i)}
                     )

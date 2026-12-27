@@ -55,7 +55,9 @@ def from_mlflow(session: str) -> dict[int, dict[str, Any]]:
     found = cast(
         list[Any],
         mlflow.search_traces(
-            filter_string=f"metadata.`{tracing.SESSION}` = '{session}'", return_type="list"
+            locations=[tracing.experiment()],  # not whichever one is active
+            filter_string=f"metadata.`{tracing.SESSION}` = '{session}'",
+            return_type="list",
         ),
     )
     out: dict[int, dict[str, Any]] = {}

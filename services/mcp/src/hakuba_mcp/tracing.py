@@ -36,6 +36,11 @@ def enabled() -> bool:
     return bool(os.environ.get("MLFLOW_TRACKING_URI"))
 
 
+def experiment() -> str:
+    """The MLflow experiment the traces go to, and are read back from."""
+    return os.environ.get("MLFLOW_EXPERIMENT_ID", "0")
+
+
 def error_summary(e: Exception) -> str:
     """The error's type, the invalid argument names, the code and the API status: never the message,
     which can quote argument values."""
@@ -67,8 +72,7 @@ def _name_destination() -> None:
         from mlflow.entities.trace_location import MlflowExperimentLocation
         from mlflow.tracing import set_destination
 
-        experiment = os.environ.get("MLFLOW_EXPERIMENT_ID", "0")
-        set_destination(MlflowExperimentLocation(experiment_id=experiment))
+        set_destination(MlflowExperimentLocation(experiment_id=experiment()))
         _destination_set = True
 
 
