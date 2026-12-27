@@ -219,6 +219,7 @@ def test_a_saved_run_is_read_by_position_and_keeps_its_route(tmp_path: Path) -> 
 
 
 def test_mlflow_finds_a_session_by_its_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("sqlparse", reason="needs the eval group: searching traces is full MLflow")
     import mlflow
     from mlflow.entities.trace_location import MlflowExperimentLocation
 
