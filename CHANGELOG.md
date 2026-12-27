@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A link to a resort shows its snow card** in LINE, Instagram, Threads and X. Any other link shows the valley's.
 - **The morning brief** at `/today`: all ten resorts by the new snow they reported today, with the day's Powder Pick on top. No pick until half of them have reported.
 
+### Changed
+- **No bus times on a day without a published timetable.** The bus search used to show last season's times as "Expected". It now says there is no service and names the nearest service day. After the last bus the API names the next day's first one.
+
 ## [2026-12-26] — Fix round from physical tests
 
 ### Fixed

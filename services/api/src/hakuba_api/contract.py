@@ -16,7 +16,7 @@ from pydantic import ConfigDict, Field, model_validator
 from hakuba_api.common import JST, ApiModel
 
 # Raise it with any change to a shape or a rule in this file, `ResortSnow` or `Health`.
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 3  # 2: the ranking change; 3: `code` and dates in the bus answers
 
 # ResortSnow as written: 1 is the flat fields, 2 adds `reported` and `model`. Every reader takes
 # both. Raising it is the Activate release, on its own, after this one has been live for a full

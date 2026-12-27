@@ -640,6 +640,12 @@ export interface components {
              * @default false
              */
             newerSourcePending: boolean;
+            code?: components["schemas"]["ErrorCode"] | null;
+            /** Message */
+            message?: string | null;
+            /** Nearestservicedate */
+            nearestServiceDate?: string | null;
+            nextFirstBus?: components["schemas"]["BusOption"] | null;
         };
         /** Contract */
         Contract: {
@@ -1113,6 +1119,12 @@ export interface components {
              * @default false
              */
             newerSourcePending: boolean;
+            code?: components["schemas"]["ErrorCode"] | null;
+            /** Message */
+            message?: string | null;
+            /** Nearestservicedate */
+            nearestServiceDate?: string | null;
+            nextFirstBus?: components["schemas"]["BusOption"] | null;
         };
         /** Polygon */
         Polygon: {

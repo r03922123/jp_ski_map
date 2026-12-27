@@ -13,7 +13,7 @@ def test_health_says_which_build_and_which_data_answer() -> None:
     assert response.json() == {
         "status": "ok",
         "buildId": "dev",
-        "contractVersion": 1,
+        "contractVersion": 3,
         "snapshotVersion": None,
         "sources": [
             {"source": s, "latestAsOf": None, "partitionVersion": None, "frozen": None}
