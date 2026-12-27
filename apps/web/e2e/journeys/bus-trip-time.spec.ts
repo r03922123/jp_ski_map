@@ -111,6 +111,10 @@ const onMapArea = (page: Page, selector: string) =>
       return hit?.closest(".maplibregl-map") != null;
     });
 
+// A runner that draws the laptop's map on its CPU can keep the page from answering at all for
+// over 5 s (PR 290's run); that says nothing about where the stop is
+const ANSWERS = { timeout: 20_000 };
+
 const minutesOf = (text: string) => {
   const h = /(\d+)\s*h/.exec(text);
   const m = /(\d+)\s*min/.exec(text);
@@ -202,7 +206,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
       ).toHaveAttribute("data-state", "collapsed");
       await page.waitForTimeout(2000); // fitBounds animation
       await expect
-        .poll(() => onMapArea(page, "img[alt='Bus stop']"), { timeout: 5_000 })
+        .poll(() => onMapArea(page, "img[alt='Bus stop']"), ANSWERS)
         .toBe(true);
     });
 
@@ -216,7 +220,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
       await chooseTsugaike(page);
       await page.waitForTimeout(2000); // fitBounds animation
       await expect
-        .poll(() => onMapArea(page, "img[alt='Bus stop']"), { timeout: 5_000 })
+        .poll(() => onMapArea(page, "img[alt='Bus stop']"), ANSWERS)
         .toBe(true);
     });
 
