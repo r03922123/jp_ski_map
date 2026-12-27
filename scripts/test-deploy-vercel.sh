@@ -69,6 +69,11 @@ new_repo() {
   printf '.vercel/\n.env\n.run/\n.ux-evidence/\ndata/bus/raw/\ninfra/valhalla/custom_files/\n' >"$REPO/.gitignore"
   echo 'tiles' >"$REPO/infra/valhalla/custom_files/hakuba/valhalla_tiles.tar"
   (cd "$REPO/infra/valhalla/custom_files/hakuba" && shasum -a 256 valhalla_tiles.tar) >"$REPO/infra/valhalla/hakuba-tiles.sha256"
+  mkdir -p "$REPO/apps/web/public/map" "$REPO/pipeline"
+  echo 'ground' >"$REPO/apps/web/public/map/hakuba-dem-v1.pmtiles"
+  printf '{"files": {"hakuba-dem-v1.pmtiles": "%s"}}\n' \
+    "$(shasum -a 256 "$REPO/apps/web/public/map/hakuba-dem-v1.pmtiles" | cut -d' ' -f1)" \
+    >"$REPO/pipeline/terrain.fingerprint.json"
   echo '{"projectId":"prj_test","orgId":"team_test"}' >"$REPO/.vercel/project.json"
   echo 'SECRET=1' >"$REPO/.env"
   echo 'x' | tee "$REPO/.ux-evidence/shot" "$REPO/.run/api.pid" "$REPO/data/bus/raw/page.html" >/dev/null
@@ -207,6 +212,12 @@ new_repo
 echo 'different' >"$REPO/infra/valhalla/custom_files/hakuba/valhalla_tiles.tar"
 deploy
 expect_stop "wrong tile hash" "tile hash mismatch"
+
+new_repo
+echo 'other ground' >"$REPO/apps/web/public/map/hakuba-dem-v1.pmtiles"
+commit_all
+deploy
+expect_stop "wrong terrain file" "terrain fingerprint mismatch: hakuba-dem-v1.pmtiles"
 
 new_repo
 VENDOR_STUB_EXIT=1 deploy

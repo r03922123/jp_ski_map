@@ -13,6 +13,10 @@ only. From pipeline/:
 
     uv run --frozen python -m hakuba_pipeline.terrain N36E137.tif N36E138.tif \\
         --out ../apps/web/public/map
+
+It stops if a height is missing or impossible, or if the result is not the committed
+`pipeline/terrain.fingerprint.json`; `--accept` writes that file for a wanted change. `--check`
+tests the committed files alone (CI does, and scripts/deploy-vercel.sh compares their hashes).
 """
 
 import argparse
@@ -42,6 +46,8 @@ DEM_ZOOMS = range(8, 13)  # z12 is 30.6 m a pixel here: the source's own 30 m
 SHADE_ZOOMS = range(8, 15)
 FAR_ZOOM = 12  # beyond the block the shading stops here
 HEIGHT_STEP_M = 0.25  # the source is good to a few metres
+HEIGHT_RANGE_M = (-50.0, 3200.0)  # the valley's highest summit is under 3,000 m
+FINGERPRINT = Path(__file__).parents[2] / "terrain.fingerprint.json"
 FLAT = (243, 247, 251)  # level ground, and the style's background
 # the ground's colour by brightness, from deep shadow to full sun (the style's winter palette)
 TONES = (
@@ -160,6 +166,14 @@ def raster(grid: Grid, zoom: int, box: Box) -> Array:
     """Heights for every Web Mercator pixel of a box."""
     y, x = np.mgrid[box.top : box.bottom, box.left : box.right] + 0.5
     return sample(grid, *_latlng(y, x, 2**zoom * SIZE))
+
+
+def check_heights(heights: Array, where: str) -> None:
+    """A hole in the source must stop the build: `cut` would turn it into sea level."""
+    lo, hi = HEIGHT_RANGE_M
+    bad = ~np.isfinite(heights) | (heights < lo) | (heights > hi)
+    if bad.any():
+        raise ValueError(f"{where}: {int(bad.sum())} heights missing or outside {lo:g} to {hi:g} m")
 
 
 def cut(heights: Array, zoom: int) -> Array:
@@ -444,18 +458,80 @@ def _row(lat: float, z: int) -> int:
     return int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * 2**z)
 
 
+def _source_window(grid: Grid) -> Array:
+    """The source's own cells under the block, plus the two around it that sampling reads."""
+    west, south, east, north = BLOCK.bounds
+    r0, r1 = (int((grid.north - lat) / grid.step) for lat in (north, south))
+    c0, c1 = (int((lng - grid.west) / grid.step) for lng in (west, east))
+    rows, cols = grid.heights.shape
+    if r0 < 0 or c0 < 0 or r1 >= rows or c1 >= cols:
+        raise ValueError("the source does not cover the block")
+    return grid.heights[max(r0 - 2, 0) : r1 + 3, max(c0 - 2, 0) : c1 + 3]
+
+
+def fingerprint(folder: Path) -> dict[str, Any]:
+    """What the two files hold. Every tile of the block must be there with possible heights.
+
+    `heights` covers the decoded numbers, so it says whether the ground itself changed even when
+    another image library packs the same ground into other bytes.
+    """
+    dem = folder / "hakuba-dem-v1.pmtiles"
+    _, about, tiles = read_pmtiles(dem)
+    digest = hashlib.sha256()
+    for z in DEM_ZOOMS:
+        box = BLOCK.pixels(z, ring=1)
+        for y in range(box.top // SIZE, box.bottom // SIZE):
+            for x in range(box.left // SIZE, box.right // SIZE):
+                if (z, x, y) not in tiles:
+                    raise ValueError(f"{dem.name}: tile {z}/{x}/{y} is missing")
+                with Image.open(io.BytesIO(tiles[z, x, y])) as im:
+                    rgb = np.asarray(im.convert("RGB"), dtype=np.float64)
+                heights = rgb[..., 0] * 256 + rgb[..., 1] + rgb[..., 2] / 256 - 32768
+                check_heights(heights, f"{dem.name} {z}/{x}/{y}")
+                digest.update(heights.astype("<f8").tobytes())
+    names = (dem.name, "hakuba-shade-v1.pmtiles")
+    return {
+        "sources": about["sources"],
+        "heights": digest.hexdigest(),
+        "files": {n: hashlib.sha256((folder / n).read_bytes()).hexdigest() for n in names},
+    }
+
+
+def compare(folder: Path, committed: Path) -> list[str]:
+    """The parts of the committed fingerprint that the files don't match."""
+    want, got = json.loads(committed.read_text()), fingerprint(folder)
+    return [k for k in sorted({*want, *got}) if want.get(k) != got.get(k)]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="hakuba_pipeline.terrain")
-    parser.add_argument("sources", nargs="+", type=Path, help="one-degree elevation GeoTIFFs")
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("sources", nargs="*", type=Path, help="one-degree elevation GeoTIFFs")
+    parser.add_argument("--out", type=Path, required=True, help="the folder of the two files")
+    parser.add_argument("--check", action="store_true", help="test the files in --out, build none")
+    parser.add_argument("--accept", action="store_true", help="commit to this result")
     args = parser.parse_args(argv)
-    grid, hashes = load(args.sources)
+    if args.check == bool(args.sources):
+        parser.error("give the source files, or --check without any")
+    if not args.check:
+        build(args.sources, args.out)
+    if args.accept:
+        FINGERPRINT.write_text(json.dumps(fingerprint(args.out), indent=2) + "\n")
+    if wrong := compare(args.out, FINGERPRINT):
+        print(f"terrain is not the committed one: {', '.join(wrong)} differ", file=sys.stderr)
+        return 1
+    print("terrain matches its fingerprint")
+    return 0
+
+
+def build(sources: list[Path], out: Path) -> None:
+    grid, hashes = load(sources)
+    check_heights(_source_window(grid), "the source under the block")
     about = {"attribution": NOTICE, "sources": hashes}
     for name, tiles, area in (
         ("hakuba-dem-v1", dem_tiles(grid), BLOCK),
         ("hakuba-shade-v1", shade_tiles(grid), SURROUND),
     ):
-        path = args.out / f"{name}.pmtiles"
+        path = out / f"{name}.pmtiles"
         write_pmtiles(path, tiles, area.bounds, {"name": name, **about})
         per_zoom: dict[int, list[int]] = {}
         for (z, _, _), body in tiles.items():
@@ -463,7 +539,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{path}: {path.stat().st_size / 1e6:.2f} MB, {len(tiles)} tiles")
         for z, sizes in sorted(per_zoom.items()):
             print(f"  z{z}: {len(sizes)} tiles, {sum(sizes) / 1e6:.2f} MB")
-    return 0
 
 
 if __name__ == "__main__":
