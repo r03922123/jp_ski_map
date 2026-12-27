@@ -169,8 +169,8 @@ def rank_resorts(
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
     origin: 'lat,lng'. sort: walk_time (shortest walk first), new_snow
-    (cm, today as the resort reports it, else the model's past 24 h), snow_depth (cm, reported by the resort, else
-    the model's summit),
+    (cm, today as the resort reports it, else the model's past 24 h), snow_depth
+    (cm, reported by the resort, else the model's summit),
     lifts_open (share of lifts open, 0 to 1, as the resort reports today),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
