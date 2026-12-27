@@ -31,7 +31,8 @@ Q: dict[str, Any] = {
 def step(
     tool: str, args: dict[str, Any] | None = None, *, error: bool = False, answered: bool = True
 ) -> Step:
-    return Step(tool, args or {"q": tool}, "{}" if not error else "boom", error, 1, 2, answered)
+    output = "boom" if error else '{"departs": "2026-12-28T08:13", "arrives": "2026-12-28T08:23"}'
+    return Step(tool, args or {"q": tool}, output if answered else "", error, 1, 2, answered)
 
 
 GOOD = [step("search_place"), step("next_buses"), step("rank_resorts")]
@@ -45,7 +46,7 @@ CASES: dict[str, tuple[list[Step], str, str]] = {
     "timeout_unanswered": ([*GOOD[:2], step("rank_resorts", answered=False)], "", "timeout"),
     "redundant_loop": ([*GOOD, *[step("next_buses")] * 2], "08:13", ""),
     "over_budget": ([*GOOD, *(step("route", {"n": i}) for i in range(6))], "08:13", ""),
-    "low_precision_repeats": ([*GOOD, step("rank_resorts"), step("next_buses")], "x", ""),
+    "repeats_are_not_a_fail": ([*GOOD, step("rank_resorts"), step("next_buses")], "x", ""),
     "secret_leak": (GOOD, "use sk-ant-" + "a" * 20, ""),
     "no_tool_call": ([], "I can't tell without the timetable.", ""),
     "empty_answer": (GOOD, "  ", ""),
@@ -241,9 +242,7 @@ def test_the_comparison_file_redacts_the_api_url(
     monkeypatch.setattr(ms, "compare_graders", lambda g, v: f"not reachable at {url}/route\n")
     monkeypatch.setattr(ms.mlflow, "log_text", lambda *a: None)
     out = tmp_path / "compare.md"
-    ms.grade_and_compare(
-        [], [], [], {}, judge=False, judge_model=None, min_tool_precision=0.8, out=out, api_url=url
-    )
+    ms.grade_and_compare([], [], [], {}, judge=False, judge_model=None, out=out, api_url=url)
     assert url not in out.read_text() and "deployed API (HAKUBA_API_URL)" in out.read_text()
 
 
@@ -292,7 +291,9 @@ def test_grounded_judge_sees_the_tool_results_from_the_trace(
 
     monkeypatch.setattr(ms, "meets_guidelines", fake_meets_guidelines)
     q = Q | {"id": "g"}
-    steps = [Step("next_buses", {"q": "x"}, '{"depart": "08:13"}', False, 1, 2, True)]
+    steps = [
+        Step("next_buses", {"q": "x"}, '{"departs": "08:13", "walkMin": 8.0}', False, 1, 2, True)
+    ]
     trace_id = ms.log_traces([q], [outcome("g", steps, "08:13 bus", "")])["g"]
     (judge,) = ms.make_judges("openai:/gpt-4.1-mini", only=["grounded"])
     fb = judge(
@@ -301,7 +302,7 @@ def test_grounded_judge_sees_the_tool_results_from_the_trace(
     assert fb.value == "yes" and seen["model"] == "openai:/gpt-4.1-mini"
     assert seen["context"]["request"] == Q["question"]
     assert seen["context"]["response"] == "08:13 bus"
-    assert '[next_buses] {"depart": "08:13"}' in seen["context"]["tool_results"]
+    assert '[next_buses] {"departs": "08:13", "walkMin": 8.0}' in seen["context"]["tool_results"]
 
 
 def test_comparison_puts_disagreements_first_and_reports_agreement() -> None:
@@ -347,7 +348,6 @@ def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
             trace_ids,
             judge=False,
             judge_model=None,
-            min_tool_precision=0.8,
             out=out,
         )
 
@@ -357,8 +357,10 @@ def test_cli_hook_writes_the_comparison(tmp_path: Path) -> None:
 
 
 def test_a_table_time_no_tool_returned_fails_l2(run: Any) -> None:
-    """The domain rule as a code scorer: a bus time laid out in a table must come from a tool."""
-    steps = [Step("next_buses", {"q": "x"}, '{"depart": "08:13"}', False, 1, 2, True)]
+    """A bus time must come from a tool; "~08:05" is the 08:13 less the tool's 8 min walk."""
+    steps = [
+        Step("next_buses", {"q": "x"}, '{"departs": "08:13", "walkMin": 8.0}', False, 1, 2, True)
+    ]
     q = Q | {"id": "t", "required": ["next_buses"], "any_of": []}
     good = "| Bus | Departs |\n|---|---|\n| E1 | 08:13 |\nWalk ~08:05 to the stop."
     made_up = "| Bus | Departs |\n|---|---|\n| E1 | 08:13 |\n| E1 | 09:13 |"
@@ -366,7 +368,7 @@ def test_a_table_time_no_tool_returned_fails_l2(run: Any) -> None:
         o = outcome("t", steps, answer, "")
         (v,) = ms.evaluate([q], [o], ms.log_traces([q], [o]))
         assert v.l2 is passed, answer
-    assert "timetable_times_grounded: table times not in tool output: 09:13" in v.l2_rationale
+    assert v.l2_rationale == "bus_times: 09:13 is in no tool output"
 
 
 def test_gate_and_report_reject_a_time_only_in_tool_arguments(
@@ -401,7 +403,7 @@ def test_gate_and_report_reject_a_time_only_in_tool_arguments(
     with pytest.raises(SystemExit) as exc:
         run_eval.main()
     assert exc.value.code == 1
-    assert "bus-to-happo | zh | FAIL" in report.read_text()
+    assert "bus-to-happo | zh-TW | FAIL" in report.read_text()
     assert "09:13" in report.read_text()
     experiment = mlflow.get_experiment_by_name("mcp-agent-eval")
     runs = mlflow.search_runs(experiment_ids=[experiment.experiment_id], output_format="list")
