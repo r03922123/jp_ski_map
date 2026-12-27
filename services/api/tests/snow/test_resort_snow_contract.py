@@ -7,8 +7,8 @@ import pytest
 from hakuba_api import contract
 from hakuba_api.catalog import load_resorts
 from hakuba_api.common import JST
-from hakuba_api.contract import Reported
 from hakuba_api.snow.hakubavalley import LiftReading
+from hakuba_api.snow.models import ReportedDepth as ReportedDepthValue
 from hakuba_api.snow.models import ReportedValues, SnowReport
 from hakuba_api.snow.openmeteo import HourlySeries
 from hakuba_api.snow.report import ResortSnow, build_report, resort_snow, with_reported
@@ -74,7 +74,14 @@ def test_format_1_is_written_and_has_none_of_the_new_fields() -> None:
 def test_what_activate_writes_reads_back_here_and_keeps_every_old_field() -> None:
     old = resort_snow(with_reported(model(), full(), NOW), HAPPO)
     wire = old.model_dump(by_alias=True, mode="json")
-    assert set(wire["reported"]["depth"]) == {"value", "source", "asOf", "fetchedAt"}
+    assert set(wire["reported"]["reportedDepth"]) == {
+        "value",
+        "source",
+        "asOf",
+        "fetchedAt",
+        "valueChangedAt",
+        "measurementLocation",
+    }
     assert {"resortId", "baseDepthCm", "newSnowCm", "source", "asOf"} <= set(wire)
     wire["model"] = {
         "newSnowPastDay": {
@@ -95,7 +102,13 @@ def test_nothing_reported_stays_unknown_however_much_the_model_knows() -> None:
 
 def test_a_report_is_a_full_quadruple() -> None:
     got = values(full())
-    assert got.depth == Reported[int](value=110, source="hakubavalley", as_of=AS_OF, fetched_at=NOW)
+    assert got.reported_depth == ReportedDepthValue(
+        value=110,
+        source="hakubavalley",
+        as_of=AS_OF,
+        fetched_at=NOW,
+        measurement_location="黒菱",
+    )
     assert (got.new_snow.value, got.status.value) == (10, "open")
 
 
@@ -104,7 +117,7 @@ def test_no_snow_on_the_ground_is_believed_of_a_closed_resort_only(
     running: int, value: int | None
 ) -> None:
     got = values(ReportedSnow(depth=depth(0), lifts=lifts(running), fetched_at=NOW))
-    assert got.depth.value == value
+    assert got.reported_depth.value == value
 
 
 def test_no_new_snow_is_a_report_at_an_open_resort() -> None:
@@ -113,13 +126,14 @@ def test_no_new_snow_is_a_report_at_an_open_resort() -> None:
     assert got.new_snow.value == 0
 
 
-def test_yesterdays_values_are_dropped_and_their_time_kept() -> None:
+def test_overnight_the_depth_stands_and_todays_figures_go() -> None:
     got = values(full(), NOW + timedelta(days=1))
-    assert (got.lifts.value, got.new_snow.value, got.depth.value) == (None, None, None)
-    assert got.depth.as_of == AS_OF
+    assert (got.lifts.value, got.new_snow.value, got.status.value) == (None, None, None)
+    assert got.lifts.as_of == AS_OF
+    assert got.reported_depth.value == 110
 
 
 def test_a_depth_without_a_time_of_its_own_is_not_served_as_reported() -> None:
     reading = ReportedSnow(depth=depth(70, WEATHERNEWS_REPORT), fetched_at=NOW)
-    assert values(reading).depth.value is None
+    assert values(reading).reported_depth.value is None
     assert served(reading).reported_depth_cm == 70  # the older field still has it

@@ -653,7 +653,7 @@ export interface components {
             reportedSources: ("hakubavalley" | "weathernews" | "surfsnow")[];
             /** Displayrules */
             displayRules: components["schemas"]["DisplayRule"][];
-            undeclaredDisplay: components["schemas"]["Display"];
+            undeclared: components["schemas"]["DisplayRule"];
         };
         /** Coord */
         Coord: {
@@ -666,20 +666,24 @@ export interface components {
          * Display
          * @enum {string}
          */
-        Display: "today-only" | "last-known-allowed";
-        /** DisplayRule */
+        Display: "today-only" | "last-known" | "until-valid-time";
+        /**
+         * DisplayRule
+         * @description Ages count from asOf, the time the source reports.
+         */
         DisplayRule: {
             /** Dataclass */
             dataClass: string;
             api: components["schemas"]["Display"];
             home: components["schemas"]["Display"];
-            /** Softttls */
-            softTtlS: number | null;
-            /**
-             * Hardlimit
-             * @constant
-             */
-            hardLimit: "next-service-date";
+            todayPage: components["schemas"]["Display"];
+            ranking: components["schemas"]["Display"] | null;
+            /** Rankingmaxages */
+            rankingMaxAgeS: number | null;
+            /** Staleafters */
+            staleAfterS: number | null;
+            /** Dropafters */
+            dropAfterS: number | null;
         };
         /**
          * ElevationProfile
@@ -961,13 +965,13 @@ export interface components {
              *       "source": "model"
              *     }
              */
-            baseDepth: components["schemas"]["ModelEstimate_int_"];
+            depthAtBase: components["schemas"]["ModelEstimate_int_"];
             /**
              * @default {
              *       "source": "model"
              *     }
              */
-            summitDepth: components["schemas"]["ModelEstimate_int_"];
+            depthAtSummit: components["schemas"]["ModelEstimate_int_"];
             /**
              * @default {
              *       "source": "model"
@@ -1189,18 +1193,40 @@ export interface components {
             website: string;
         };
         /**
+         * ReportedDepth
+         * @description cm at the resort's one measuring point. No source says it is the base's or the summit's.
+         */
+        ReportedDepth: {
+            /** Asof */
+            asOf: string | null;
+            /** Fetchedat */
+            fetchedAt: string | null;
+            /** Value */
+            value: number | null;
+            /** Source */
+            source: ("hakubavalley" | "weathernews" | "surfsnow") | null;
+            /** Valuechangedat */
+            valueChangedAt: string | null;
+            /** Measurementlocation */
+            measurementLocation: string | null;
+        };
+        /**
          * ReportedValues
          * @description Measured values only. An empty one stays empty: nothing here is ever a model's.
          */
         ReportedValues: {
             /** @default {} */
-            depth: components["schemas"]["Reported_int_"];
+            reportedDepth: components["schemas"]["ReportedDepth"];
             /** @default {} */
             newSnow: components["schemas"]["Reported_int_"];
             /** @default {} */
             lifts: components["schemas"]["Reported_LiftCount_"];
             /** @default {} */
             status: components["schemas"]["Reported_OpenStatus_"];
+            /** @default {} */
+            lastNewSnow: components["schemas"]["Reported_int_"];
+            /** @default {} */
+            lastLifts: components["schemas"]["Reported_LiftCount_"];
         };
         /** Reported[LiftCount] */
         Reported_LiftCount_: {
@@ -1211,6 +1237,8 @@ export interface components {
             value: components["schemas"]["LiftCount"] | null;
             /** Source */
             source: ("hakubavalley" | "weathernews" | "surfsnow") | null;
+            /** Valuechangedat */
+            valueChangedAt: string | null;
         };
         /** Reported[OpenStatus] */
         Reported_OpenStatus_: {
@@ -1221,6 +1249,8 @@ export interface components {
             value: components["schemas"]["OpenStatus"] | null;
             /** Source */
             source: ("hakubavalley" | "weathernews" | "surfsnow") | null;
+            /** Valuechangedat */
+            valueChangedAt: string | null;
         };
         /** Reported[int] */
         Reported_int_: {
@@ -1232,6 +1262,8 @@ export interface components {
             value: number | null;
             /** Source */
             source: ("hakubavalley" | "weathernews" | "surfsnow") | null;
+            /** Valuechangedat */
+            valueChangedAt: string | null;
         };
         /** Resort */
         Resort: {

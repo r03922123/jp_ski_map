@@ -14,6 +14,9 @@ This covers `ResortSnow`, snapshots, cached objects and API answers.
 2. **Bake.** Prepare is live for at least one full deploy cycle, with a deploy-complete check passed.
 3. **Activate.** A pull request of its own starts writing the new format.
 
+For snow format 2, Activate also waits for the ranking fix (a test in `services/api/tests/ranking/test_rank.py` fails
+without it), a rehearsed rollback, and one whole midnight-to-morning cycle with the right output.
+
 A rollback (deployment, snapshot pointer or PMTiles URL) may only go to a version that completed Prepare. With no such
 version, a change is not activated.
 
@@ -34,12 +37,16 @@ An unknown value is `null`, shown as "—", never 0.
 
 | Field | Holds | `source` |
 |---|---|---|
-| `reported` | `depth`, `newSnow`, `lifts`, `status` | `hakubavalley`, `weathernews` or `surfsnow` |
-| `model` | `baseDepth`, `summitDepth`, `newSnowPastDay`, `temperature` | always `model`, with `provider` and `spread` |
+| `reported` | `reportedDepth`, `newSnow`, `lifts`, `status`, `lastNewSnow`, `lastLifts` | `hakubavalley`, `weathernews` or `surfsnow` |
+| `model` | `depthAtBase`, `depthAtSummit`, `newSnowPastDay`, `temperature` | always `model`, with `provider` and `spread` |
 
 - A missing report stays empty in `reported`, whatever `model` says. Rank and pick by `reported` only.
+- `reportedDepth` is at the resort's one measuring point, named in `measurementLocation` when the page names it. No page
+  says "base" or "summit".
+- `lastNewSnow` and `lastLifts` hold another day's figure, for "Reported 26 Dec: 20 cm" at home. They are filled only
+  while today's field is empty, and are never ranked.
 - A depth of 0 is served only while the resort's lift report says it is closed. New snow of 0 is served when the
-  resort typed a 0 today; a blank is no report.
+  resort published a 0 today; a blank is no report.
 - `status` comes from today's lift report: `closed` when it lists every lift as closed. That is also what it says after
   the last lift of the day, so read it with its `asOf`.
 - Weathernews gives its depth no time, so that depth can't be a quadruple and is not in `reported`.
@@ -47,21 +54,35 @@ An unknown value is `null`, shown as "—", never 0.
   new snow, 5 °C. These limits are a first choice, not measured. Today's Open-Meteo call gives no spread, so `model`
   stays empty until a source that does is added.
 
-## What may outlive its reading
+## How long a value may be shown
 
-| Class | API | Home page |
-|---|---|---|
-| `lifts`, `status` | today-only | last-known-allowed |
-| `newSnow` | today-only | today-only |
-| `depth` | last-known-allowed | last-known-allowed |
-| anything not listed | today-only | today-only |
+Ages count from `asOf`, the time the source reports. Midnight is 00:00 in Japan.
 
-- **Soft limit**, 30 minutes from `fetchedAt`, the reading rhythm. Past it a last-known value may still be shown, marked
-  stale and with its `asOf`. A stale value never passes for a current one.
-- **Hard limit**, the start of the next service date after `asOf`, in Japan. Past it the value is `null` and its `asOf`
-  stays. So a depth is "—" from midnight until the resort's morning report.
+| Class | API | Home page | `/today` | Ranking |
+|---|---|---|---|---|
+| `reportedDepth` | last-known | last-known | today's report | up to 48 h old |
+| `newSnow` | today's, `null` at midnight | dated last-known | today's report | today's |
+| `lifts`, `status` | today's, `null` at midnight | dated last-known | today's report | today's |
+| `weather` | until the hour it is for | same | same | never |
+| anything not listed | today's | today's | today's | today's |
 
-`/today` is today-only.
+- A depth is marked stale after 48 h, and shows "—" after 7 days or once the season closes.
+- An old figure is never called today's, and a missing one is never 0.
+- The dated last-known figures also go after 7 days. That limit is ours, chosen to match the depth's.
+- Weather is always labelled a forecast.
+
+### What `asOf` is (checked 2026-12-27)
+
+- **hakubavalley.com:** the update time printed on the resort's page, not our reading time.
+- **Six resorts restamp by machine.** Jigatake, Sanosaka, Goryu, Tsugaike, Norikura and Cortina moved from 14:08 to 15:08
+  with every value the same, and their recorded pages of 22 and 26 December carry the same minute. Their `asOf` says
+  the feed runs, not that anyone measured. The other four kept their morning time.
+- **Weathernews:** it prints no time. The older `asOf` for its depth is our reading time, so an old depth looks new. That
+  depth is not in `reported`.
+
+So three times are kept: `asOf` (a store's `reportedAt`), `fetchedAt` and `valueChangedAt`, when we first read this value
+rather than another. Staleness goes by `asOf`, and `valueChangedAt` shows what a restamp hides. **Open:** whether a
+restamp after midnight dates yesterday's snowfall today. It has to be settled before Activate.
 
 ## Error codes
 
@@ -105,12 +126,16 @@ are control plane: when they fail, promotion stops and serving goes on.
 
 ## Agreed, not built
 
-- **Snapshot store.** Until it exists `snapshotVersion` and the per-source fields are `null`, and the check is told
-  `--snapshot none`.
-- **C5 Activate.** Format 2 written, a spread for `model`, and `/api/rank` without the model's values. Today it still
-  ranks a resort without a report by them.
+- **Snapshot store:** a private Vercel Blob behind `getCurrent`, `putSnapshot` and `switchPointer`.
+  - `raw/{runId}` is one bundled upload per run. `snapshots/{hash}` is never overwritten. `current.json` names the current
+    and the previous snapshot. When the normalised data is unchanged, neither of the last two is written.
+  - The pointer is read uncached and written with `ifMatch`, so a second writer gets an error. The API reads it cached.
+  - A rollback pins the pointer, or the next run would undo it. Each deploy carries a last good snapshot for an outage.
+  - Until it exists `snapshotVersion` and the per-source fields are `null`, and the check is told `--snapshot none`.
+- **Ranking fix, the next pull request.** Today `/api/rank` ranks a resort without a report by the model's value.
+- **C5 Activate.** Format 2 written, and a source with a spread for `model`.
 - **C2.** `/api/bus/*` still picks its timetables with `season.py`.
-- **C6.** The key registry with soft and hard limits, short negative caching (never of an upstream failure), one retry
+- **C6.** The key registry with each class's limits, short negative caching (never of an upstream failure), one retry
   budget per error code, separate policies for snow and timetables and for tiles, and the codes in answers.
 - **C7.** The check in the deploy job, the upgrade-downgrade test that blocks a promotion, three SLIs in each release
   record, the cold-cache drill, the traffic classes and `retryAfterSeconds`.

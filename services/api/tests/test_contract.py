@@ -1,7 +1,7 @@
 """The shared contract (SPEC-api-contract): the quadruple, the error codes, the display rules, and
 what health tells a deploy."""
 
-from datetime import date, datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -11,10 +11,8 @@ from pydantic import ValidationError
 from hakuba_api import contract
 from hakuba_api.common import JST
 from hakuba_api.contract import (
-    Display,
     ModelEstimate,
     Reported,
-    display_of,
     servable,
     worth_showing,
 )
@@ -40,11 +38,22 @@ def test_a_model_can_not_pass_for_a_report_nor_a_report_for_a_model() -> None:
         ModelEstimate[int].model_validate({"source": "hakubavalley"})
 
 
-def test_a_value_ends_with_its_day_and_leaves_its_time() -> None:
-    count = Reported[int](value=9, source="hakubavalley", as_of=AT, fetched_at=AT)
-    assert servable(count, date(2026, 12, 27)) == count
-    dropped = servable(count, date(2026, 12, 28))
-    assert (dropped.value, dropped.as_of) == (None, AT)
+def reading(as_of: datetime = AT) -> Reported[int]:
+    return Reported[int](value=9, source="hakubavalley", as_of=as_of, fetched_at=as_of)
+
+
+@pytest.mark.parametrize("data_class", ["lifts", "newSnow", "status", "avalanche"])
+def test_todays_values_and_undeclared_ones_end_at_midnight_in_japan(data_class: str) -> None:
+    late = datetime(2026, 12, 27, 23, 59, tzinfo=JST)
+    assert servable(data_class, reading(), late) == reading()
+    dropped = servable(data_class, reading(), late + timedelta(minutes=1))
+    assert (dropped.value, dropped.as_of) == (None, AT)  # None, never 0, and still dated
+
+
+def test_a_depth_outlives_the_night_and_goes_after_seven_days() -> None:
+    week = timedelta(days=7)
+    assert servable("reportedDepth", reading(), AT + week).value == 9
+    assert servable("reportedDepth", reading(), AT + week + timedelta(minutes=1)).value is None
 
 
 def test_an_estimate_needs_a_spread_and_a_vague_one_is_left_out() -> None:
@@ -58,16 +67,6 @@ def test_an_estimate_needs_a_spread_and_a_vague_one_is_left_out() -> None:
     assert worth_showing("undeclared", close).value is None
 
 
-def test_a_class_nobody_declared_is_today_only() -> None:
-    assert display_of("avalanche") is Display.TODAY_ONLY
-
-
-def test_today_is_the_day_in_japan() -> None:
-    late = datetime.fromisoformat("2026-12-26T23:30:00+00:00")  # 08:30 on the 27th in Hakuba
-    count = Reported[int](value=9, source="hakubavalley", as_of=late, fetched_at=late)
-    assert servable(count, date(2026, 12, 27)) == count
-
-
 def test_the_contract_is_served() -> None:
     got = client.get("/api/contract").json()
     assert got["contractVersion"] == contract.CONTRACT_VERSION
@@ -79,10 +78,16 @@ def test_the_contract_is_served() -> None:
         "SERVICE_ENDED",
         "OUT_OF_SCOPE",
     }
-    assert got["undeclaredDisplay"] == "today-only"
-    lifts = next(r for r in got["displayRules"] if r["dataClass"] == "lifts")
-    assert (lifts["api"], lifts["home"]) == ("today-only", "last-known-allowed")
-    assert (lifts["softTtlS"], lifts["hardLimit"]) == (1800, "next-service-date")
+    rules = {r["dataClass"]: r for r in got["displayRules"]}
+    depth, lifts, new = rules["reportedDepth"], rules["lifts"], rules["newSnow"]
+    assert (depth["staleAfterS"], depth["dropAfterS"]) == (48 * 3600, 7 * 24 * 3600)
+    assert (depth["ranking"], depth["rankingMaxAgeS"]) == ("last-known", 48 * 3600)
+    assert depth["todayPage"] == "today-only"
+    for today in (lifts, new):
+        assert (today["api"], today["todayPage"], today["ranking"]) == ("today-only",) * 3
+        assert today["home"] == "last-known"
+    assert rules["weather"]["ranking"] is None
+    assert (got["undeclared"]["api"], got["undeclared"]["home"]) == ("today-only",) * 2
     assert got["snowFormatWritten"] == 1
 
 

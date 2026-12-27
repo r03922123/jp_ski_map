@@ -28,6 +28,7 @@ from hakuba_api.snow.models import (
     SummitTemps,
     surface_of,
 )
+from hakuba_api.snow.models import ReportedDepth as ReportedDepthValue
 from hakuba_api.snow.openmeteo import HourlySeries
 from hakuba_api.snow.reported import RESORT_REPORT, ReportedDepth, ReportedSnow
 from hakuba_api.snow.weathernews import WeathernewsFcst
@@ -168,25 +169,26 @@ def _reported_values(r: ReportedSnow, now: datetime) -> ReportedValues:
     """What the contract calls reported. Anything short of a full quadruple is left out."""
     if r.fetched_at is None:
         return ReportedValues()
-    today = now.astimezone(JST).date()
 
-    def read[T](value: T, as_of: datetime) -> Reported[T]:
+    def read[T](data_class: str, value: T, as_of: datetime) -> Reported[T]:
         reading = Reported(value=value, source="hakubavalley", as_of=as_of, fetched_at=r.fetched_at)
-        return servable(reading, today)
+        return servable(data_class, reading, now)
 
     values = ReportedValues()
     if (lifts := r.lifts) is not None:
         count = LiftCount(open=lifts.open, total=lifts.total)
-        values.lifts = read(count, lifts.as_of)
-        values.status = read(OpenStatus.OPEN if lifts.open else OpenStatus.CLOSED, lifts.as_of)
+        values.lifts = read("lifts", count, lifts.as_of)
+        status = OpenStatus.OPEN if lifts.open else OpenStatus.CLOSED
+        values.status = read("status", status, lifts.as_of)
     if r.new_snow is not None:
-        # A 0 here is a number the resort typed today; the parser reads a blank as no report
-        values.new_snow = read(r.new_snow.cm, r.new_snow.as_of)
+        # A 0 here is a number the resort published today; the parser reads a blank as no report
+        values.new_snow = read("newSnow", r.new_snow.cm, r.new_snow.as_of)
     # Weathernews gives its depth no time of its own, so that depth can't be a quadruple.
     # No snow on the ground is believed only of a resort that says it is closed.
     depth = r.depth if r.depth and r.depth.provider == RESORT_REPORT else None
     if depth and (depth.depth_cm > 0 or values.status.value is OpenStatus.CLOSED):
-        values.depth = read(depth.depth_cm, depth.as_of)
+        reading = read("reportedDepth", depth.depth_cm, depth.as_of)
+        values.reported_depth = ReportedDepthValue(**dict(reading), measurement_location=depth.at)
     return values
 
 

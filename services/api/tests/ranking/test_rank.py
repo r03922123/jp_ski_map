@@ -5,10 +5,11 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
+from hakuba_api import contract
 from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.common import Coord
 from hakuba_api.main import app
-from hakuba_api.ranking import Filters, RankInput, get_snow_by_resort, rank
+from hakuba_api.ranking import Filters, RankInput, SortKey, get_snow_by_resort, rank
 from hakuba_api.routing.models import MatrixCell, Mode
 from hakuba_api.routing.router import get_valhalla
 from hakuba_api.snow.models import LiftStatus, NewSnow, SnowDepth, SnowReport, SummitTemps
@@ -283,3 +284,16 @@ def test_new_snow_and_open_lifts_rank_highest_first_with_unknown_last() -> None:
     # the share, not the count: 3 of 4 before 5 of 20
     ranked = rank([a, b, c], "lifts_open", Filters())
     assert [(r.resort_id, r.sort_value) for r in ranked] == [("a", 0.75), ("b", 0.25), ("c", None)]
+
+
+def test_activate_waits_until_no_model_value_ranks_a_resort() -> None:
+    """`inputs()` has model values only: nobody in it has reported. Snow format 2 may be written
+    only once such a resort gets no place in a snow sort."""
+    sorts: tuple[SortKey, ...] = ("new_snow", "snow_depth")
+    ranked = {
+        s: [r.resort_id for r in rank(inputs(), s, Filters()) if r.sort_value is not None]
+        for s in sorts
+    }
+    assert contract.SNOW_FORMAT_WRITTEN == 1 or not any(ranked.values()), (
+        f"snow format {contract.SNOW_FORMAT_WRITTEN} is written, but the model ranks {ranked}"
+    )

@@ -5,7 +5,7 @@ Defined here and nowhere else. The web app reads it through the generated `api-t
 MCP layer over HTTP, from `GET /api/contract`.
 """
 
-from datetime import date, datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from functools import cache
 from importlib.resources import files
@@ -49,7 +49,8 @@ class Served(ApiModel):
 class _Quadruple(Served):
     """A value without its source, its own time and our reading time is refused, not served."""
 
-    as_of: datetime | None = None  # when the source says it was true
+    # When the source says it reported it (a store calls this reportedAt), never our reading time
+    as_of: datetime | None = None
     fetched_at: datetime | None = None  # when we read it
 
     @model_validator(mode="after")
@@ -67,6 +68,9 @@ class Reported[T](_Quadruple):
 
     value: T | None = None
     source: ReportedSource | None = None
+    # When we first read this value rather than another. Some sources restamp an old value
+    # every hour, so asOf alone can't show its age. None until a store remembers.
+    value_changed_at: datetime | None = None
 
 
 class ModelEstimate[T](_Quadruple):
@@ -87,8 +91,8 @@ class ModelEstimate[T](_Quadruple):
 
 # Wider than this, an estimate helps nobody decide and is left out ("—")
 MAX_SPREAD: dict[str, float] = {
-    "baseDepth": 50,  # cm
-    "summitDepth": 50,  # cm
+    "depthAtBase": 50,  # cm
+    "depthAtSummit": 50,  # cm
     "newSnowPastDay": 10,  # cm
     "temperature": 5,  # °C
 }
@@ -102,55 +106,84 @@ def worth_showing[T](data_class: str, estimate: ModelEstimate[T]) -> ModelEstima
 
 
 class Display(StrEnum):
-    TODAY_ONLY = "today-only"
-    # The last value may stand in when a refresh fails, with its asOf, until the hard limit
-    LAST_KNOWN = "last-known-allowed"
+    TODAY_ONLY = "today-only"  # its asOf is today in Japan; at 00:00 it becomes None, never 0
+    LAST_KNOWN = "last-known"  # may be older: always dated, and never called today's
+    UNTIL_VALID = "until-valid-time"  # a forecast, for the hour it is for; labelled as one
 
 
 class DisplayRule(ApiModel):
+    """Ages count from asOf, the time the source reports."""
+
     data_class: str
     api: Display
-    home: Display  # what the home page may do with the last value it was given
-    # Counted from fetchedAt, the ingest's rhythm: past it a last-known value is marked stale.
-    # None where nothing is ever served stale.
-    soft_ttl_s: int | None
-    # Counted from asOf: past it the value is dropped and its asOf kept
-    hard_limit: Literal["next-service-date"]
+    home: Display
+    today_page: Display
+    ranking: Display | None  # None: never sorts resorts
+    ranking_max_age_s: int | None  # for a last-known value in a ranking
+    stale_after_s: int | None  # mark it stale
+    drop_after_s: int | None  # show "—"
 
 
-_SNOW_EVERY_S = 30 * 60
+_HOUR_S = 3600
+_STALE_S, _DROP_S = 48 * _HOUR_S, 7 * 24 * _HOUR_S
 
 
-def _rule(data_class: str, api: Display, home: Display) -> DisplayRule:
+def _todays(data_class: str, home: Display) -> DisplayRule:
     return DisplayRule(
         data_class=data_class,
-        api=api,
+        api=Display.TODAY_ONLY,
         home=home,
-        soft_ttl_s=_SNOW_EVERY_S if Display.LAST_KNOWN in (api, home) else None,
-        hard_limit="next-service-date",
+        today_page=Display.TODAY_ONLY,
+        ranking=Display.TODAY_ONLY,
+        ranking_max_age_s=None,
+        stale_after_s=None,
+        drop_after_s=_DROP_S if home is Display.LAST_KNOWN else None,
     )
 
 
 DISPLAY_RULES: tuple[DisplayRule, ...] = (
-    _rule("lifts", api=Display.TODAY_ONLY, home=Display.LAST_KNOWN),
-    _rule("status", api=Display.TODAY_ONLY, home=Display.LAST_KNOWN),
-    _rule("newSnow", api=Display.TODAY_ONLY, home=Display.TODAY_ONLY),
-    _rule("depth", api=Display.LAST_KNOWN, home=Display.LAST_KNOWN),
+    DisplayRule(
+        data_class="reportedDepth",
+        api=Display.LAST_KNOWN,
+        home=Display.LAST_KNOWN,
+        today_page=Display.TODAY_ONLY,
+        ranking=Display.LAST_KNOWN,
+        ranking_max_age_s=_STALE_S,
+        stale_after_s=_STALE_S,
+        drop_after_s=_DROP_S,
+    ),
+    _todays("newSnow", home=Display.LAST_KNOWN),
+    _todays("lifts", home=Display.LAST_KNOWN),
+    _todays("status", home=Display.LAST_KNOWN),
+    DisplayRule(
+        data_class="weather",
+        api=Display.UNTIL_VALID,
+        home=Display.UNTIL_VALID,
+        today_page=Display.UNTIL_VALID,
+        ranking=None,
+        ranking_max_age_s=None,
+        stale_after_s=None,
+        drop_after_s=None,
+    ),
 )
+UNDECLARED = _todays("undeclared", home=Display.TODAY_ONLY)  # fail closed
 
 
-def display_of(data_class: str) -> Display:
-    """What the API may serve; a class nobody declared is today-only (fail closed)."""
-    rule = next((r for r in DISPLAY_RULES if r.data_class == data_class), None)
-    return rule.api if rule else Display.TODAY_ONLY
+def rule_for(data_class: str) -> DisplayRule:
+    return next((r for r in DISPLAY_RULES if r.data_class == data_class), UNDECLARED)
 
 
-def servable[T](reading: Reported[T], today: date) -> Reported[T]:
-    """The reading while its own day lasts in Japan. After that the value goes and its asOf
-    stays, so the page can say when the last one was. This is both classes' last moment."""
-    if reading.as_of is None or reading.as_of.astimezone(JST).date() == today:
+def servable[T](data_class: str, reading: Reported[T], now: datetime) -> Reported[T]:
+    """The reading while the API may serve it. After that the value goes and its asOf stays,
+    so the page can say when the last one was."""
+    if reading.as_of is None:
         return reading
-    return reading.model_copy(update={"value": None})
+    rule = rule_for(data_class)
+    if rule.api is Display.LAST_KNOWN:
+        keep = now - reading.as_of <= timedelta(seconds=rule.drop_after_s or 0)
+    else:
+        keep = reading.as_of.astimezone(JST).date() == now.astimezone(JST).date()
+    return reading if keep else reading.model_copy(update={"value": None})
 
 
 class Contract(ApiModel):
@@ -159,7 +192,7 @@ class Contract(ApiModel):
     error_codes: list[ErrorCode]
     reported_sources: list[ReportedSource]
     display_rules: list[DisplayRule]
-    undeclared_display: Display
+    undeclared: DisplayRule
 
 
 def current_contract() -> Contract:
@@ -169,7 +202,7 @@ def current_contract() -> Contract:
         error_codes=list(ErrorCode),
         reported_sources=list(REPORTED_SOURCES),
         display_rules=list(DISPLAY_RULES),
-        undeclared_display=display_of(""),
+        undeclared=UNDECLARED,
     )
 
 
