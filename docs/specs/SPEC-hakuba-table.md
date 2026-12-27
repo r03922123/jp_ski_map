@@ -41,6 +41,10 @@ approval under Survey Act article 30 and is not used; no file made from it enter
   Zoom 13, 14 and 15 would add about 2.9, 7.1 and 21.9 MB (12 sampled tiles each) of the same data enlarged, which
   the map does by itself.
 - A browser keeps the files for good, so a rebuild needs a new version number in their names.
+- **Fingerprint** (2026-12-27): `pipeline/terrain.fingerprint.json` names the source files, the decoded heights and both
+  files' hashes. The build stops if a height in the block is missing, not a number or outside −50 to 3,200 m, or if the
+  result differs from the fingerprint (`--accept` records a wanted change). A test repeats this on the committed files,
+  and the deploy script compares their hashes before it uploads.
 - The elevation profile on a resort's page still reads Terrain Tiles (SRTM), so its heights can differ a little from
   the model's.
 

@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "N36E137.tif": "693d475a7b32641d09c8eb85b3620276e48669bc9e29693a3dcb12769f380550",
+    "N36E138.tif": "30a206f8b980f042a067986fbb980dc09a1857c06316b223375982c40d057f0a"
+  },
+  "heights": "06a8e9f74dedd19c77624a53312f37adaeca53d53979c8061767aeaabc7ef0c4",
+  "files": {
+    "hakuba-dem-v1.pmtiles": "cf5ff4c9e4e7ae97afbdd0cd7bf4b62efef3cb62f52c76a325c95228daae6ea7",
+    "hakuba-shade-v1.pmtiles": "f970e8c405a95b356826a832b38d74be20e8e93307ac01cad464190ec1e0a714"
+  }
+}
