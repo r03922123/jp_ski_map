@@ -164,6 +164,16 @@ nothing would ever be comparable. Both sides use one parser, so this finds a sta
 - Every run prints its counts with their reasons. An alert is a failed run, which emails the repo's owner.
 - When the snapshot store exists, a failed field also keeps its last good value.
 
+## Caches
+
+`services/api/src/hakuba_api/cache_keys.py` lists every cache: what its key holds, what makes an entry wrong, its longest life and
+its owner. A cache in memory or a shared `Cache-Control` takes its name and limit from there, so an unlisted one fails at import.
+`services/api/tests/test_cache_keys.py` also fails on a `public` header written by hand, or a service worker cache that isn't listed.
+
+- Requests that miss the same address or Photon key together ask once. If that fails, all of them fail and nothing is kept.
+- An upstream failure is never cached as an answer. An answer that found nothing is kept 10 minutes, not a day.
+- A deploy starts with empty caches in memory. The CDN's copies are tied to their deployment.
+
 ## Agreed, not built
 
 - **Snapshot store:** a private Vercel Blob behind `getCurrent`, `putSnapshot` and `switchPointer`. One run, the rollback and
@@ -183,7 +193,7 @@ nothing would ever be comparable. Both sides use one parser, so this finds a sta
   - Until it exists `snapshotVersion` and the per-source fields are `null`, and the check is told `--snapshot none`.
 - **C5 Activate.** Format 2 written, and a source with a spread for `model`.
 - **C2.** The stop and line pages (`/api/bus/stops/…`, `/api/bus/lines/…`) still pick their timetables with `season.py`.
-- **C6.** The key registry with each class's limits, short negative caching (never of an upstream failure), one retry
-  budget per error code, separate policies for snow and timetables and for tiles, and the codes in answers.
+- **C6.** The snapshot's version in the keys, once it exists; one retry budget per error code; the index's build id and the
+  codes in answers.
 - **C7.** The upgrade-downgrade test that blocks a promotion, three SLIs in each release
   record, the cold-cache drill, the traffic classes and `retryAfterSeconds`.
