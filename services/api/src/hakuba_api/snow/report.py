@@ -1,8 +1,8 @@
 """ResortSnow: the one snow-and-temperature record every consumer reads (SPEC-snow-conditions).
 
 Map markers, the ranked list, resort detail and the MCP tools all read values composed by
-`snow.router.get_snow`: reported depth first, the Open-Meteo model only where nothing is
-reported, and never the two side by side for one resort.
+`snow.router.get_snow`. Its `reported` and `model` hold the two apart (SPEC-api-contract); the
+older flat fields hold the reported depth, or the model's only where nothing is reported.
 
 `None` means "no data" and the UI shows "—"; it is never replaced by 0.
 """
@@ -10,11 +10,18 @@ reported, and never the two side by side for one resort.
 from datetime import datetime, timedelta
 from typing import Literal
 
+from pydantic import Field
+
 from hakuba_api.catalog import Resort
 from hakuba_api.common import JST, ApiModel
+from hakuba_api.contract import ModelEstimate, Reported, servable
 from hakuba_api.snow.models import (
+    LiftCount,
     LiftStatus,
+    ModelValues,
     NewSnow,
+    OpenStatus,
+    ReportedValues,
     SnowDepth,
     SnowReport,
     SummitTemps,
@@ -58,7 +65,11 @@ def _depth_cm(series: HourlySeries, now: datetime) -> int | None:
 
 
 def build_report(
-    resort_id: str, base: HourlySeries, summit: HourlySeries, now: datetime
+    resort_id: str,
+    base: HourlySeries,
+    summit: HourlySeries,
+    now: datetime,
+    fetched_at: datetime | None = None,
 ) -> SnowReport:
     now = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
     day = timedelta(hours=24)
@@ -70,7 +81,7 @@ def build_report(
         else []
     )
 
-    return SnowReport(
+    report = SnowReport(
         resort_id=resort_id,
         as_of=now,
         depth_cm=SnowDepth(
@@ -88,6 +99,23 @@ def build_report(
             summit_now=_temp_now(summit, now),
             base_now=_temp_now(base, now),
         ),
+    )
+    if fetched_at is not None:
+        report.model_values = _model_values(report, fetched_at)
+    return report
+
+
+def _model_values(report: SnowReport, fetched_at: datetime) -> ModelValues:
+    def estimate[T](value: T | None) -> ModelEstimate[T]:
+        return ModelEstimate(
+            value=value, provider="Open-Meteo", as_of=report.as_of, fetched_at=fetched_at
+        )
+
+    return ModelValues(
+        base_depth=estimate(report.depth_cm.base),
+        summit_depth=estimate(report.depth_cm.summit),
+        new_snow_past_day=estimate(report.new_snow_cm.past24h),
+        temperature=estimate(report.temp_c.summit_now),
     )
 
 
@@ -117,6 +145,10 @@ class ResortSnow(ApiModel):
     temperature_source: str
     temperature_as_of: datetime
     lifts: LiftStatus | None = None
+    # Every value with its source, asOf and fetchedAt, the two kinds apart. The fields above
+    # mix them (`new_snow_cm` falls back to the model) and are kept until consumers have moved.
+    reported: ReportedValues = Field(default_factory=ReportedValues)
+    model: ModelValues | None = None  # None: no model was read, or the answer is reports only
 
 
 def headline_depth_cm(depth: SnowDepth) -> int | None:
@@ -147,7 +179,36 @@ def with_reported(report: SnowReport, reported: ReportedSnow | None, now: dateti
             open=lifts.open, total=lifts.total, as_of=lifts.as_of, source=RESORT_REPORT
         )
     update["surface"] = surface_of(reported.surface)
+    update["reported_values"] = _reported_values(reported, now)
     return report.model_copy(update=update)
+
+
+def _reported_values(r: ReportedSnow, now: datetime) -> ReportedValues:
+    """What the contract calls reported. Anything short of a full quadruple is left out."""
+    if r.fetched_at is None:
+        return ReportedValues()
+    today = now.astimezone(JST).date()
+
+    def read[T](data_class: str, value: T, as_of: datetime) -> Reported[T]:
+        reading = Reported(value=value, source="hakubavalley", as_of=as_of, fetched_at=r.fetched_at)
+        return servable(data_class, reading, today)
+
+    values = ReportedValues()
+    if (lifts := r.lifts) is not None:
+        count = LiftCount(open=lifts.open, total=lifts.total)
+        values.lifts = read("lifts", count, lifts.as_of)
+        values.status = read(
+            "status", OpenStatus.OPEN if lifts.open else OpenStatus.CLOSED, lifts.as_of
+        )
+    if r.new_snow is not None:
+        # A 0 here is a number the resort typed today; the parser reads a blank as no report
+        values.new_snow = read("newSnow", r.new_snow.cm, r.new_snow.as_of)
+    # Weathernews gives its depth no time of its own, so that depth can't be a quadruple.
+    # No snow on the ground is believed only of a resort that says it is closed.
+    depth = r.depth if r.depth and r.depth.provider == RESORT_REPORT else None
+    if depth and (depth.depth_cm > 0 or values.status.value is OpenStatus.CLOSED):
+        values.depth = read("depth", depth.depth_cm, depth.as_of)
+    return values
 
 
 def _reported_depth(d: ReportedDepth) -> SnowDepth:
@@ -200,4 +261,6 @@ def resort_snow(report: SnowReport, resort: Resort) -> ResortSnow:
         temperature_source=temps.source,
         temperature_as_of=temps.as_of or report.as_of,
         lifts=report.lifts,
+        reported=report.reported_values,
+        model=report.model_values,
     )

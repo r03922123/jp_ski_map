@@ -469,8 +469,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Which build and which data answer. Calls no upstream, and no cache may keep it.
+         */
         get: operations["health_api_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contract
+         * @description Error codes, sources, and which data may outlive its day (SPEC-api-contract).
+         */
+        get: operations["contract_api_contract_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -618,12 +641,38 @@ export interface components {
              */
             newerSourcePending: boolean;
         };
+        /** Contract */
+        Contract: {
+            /** Contractversion */
+            contractVersion: number;
+            /** Errorcodes */
+            errorCodes: components["schemas"]["ErrorCode"][];
+            /** Reportedsources */
+            reportedSources: ("hakubavalley" | "weathernews" | "surfsnow")[];
+            /** Displayrules */
+            displayRules: components["schemas"]["DisplayRule"][];
+            undeclaredDisplay: components["schemas"]["Display"];
+        };
         /** Coord */
         Coord: {
             /** Lat */
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /**
+         * Display
+         * @enum {string}
+         */
+        Display: "today-only" | "last-known-allowed";
+        /** DisplayRule */
+        DisplayRule: {
+            /** Dataclass */
+            dataClass: string;
+            api: components["schemas"]["Display"];
+            home: components["schemas"]["Display"];
+            /** Staleafters */
+            staleAfterS: number | null;
         };
         /**
          * ElevationProfile
@@ -650,6 +699,12 @@ export interface components {
             /** Lifts */
             lifts: components["schemas"]["ProfileLift"][];
         };
+        /**
+         * ErrorCode
+         * @description The one table of failure codes, shared with the MCP layer. Never add a private one.
+         * @enum {string}
+         */
+        ErrorCode: "UPSTREAM_TIMEOUT" | "UPSTREAM_UNAVAILABLE" | "NOT_FOUND" | "NO_DATA" | "SERVICE_ENDED" | "OUT_OF_SCOPE";
         /**
          * Factors
          * @description Raw values, in their natural units; None = unknown.
@@ -681,6 +736,22 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Health */
+        Health: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
+            /** Buildid */
+            buildId: string;
+            /** Contractversion */
+            contractVersion: number;
+            /** Snapshotversion */
+            snapshotVersion: number | null;
+            /** Sources */
+            sources: components["schemas"]["SourceHealth"][];
+        };
         /** HourForecast */
         HourForecast: {
             /**
@@ -697,6 +768,13 @@ export interface components {
             /** Weathercode */
             weatherCode: number | null;
             sun: components["schemas"]["Sun"];
+        };
+        /** LiftCount */
+        LiftCount: {
+            /** Open */
+            open: number;
+            /** Total */
+            total: number;
         };
         /**
          * LiftStatus
@@ -828,6 +906,70 @@ export interface components {
             /** Lng */
             lng: number;
         };
+        /** ModelEstimate[float] */
+        ModelEstimate_float_: {
+            /** Asof */
+            asOf: string | null;
+            /** Fetchedat */
+            fetchedAt: string | null;
+            /** Value */
+            value: number | null;
+            /**
+             * Source
+             * @default model
+             * @constant
+             */
+            source: "model";
+            /** Provider */
+            provider: string | null;
+        };
+        /** ModelEstimate[int] */
+        ModelEstimate_int_: {
+            /** Asof */
+            asOf: string | null;
+            /** Fetchedat */
+            fetchedAt: string | null;
+            /** Value */
+            value: number | null;
+            /**
+             * Source
+             * @default model
+             * @constant
+             */
+            source: "model";
+            /** Provider */
+            provider: string | null;
+        };
+        /**
+         * ModelValues
+         * @description Estimates only, whether or not the resort reported.
+         */
+        ModelValues: {
+            /**
+             * @default {
+             *       "source": "model"
+             *     }
+             */
+            baseDepth: components["schemas"]["ModelEstimate_int_"];
+            /**
+             * @default {
+             *       "source": "model"
+             *     }
+             */
+            summitDepth: components["schemas"]["ModelEstimate_int_"];
+            /**
+             * @default {
+             *       "source": "model"
+             *     }
+             */
+            newSnowPastDay: components["schemas"]["ModelEstimate_float_"];
+            /**
+             * @default {
+             *       "source": "model"
+             *     }
+             */
+            temperature: components["schemas"]["ModelEstimate_float_"];
+        };
         /**
          * NewSnow
          * @description Centimetres. The four windows are the model's, None when any hour in one is missing
@@ -884,6 +1026,11 @@ export interface components {
             /** Departures */
             departures: components["schemas"]["NightDeparture"][];
         };
+        /**
+         * OpenStatus
+         * @enum {string}
+         */
+        OpenStatus: "open" | "closed";
         /** PathRequest */
         PathRequest: {
             /**
@@ -1030,6 +1177,51 @@ export interface components {
             /** Website */
             website: string;
         };
+        /**
+         * ReportedValues
+         * @description Measured values only. An empty one stays empty: nothing here is ever a model's.
+         */
+        ReportedValues: {
+            /** @default {} */
+            depth: components["schemas"]["Reported_int_"];
+            /** @default {} */
+            newSnow: components["schemas"]["Reported_int_"];
+            /** @default {} */
+            lifts: components["schemas"]["Reported_LiftCount_"];
+            /** @default {} */
+            status: components["schemas"]["Reported_OpenStatus_"];
+        };
+        /** Reported[LiftCount] */
+        Reported_LiftCount_: {
+            /** Asof */
+            asOf: string | null;
+            /** Fetchedat */
+            fetchedAt: string | null;
+            value: components["schemas"]["LiftCount"] | null;
+            /** Source */
+            source: ("hakubavalley" | "weathernews" | "surfsnow") | null;
+        };
+        /** Reported[OpenStatus] */
+        Reported_OpenStatus_: {
+            /** Asof */
+            asOf: string | null;
+            /** Fetchedat */
+            fetchedAt: string | null;
+            value: components["schemas"]["OpenStatus"] | null;
+            /** Source */
+            source: ("hakubavalley" | "weathernews" | "surfsnow") | null;
+        };
+        /** Reported[int] */
+        Reported_int_: {
+            /** Asof */
+            asOf: string | null;
+            /** Fetchedat */
+            fetchedAt: string | null;
+            /** Value */
+            value: number | null;
+            /** Source */
+            source: ("hakubavalley" | "weathernews" | "surfsnow") | null;
+        };
         /** Resort */
         Resort: {
             /** Id */
@@ -1119,6 +1311,8 @@ export interface components {
              */
             temperatureAsOf: string;
             lifts?: components["schemas"]["LiftStatus"] | null;
+            reported?: components["schemas"]["ReportedValues"];
+            model?: components["schemas"]["ModelValues"] | null;
         };
         /**
          * ResortStats
@@ -1370,6 +1564,16 @@ export interface components {
             lifts?: components["schemas"]["LiftStatus"] | null;
             /** Surface */
             surface?: ("powder" | "groomed" | "icy" | "wet" | "spring") | null;
+        };
+        /** SourceHealth */
+        SourceHealth: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "hakubavalley" | "weathernews" | "surfsnow";
+            /** Latestasof */
+            latestAsOf: string | null;
         };
         /** Step */
         Step: {
@@ -2295,9 +2499,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    contract_api_contract_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
                 };
             };
         };

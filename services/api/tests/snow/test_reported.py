@@ -186,7 +186,8 @@ def test_resort_page_first_then_weathernews_then_nothing() -> None:
     assert happo is not None and goryu is not None
     assert (happo.depth_cm, happo.at, happo.provider) == (70, "黒菱", RESORT_REPORT)
     assert (goryu.depth_cm, goryu.at, goryu.provider) == (62, None, WEATHERNEWS_REPORT)
-    assert got["tsugaike"] == ReportedSnow(None, None)
+    assert got["tsugaike"] == ReportedSnow(fetched_at=got["tsugaike"].fetched_at)
+    assert got["tsugaike"].fetched_at is not None  # we did read it: it had nothing
     assert len(got) == 10
 
 

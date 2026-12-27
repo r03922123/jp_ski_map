@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **One API contract** ([SPEC-api-contract](docs/specs/SPEC-api-contract.md)): each resort's reported snow and the model's estimates in separate fields, every value with its source and times. `/api/health` names the build, and `/api/contract` lists the error codes and what may be shown after its day.
 - **Share a snow card**: a picture of a resort's or the valley's reported snow, for a post (4:5) or a story (9:16), with the source and time of every number ([SPEC-share-cards](docs/specs/SPEC-share-cards.md)).
 - **A link to a resort shows its snow card** in LINE, Instagram, Threads and X. Any other link shows the valley's.
 - **The morning brief** at `/today`: all ten resorts by the new snow they reported today, with the day's Powder Pick on top. No pick until half of them have reported.

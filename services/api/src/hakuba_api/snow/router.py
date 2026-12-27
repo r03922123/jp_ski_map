@@ -82,8 +82,11 @@ def _fetch_model(fetch: HourlyFetcher, now: datetime) -> tuple[list[SnowReport],
         points.append((coord.lat, coord.lng, r.stats.base_elevation_m or 0))
         points.append((coord.lat, coord.lng, r.stats.top_elevation_m or 0))
     series = fetch(points)
+    fetched_at = datetime.now(JST)
     reports = [
-        build_report(r.id, base=series[2 * i], summit=series[2 * i + 1], now=now)
+        build_report(
+            r.id, base=series[2 * i], summit=series[2 * i + 1], now=now, fetched_at=fetched_at
+        )
         for i, r in enumerate(resorts)
     ]
     hours = {

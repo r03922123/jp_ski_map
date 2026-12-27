@@ -114,6 +114,10 @@ actual=$(shasum -a 256 "$API/tiles/valhalla_tiles.tar" | cut -d' ' -f1)
 # installs packages before it answers. A padding-free copy as plain files keeps the bundle under it.
 python3 "$STAGE/scripts/vendor_valhalla.py" "$API" || die "could not vendor a slim pyvalhalla"
 
+# /api/health answers with this, so a deploy can prove which commit production runs (SPEC-api-contract).
+mkdir -p "$API/src/hakuba_api"
+git -C "$ROOT" rev-parse HEAD >"$API/src/hakuba_api/build_id.txt"
+
 cd "$STAGE"
 echo "deploy-vercel: deploying commit $(git -C "$ROOT" rev-parse HEAD) with: ${TARGET[*]}"
 echo "deploy-vercel: vercel CLI $(vercel --version 2>/dev/null)"

@@ -5,11 +5,20 @@ from hakuba_api.main import app
 client = TestClient(app)
 
 
-def test_health_returns_ok() -> None:
+def test_health_says_which_build_and_which_data_answer() -> None:
     response = client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.headers["cache-control"] == "no-store"  # two reads must be two answers
+    assert response.json() == {
+        "status": "ok",
+        "buildId": "dev",
+        "contractVersion": 1,
+        "snapshotVersion": None,
+        "sources": [
+            {"source": s, "latestAsOf": None} for s in ("hakubavalley", "weathernews", "surfsnow")
+        ],
+    }
 
 
 def test_openapi_schema_is_served() -> None:
