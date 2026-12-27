@@ -659,8 +659,6 @@ export interface components {
             walkTime: number | null;
             /** Newsnow */
             newSnow: number | null;
-            /** Freshsnow */
-            freshSnow: number | null;
             /** Snowdepth */
             snowDepth: number | null;
             /** Liftsopen */
@@ -827,6 +825,30 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /**
+         * ModelFallback
+         * @description What a model says where the resort reported nothing. To show beside it, never to rank by.
+         */
+        ModelFallback: {
+            /** Value */
+            value: number;
+            /**
+             * Source
+             * @default model
+             * @constant
+             */
+            source: "model";
+            /**
+             * Provider
+             * @default Open-Meteo model estimate
+             */
+            provider: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
         };
         /**
          * NewSnow
@@ -1014,9 +1036,10 @@ export interface components {
             /** Name */
             name: string;
             /** Rank */
-            rank: number;
+            rank: number | null;
             /** Sortvalue */
             sortValue: number | null;
+            modelFallback?: components["schemas"]["ModelFallback"] | null;
             /** Walks */
             walkS: number | null;
             /** Walkdistancem */
@@ -1978,7 +2001,7 @@ export interface operations {
         parameters: {
             query: {
                 from: string;
-                sort?: "walk_time" | "new_snow" | "fresh_snow" | "snow_depth" | "lifts_open" | "runs" | "area" | "run_length" | "vertical" | "price";
+                sort?: "walk_time" | "new_snow" | "snow_depth" | "lifts_open" | "runs" | "area" | "run_length" | "vertical" | "price";
                 nightSkiing?: boolean | null;
                 hakubaValleyPass?: boolean | null;
                 maxWalkMin?: number | null;

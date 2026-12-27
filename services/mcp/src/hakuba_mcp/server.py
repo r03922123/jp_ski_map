@@ -25,7 +25,6 @@ TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 SortKey = Literal[
     "walk_time",
     "new_snow",
-    "fresh_snow",
     "snow_depth",
     "lifts_open",
     "runs",
@@ -170,9 +169,8 @@ def rank_resorts(
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
     origin: 'lat,lng'. sort: walk_time (shortest walk first), new_snow
-    (cm, today as the resort reports it, else the model's past 24 h), fresh_snow
-    (cm, new_snow + half of the next 24 h), snow_depth (cm, reported by the resort, else
-    the model's summit),
+    (cm, today as the resort reports it, else the model's past 24 h), snow_depth
+    (cm, reported by the resort, else the model's summit),
     lifts_open (share of lifts open, 0 to 1, as the resort reports today),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
@@ -427,7 +425,7 @@ def plan_ski_day(start: str, date: str = "today") -> str:
     return f"""Plan a ski day in Hakuba Valley starting from "{start}" on {date}.
 1. Find the origin with search_place and use its 'lat,lng' coord from then on.
 2. Check snow with snow_conditions.
-3. Rank resorts with rank_resorts on the criterion that matters most (fresh_snow on a powder
+3. Rank resorts with rank_resorts on the criterion that matters most (new_snow on a powder
    day, walk_time otherwise).
 4. For the top pick, get next_buses from the origin (pass origin_name) and the walking route.
 5. Answer with the resort, departure and arrival times and snow in cm, and say that bus

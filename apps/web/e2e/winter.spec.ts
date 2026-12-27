@@ -1,4 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
+
+async function openLayers(layers: Locator) {
+  // on a slow machine the first click can come before the page listens
+  await expect(async () => {
+    if ((await layers.getAttribute("aria-expanded")) !== "true")
+      await layers.click();
+    await expect(layers).toHaveAttribute("aria-expanded", "true", {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 20_000 });
+}
 
 for (const viewport of [
   { width: 390, height: 844 },
@@ -69,7 +80,7 @@ test("short phone layers, shopping and onward bus", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 667 });
   await page.goto("/?from=36.69711,137.85393&mode=walk");
   const layers = page.getByRole("button", { name: "Map layers" });
-  await layers.click();
+  await openLayers(layers);
   const panel = page.getByRole("group", { name: "Map layers" });
   const rect = await panel.boundingBox();
   expect(rect?.x).toBeGreaterThanOrEqual(0);
@@ -122,7 +133,7 @@ test("isolate a shuttle and switch terrain without losing the route", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const layers = page.getByRole("button", { name: "Map layers" });
-  await layers.click();
+  await openLayers(layers);
   await page.getByRole("button", { name: "Bus lines" }).click();
   const picker = page.getByLabel("Shuttle route");
   await expect(picker).toBeVisible({ timeout: 6000 });

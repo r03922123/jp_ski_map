@@ -106,17 +106,27 @@ async function following(page: Page) {
   });
 }
 
-/** Walk the fixes one by one until `done` holds (browsers may merge quick moves). */
+/**
+ * Walk the fixes one by one until `done` holds. Browsers merge quick moves, so on a slow machine
+ * the page can jump over a short step: with `inStep` each move waits until the page shows it.
+ */
 async function walk(
   page: Page,
   context: BrowserContext,
   line: [number, number][],
   done: () => Promise<boolean>,
   pauseMs = 120,
+  inStep = false,
 ) {
   for (const [lng, lat] of line) {
+    const before = inStep ? await remaining(page) : 0;
     await context.setGeolocation({ latitude: lat, longitude: lng });
     await page.waitForTimeout(pauseMs);
+    // a move of under a metre changes nothing on the page, so the wait has an end
+    for (let i = 0; inStep && i < 10; i++) {
+      if ((await remaining(page)) !== before) break;
+      await page.waitForTimeout(100);
+    }
     if (await done()) return;
   }
 }
@@ -414,7 +424,7 @@ test.describe("phone: navigating through a stop", () => {
 
     const sawStop = async () =>
       /stop 1/i.test((await banner(page).innerText()) ?? "");
-    await walk(page, context, line, sawStop);
+    await walk(page, context, line, sawStop, 120, true);
     await expect(banner(page)).toContainText(/stop 1/i);
     expect(await remaining(page)).toBeLessThan(atStart);
 
