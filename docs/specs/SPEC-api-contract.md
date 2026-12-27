@@ -129,6 +129,8 @@ The 2026-27 season is 40 timetables for 37 routes (V2 has four periods), from 20
   sources move on in a new snapshot.
 - The whole snapshot is refused only when sources contradict each other past the threshold, or a value is incomplete
   across partitions.
+- A depth over 100 cm away from the last one is held until a second reading agrees. The limit is a first choice.
+- A rollback gives its partitions new versions, so one version never names two contents.
 - `snapshotVersion` is all the partition versions in one text, for example `hakubavalley:12+weathernews:9`.
 
 ## Health and deploy-complete
@@ -164,7 +166,9 @@ nothing would ever be comparable. Both sides use one parser, so this finds a sta
 
 ## Agreed, not built
 
-- **Snapshot store:** a private Vercel Blob behind `getCurrent`, `putSnapshot` and `switchPointer`.
+- **Snapshot store:** a private Vercel Blob behind `getCurrent`, `putSnapshot` and `switchPointer`. One run, the rollback and
+  the pin are written and tested in `snow/snapshot.py` against a store in memory. The Blob store itself, reading the sources
+  into a run, its schedule and the API reading `latest.json` are not.
   - At most 16 runs a day, hourly from 05:00 to 20:00 JST, from production only. The free plan allows 2,000 writes a month;
     this takes about 1,488.
   - `raw/{runId}.json.gz` is one bundle per run, deleted after 90 days. `runId` is the UTC time to the second.
