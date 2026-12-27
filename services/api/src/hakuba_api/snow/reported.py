@@ -82,7 +82,7 @@ class ReportedSnow:
     fetched_at: datetime | None = None  # when we read it; without it no value is a quadruple
 
 
-def _todays_snowfall(src: ResortSourceIds, n: NewSnowReading | None) -> ReportedNewSnow | None:
+def todays_snowfall(src: ResortSourceIds, n: NewSnowReading | None) -> ReportedNewSnow | None:
     if n is None:
         return None
     if src.restamps and n.as_of.astimezone(JST).time() < src.cutoff:
@@ -109,7 +109,7 @@ def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Rep
         if obs is not None and obs.snow_depth_cm is not None:
             # Weathernews gives no time for the depth: `now` is the half hour we read it in
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
-    new_snow = _todays_snowfall(src, page.new_snow)
+    new_snow = todays_snowfall(src, page.new_snow)
     return ReportedSnow(
         depth, forecast, page.lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
     )

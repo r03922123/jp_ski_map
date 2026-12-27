@@ -146,6 +146,22 @@ are control plane: when they fail, promotion stops and serving goes on.
 `scripts/deploy_complete.py` checks exactly this, exits 1 with the reasons if not, and writes the release record. CI's
 deploy job runs it after every promotion ([SPEC-deploy](SPEC-deploy.md), "Release gate").
 
+## Cross-check
+
+`python -m hakuba_api.snow.crosscheck <origin> <state file>` compares depth, new snow and lifts as production serves
+them with the resorts' own pages. `.github/workflows/snow-cross-check.yml` runs it hourly from 05:41 to 20:41 JST:
+the pages restamp near :08, and production reads them again from :30.
+It compares production with its source, not two sources with each other: Weathernews and SURF&SNOW print no time, so
+nothing would ever be comparable. Both sides use one parser, so this finds a stale or wrong answer, not a parsing error.
+
+- **Comparable:** read in the same half-hour window, both `asOf` on one day in Japan and at most 90 minutes apart. If
+  not, or if the page changed after production read it, a difference is INCONCLUSIVE, with the reason.
+- **PASS:** equal. **First mismatch:** INCONCLUSIVE, "unconfirmed mismatch". **FAIL:** the same field differs again on the next
+  run that can compare it. Only a pass clears a mismatch.
+- A failed field alerts once, until it passes again. A resort with no pass for 48 h alerts at most once a day.
+- Every run prints its counts with their reasons. An alert is a failed run, which emails the repo's owner.
+- When the snapshot store exists, a failed field also keeps its last good value.
+
 ## Agreed, not built
 
 - **Snapshot store:** a private Vercel Blob behind `getCurrent`, `putSnapshot` and `switchPointer`.
@@ -161,10 +177,6 @@ deploy job runs it after every promotion ([SPEC-deploy](SPEC-deploy.md), "Releas
   - The API reads `latest.json` cached, then falls back to its copy in memory, then to the snapshot shipped with the deploy.
   - Never browse or upload in the Vercel dashboard: that spends the same writes.
   - Until it exists `snapshotVersion` and the per-source fields are `null`, and the check is told `--snapshot none`.
-- **Cross-check between sources.** Compared only when both were read in one run and their `asOf` are on one day in Japan
-  and within 90 minutes; otherwise inconclusive, with the reason. A first mismatch is inconclusive too. The same field
-  wrong again on the next comparable run is a failure: one alert, and the last good value stays. Each run reports its
-  counts. A resort with no pass for 48 h alerts at most once a day.
 - **C5 Activate.** Format 2 written, and a source with a spread for `model`.
 - **C2.** The stop and line pages (`/api/bus/stops/…`, `/api/bus/lines/…`) still pick their timetables with `season.py`.
 - **C6.** The key registry with each class's limits, short negative caching (never of an upstream failure), one retry
