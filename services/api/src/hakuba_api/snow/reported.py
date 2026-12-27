@@ -34,7 +34,8 @@ class ResortSourceIds:
     hakubavalley_slug: str
     has_jsg_en: bool = False
     # The page's update time moves by machine (SPEC-api-contract, "What asOf is"), so just after
-    # midnight it can date yesterday's snowfall today. Only a stamp from the cutoff on counts.
+    # midnight it can date yesterday's snowfall and lifts today. Only a stamp from the cutoff on
+    # counts.
     restamps: bool = False
     cutoff: time = RESTAMP_CUTOFF
 
@@ -82,10 +83,19 @@ class ReportedSnow:
     fetched_at: datetime | None = None  # when we read it; without it no value is a quadruple
 
 
+def _before_cutoff(src: ResortSourceIds, as_of: datetime) -> bool:
+    """Whether this stamp may be the machine's, on yesterday's figures."""
+    return src.restamps and as_of.astimezone(JST).time() < src.cutoff
+
+
+def _todays_lifts(src: ResortSourceIds, lifts: LiftReading | None) -> LiftReading | None:
+    return None if lifts is None or _before_cutoff(src, lifts.as_of) else lifts
+
+
 def _todays_snowfall(src: ResortSourceIds, n: NewSnowReading | None) -> ReportedNewSnow | None:
     if n is None:
         return None
-    if src.restamps and n.as_of.astimezone(JST).time() < src.cutoff:
+    if _before_cutoff(src, n.as_of):
         if n.new_snow_cm > 0:
             log.warning(
                 "new snow left out, stamped before the cutoff: %s %d cm at %s, cutoff %s",
@@ -109,9 +119,9 @@ def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Rep
         if obs is not None and obs.snow_depth_cm is not None:
             # Weathernews gives no time for the depth: `now` is the half hour we read it in
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
-    new_snow = _todays_snowfall(src, page.new_snow)
+    new_snow, lifts = _todays_snowfall(src, page.new_snow), _todays_lifts(src, page.lifts)
     return ReportedSnow(
-        depth, forecast, page.lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
+        depth, forecast, lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
     )
 
 
