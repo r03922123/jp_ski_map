@@ -19,6 +19,9 @@ SOURCE_NAMES = {
 REPORTERS = frozenset(SOURCE_NAMES.values())
 NO_TIME = SOURCE_NAMES["weathernews"]  # it prints no time: the flat asOf is when we read it
 MODEL = "Open-Meteo model estimate"
+# Estimates that missed the reports too often to show: "depthCm", "newSnowCm". A test keeps this
+# equal to what ml/registry/snow_scorecard.json says.
+HIDDEN_ESTIMATES: frozenset[str] = frozenset()
 
 
 def _minute(iso: str | None) -> str | None:
@@ -89,13 +92,15 @@ def fallback(
     report: dict[str, Any], depth_cm: float | None, new_cm: float | None
 ) -> dict[str, dict[str, Any]]:
     """{"modelEstimate": …} for the figures the resort did not report; {} when it reported both or
-    the model has nothing."""
+    the model has nothing, or its scorecard hides it."""
     at = report.get("asOf")
     depth, new = _dict(report.get("depthCm")), _dict(report.get("newSnowCm"))
+    show_depth = depth_cm is None and "depthCm" not in HIDDEN_ESTIMATES
+    show_new = new_cm is None and "newSnowCm" not in HIDDEN_ESTIMATES
     figures = {
-        "summitDepthCm": depth.get("summit") if depth_cm is None else None,
-        "baseDepthCm": depth.get("base") if depth_cm is None else None,
-        "newSnowPast24hCm": new.get("past24h") if new_cm is None else None,
+        "summitDepthCm": depth.get("summit") if show_depth else None,
+        "baseDepthCm": depth.get("base") if show_depth else None,
+        "newSnowPast24hCm": new.get("past24h") if show_new else None,
     }
     known = {k: reading(v, MODEL, at, kind="model") for k, v in figures.items() if v is not None}
     return {"modelEstimate": known} if known else {}

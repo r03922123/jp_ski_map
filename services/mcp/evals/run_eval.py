@@ -68,6 +68,7 @@ class Outcome:
     cost_usd: float = 0.0  # 0 = not reported: a timed-out or crashed run gives none
     steps: list[Step] = field(default_factory=list[Step])
     started_ns: int = 0  # wall clock when the CLI started, for the trace's timeline
+    route: dict[str, Any] | None = None  # how Ask routed it; a CLI agent has no router
 
 
 def _events(lines: list[str]) -> Iterator[dict[str, Any]]:
@@ -207,7 +208,7 @@ class Grade:
 
 
 def grade_one(q: dict[str, Any], o: Outcome, *, run_l3: bool = False) -> Grade:
-    l2 = grade_l2(q, o.steps, answer=o.answer, error=o.error, called=o.called)
+    l2 = grade_l2(q, o.steps, answer=o.answer, error=o.error, called=o.called, route=o.route)
     if not run_l3:
         return Grade(l2)
     return Grade(l2, grade_l3_judge(q["question"], o.answer, o.steps, expected=q["check"]))
@@ -526,6 +527,7 @@ def load_trajectories(path: Path) -> list[Outcome]:
                 float(raw.get("cost_usd", 0.0)),
                 steps,
                 int(raw.get("started_ns", 0)),
+                raw.get("route"),
             )
         )
     return outcomes

@@ -45,6 +45,31 @@ Each snow figure is `{value, source, asOf, fetchedAt, provenance}` (`services/mc
   `services/api/tests/places/test_near_live_cascade.py`. `services/mcp/evals/check_snow_provenance.py` compares the
   deployed figures with the official pages and wants 9 of 10 resorts reporting.
 
+## Intent routing
+`hakuba_mcp/routing.py` reads a question with fixed rules, no model, and names its tool path.
+
+| Intent | Path |
+|---|---|
+| `next_bus`: the next or first bus to one resort | `search_place` → `next_buses` (without the search when the question gives a coordinate) |
+| `snow`: one resort's snow now | `snow_conditions` |
+| `stop_lines`: the lines that stop somewhere | `search_place` → `stop_lines` |
+| `open`: everything else | the agent decides |
+
+- **On doubt it says `open`.** A second wish, a comparison, a price, the last bus, a deadline, a trip back to a station, a
+  date the tool can't answer or a place outside the valley all go to the agent. A wrong path costs a wrong answer; `open`
+  costs a few tokens.
+- **In Ask** the path is enforced only with `HAKUBA_ASK_ROUTING=1`: the model must call the path's tools in order and then
+  answer. When a step fails the agent takes over. **It is off** until a live eval has run with it, because it changes what
+  users get. `stop_lines` is not one of Ask's tools, so that intent stays with the agent there.
+- **Trace:** every Ask session starts with a `route` trace: intent, path and whether it was enforced, never the question.
+  Each trace has the session's random id and its position. `python evals/session.py --mlflow <session> --at 2:4` fetches
+  only those calls, and it reads saved eval runs the same way.
+- **Invariant `route`:** the recorded intent is the one the rule gives, and an enforced path was walked in order with nothing
+  after it. A run without a router is `n/a`. Other MCP clients choose their own tools, so nothing routes them.
+- **Its own eval:** `python evals/route_eval.py`, never merged into pass^3. On 2026-12-27, right / error / abstain was
+  47 / 0 / 1 of 48 on the first run and 48 / 0 / 0 after one fix. On the 100 dev questions it fixed 27 paths, none wrong,
+  and left 73 to the agent. The 48 cases and the rules have one author, so this is dev evidence, not a blind test.
+
 ## Errors
 A tool that can't answer returns a successful JSON-RPC result with `isError: true` and the text
 `<CODE>: <what happened> Next step: <what to do>`. A failure is never an empty result. The six codes are the API's
@@ -77,7 +102,7 @@ A tool that can't answer returns a successful JSON-RPC result with `isError: tru
 
 ## Eval
 `services/mcp/evals/trip_questions.json`: 41 trip questions in English, Chinese and Japanese (12 until v4, below; 53 until the crowd estimate went on 2026-11-26, when the 12 questions whose answer was a crowd level were dropped and one became `nodata-happo-crowd`, [ADR-0011](../adr/0011-remove-crowd-estimate.md)). Each lists `required` tools, `optional` tools that are fine to call, and `check`, the expected answer written from the production tool output; an `any_of` group counts as one required tool met by any member, for facts two tools both give (snow comes from `snow_conditions` or from `rank_resorts`). `run_eval.py` runs each through headless Claude Code (`claude -p … --mcp-config … --strict-mcp-config --tools "" --allowedTools "mcp__hakuba__*" --output-format stream-json`), reads the `tool_use` events, and prints:
-- pass = L2 passes (the run finished, leaked no secret and broke none of the five invariants `snow`, `near`, `bus_times`, `gap`, `tools`) and, with `--judge`, the L3 judge passes (the outcome: the answer agrees with `check` and is usable). [ADR-0013](../adr/0013-agent-eval-invariants.md) defines the invariants. CI runs L2 on `evals/fixtures/ci_trajectories.jsonl`, on the 9 runs of `historical_failed_runs.jsonl` (rebuilt from the 2026-12-09 report, not the saved originals), and on one synthetic violation per rule (`tests/test_invariants.py`);
+- pass = L2 passes (the run finished, leaked no secret and broke none of the six invariants `snow`, `near`, `bus_times`, `gap`, `tools`, `route`) and, with `--judge`, the L3 judge passes (the outcome: the answer agrees with `check` and is usable). [ADR-0013](../adr/0013-agent-eval-invariants.md) defines the invariants. CI runs L2 on `evals/fixtures/ci_trajectories.jsonl`, on the 9 runs of `historical_failed_runs.jsonl` (rebuilt from the 2026-12-09 report, not the saved originals), and on one synthetic violation per rule (`tests/test_invariants.py`);
 - three buckets in every report: accurate / error / abstention, with a penalised score (right 1, abstention 0, error −1). `trials.py` refuses to print pass^k without them;
 - controls: `--ablate near` or `--ablate snow` takes that ability away and passes only answers that say what they can't tell; `evals/tool_selection.json` (16 questions: explicit, implicit, contextual, negative) checks which tools are called and is reported on its own, never as pass^k;
 - case files are locked (`evals/caselock.py`): a run flips `passes` and changes nothing else;

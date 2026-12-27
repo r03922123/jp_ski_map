@@ -1,0 +1,285 @@
+{
+ "model": "open-meteo-snow",
+ "use": "Governance only. Never quote these as a product claim.",
+ "targets": [
+  "jigatake/depthCm",
+  "kashimayari/depthCm",
+  "sanosaka/depthCm",
+  "goryu/depthCm",
+  "hakuba47/depthCm",
+  "happo-one/depthCm",
+  "iwatake/depthCm",
+  "tsugaike/depthCm",
+  "norikura/depthCm",
+  "cortina/depthCm",
+  "jigatake/newSnowCm",
+  "kashimayari/newSnowCm",
+  "sanosaka/newSnowCm",
+  "goryu/newSnowCm",
+  "hakuba47/newSnowCm",
+  "happo-one/newSnowCm",
+  "iwatake/newSnowCm",
+  "tsugaike/newSnowCm",
+  "norikura/newSnowCm",
+  "cortina/newSnowCm"
+ ],
+ "tolerance": {
+  "depthCm": {
+   "cm": 20,
+   "share": 0.25
+  },
+  "newSnowCm": {
+   "cm": 5,
+   "share": 0.5
+  }
+ },
+ "window": 100,
+ "minReports": 30,
+ "maxErrorShare": 0.5,
+ "note": "Targets, tolerances and limits were fixed on 2026-12-27 before the first score. They are choices, not measured.",
+ "snapshots": [
+  {
+   "asOf": "2026-12-27T22:09:00+09:00",
+   "rows": [
+    {
+     "target": "jigatake/depthCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 40,
+     "model": [
+      26.0,
+      26.0
+     ],
+     "off": -14.0,
+     "bucket": "right"
+    },
+    {
+     "target": "jigatake/newSnowCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 0.0,
+     "model": [
+      2.0,
+      2.0
+     ],
+     "off": 2.0,
+     "bucket": "right"
+    },
+    {
+     "target": "kashimayari/depthCm",
+     "reportAsOf": "2026-12-27T07:29:00+09:00",
+     "reported": 45,
+     "model": [
+      26.0,
+      26.0
+     ],
+     "off": -19.0,
+     "bucket": "right"
+    },
+    {
+     "target": "kashimayari/newSnowCm",
+     "reportAsOf": "2026-12-27T07:29:00+09:00",
+     "reported": 0.0,
+     "model": [
+      2.1,
+      2.1
+     ],
+     "off": 2.1,
+     "bucket": "right"
+    },
+    {
+     "target": "sanosaka/depthCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 30,
+     "model": [
+      2.0,
+      26.0
+     ],
+     "off": -4.0,
+     "bucket": "right"
+    },
+    {
+     "target": "sanosaka/newSnowCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 0.0,
+     "model": [
+      5.5,
+      5.5
+     ],
+     "off": 5.5,
+     "bucket": "error"
+    },
+    {
+     "target": "goryu/depthCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 80,
+     "model": [
+      16.0,
+      135.0
+     ],
+     "off": 0.0,
+     "bucket": "right"
+    },
+    {
+     "target": "goryu/newSnowCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 1.0,
+     "model": [
+      11.9,
+      11.9
+     ],
+     "off": 10.9,
+     "bucket": "error"
+    },
+    {
+     "target": "hakuba47/depthCm",
+     "reportAsOf": "2026-12-27T07:13:00+09:00",
+     "reported": 100,
+     "model": [
+      16.0,
+      133.0
+     ],
+     "off": 0.0,
+     "bucket": "right"
+    },
+    {
+     "target": "hakuba47/newSnowCm",
+     "reportAsOf": "2026-12-27T07:13:00+09:00",
+     "reported": 1.0,
+     "model": [
+      10.4,
+      10.4
+     ],
+     "off": 9.4,
+     "bucket": "error"
+    },
+    {
+     "target": "happo-one/depthCm",
+     "reportAsOf": "2026-12-27T08:27:00+09:00",
+     "reported": 110,
+     "model": [
+      16.0,
+      179.0
+     ],
+     "off": 0.0,
+     "bucket": "right"
+    },
+    {
+     "target": "happo-one/newSnowCm",
+     "reportAsOf": "2026-12-27T08:27:00+09:00",
+     "reported": 10.0,
+     "model": [
+      11.3,
+      11.3
+     ],
+     "off": 1.3,
+     "bucket": "right"
+    },
+    {
+     "target": "iwatake/depthCm",
+     "reportAsOf": "2026-12-27T10:50:00+09:00",
+     "reported": 50,
+     "model": [
+      90.0,
+      90.0
+     ],
+     "off": 40.0,
+     "bucket": "error"
+    },
+    {
+     "target": "iwatake/newSnowCm",
+     "reportAsOf": "2026-12-27T10:50:00+09:00",
+     "reported": 20.0,
+     "model": [
+      4.5,
+      4.5
+     ],
+     "off": -15.5,
+     "bucket": "error"
+    },
+    {
+     "target": "tsugaike/depthCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 120,
+     "model": [
+      16.0,
+      92.0
+     ],
+     "off": -28.0,
+     "bucket": "right"
+    },
+    {
+     "target": "tsugaike/newSnowCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 5.0,
+     "model": [
+      9.8,
+      9.8
+     ],
+     "off": 4.8,
+     "bucket": "right"
+    },
+    {
+     "target": "norikura/depthCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 50,
+     "model": [
+      16.0,
+      92.0
+     ],
+     "off": 0.0,
+     "bucket": "right"
+    },
+    {
+     "target": "norikura/newSnowCm",
+     "reportAsOf": "2026-12-27T22:08:00+09:00",
+     "reported": 5.0,
+     "model": [
+      11.9,
+      11.9
+     ],
+     "off": 6.9,
+     "bucket": "error"
+    },
+    {
+     "target": "cortina/depthCm",
+     "reportAsOf": "2026-12-27T22:09:00+09:00",
+     "reported": 110,
+     "model": [
+      54.0,
+      54.0
+     ],
+     "off": -56.0,
+     "bucket": "error"
+    },
+    {
+     "target": "cortina/newSnowCm",
+     "reportAsOf": "2026-12-27T22:09:00+09:00",
+     "reported": 10.0,
+     "model": [
+      9.8,
+      9.8
+     ],
+     "off": -0.2,
+     "bucket": "right"
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "depthCm": {
+   "right": 8,
+   "error": 2,
+   "abstain": 0,
+   "penalisedScore": 0.6,
+   "bias": -8.1,
+   "state": "shown"
+  },
+  "newSnowCm": {
+   "right": 5,
+   "error": 5,
+   "abstain": 0,
+   "penalisedScore": 0.0,
+   "bias": 2.7,
+   "state": "shown"
+  }
+ }
+}
