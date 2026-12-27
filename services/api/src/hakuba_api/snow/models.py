@@ -131,6 +131,5 @@ class SnowReport(ApiModel):
     temp_c: SummitTemps
     lifts: LiftStatus | None = None  # None: not reported today
     surface: Surface | None = None  # the resort's own report
-    # The two halves unmixed, for ResortSnow; not on this model's wire
+    # What is measured, unmixed, for ResortSnow; not on this model's wire
     reported_values: ReportedValues = Field(default_factory=ReportedValues, exclude=True)
-    model_values: ModelValues | None = Field(default=None, exclude=True)

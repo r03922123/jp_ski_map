@@ -6,11 +6,11 @@ import unittest
 from deploy_complete import reasons_incomplete
 
 STAGED = {"id": "dpl_new", "readyState": "READY"}
-HEALTH = {"buildId": "abc", "snapshotVersion": 7}
+HEALTH = {"buildId": "abc", "snapshotVersion": "hakubavalley:7"}
 
 
 class DeployComplete(unittest.TestCase):
-    def why(self, staged=STAGED, domain=STAGED, reads=(HEALTH, HEALTH), snapshot=7):
+    def why(self, staged=STAGED, domain=STAGED, reads=(HEALTH, HEALTH), snapshot="hakubavalley:7"):
         return reasons_incomplete(staged, domain, list(reads), "abc", snapshot)
 
     def test_all_three_conditions_hold(self):
@@ -23,7 +23,7 @@ class DeployComplete(unittest.TestCase):
         self.assertIn("dpl_old", self.why(domain={"id": "dpl_old"})[0])
 
     def test_one_stale_read_is_not_complete(self):
-        for stale in ({"buildId": "old"}, {"snapshotVersion": 6}):
+        for stale in ({"buildId": "old"}, {"snapshotVersion": "hakubavalley:6"}):
             for reads in ((HEALTH | stale, HEALTH), (HEALTH, HEALTH | stale)):
                 self.assertEqual(len(self.why(reads=reads)), 1)
 

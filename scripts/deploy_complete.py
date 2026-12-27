@@ -29,7 +29,7 @@ READS_APART_S = 3
 
 
 def reasons_incomplete(
-    staged: Json, domain: Json, reads: list[Json], build: str, snapshot: int | None
+    staged: Json, domain: Json, reads: list[Json], build: str, snapshot: str | None
 ) -> list[str]:
     """Empty means complete. A missing field is a reason, never a pass."""
     why: list[str] = []
@@ -63,8 +63,8 @@ def _health(origin: str) -> Json:
         return {"error": str(e)}
 
 
-def _version(text: str) -> int | None:
-    return None if text == "none" else int(text)
+def _version(text: str) -> str | None:
+    return None if text == "none" else text
 
 
 def main() -> int:

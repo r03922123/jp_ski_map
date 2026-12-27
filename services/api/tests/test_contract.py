@@ -10,7 +10,14 @@ from pydantic import ValidationError
 
 from hakuba_api import contract
 from hakuba_api.common import JST
-from hakuba_api.contract import Display, ModelEstimate, Reported, display_of, servable
+from hakuba_api.contract import (
+    Display,
+    ModelEstimate,
+    Reported,
+    display_of,
+    servable,
+    worth_showing,
+)
 from hakuba_api.main import app
 
 client = TestClient(app)
@@ -33,11 +40,22 @@ def test_a_model_can_not_pass_for_a_report_nor_a_report_for_a_model() -> None:
         ModelEstimate[int].model_validate({"source": "hakubavalley"})
 
 
-def test_lifts_are_todays_or_nothing_and_a_depth_may_be_older() -> None:
+def test_a_value_ends_with_its_day_and_leaves_its_time() -> None:
     count = Reported[int](value=9, source="hakubavalley", as_of=AT, fetched_at=AT)
-    assert servable("lifts", count, date(2026, 12, 27)) == count
-    assert servable("lifts", count, date(2026, 12, 28)) == Reported[int]()
-    assert servable("depth", count, date(2026, 12, 28)) == count
+    assert servable(count, date(2026, 12, 27)) == count
+    dropped = servable(count, date(2026, 12, 28))
+    assert (dropped.value, dropped.as_of) == (None, AT)
+
+
+def test_an_estimate_needs_a_spread_and_a_vague_one_is_left_out() -> None:
+    known = {"value": 20.0, "as_of": AT, "fetched_at": AT}
+    with pytest.raises(ValidationError, match="needs its spread"):
+        ModelEstimate[float].model_validate(known)
+    close = ModelEstimate[float].model_validate({**known, "spread": 10})
+    vague = ModelEstimate[float].model_validate({**known, "spread": 10.5})
+    assert worth_showing("newSnowPastDay", close) == close
+    assert worth_showing("newSnowPastDay", vague).value is None
+    assert worth_showing("undeclared", close).value is None
 
 
 def test_a_class_nobody_declared_is_today_only() -> None:
@@ -47,7 +65,7 @@ def test_a_class_nobody_declared_is_today_only() -> None:
 def test_today_is_the_day_in_japan() -> None:
     late = datetime.fromisoformat("2026-12-26T23:30:00+00:00")  # 08:30 on the 27th in Hakuba
     count = Reported[int](value=9, source="hakubavalley", as_of=late, fetched_at=late)
-    assert servable("lifts", count, date(2026, 12, 27)) == count
+    assert servable(count, date(2026, 12, 27)) == count
 
 
 def test_the_contract_is_served() -> None:
@@ -64,6 +82,8 @@ def test_the_contract_is_served() -> None:
     assert got["undeclaredDisplay"] == "today-only"
     lifts = next(r for r in got["displayRules"] if r["dataClass"] == "lifts")
     assert (lifts["api"], lifts["home"]) == ("today-only", "last-known-allowed")
+    assert (lifts["softTtlS"], lifts["hardLimit"]) == (1800, "next-service-date")
+    assert got["snowFormatWritten"] == 1
 
 
 def test_the_build_id_is_the_stamp_the_deploy_wrote(

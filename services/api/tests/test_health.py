@@ -16,7 +16,8 @@ def test_health_says_which_build_and_which_data_answer() -> None:
         "contractVersion": 1,
         "snapshotVersion": None,
         "sources": [
-            {"source": s, "latestAsOf": None} for s in ("hakubavalley", "weathernews", "surfsnow")
+            {"source": s, "latestAsOf": None, "partitionVersion": None, "frozen": None}
+            for s in ("hakubavalley", "weathernews", "surfsnow")
         ],
     }
 

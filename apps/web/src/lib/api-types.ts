@@ -645,6 +645,8 @@ export interface components {
         Contract: {
             /** Contractversion */
             contractVersion: number;
+            /** Snowformatwritten */
+            snowFormatWritten: number;
             /** Errorcodes */
             errorCodes: components["schemas"]["ErrorCode"][];
             /** Reportedsources */
@@ -671,8 +673,13 @@ export interface components {
             dataClass: string;
             api: components["schemas"]["Display"];
             home: components["schemas"]["Display"];
-            /** Staleafters */
-            staleAfterS: number | null;
+            /** Softttls */
+            softTtlS: number | null;
+            /**
+             * Hardlimit
+             * @constant
+             */
+            hardLimit: "next-service-date";
         };
         /**
          * ElevationProfile
@@ -748,7 +755,7 @@ export interface components {
             /** Contractversion */
             contractVersion: number;
             /** Snapshotversion */
-            snapshotVersion: number | null;
+            snapshotVersion: string | null;
             /** Sources */
             sources: components["schemas"]["SourceHealth"][];
         };
@@ -914,6 +921,8 @@ export interface components {
             fetchedAt: string | null;
             /** Value */
             value: number | null;
+            /** Spread */
+            spread: number | null;
             /**
              * Source
              * @default model
@@ -931,6 +940,8 @@ export interface components {
             fetchedAt: string | null;
             /** Value */
             value: number | null;
+            /** Spread */
+            spread: number | null;
             /**
              * Source
              * @default model
@@ -1311,7 +1322,7 @@ export interface components {
              */
             temperatureAsOf: string;
             lifts?: components["schemas"]["LiftStatus"] | null;
-            reported?: components["schemas"]["ReportedValues"];
+            reported?: components["schemas"]["ReportedValues"] | null;
             model?: components["schemas"]["ModelValues"] | null;
         };
         /**
@@ -1574,6 +1585,10 @@ export interface components {
             source: "hakubavalley" | "weathernews" | "surfsnow";
             /** Latestasof */
             latestAsOf: string | null;
+            /** Partitionversion */
+            partitionVersion: number | null;
+            /** Frozen */
+            frozen: boolean | null;
         };
         /** Step */
         Step: {

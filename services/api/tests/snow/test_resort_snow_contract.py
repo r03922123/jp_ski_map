@@ -4,10 +4,10 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from hakuba_api import contract
 from hakuba_api.catalog import load_resorts
 from hakuba_api.common import JST
 from hakuba_api.contract import Reported
-from hakuba_api.ranking import build_brief
 from hakuba_api.snow.hakubavalley import LiftReading
 from hakuba_api.snow.models import ReportedValues, SnowReport
 from hakuba_api.snow.openmeteo import HourlySeries
@@ -30,7 +30,7 @@ def model() -> SnowReport:
     times = [hour + timedelta(hours=h) for h in range(-72, 73)]
     n = len(times)
     series = HourlySeries(times, [1.0] * n, [0.5] * n, [-5.0] * n)
-    return build_report("happo-one", base=series, summit=series, now=NOW, fetched_at=NOW)
+    return build_report("happo-one", base=series, summit=series, now=NOW)
 
 
 def served(reported: ReportedSnow | None, now: datetime = NOW) -> ResortSnow:
@@ -45,73 +45,81 @@ def lifts(running: int, as_of: datetime = AS_OF) -> LiftReading:
     return LiftReading(running, 19, as_of)
 
 
+@pytest.fixture
+def activated(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What the Activate release will write."""
+    monkeypatch.setattr(contract, "SNOW_FORMAT_WRITTEN", 2)
+
+
+def full() -> ReportedSnow:
+    return ReportedSnow(
+        depth=depth(110),
+        lifts=lifts(12),
+        new_snow=ReportedNewSnow(10, AS_OF, RESORT_REPORT),
+        fetched_at=NOW,
+    )
+
+
+def values(reported: ReportedSnow | None, now: datetime = NOW) -> ReportedValues:
+    return with_reported(model(), reported, now).reported_values
+
+
+def test_format_1_is_written_and_has_none_of_the_new_fields() -> None:
+    wire = served(full()).model_dump(by_alias=True, mode="json")
+    assert not {"reported", "model"} & set(wire)
+    assert ResortSnow.model_validate(wire).reported is None
+
+
+@pytest.mark.usefixtures("activated")
+def test_what_activate_writes_reads_back_here_and_keeps_every_old_field() -> None:
+    old = resort_snow(with_reported(model(), full(), NOW), HAPPO)
+    wire = old.model_dump(by_alias=True, mode="json")
+    assert set(wire["reported"]["depth"]) == {"value", "source", "asOf", "fetchedAt"}
+    assert {"resortId", "baseDepthCm", "newSnowCm", "source", "asOf"} <= set(wire)
+    wire["model"] = {
+        "newSnowPastDay": {
+            "value": 12.0,
+            "spread": 4,
+            "asOf": NOW.isoformat(),
+            "fetchedAt": NOW.isoformat(),
+        }
+    }
+    back = ResortSnow.model_validate(wire)
+    assert back.reported == values(full())
+    assert back.model is not None and back.model.new_snow_past_day.spread == 4
+
+
 def test_nothing_reported_stays_unknown_however_much_the_model_knows() -> None:
-    snow = served(None)
-    assert snow.reported == ReportedValues()
-    assert snow.model is not None
-    assert snow.model.new_snow_past_day.value == 24.0
-    assert snow.model.new_snow_past_day.source == "model"
-    assert snow.model.new_snow_past_day.as_of == NOW.replace(minute=0)
-    assert snow.model.new_snow_past_day.fetched_at == NOW
+    assert values(None) == ReportedValues()
 
 
-def test_a_report_is_a_full_quadruple_and_the_model_stays_beside_it() -> None:
-    snow = served(
-        ReportedSnow(
-            depth=depth(110),
-            lifts=lifts(12),
-            new_snow=ReportedNewSnow(10, AS_OF, RESORT_REPORT),
-            fetched_at=NOW,
-        )
-    )
-    assert snow.reported.depth == Reported[int](
-        value=110, source="hakubavalley", as_of=AS_OF, fetched_at=NOW
-    )
-    assert snow.reported.new_snow.value == 10
-    assert snow.reported.status.value == "open"
-    assert snow.model is not None and snow.model.summit_depth.value == 50
+def test_a_report_is_a_full_quadruple() -> None:
+    got = values(full())
+    assert got.depth == Reported[int](value=110, source="hakubavalley", as_of=AS_OF, fetched_at=NOW)
+    assert (got.new_snow.value, got.status.value) == (10, "open")
 
 
 @pytest.mark.parametrize(("running", "value"), [(0, 0), (3, None)])
 def test_no_snow_on_the_ground_is_believed_of_a_closed_resort_only(
     running: int, value: int | None
 ) -> None:
-    snow = served(ReportedSnow(depth=depth(0), lifts=lifts(running), fetched_at=NOW))
-    assert snow.reported.depth.value == value
+    got = values(ReportedSnow(depth=depth(0), lifts=lifts(running), fetched_at=NOW))
+    assert got.depth.value == value
 
 
 def test_no_new_snow_is_a_report_at_an_open_resort() -> None:
     new = ReportedNewSnow(0, AS_OF, RESORT_REPORT)
-    snow = served(ReportedSnow(new_snow=new, lifts=lifts(12), fetched_at=NOW))
-    assert snow.reported.new_snow.value == 0
+    got = values(ReportedSnow(new_snow=new, lifts=lifts(12), fetched_at=NOW))
+    assert got.new_snow.value == 0
 
 
-def test_yesterdays_lifts_and_snowfall_are_not_todays_but_the_depth_stands() -> None:
-    reading = ReportedSnow(
-        depth=depth(110),
-        lifts=lifts(12),
-        new_snow=ReportedNewSnow(10, AS_OF, RESORT_REPORT),
-        fetched_at=AS_OF,
-    )
-    snow = served(reading, NOW + timedelta(days=1))
-    assert (snow.reported.lifts.value, snow.reported.new_snow.value) == (None, None)
-    assert snow.reported.depth.value == 110
+def test_yesterdays_values_are_dropped_and_their_time_kept() -> None:
+    got = values(full(), NOW + timedelta(days=1))
+    assert (got.lifts.value, got.new_snow.value, got.depth.value) == (None, None, None)
+    assert got.depth.as_of == AS_OF
 
 
 def test_a_depth_without_a_time_of_its_own_is_not_served_as_reported() -> None:
-    snow = served(ReportedSnow(depth=depth(70, WEATHERNEWS_REPORT), fetched_at=NOW))
-    assert snow.reported.depth.value is None
-    assert snow.reported_depth_cm == 70  # the older field still has it
-
-
-def test_the_brief_carries_no_model_values() -> None:
-    brief = build_brief(load_resorts(), [model()], NOW)
-    assert brief.resorts[0].model is None
-
-
-def test_the_fields_already_in_use_keep_their_wire_names() -> None:
-    wire = served(None).model_dump(by_alias=True, mode="json")
-    assert set(wire["reported"]) == {"depth", "newSnow", "lifts", "status"}
-    assert set(wire["reported"]["depth"]) == {"value", "source", "asOf", "fetchedAt"}
-    assert "newSnowPastDay" in wire["model"]
-    assert {"resortId", "baseDepthCm", "newSnowCm", "source", "asOf"} <= set(wire)
+    reading = ReportedSnow(depth=depth(70, WEATHERNEWS_REPORT), fetched_at=NOW)
+    assert values(reading).depth.value is None
+    assert served(reading).reported_depth_cm == 70  # the older field still has it

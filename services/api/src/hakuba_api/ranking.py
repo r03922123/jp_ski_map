@@ -193,7 +193,7 @@ class Brief(ApiModel):
 
 
 def reported_today(report: SnowReport, day: date) -> SnowReport:
-    """The report without the model's values, and without new snow or lifts of another day."""
+    """The report without the model's snow, and without new snow or lifts of another day."""
 
     def is_today(at: datetime | None) -> bool:
         return at is not None and at.astimezone(JST).date() == day
@@ -213,7 +213,6 @@ def reported_today(report: SnowReport, day: date) -> SnowReport:
             if depth.source == "reported"
             else depth.model_copy(update={"base": None, "summit": None}),
             "lifts": report.lifts if report.lifts and is_today(report.lifts.as_of) else None,
-            "model_values": None,
         }
     )
 
