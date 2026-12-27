@@ -7,7 +7,7 @@ from functools import cache
 
 from hakuba_api.bus.models import load_stops
 from hakuba_api.catalog import load_resorts
-from hakuba_api.common import ApiModel, Coord, TtlCache, UpstreamError, in_hakuba, km
+from hakuba_api.common import ApiModel, Coord, TtlCache, UpstreamError, in_hakuba
 from hakuba_api.places import cascade
 from hakuba_api.places.address import (
     ParsedAddress,
@@ -36,6 +36,7 @@ from hakuba_api.places.lodging import (
     readings_by_id,
     reviewed_aliases,
 )
+from hakuba_api.places.near import DistanceKind, Distances, Matrix, distances
 from hakuba_api.places.photon import nearby_photon, search_photon
 from hakuba_api.places.query import (
     FOOD_TAGS,
@@ -83,6 +84,9 @@ class Suggestion(ApiModel):
     source: str  # "index" | "photon" | "gmaps-link"
     # the UI chip the place belongs to; None for an address, a link or an unknown OSM place
     category: Category | None = None
+    # from the place the list is measured from, on the rows that are ordered by it
+    distance_m: int | None = None
+    distance_kind: DistanceKind | None = None
 
 
 @cache
@@ -158,15 +162,17 @@ def suggest(
     entries: list[Entry] | None = None,
     use_photon: bool = True,
     category: Category | None = None,
+    routing: Matrix | None = None,
 ) -> list[Suggestion]:
     """Search-as-you-type. `category` (a UI chip) keeps only that kind of place; without it a
     query like "coffee near Happo" gets its category from the words (`intent.parse_intent`).
-    Every page is deduplicated by place identity and tagged with its category."""
+    Every page is deduplicated by place identity and tagged with its category. "Nearest" means
+    on foot with `routing`, and in a straight line without it (`places/near.py`)."""
     intent = parse_intent(clean_query(query)) if category is None else None
     if category is not None or intent is not None:
-        page = _category_suggest(query, near, limit, category, intent, entries, use_photon)
+        page = _category_suggest(query, near, limit, category, intent, entries, use_photon, routing)
     else:
-        page = _name_suggest(query, near, limit, entries, use_photon)
+        page = _name_suggest(query, near, limit, entries, use_photon, routing)
     return [_tagged(s) for s in dedupe(page)][:limit]
 
 
@@ -201,6 +207,27 @@ def _anchor(text: str | None, near: Coord, index: list[Entry]) -> Coord:
     return hits[0].entry.coord if hits else near
 
 
+def _ranked(
+    entries: list[Entry], query: str, near: Coord, limit: int, routing: Matrix | None
+) -> list[Hit]:
+    """`rank`, with equally good names ordered by the walk to them."""
+    hits = rank(entries, query, near, len(entries))
+    if len(hits) < 2:
+        return hits
+    # only names as good as the last one that fits can still move onto the page
+    worst = hits[:limit][-1].score
+    hits = [h for h in hits if h.score >= worst]
+    if len({h.score for h in hits}) == len(hits):
+        return hits[:limit]  # no two alike: distance decides nothing
+    walks = distances(near, [(h.entry.id, h.entry.coord) for h in hits], routing)
+    return sorted(hits, key=lambda h: (-h.score, walks.order(h.entry.id, h.entry.coord)))[:limit]
+
+
+def _measured(s: Suggestion, walks: Distances) -> Suggestion:
+    metres, kind = walks.of(s.id, s.coord)
+    return s.model_copy(update={"distance_m": metres, "distance_kind": kind})
+
+
 def _category_suggest(
     query: str,
     near: Coord,
@@ -209,6 +236,7 @@ def _category_suggest(
     intent: Intent | None,
     entries: list[Entry] | None,
     use_photon: bool,
+    routing: Matrix | None,
 ) -> list[Suggestion]:
     index = entries if entries is not None else load_index()
     cat: Category = category or (intent.category if intent else "food")
@@ -218,9 +246,10 @@ def _category_suggest(
         pool = [e for e in index if e.kind == kind]
         anchor = _anchor(intent.anchor, near, index) if intent else near
         if intent or not text:  # "stays near goryu" or an empty box under a chip: nearest
-            pool.sort(key=lambda e: km(anchor, e.coord))
-            return [_from_entry(e) for e in pool[: limit * 2]]
-        return [_from_hit(h) for h in rank(pool, text, near, limit * 2)]
+            walks = distances(anchor, [(e.id, e.coord) for e in pool], routing)
+            pool.sort(key=lambda e: walks.order(e.id, e.coord))
+            return [_measured(_from_entry(e), walks) for e in pool[: limit * 2]]
+        return [_from_hit(h) for h in _ranked(pool, text, near, limit * 2, routing)]
     if not use_photon:
         return []
     tags = intent.tags if intent else ONSEN_TAGS if cat == "onsen" else FOOD_TAGS
@@ -246,12 +275,13 @@ def _category_suggest(
         if not named and not found:  # "no cafés" would be a guess: nobody answered
             raise
     # what the name matched keeps Photon's order; the rest goes by the distance each row shows
-    found = sorted(found, key=lambda f: km(anchor, f[0].coord))
-    return [_from_osm(p, value, anchor, cat) for p, value in named + found]
+    walks = distances(anchor, [(p.id, p.coord) for p, _ in named + found], routing)
+    found = sorted(found, key=lambda f: walks.order(f[0].id, f[0].coord))
+    return [_from_osm(p, value, walks, cat) for p, value in named + found]
 
 
-def _from_osm(p: Place, osm_value: str, anchor: Coord, cat: Category | None) -> Suggestion:
-    metres = round(km(anchor, p.coord) * 1000, -1)
+def _from_osm(p: Place, osm_value: str, walks: Distances, cat: Category | None) -> Suggestion:
+    metres, kind = walks.of(p.id, p.coord)
     label = OSM_LABELS.get(osm_value, osm_value.replace("_", " ").capitalize() or "Place")
     return Suggestion(
         id=p.id,
@@ -259,10 +289,12 @@ def _from_osm(p: Place, osm_value: str, anchor: Coord, cat: Category | None) -> 
         name=p.name,
         name_ja=None,
         coord=p.coord,
-        detail=f"{label} · {metres:.0f} m",
+        detail=f"{label} · {round(metres, -1)} m",
         match=None,
         source="photon",
         category=cat,
+        distance_m=metres,
+        distance_kind=kind,
     )
 
 
@@ -291,9 +323,17 @@ def resolve_place(place_id: str, at: Coord | None) -> Suggestion | None:
     for p, value in found:
         if p.id == place_id:
             cat = _OSM_CATEGORY.get(value) or ("stays" if p.kind != "other" else None)
-            s = _from_osm(p, value, at, cat) if cat in ("food", "onsen") else from_place(p)
-            detail = OSM_LABELS.get(value) if cat in ("food", "onsen") else s.detail
-            return s.model_copy(update={"category": cat, "detail": detail})
+            ours = cat in ("food", "onsen")
+            s = _from_osm(p, value, Distances(at), cat) if ours else from_place(p)
+            detail = OSM_LABELS.get(value) if ours else s.detail
+            return s.model_copy(
+                update={
+                    "category": cat,
+                    "detail": detail,
+                    "distance_m": None,
+                    "distance_kind": None,
+                }
+            )
     return None
 
 
@@ -313,6 +353,7 @@ def _name_suggest(
     limit: int,
     entries: list[Entry] | None,
     use_photon: bool,
+    routing: Matrix | None,
 ) -> list[Suggestion]:
     query = clean_query(query)  # pasted hotel-site URLs and page titles → the name
     if is_out_of_scope(query):
@@ -327,6 +368,7 @@ def _name_suggest(
             round(near.lng, 3),
             limit,
             use_photon,
+            routing is not None,
             id(cascade.semantic_hits),  # evals swap it: never serve another engine's page
         )
         if (cached := _suggest_cache.get(cache_key)) is not None:
@@ -337,8 +379,18 @@ def _name_suggest(
     # Nor does it know where the user looks: "ホテル" matches a hundred names equally well, and only
     # the distance tells them apart. The local ranker below goes by it.
     cascade_on = entries is None and not kind_only and parse_hakuba_address(query) is None
-    if cascade_on and (ids := cascade.cascade_page(query, min(limit, cascade.PAGE))) is not None:
-        known = {e.id: e for e in index}
+    known = {e.id: e for e in index}
+
+    def by_walk(ids: list[str]) -> list[str]:
+        here = [(i, known[i].coord) for i in ids if i in known]
+        walks = distances(near, here, routing)
+        coords = dict(here)
+        return sorted(ids, key=lambda i: walks.order(i, coords[i]) if i in coords else (True, 0))
+
+    if (
+        cascade_on
+        and (ids := cascade.cascade_page(query, min(limit, cascade.PAGE), by_walk)) is not None
+    ):
         local = dedupe(
             _resorts_first(query, near, index) + [_from_entry(known[i]) for i in ids if i in known]
         )
@@ -351,12 +403,13 @@ def _name_suggest(
     if kind_only:  # somewhere to stay before the bus stop at its door, which carries its name
         stays = [e for e in index if e.kind == "lodging"]
         others = [e for e in index if e.kind != "lodging"]
-        hits = (rank(stays, query, near, limit) + rank(others, query, near, limit))[:limit]
+        hits = _ranked(stays, query, near, limit, routing)
+        hits = (hits + _ranked(others, query, near, limit, routing))[:limit]
     else:
-        hits = rank(index, query, near, limit)
+        hits = _ranked(index, query, near, limit, routing)
     if not hits and _CHINESE_HOTEL.search(query):
         retry = _CHINESE_HOTEL.sub("ホテル", query)
-        if retry_hits := rank(index, retry, near, limit):
+        if retry_hits := _ranked(index, retry, near, limit, routing):
             query, hits = retry, retry_hits
 
     if not hits and (parsed_addr := parse_hakuba_address(query)) is not None:
@@ -373,7 +426,6 @@ def _name_suggest(
     extra = _photon_extra(query, limit, local) if use_photon else []
     page = local + extra
     seen = {s.id for s in page}
-    known = {e.id: e for e in index} if meaning else {}
 
     if meaning:
         scored_semantic: list[tuple[float, Entry]] = []
