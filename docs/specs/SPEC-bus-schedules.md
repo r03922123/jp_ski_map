@@ -328,7 +328,7 @@ the new source mapping. An upload date alone cannot establish service dates.
 ## Journeys with changes (2026-12-27)
 
 `services/api/src/hakuba_api/bus/raptor.py`: RAPTOR over the timetables above, written here rather than taken from a library. **No endpoint
-uses it yet.** It waits for the footpath data (walking times between stops, in both directions).
+uses it yet.** Walks between stops come from `data/bus/footpaths.json`, at their slow end ([SPEC-routing](SPEC-routing.md)).
 
 - Round k finds what k rides reach, up to 4. Three changes are kept, and flagged `manyChanges`.
 - The answer is every journey that no other beats on arrival, number of changes and total walking together. They stand

@@ -27,6 +27,7 @@ from hakuba_api.bus.raptor import (
     times_of,
 )
 from hakuba_api.common import JST
+from hakuba_api.routing.walk_cost import load_footpaths, slow_seconds
 
 DAY = date(2026, 12, 28)
 Point = tuple[int, int, int]  # arrival, rides, walking
@@ -301,6 +302,17 @@ def test_one_change_on_the_real_timetables_misses_nothing(valley: Network) -> No
         assert points(got) == every_journey(RUNNING, STOPS, ALIAS, *walks, at(9), {}, 2), (a, b)
         changed += any(j.changes for j in got)
     assert changed > 5
+
+
+def test_walks_between_stops_open_more_changes_and_miss_nothing(valley: Network) -> None:
+    paths = slow_seconds(load_footpaths())
+    walked = 0
+    for a, b in product(RESORTS[:3], RESORTS[6:]):
+        walks = (of_resort(a), of_resort(b))
+        got = journeys(valley, *walks, at(9), paths, max_rides=2)
+        assert points(got) == every_journey(RUNNING, STOPS, ALIAS, *walks, at(9), paths, 2), (a, b)
+        walked += any(j.rides[-1].walk_s for j in got)
+    assert walked
 
 
 def test_no_journey_leaves_before_the_start_or_misses_its_change(valley: Network) -> None:
