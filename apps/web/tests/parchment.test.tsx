@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -13,7 +14,6 @@ import { ParchmentMap } from "@/components/parchment/ParchmentMap";
 import { projector } from "@/components/parchment/project";
 import { ResortCard } from "@/components/ResortCard";
 import type { Resort, ResortSnow } from "@/lib/api";
-import catalogue from "../../../data/resorts.json";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 // the font loader is Next's build step
@@ -22,7 +22,10 @@ vi.mock("@/components/parchment/fonts", () => ({
   text: { variable: "" },
 }));
 
-const RESORTS = catalogue as unknown as Resort[];
+// read, not imported: the deploy builds apps/web without the repo's data/
+const RESORTS: Resort[] = JSON.parse(
+  readFileSync("../../data/resorts.json", "utf8"),
+);
 const LIFTS = {
   open: 3,
   total: 8,
