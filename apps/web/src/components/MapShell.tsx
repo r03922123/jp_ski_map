@@ -274,6 +274,7 @@ export function MapShell() {
     busChoice,
     busStop,
     onlyResortId,
+    busEnd,
     fromPlace,
     toPlace,
     showToBox,
@@ -302,6 +303,7 @@ export function MapShell() {
     origin,
     originName,
     busPlace,
+    busEnd,
     busChoice,
     busStop,
     showNight,
@@ -1138,6 +1140,7 @@ export function MapShell() {
                       onClear: clearTo,
                     }
                   }
+                  journeys={busResults.journeys}
                   night={busResults.night}
                   showNight={showNight}
                   onShowNightChange={setShowNight}

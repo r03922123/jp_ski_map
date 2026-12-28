@@ -521,6 +521,15 @@ export const en = {
       : "No more departures after this time today.",
   noneToResort: (free: boolean) =>
     `No ${free ? "free" : "more"} shuttles to this resort after this time.`,
+  withAChange: "With a change of bus",
+  changesCount: (n: number) => (n === 1 ? "1 change" : `${n} changes`),
+  changeHere: (time: string, stop: string) => `Change at ${stop}: ${time}`,
+  changeOnFoot: (time: string, stop: string, walk: string) =>
+    `Change: ${time}, with up to ${walk} on foot to ${stop}`,
+  findingChanges: "Looking for trips with a change…",
+  changesFailed: "Couldn't check trips with a change.",
+  noDirectToResort: (free: boolean) =>
+    `No direct ${free ? "free " : ""}shuttle to this resort after this time.`,
   noneToPlace: (free: boolean) =>
     `No ${free ? "free" : "direct"} shuttle to this place after this time.`,
   shuttlesToResorts: "Shuttles to resorts",

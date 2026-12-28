@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from hakuba_api.bus import journeys as bus_journeys
 from hakuba_api.common import Coord, km
 from hakuba_api.main import app
 from hakuba_api.routing.client import NoRouteError
@@ -16,6 +17,7 @@ from hakuba_api.routing.walk_cost import load_footpaths
 
 HAPPO, GORYU = "36.7015,137.8456", "36.6646,137.8330"
 GONDOLA, SANOSAKA = "36.70179,137.83683", "36.6282,137.84181"  # two changes, one on foot
+CORTINA, JIGATAKE = "36.77721,137.88832", "36.55807,137.80286"  # no direct bus
 MORNING = "2026-12-28T09:00:00+09:00"
 
 
@@ -116,6 +118,48 @@ def test_a_day_without_service_names_the_nearest_one(api: TestClient) -> None:
     assert (body["status"], body["code"]) == ("no_service", "NO_DATA")
     assert body["nearestServiceDate"] == "2026-12-12"
     assert body["journeys"] == []
+
+
+def test_a_trip_leaves_as_late_as_it_can_for_the_same_arrival(api: TestClient) -> None:
+    # the 08:10 from Cortina catches the same 11:20 at Happo, two hours later
+    journeys = ask(api, CORTINA, JIGATAKE, "2026-12-29T08:00:00+09:00")["journeys"]
+    trip = next(j for j in journeys if [r["routeId"] for r in j["rides"]] == ["v2", "v1"])
+    times = [(r["departs"]["at"][11:16], r["arrives"]["at"][11:16]) for r in trip["rides"]]
+    assert times == [("10:10", "10:50"), ("11:20", "12:28")]
+
+
+def test_leaving_late_never_arrives_later_or_changes_more(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def best(start: str, end: str, at: str) -> list[tuple[str, int]]:
+        found = ask(api, start, end, at)["journeys"]
+        return sorted((j["rides"][-1]["arrives"]["at"], j["changes"]) for j in found)
+
+    trips = [
+        (start, end, f"2026-12-29T{hour:02}:00:00+09:00")
+        for start, end in ((CORTINA, JIGATAKE), (GONDOLA, SANOSAKA), (GORYU, CORTINA))
+        for hour in (7, 10, 13)
+    ]
+    late = [best(*trip) for trip in trips]
+    monkeypatch.setattr(bus_journeys, "_leaving_late", lambda found, _: found)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    first_bus = [best(*trip) for trip in trips]
+    assert any(first_bus)
+    assert [set(a) for a in late] == [set(a) for a in first_bus]
+
+
+def test_free_only_leaves_out_the_paid_line(api: TestClient) -> None:
+    def lines(**more: str) -> set[str]:
+        found = ask(api, GONDOLA, CORTINA, **more)["journeys"]
+        return {r["lineId"] for j in found for r in j["rides"]}
+
+    assert "line-v" in lines()
+    assert "line-v" not in lines(freeOnly="true")
+
+
+def test_an_address_walk_says_the_time_the_route_shows(api: TestClient) -> None:
+    journey = ask(api, HAPPO, GORYU)["journeys"][0]
+    walk = journey["rides"][0]["walk"]
+    assert walk["durationS"] == walk["distanceM"]  # as StraightLines answers
 
 
 def test_no_walking_network_is_an_error_and_not_an_empty_answer() -> None:

@@ -7,6 +7,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -207,6 +208,15 @@ vi.mock("@/lib/api", async (importOriginal) => {
     // the way back to a place (SPEC-web-app v1.11): the tests read only what it was asked
     fetchBusToPlace: vi.fn(() => new Promise(() => {})),
     fetchEntranceWalks: vi.fn(async () => []),
+    fetchJourneys: vi.fn(
+      async (): Promise<api.JourneyResult> => ({
+        status: "ok",
+        code: "SERVICE_ENDED",
+        nextServiceDate: null,
+        walk: null,
+        journeys: [],
+      }),
+    ),
     fetchLodging: vi.fn(async () => []),
     skiLinesQuery: {
       queryKey: ["ski-lines"],
@@ -510,6 +520,26 @@ describe("MapShell mode", () => {
     expect(
       await screen.findByText("No more departures after this time today."),
     ).toBeInTheDocument();
+  });
+
+  it("asks for trips with a change once Bus mode has a destination", async () => {
+    vi.mocked(api.fetchJourneys).mockClear();
+    renderShell("?from=36.69736,137.85393&mode=bus");
+    await waitFor(() => expect(api.fetchBusOptions).toHaveBeenCalled());
+    expect(api.fetchJourneys).not.toHaveBeenCalled();
+    cleanup();
+
+    renderShell("?from=36.69736,137.85393&mode=bus&resort=happo-one");
+    await waitFor(() =>
+      expect(api.fetchJourneys).toHaveBeenLastCalledWith(
+        { lat: 36.69736, lng: 137.85393 },
+        happo.accessPoints[0].coord,
+        expect.any(String),
+        null,
+        null,
+        false,
+      ),
+    );
   });
 
   it("Free shuttles only asks the server again with freeOnly", async () => {

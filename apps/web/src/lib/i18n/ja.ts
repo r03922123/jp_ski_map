@@ -516,6 +516,15 @@ export const ja: Messages = {
       : "本日この時刻以降の便はありません。",
   noneToResort: (free: boolean) =>
     `この時刻以降、このスキー場への${free ? "無料" : ""}シャトルはありません。`,
+  withAChange: "乗り換えあり",
+  changesCount: (n: number) => `乗り換え${n}回`,
+  changeHere: (time: string, stop: string) => `${stop}で乗り換え: ${time}`,
+  changeOnFoot: (time: string, stop: string, walk: string) =>
+    `乗り換え: ${time}（${stop}まで徒歩で最長${walk}）`,
+  findingChanges: "乗り換えのある行き方を検索中…",
+  changesFailed: "乗り換えのある行き方を確認できませんでした。",
+  noDirectToResort: (free: boolean) =>
+    `この時刻以降、このスキー場への${free ? "無料の" : ""}直通シャトルはありません。`,
   noneToPlace: (free: boolean) =>
     `この時刻以降、この場所への${free ? "無料" : "直通"}シャトルはありません。`,
   shuttlesToResorts: "スキー場行きシャトル",
