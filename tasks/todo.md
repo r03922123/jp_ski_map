@@ -23,6 +23,10 @@ preserves older tasks, UX evidence and partial experiments.
   page by hand before each season. Preserve the reviewed manifest.
   Four stops in the master catalogue lack coordinates. Estimates have no observed
   arrival-error study. GTFS has a loop warning at two locations.
+- **Agent eval.** Since 2026-12-28 `route` takes a resort's nearest entrance, so walk labels made
+  with the main one are old. In `trip_questions_heldout.json`: `t5-walk-sunvalley-goryu` (12.4, now
+  0.4 min), `t5-walk-courtyard-happo` (25.6, now 24.2; also in the blind set), `t5-walk-misorano-happo`
+  (23.1, now 21.5). Relabel them before the next held-out run; `check_heldout.py --live` finds them.
 - **Reliability.** No physical iPhone walk, keyboard, installed-app or landscape
   acceptance. The earlier intermittent cleared-origin issue and remaining [UX findings](../docs/ux/2026-11-23-ux-panel.md)
   have no new resolution evidence.
