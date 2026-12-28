@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { Clock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { isStale, readSource, sourceTime } from "@/lib/snow-source";
+import { isStale, readSource, spanEnds } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 
 /** Before the time of a report older than 90 minutes. */
@@ -46,6 +46,9 @@ export function SourceLabel({
     forecast: t.kindForecast,
   }[from.kind];
   const stale = isStale(at, now);
+  const [start, end] = at
+    ? spanEnds({ at, until: until ?? at }, now, locale)
+    : ["", null];
   return (
     <p
       data-source-kind={from.kind}
@@ -63,15 +66,12 @@ export function SourceLabel({
         {at && (
           <>
             {" · "}
-            <time dateTime={at}>{sourceTime(at, now, locale)}</time>
-            {until &&
-              sourceTime(until, now, locale) !==
-                sourceTime(at, now, locale) && (
-                <>
-                  –
-                  <time dateTime={until}>{sourceTime(until, now, locale)}</time>
-                </>
-              )}
+            <time dateTime={at}>{start}</time>
+            {end !== null && (
+              <>
+                –<time dateTime={until}>{end}</time>
+              </>
+            )}
           </>
         )}
       </span>

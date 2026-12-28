@@ -1,3 +1,4 @@
+import { formatDuration } from "@/lib/format";
 import type { Messages } from "./en";
 
 export const ja: Messages = {
@@ -190,7 +191,8 @@ export const ja: Messages = {
   nextDepartures: "次の発車",
   noUpcomingBuses: "現在運行予定のシャトルはありません。",
   loadingDepartures: "発車時刻を読み込み中…",
-  inMinutes: (m: number) => (m <= 0 ? "まもなく" : `あと${m}分`),
+  inMinutes: (m: number) =>
+    m <= 0 ? "まもなく" : m < 60 ? `あと${m}分` : formatDuration(m * 60, "ja"),
   walkMin: (m: number) => `徒歩${m}分`,
   chipMyHotel: "宿泊先",
   setAsHotel: "宿泊先に設定",
