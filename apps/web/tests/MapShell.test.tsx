@@ -500,6 +500,16 @@ describe("MapShell mode", () => {
       expect(ends()).toEqual([second.coord]);
     });
 
+    it("keeps the flag at the nearest one when the start is cleared", async () => {
+      renderShell("?from=36.69736,137.85393&mode=walk&resort=happo-one");
+      await waitFor(() => expect(map().destination).toEqual(second.coord));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Clear starting point" }),
+      );
+      await waitFor(() => expect(map().origin).toBeNull());
+      expect(map().destination).toEqual(second.coord);
+    });
+
     it("goes to the first one when the question fails", async () => {
       vi.mocked(api.fetchEntranceWalks).mockRejectedValue(new Error("down"));
       renderShell("?from=36.69736,137.85393&mode=walk&resort=happo-one");

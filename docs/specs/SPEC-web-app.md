@@ -808,7 +808,7 @@ later. With a ranking filter that left Goryu out, it stayed on the first.
 1. A walk to a resort ends at its entrance nearest on foot from the start. `/api/matrix` says which, asked for that resort
    alone, so the ranking's filters don't decide it (this replaces v1.33 rule 2's "the ranking's nearest").
 2. Until it answers there is no route, marker or time: the panel says "Finding route…". If it fails, the walk goes to the
-   first entrance.
+   first entrance. With the start cleared, the flag stays at the entrance it was at, so the map doesn't move.
 3. The panel, the Walk tab, the map's chip and the arrival time read the same route, in Bus mode too for the tab. The
    ranked list's walk times come from the same engine.
 
