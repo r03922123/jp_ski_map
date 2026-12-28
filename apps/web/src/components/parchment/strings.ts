@@ -3,9 +3,9 @@ import type { Locale } from "@/lib/i18n";
 /** This page's own words. What a number is, and its states, come from the app's dictionary. */
 const en = {
   title: "Hakuba Valley",
-  oath: "I solemnly swear I'm chasing fresh powder.",
+  oath: "By frost and by ink: show me fresh powder.",
   oathHint: "A map is hidden in this parchment.",
-  farewell: "Tracks covered. The mountain keeps our secret.",
+  farewell: "Folded away until the next snowfall.",
   unfold: "Unfold the map",
   skip: "Skip reveal",
   fold: "Fold the map",
@@ -27,9 +27,9 @@ const en = {
 
 const ja: typeof en = {
   title: "白馬バレー",
-  oath: "我ここに誓う、新雪だけを追い求めると。",
+  oath: "霜とインクにかけて、新雪のありかを示せ。",
   oathHint: "この羊皮紙には地図が隠れています。",
-  farewell: "シュプールは消えた。秘密は山だけが知っている。",
+  farewell: "次の雪が降るまで、地図はおやすみです。",
   unfold: "地図を広げる",
   skip: "演出をスキップ",
   fold: "地図をたたむ",
