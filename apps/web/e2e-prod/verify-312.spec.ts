@@ -8,17 +8,27 @@ test("production revision", async ({ request }) => {
   console.log("production build", buildId);
   expect(buildId).toBe("754296e0bac0237e933b7b11311e7a23b0dcef22");
 });
-for (const lang of ["en","ja"]) test(lang+" late evening", async({page})=>{
- await page.clock.setFixedTime(new Date("2027-01-20T23:45:00+09:00"));
- await page.addInitScript(l=>localStorage.setItem("hakuba:locale",l),lang);
- await page.goto("/");
- await expect(page.locator("html")).toHaveAttribute("lang",lang);
- const home=page.locator("[data-right-now-departures]");
- await expect(home).toContainText(/First tomorrow|明日の始発/,{timeout:20000});
- console.log("first", (await home.innerText()).split("\n").pop());
- await page.locator("[data-resort-marker=happo-one]").click({timeout:18000});
- const status=page.locator("[data-resort-status]").first();
- await expect(status).toBeVisible({timeout:15000});
- console.log("badge", await status.innerText());
- await expect(status).not.toHaveText(/^(Open|Partly open|営業中|一部営業)$/);
+test('report and weather availability',async({request})=>{
+ for(const path of ['brief','weather','snow/resorts']){
+  const res=await request.get('/api/'+path);
+  const body=await res.json();
+  console.log(path,res.status(),res.headers()['cache-control'],body.reporting,body.code,body.source,body.resorts?.filter(r=>r.isOpen!=null).length,body.resorts?.filter(r=>r.weatherCode!=null).length,Boolean(body.radar));
+  if(!res.ok()){
+   expect(res.status()).toBe(502);
+   expect(body.code).toBe('UPSTREAM_UNAVAILABLE');
+   expect(res.headers()['cache-control']).toContain('no-store');
+  }else expect(body.resorts??body).toHaveLength(10);
+ }
+});
+for(const lang of ['en','ja']) test('morning '+lang,async({page})=>{
+ await page.addInitScript(l=>localStorage.setItem('hakuba:locale',l),lang);
+ await page.goto('/today');
+ await expect(page.locator('html')).toHaveAttribute('lang',lang);
+ const main=page.locator('main');
+ await expect(main.locator('[data-brief-resort], [role=alert]').first()).toBeVisible({timeout:30000});
+ console.log(lang,(await main.innerText()).slice(0,100));
+ if(await main.locator('[role=alert]').count()){
+ await expect(main.locator('button').first()).toBeVisible();
+ await expect(main.locator('[data-brief-resort]')).toHaveCount(0);
+ }else await expect(main.locator('[data-brief-resort]')).toHaveCount(10);
 });
