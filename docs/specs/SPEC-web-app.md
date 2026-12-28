@@ -332,13 +332,18 @@ battery) avoids putting the search bar under the notch, so no safe-area work is 
 the splash background, PNG icons 192 and 512), `app/icon.tsx` and `app/apple-icon.tsx` drawing the idle rider
 sprite on navy, and `metadata.appleWebApp` so iOS opens the home-screen icon as an app.
 
+*Amended 2026-12-28 (the owner's ask):* the icons are the Instagram picture (@hakubaskimap: mountains on a contour-map
+table), not the rider. They are PNG files: `app/apple-icon.png`, `app/icon.png` and `app/favicon.ico` for `<head>`,
+`public/icons/` for the manifest, whose maskable icon is the picture at 80% on its own navy. The names, the splash
+background and the other metadata stay.
+
 **Known limit.** iOS keeps a home-screen app's storage apart from Safari's, so saved places made in Safari
 don't appear in the home-screen app (and the reverse).
 
 **Done when.**
 - [ ] vitest: the manifest has `display: "standalone"`, `start_url: "/"` and a 192 and a 512 PNG icon whose
-  `src` the icon route serves.
-- [ ] On the dev server: `/manifest.webmanifest`, `/icon/192`, `/icon/512` and the apple icon return 200 with the
+  `src` is a file of that size.
+- [ ] On the dev server: `/manifest.webmanifest`, the icons it lists and the apple icon return 200 with the
   right content type and size; `<head>` has the manifest link, `apple-touch-icon` and
   `mobile-web-app-capable`.
 - [ ] CI checks pass and the production smoke test passes after deploy.
