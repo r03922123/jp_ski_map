@@ -161,6 +161,8 @@ describe("the morning brief", () => {
 
   it("says so when the reports can't be read", () => {
     show(null);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(screen.queryByText(/too few reports/i)).toBeNull();
     expect(screen.getByRole("alert")).toHaveTextContent("can't be read");
   });
 });

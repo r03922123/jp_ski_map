@@ -148,7 +148,12 @@ def test_search_endpoint_maps_photon_failure_to_502(photon: respx.MockRouter) ->
     response = client.get("/api/places/search", params={"q": "Hotel Hakuba"})
 
     assert response.status_code == 502
-    assert response.json() == {"error": "upstream_unavailable", "source": "photon"}
+    assert response.json() == {
+        "error": "upstream_unavailable",
+        "code": "UPSTREAM_UNAVAILABLE",
+        "message": "The data source is unavailable. Try again shortly.",
+        "source": "photon",
+    }
 
 
 # --- malformed Photon answers -------------------------------------------------
@@ -211,7 +216,12 @@ def test_search_endpoint_maps_malformed_photon_answer_to_502(photon: respx.MockR
     response = client.get("/api/places/search", params={"q": "Hotel Hakuba"})
 
     assert response.status_code == 502
-    assert response.json() == {"error": "upstream_unavailable", "source": "photon"}
+    assert response.json() == {
+        "error": "upstream_unavailable",
+        "code": "UPSTREAM_UNAVAILABLE",
+        "message": "The data source is unavailable. Try again shortly.",
+        "source": "photon",
+    }
 
 
 @pytest.mark.live

@@ -410,3 +410,29 @@ def test_ranking_compares_resorts_by_the_reported_numbers_the_card_shows(
         assert factors.snow_depth == (row["reportedDepthCm"] if dated else None)
         reported_today = row["newSnowSource"] == RESORT_REPORT
         assert factors.new_snow == (row["newSnowCm"] if reported_today else None)
+
+
+@pytest.mark.parametrize("path", ["/api/brief", "/api/snow", "/api/snow/resorts"])
+def test_reports_down_with_working_model(
+    path: str, reported: Reported, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    api = TestClient(app)
+    # Warm the real model cache with the winter fixture, then start another report slot.
+    assert api.get("/api/snow").status_code == 200
+    at(MODEL_NOW.replace(minute=31))
+    monkeypatch.setattr(snow_router, "fetch_reported", fetch_reported)
+    with respx.mock() as mock:
+        pages = mock.route().mock(side_effect=httpx.ConnectTimeout("down"))
+        response = api.get(path)
+        assert response.status_code == 502
+        assert response.json()["code"] == "UPSTREAM_UNAVAILABLE"
+        assert response.json()["source"] == "hakubavalley"
+        assert response.headers["cache-control"] == "no-store"
+        assert "No readable Hakuba Valley snow tables across 10 resorts" in caplog.text
+        # Readable tables with old dates are a genuine lack of today's reports.
+        pages.mock(
+            side_effect=None,
+            return_value=httpx.Response(200, text=page("happo").replace("2026/", "2025/")),
+        )
+        at(MODEL_NOW.replace(minute=32))
+        assert api.get(path).status_code == 200

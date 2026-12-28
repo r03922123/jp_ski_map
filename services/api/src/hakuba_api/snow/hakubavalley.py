@@ -60,6 +60,7 @@ class PageReading:
     surface: str | None  # as published: "Groomed", "Corn Snow Snow", "Icy"
     lifts: LiftReading | None
     new_snow: NewSnowReading | None = None
+    readable: bool = True  # a dated snow table may legitimately contain no figures
 
 
 class _Rows(HTMLParser):
@@ -190,6 +191,7 @@ def fetch_page(slug: str, client: httpx.Client, now: datetime) -> PageReading:
             parse_surface(r.text, now),
             parse_lifts(r.text, now),
             parse_new_snow(r.text, now),
+            readable=_table(r.text, DEPTH_HEADER) is not None,
         )
     except (httpx.HTTPError, ValueError):
-        return PageReading(None, None, None)
+        return PageReading(None, None, None, readable=False)

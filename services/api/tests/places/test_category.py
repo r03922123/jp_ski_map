@@ -239,7 +239,12 @@ def test_photon_down_is_an_error_and_never_no_cafes(
         mock.get(PHOTON_REVERSE_URL).mock(side_effect=failure)
     r = TestClient(app).get("/api/places/suggest", params={"q": "coffee near Happo"})
     assert r.status_code == 502
-    assert r.json() == {"error": "upstream_unavailable", "source": "photon"}
+    assert r.json() == {
+        "error": "upstream_unavailable",
+        "code": "UPSTREAM_UNAVAILABLE",
+        "message": "The data source is unavailable. Try again shortly.",
+        "source": "photon",
+    }
 
 
 def test_a_kind_of_place_waits_for_a_slow_photon(mock: respx.MockRouter) -> None:
