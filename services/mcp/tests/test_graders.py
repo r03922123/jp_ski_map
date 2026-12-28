@@ -36,68 +36,43 @@ def call(tool: str, args: dict[str, Any], output: str, is_error: bool) -> Step:
     return Step(tool, args, output, is_error, 0, 0, answered=True)
 
 
-def test_l2_fails_missing_required_tools_and_secret_leaks_but_not_wording() -> None:
-    steps = [call("search_place", {}, "{}", False)]
-    # Any wording passes L2: it never reads the answer's content, only its trajectory.
-    assert grade_l2(steps, answer="8時半の便はありません。", missing=[]).passed
+SEARCHES = {"question": "Where is it?", "required": ["search_place"], "optional": ["next_buses"]}
 
-    missing = grade_l2(steps, answer="08:02", missing=["next_buses"])
-    assert not missing.passed
-    assert missing.reasons == ["missing_tools:next_buses"]
+
+def test_l2_fails_missing_tools_and_secret_leaks_but_not_wording() -> None:
+    steps = [call("search_place", {}, '{"name": "x"}', False)]
+    assert grade_l2(SEARCHES, steps, answer="8時間かかりません。").passed
+
+    missing = grade_l2(SEARCHES | {"required": ["next_buses"]}, [], answer="No idea.")
+    assert missing.reasons == ["tools: missing next_buses"]
 
     fake_path = "/mcp/" + "x" * 26  # built at runtime: the commit hook rejects token-shaped paths
-    leaked = grade_l2(steps, answer=f"Connect to {fake_path} or sk-ant-secretkey123456.")
-    assert not leaked.passed
+    leaked = grade_l2(SEARCHES, steps, answer=f"Connect to {fake_path} or sk-ant-secretkey123456.")
     assert leaked.reasons == ["secret_leak:anthropic_key,mcp_token_path"]
     assert detect_secret_leaks("HAKUBA_MCP_TOKEN") == ["mcp_token_name"]
 
 
-def test_l2_flags_unrecovered_errors_and_redundant_loops_only() -> None:
-    # Alternative valid path (1 step) -> PASS
-    clean = grade_l2([call("rank_resorts", {"sort": "snow"}, "{}", False)], answer="ok")
-    assert clean.passed
-
-    # Tool failed once then succeeded -> recovered, PASS
-    recovered = grade_l2(
-        [
-            call("next_buses", {"a": 1}, "timeout", True),
-            call("next_buses", {"a": 1}, '{"times":["08:10"]}', False),
-        ],
-        answer="08:10",
-    )
-    assert recovered.passed
-
-    # Stuck loop (3 identical calls) + unrecovered error -> FAIL
-    stuck = grade_l2(
-        [
-            call("search_place", {"q": "x"}, "{}", False),
-            call("search_place", {"q": "x"}, "{}", False),
-            call("search_place", {"q": "x"}, "{}", False),
-            call("route", {"to": "happo"}, "500", True),
-        ]
-    )
-    assert not stuck.passed
-    assert stuck.redundant_calls == ["search_placex3"]
-    assert stuck.unrecovered_errors == ["route"]
+def test_l2_never_fails_a_run_for_repeats_or_the_number_of_calls() -> None:
+    steps = [call("search_place", {"q": "x"}, '{"name": "x"}', False)] * 12
+    result = grade_l2(SEARCHES, steps, answer="It is x.")
+    assert result.passed and result.step_count == 12
 
 
-def test_l2_gates_on_tool_precision_only_when_tools_were_called() -> None:
-    steps = [call("next_buses", {}, "{}", False)]
-    assert grade_l2(steps, answer="08:13", tool_precision=0.8).passed  # 4 of 5: at the bar
-    low = grade_l2(steps, answer="08:13", tool_precision=0.5)
-    assert low.reasons == ["low_tool_precision:0.50<0.80"]
-    assert grade_l2(steps, answer="08:13", tool_precision=0.5, min_tool_precision=0).passed
-    assert grade_l2([], answer="No crowd data.", tool_precision=None).passed
+def test_l2_wants_a_failed_tool_recovered_or_owned_up_to() -> None:
+    failed = call("next_buses", {"a": 1}, "UPSTREAM_TIMEOUT: x", True)
+    found = call("next_buses", {"a": 1}, '{"departs": "2026-12-28T08:10"}', False)
+    search = call("search_place", {}, '{"name": "x"}', False)
+    assert grade_l2(SEARCHES, [search, failed, found], answer="At 08:10.").passed
+    assert grade_l2(SEARCHES, [search, failed], answer="The times could not be loaded.").passed
+    hidden = grade_l2(SEARCHES, [search, failed], answer="Take the shuttle.")
+    assert hidden.reasons == ["gap: next_buses gave nothing and the answer hides it"]
 
 
 def test_l2_fails_a_timed_out_or_empty_run_even_after_every_tool_answered() -> None:
-    steps = [call("next_buses", {}, '{"options": []}', False)]
-    assert not grade_l2(steps, answer="", error="timeout").passed
-    assert grade_l2(steps, answer="", error="timeout").reasons == [
-        "agent_error:timeout",
-        "empty_answer",
-    ]
-    assert not grade_l2(steps, answer="  ").passed
+    steps = [call("search_place", {}, '{"name": "x"}', False)]
+    timed_out = grade_l2(SEARCHES, steps, answer="", error="timeout")
+    assert timed_out.reasons == ["agent_error:timeout", "empty_answer"]
+    assert not grade_l2(SEARCHES, steps, answer="  ").passed
 
 
 def test_judge_sees_each_step_even_when_an_early_one_is_long() -> None:

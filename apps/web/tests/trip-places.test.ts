@@ -5,7 +5,7 @@
  * the same rules end to end.
  */
 import { describe, expect, it } from "vitest";
-import type { BusResult, RankedResort, Resort } from "@/lib/api";
+import type { BusResult, Resort } from "@/lib/api";
 import {
   emptyState,
   type PlaceInput,
@@ -86,12 +86,9 @@ const savedHappo = saved({
   coord: { lat: 36.71, lng: 137.84 },
   kind: "resort",
 });
-const ranked = (resortId: string, accessPointId: string) =>
-  ({ resortId, accessPointId }) as RankedResort;
-
 const data: TripData = {
   resorts: { data: [happo, goryu], isLoading: false },
-  ranking: { data: undefined, isPlaceholderData: false },
+  nearest: { id: null, waiting: false },
   savedState: { ...emptyState(), places: [onsen, savedHappo] },
   showNight: false,
 };
@@ -161,14 +158,9 @@ describe("Walk's destination", () => {
       },
     },
     {
-      name: "a two-entrance resort goes to the entrance this start's ranking found nearest",
+      name: "a two-entrance resort goes to the entrance nearest this start",
       trip: link(`from=${from}&mode=walk&resort=goryu`),
-      data: {
-        ranking: {
-          data: [ranked("goryu", "goryu-iimori")],
-          isPlaceholderData: false,
-        },
-      },
+      data: { nearest: { id: "goryu-iimori", waiting: false } },
       shows: {
         target: goryuB,
         sharedTarget: goryuB,
@@ -176,20 +168,23 @@ describe("Walk's destination", () => {
       },
     },
     {
-      name: "a two-entrance resort waits for the ranking: the first entrance, and no tab time yet",
+      name: "until its nearest entrance is known, a two-entrance resort is the To place but nothing is routed or marked",
       trip: link(`from=${from}&mode=walk&resort=goryu`),
-      shows: { target: goryuA, sharedTarget: null },
+      data: { nearest: { id: null, waiting: true } },
+      shows: {
+        target: undefined,
+        sharedTarget: undefined,
+        targetWaiting: true,
+        destinationMarker: null,
+        toPlace: at(goryu, goryuA),
+        shownResortIds: [goryu.id],
+        routeKey: "",
+      },
     },
     {
-      name: "the previous start's ranking still picks the entrance, but gives no tab time",
+      name: "with no answer about the entrances, the walk goes to the first",
       trip: link(`from=${from}&mode=walk&resort=goryu`),
-      data: {
-        ranking: {
-          data: [ranked("goryu", "goryu-iimori")],
-          isPlaceholderData: true,
-        },
-      },
-      shows: { target: goryuB, sharedTarget: null },
+      shows: { target: goryuA, sharedTarget: goryuA, targetWaiting: false },
     },
     {
       name: "a point is the end at once, named Chosen place, and leaves no resort label",
@@ -446,7 +441,7 @@ it("a swap keeps the link's place ids even when neither resolved", () => {
   );
   const shown = shownTrip(trip, {
     resorts: { data: [], isLoading: false },
-    ranking: { data: undefined, isPlaceholderData: false },
+    nearest: { id: null, waiting: false },
     savedState: emptyState(),
     showNight: false,
   });

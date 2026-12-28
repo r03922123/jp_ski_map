@@ -6,9 +6,21 @@ import { useI18n } from "@/lib/i18n";
 import { isStale, readSource, sourceTime } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 
+/** Before the time of a report older than 90 minutes. */
+export function StaleClock() {
+  const { t } = useI18n();
+  return (
+    <Clock
+      role="img"
+      aria-label={t.olderThan90Min}
+      className="mr-1 inline size-3 align-[-2px]"
+    />
+  );
+}
+
 /**
  * Where a number comes from, in one form everywhere and always right under it:
- * "Reported · Weathernews · 07:00". Older than 90 minutes gets a clock (DESIGN.md).
+ * "Updated · Weathernews · 07:00", or "Reported · SURF&SNOW" without a time. Older than 90 minutes gets a clock (DESIGN.md).
  */
 export function SourceLabel({
   source,
@@ -29,7 +41,7 @@ export function SourceLabel({
   const from = readSource(source);
   if (!from) return null;
   const kind = {
-    reported: t.kindReported,
+    reported: at ? t.kindUpdated : t.kindReported,
     model: t.kindModel,
     forecast: t.kindForecast,
   }[from.kind];
@@ -44,13 +56,7 @@ export function SourceLabel({
         className,
       )}
     >
-      {stale && (
-        <Clock
-          role="img"
-          aria-label={t.olderThan90Min}
-          className="mr-1 inline size-3 align-[-2px]"
-        />
-      )}
+      {stale && <StaleClock />}
       {kind} ·{" "}
       <span className="whitespace-nowrap">
         {from.provider}

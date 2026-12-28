@@ -113,19 +113,13 @@ def test_precision_counts_a_repeated_call_with_the_same_arguments_as_waste() -> 
     assert score(q, [])["precision"] is None
 
 
-def test_l2_fails_a_question_below_the_precision_bar_but_not_a_decline() -> None:
-    q = {"id": "a", "required": ["search_place", "next_buses"], "optional": [], "check": "x"}
+def test_low_precision_is_reported_and_does_not_fail_the_question() -> None:
+    q = {"id": "a", "required": ["next_buses"], "optional": [], "check": "x"}
     at8 = {"origin": "a", "at": "08:00"}
-    steps = [step("search_place", {"q": "x"}), step("next_buses", at8), step("next_buses", at8)]
-    o = Outcome("a", "en", [s.tool for s in steps], "08:13", 3, 1.0, steps=steps)
-    g = grade_one(q, o)
-    assert not g.passed and g.l2.reasons == ["low_tool_precision:0.67<0.80"]
-    assert g.l2.tool_precision == 2 / 3
-    assert grade_one(q, o, min_tool_precision=0.6).passed
-    # a question the agent rightly answered without a tool has no precision to gate
-    decline: dict[str, Any] = {"id": "d", "required": [], "optional": [], "check": "no data"}
-    none = grade_one(decline, Outcome("d", "en", [], "I have no crowd data.", 1, 1.0))
-    assert none.passed and none.l2.tool_precision is None
+    steps = [Step("next_buses", at8, '{"x": "y"}', False, 1, 2, True)] * 3
+    o = Outcome("a", "en", [s.tool for s in steps], "It runs.", 3, 1.0, steps=steps)
+    assert grade_one(q, o).passed
+    assert summarize([q], [o])["tool_precision"] == pytest.approx(1 / 3)
 
 
 def test_any_of_needs_one_tool_of_the_group() -> None:
@@ -397,15 +391,7 @@ QUESTIONS = [
     for name in ("trip_questions.json", "trip_questions_heldout.json")
     for q in run_eval.load_questions(run_eval.HERE / name)
 ]
-TOOLS = {
-    "search_place",
-    "rank_resorts",
-    "next_buses",
-    "route",
-    "snow_conditions",
-    "stop_lines",
-    "line_stops",
-}
+TOOLS = run_eval.TOOL_NAMES
 
 
 def test_question_ids_are_unique_and_tools_are_real() -> None:

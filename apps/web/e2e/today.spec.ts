@@ -1,6 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
-import type { Brief, Resort } from "@/lib/api";
-import { briefFacts } from "@/lib/share/facts";
+import type { Brief, Resort, WeatherSnapshot } from "@/lib/api";
+import { briefFacts, closedResorts, openPick } from "@/lib/share/facts";
 import { readText } from "@/lib/share/png-text";
 
 // SPEC-share-cards: the brief against the live API's own answer.
@@ -14,6 +14,10 @@ test("the brief ranks what the resorts reported, and its story card agrees", asy
   const resorts = (await (
     await request.get("/api/resorts")
   ).json()) as Resort[];
+  const weather = (await (
+    await request.get("/api/weather")
+  ).json()) as WeatherSnapshot;
+  const closed = closedResorts(weather);
 
   const order = await page
     .locator("[data-brief-resort]")
@@ -29,7 +33,10 @@ test("the brief ranks what the resorts reported, and its story card agrees", asy
     ).toHaveText(s.newSnowCm === null ? "—" : `${s.newSnowCm}cm`);
   await expect(page.locator("[data-powder-pick]")).toHaveAttribute(
     "data-powder-pick",
-    brief.pick ?? "",
+    openPick(brief, closed).pick ?? "",
+  );
+  await expect(page.locator("[data-brief-resort] [data-closed]")).toHaveCount(
+    closed.size,
   );
 
   await page.locator("[data-share-card='today']").click();
@@ -38,7 +45,7 @@ test("the brief ranks what the resorts reported, and its story card agrees", asy
   await expect(dialog.locator("[data-share-picture='story']")).toBeVisible();
   const png = await (await request.get("/card/today?format=story")).body();
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
-  const facts = briefFacts(brief, resorts);
+  const facts = briefFacts(brief, resorts, weather, new Date());
   expect(readText(png)?.split("\n")).toEqual(
     expect.arrayContaining([
       facts.title,

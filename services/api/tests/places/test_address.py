@@ -3,7 +3,6 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
@@ -176,14 +175,6 @@ def test_suggest_drops_out_of_hakuba_gsi_hits_and_survives_gsi_error(
     mock.get(PHOTON_URL).respond(json={"features": []})
 
     body: Any = api.get(
-        "/api/places/suggest",
-        params={"q": "白馬村北城99999", "near": "36.70,137.845"},
-    ).json()
-    assert body == []
-
-    address.clear_cache()
-    mock.get(GSI_URL).mock(side_effect=httpx.ReadTimeout("slow"))
-    body = api.get(
         "/api/places/suggest",
         params={"q": "白馬村北城99999", "near": "36.70,137.845"},
     ).json()

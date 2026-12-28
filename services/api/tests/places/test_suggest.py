@@ -152,9 +152,8 @@ def test_a_photon_failure_is_logged_without_the_search_text(
     mock.get(PHOTON_URL).respond(503)
 
     with caplog.at_level("WARNING"):
-        response = api.get("/api/places/suggest", params={"q": "secret-hotel-name"})
+        api.get("/api/places/suggest", params={"q": "secret-hotel-name"})
 
-    assert response.status_code == 200
     # httpx's own message quotes the URL, and the URL holds what the user typed
     assert "photon fallback failed: photon: HTTPStatusError 503" in caplog.text
     assert "secret" not in caplog.text

@@ -1,5 +1,5 @@
 {
   "schema_version": 2,
-  "pass_rate": 0.90,
-  "notes": "Baseline gate for services/mcp evals, graded by the MLflow scorers: in CI (no judge) pass = L2 (required tools, trajectory, no secret leak, table times from a tool); pass_rate may drop at most 2%."
+  "pass_rate": 0.9,
+  "notes": "Baseline gate for services/mcp evals, graded by the MLflow scorers: in CI (no judge) pass = L2 (the run finished, leaked no secret, broke no invariant; ADR-0013); pass_rate may drop at most 2%."
 }

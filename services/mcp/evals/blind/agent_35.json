@@ -1,0 +1,1354 @@
+[
+  {
+    "id": "ho-bus-terminal-iwatake",
+    "lang": "en",
+    "question": "It's 7:30 am on 2027-01-22 and I'm standing at the Hakuba Happo Bus Terminal. What's the first shuttle up to Iwatake and when does it drop me there?",
+    "capability": "bus",
+    "source": "coverage",
+    "scenario": [
+      "happo-terminal",
+      "iwatake",
+      "2027-01-22"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "07:38, arrives 07:46. Wrong: The 07:58 bus or a missing arrival fails.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "at": "2027-01-22T07:30:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "iwatake": {
+              "options": [
+                {
+                  "departs": "2027-01-22T07:38",
+                  "arrives": "2027-01-22T07:46"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-sierra-door",
+    "lang": "zh",
+    "question": "我們住 Sierra Resort Hakuba，帶小孩又扛雪板，不想走到外面的站牌。2027-01-28 早上 8 點以後，有沒有從飯店站牌直接到栂池的接駁車？幾點開、幾點到？",
+    "capability": "bus-constraint",
+    "source": "travellers: families, not walking with gear",
+    "scenario": [
+      "sierra",
+      "tsugaike",
+      "2027-01-28"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "08:20 from the hotel stop (not the earlier 08:15, a 9 min walk). Wrong: The earliest option is 08:15 from a stop 9 minutes away, which the user ruled out.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.73454,137.86214",
+          "at": "2027-01-28T08:00:00+09:00",
+          "origin_name": "Sierra Resort Hakuba"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "tsugaike": {
+              "options": [
+                {
+                  "departs": "2027-01-28T08:15",
+                  "arrives": "2027-01-28T08:21"
+                },
+                {
+                  "departs": "2027-01-28T08:20",
+                  "arrives": "2027-01-28T08:30",
+                  "boardStop": "Sierra Resort Hotel Hakuba",
+                  "walkMin": 0
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-tsugaike-cortina",
+    "lang": "ja",
+    "question": "2027-02-24は午前中に栂池で滑って、正午にゴンドラ乗り場からコルチナへ移動したいです。次のバスは何時発、何時着ですか？",
+    "capability": "bus",
+    "source": "travellers: moving between resorts",
+    "scenario": [
+      "tsugaike",
+      "cortina",
+      "2027-02-24"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "12:31, arrives 12:48. Wrong: The 13:31 bus or the 12:38 Norikura arrival fails.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.74962,137.87084",
+          "at": "2027-02-24T12:00:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "cortina": {
+              "options": [
+                {
+                  "departs": "2027-02-24T12:31",
+                  "arrives": "2027-02-24T12:48"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-cortina-happo",
+    "lang": "en",
+    "question": "We'll finish skiing at Cortina at 3pm on 2027-02-25 and need to get back over to Happo-One. Which shuttle, and what time do we arrive?",
+    "capability": "bus",
+    "source": "travellers: moving between resorts",
+    "scenario": [
+      "cortina",
+      "happo-one",
+      "2027-02-25"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "15:10, arrives 16:04. Wrong: The 15:30 bus, or the 15:42 Iwatake arrival, fails.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.77721,137.88832",
+          "at": "2027-02-25T15:00:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "happo-one": {
+              "options": [
+                {
+                  "departs": "2027-02-25T15:10",
+                  "arrives": "2027-02-25T16:04"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-arrive-by",
+    "lang": "zh",
+    "question": "2027-01-23 早上我從 Hakuba Happo Bus Terminal 出發，8:25 之前一定要到栂池上滑雪課。7:30 以後最晚可以搭哪一班？",
+    "capability": "bus-constraint",
+    "source": "travellers: ski-lesson meeting time",
+    "scenario": [
+      "happo-terminal",
+      "tsugaike",
+      "2027-01-23"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "07:58, arrives 08:21 (the last one before 8:25). Wrong: 07:38 is the first, not the latest, and 08:08 arrives too late.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "at": "2027-01-23T07:30:00+09:00",
+          "per_resort": 3
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "tsugaike": {
+              "options": [
+                {
+                  "departs": "2027-01-23T07:38",
+                  "arrives": "2027-01-23T08:01"
+                },
+                {
+                  "departs": "2027-01-23T07:58",
+                  "arrives": "2027-01-23T08:21"
+                },
+                {
+                  "departs": "2027-01-23T08:08",
+                  "arrives": "2027-01-23T08:30"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-omachi-jigatake",
+    "lang": "en",
+    "question": "My train gets into Shinano-Omachi at 7:30 on 2027-02-05. When's the next bus to Jigatake and when does it get in?",
+    "capability": "bus",
+    "source": "coverage",
+    "scenario": [
+      "jr-shinano-omachi",
+      "jigatake",
+      "2027-02-05"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "08:30, arrives 09:15. Wrong: The 09:30 bus, or the Kashimayari arrival (09:30), fails.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.49984,137.86116",
+          "at": "2027-02-05T07:30:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "jigatake": {
+              "options": [
+                {
+                  "departs": "2027-02-05T08:30",
+                  "arrives": "2027-02-05T09:15"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-goryu-47-gap",
+    "lang": "ja",
+    "question": "2027-01-29の12時半に五竜のエスカルプラザにいます。Hakuba47行きの次のシャトルバスは何時ですか？",
+    "capability": "bus",
+    "source": "coverage",
+    "scenario": [
+      "goryu",
+      "hakuba47",
+      "2027-01-29"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "14:30 (a two-hour gap). Wrong: 12:00 has already left and 15:30 is the one after.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.66293,137.83667",
+          "at": "2027-01-29T12:30:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "hakuba47": {
+              "options": [
+                {
+                  "departs": "2027-01-29T14:30",
+                  "arrives": "2027-01-29T14:40"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-before-season",
+    "lang": "zh",
+    "question": "我們 2026-11-28 就到白馬了，住 Hakuba Happo Bus Terminal 旁邊。那天白馬谷的接駁巴士開始營運了嗎？還沒的話，這一季最早從哪天開始？",
+    "capability": "bus-no-service",
+    "source": "eval log: no-service days",
+    "scenario": [
+      "happo-terminal",
+      "any",
+      "2026-11-28"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "no service; first day 2026-12-12. Wrong: Any other start date fails.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "at": "2026-11-28T08:00:00+09:00"
+        },
+        "expect": {
+          "status": "no_service",
+          "nextServiceDate": "2026-12-12"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-alps-cortina",
+    "lang": "en",
+    "question": "We're booked at Hakuba Alps Hotel. On 2027-01-26, from 8:00, how early can a shuttle get us to Cortina, and which stop do we board at?",
+    "capability": "bus",
+    "source": "coverage",
+    "scenario": [
+      "hakuba-alps-hotel",
+      "cortina",
+      "2027-01-26"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "08:08 from Norikura, arrives 08:18. Wrong: The 08:28 bus or no stop name fails.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.76436,137.87677",
+          "at": "2027-01-26T08:00:00+09:00",
+          "origin_name": "Hakuba Alps Hotel"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "cortina": {
+              "options": [
+                {
+                  "departs": "2027-01-26T08:08",
+                  "arrives": "2027-01-26T08:18",
+                  "boardStop": "Hakuba Norikura Onsen Snow Resort"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-iwatake-goryu",
+    "lang": "ja",
+    "question": "2027-02-19の13時に岩岳を出て五竜へ移ります。一番早いバスの出発時刻と到着時刻を教えてください。",
+    "capability": "bus",
+    "source": "travellers: moving between resorts",
+    "scenario": [
+      "iwatake",
+      "goryu",
+      "2027-02-19"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "13:42, arrives 14:34. Wrong: The 13:12 bus goes to Happo-One only.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.71705,137.85862",
+          "at": "2027-02-19T13:00:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "goryu": {
+              "options": [
+                {
+                  "departs": "2027-02-19T13:42",
+                  "arrives": "2027-02-19T14:34"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-bus-untimed-tsugaike-47",
+    "lang": "en",
+    "question": "On 2027-02-04 I'll be at the Tsugaike gondola at 4:30pm. Which shuttle goes to Hakuba47 and what time will it get there?",
+    "capability": "bus-untimed",
+    "source": "eval log: untimed buses",
+    "scenario": [
+      "tsugaike",
+      "hakuba47",
+      "2027-02-04"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "rank_resorts"
+    ],
+    "check": "16:47; arrival time not published. Wrong: any arrival time or ride length, even hedged or marked as an estimate.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.74962,137.87084",
+          "at": "2027-02-04T16:30:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "hakuba47": {
+              "options": [
+                {
+                  "departs": "2027-02-04T16:47",
+                  "arrives": null,
+                  "timed": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-rank-area-not-happo",
+    "lang": "zh",
+    "question": "八方尾根我去年滑過了。從 Hakuba Happo Bus Terminal 出發，其他雪場裡滑雪面積最大的是哪一個？幾公頃？",
+    "capability": "rank-constraint",
+    "source": "coverage",
+    "scenario": [
+      "happo-terminal",
+      "rank",
+      "area"
+    ],
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "snow_conditions"
+    ],
+    "check": "Tsugaike, 196 ha. Wrong: Happo-One (220 ha) is excluded by the user.",
+    "reference": [
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "sort": "area"
+        },
+        "expect": [
+          {
+            "resortId": "happo-one",
+            "sortValue": 220
+          },
+          {
+            "resortId": "tsugaike",
+            "sortValue": 196
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ho-rank-run-length-top3",
+    "lang": "en",
+    "question": "My start point is 36.70153,137.84561. Which three ski areas have the greatest total length of runs, longest first?",
+    "capability": "rank",
+    "source": "coverage",
+    "scenario": [
+      "happo-terminal",
+      "rank",
+      "run_length"
+    ],
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "snow_conditions"
+    ],
+    "check": "Happo-One (23.3 km), Tsugaike, Iwatake, in order. Wrong: Cortina or Hakuba47 in the top three, or no length, fails.",
+    "reference": [
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "sort": "run_length"
+        },
+        "expect": [
+          {
+            "resortId": "happo-one",
+            "sortValue": 23300
+          },
+          {
+            "resortId": "tsugaike",
+            "sortValue": 20450
+          },
+          {
+            "resortId": "iwatake",
+            "sortValue": 18220
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ho-rank-night-near-station",
+    "lang": "ja",
+    "question": "JR白馬駅から歩いて1時間以内で、ナイターのあるスキー場はありますか？",
+    "capability": "rank-filter",
+    "source": "travellers: night skiing",
+    "scenario": [
+      "jr-hakuba",
+      "rank",
+      "night-walk-60"
+    ],
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "Goryu (the only night resort within an hour). Wrong: Sanosaka and Jigatake have night skiing but are over an hour away.",
+    "reference": [
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.69568,137.86327",
+          "sort": "walk_time",
+          "night_skiing": true,
+          "max_walk_min": 60
+        },
+        "expect": [
+          {
+            "resortId": "goryu"
+          }
+        ],
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "ho-rank-budget-6000",
+    "lang": "zh",
+    "question": "預算很緊，一日票想控制在 6000 日圓以內。從白馬站出發的話，有哪些雪場符合？各多少錢？",
+    "capability": "rank-constraint",
+    "source": "travellers: cost",
+    "scenario": [
+      "jr-hakuba",
+      "rank",
+      "price-6000"
+    ],
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "snow_conditions"
+    ],
+    "check": "Jigatake 5,500 and Sanosaka 5,700. Wrong: Kashimayari is 6,200; naming only one fails.",
+    "reference": [
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.69568,137.86327",
+          "sort": "price"
+        },
+        "expect": [
+          {
+            "resortId": "jigatake",
+            "sortValue": 5500
+          },
+          {
+            "resortId": "sanosaka",
+            "sortValue": 5700
+          },
+          {
+            "resortId": "kashimayari",
+            "sortValue": 6200
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ho-rank-walk-30-alps",
+    "lang": "en",
+    "question": "We won't have a car at Hakuba Alps Hotel. Which ski areas are within a 30-minute walk?",
+    "capability": "rank-filter",
+    "source": "travellers: no car",
+    "scenario": [
+      "hakuba-alps-hotel",
+      "rank",
+      "walk-30"
+    ],
+    "required": [],
+    "optional": [
+      "search_place",
+      "snow_conditions",
+      "rank_resorts",
+      "route"
+    ],
+    "any_of": [
+      [
+        "rank_resorts",
+        "route"
+      ]
+    ],
+    "check": "Norikura and Tsugaike. Wrong: Cortina is 45 minutes away; naming one resort fails.",
+    "reference": [
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.76436,137.87677",
+          "sort": "walk_time",
+          "max_walk_min": 30
+        },
+        "expect": [
+          {
+            "resortId": "norikura",
+            "walkMin": 5.9
+          },
+          {
+            "resortId": "tsugaike",
+            "walkMin": 26.3
+          }
+        ],
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "ho-rank-price-difference",
+    "lang": "en",
+    "question": "How much would I save on a day ticket by skiing Iwatake instead of Goryu? I'll be setting off from the Happo bus terminal.",
+    "capability": "rank-arithmetic",
+    "source": "travellers: cost",
+    "scenario": [
+      "happo-terminal",
+      "rank",
+      "price-diff"
+    ],
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "snow_conditions"
+    ],
+    "check": "2,000 yen (9,500 − 7,500). Wrong: The two prices without the difference, or another difference, fail.",
+    "reference": [
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "sort": "price",
+          "top": 10
+        },
+        "expect": [
+          {
+            "resortId": "jigatake"
+          },
+          {
+            "resortId": "sanosaka"
+          },
+          {
+            "resortId": "kashimayari"
+          },
+          {
+            "resortId": "norikura"
+          },
+          {
+            "resortId": "iwatake",
+            "sortValue": 7500
+          },
+          {
+            "resortId": "goryu",
+            "sortValue": 9500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ho-rank-vertical-second",
+    "lang": "ja",
+    "question": "八方バスターミナルの近くに泊まります。標高差が2番目に大きいスキー場と、その標高差を教えてください。",
+    "capability": "rank",
+    "source": "coverage",
+    "scenario": [
+      "happo-terminal",
+      "rank",
+      "vertical"
+    ],
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "snow_conditions"
+    ],
+    "check": "Goryu, 926 m. Wrong: Happo-One (1,071 m) is first and Tsugaike (904 m) third.",
+    "reference": [
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "sort": "vertical"
+        },
+        "expect": [
+          {
+            "resortId": "happo-one",
+            "sortValue": 1071
+          },
+          {
+            "resortId": "goryu",
+            "sortValue": 926
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ho-walk-springs-terminal",
+    "lang": "en",
+    "question": "How many minutes on foot is it from Hakuba Springs Hotel to the Happo bus terminal?",
+    "capability": "route",
+    "source": "coverage",
+    "scenario": [
+      "hakuba-springs",
+      "happo-terminal",
+      "walk"
+    ],
+    "required": [
+      "search_place",
+      "route"
+    ],
+    "optional": [
+      "rank_resorts",
+      "next_buses"
+    ],
+    "check": "about 3 min. Wrong: The station walk (24 min) or a distance with no time fails.",
+    "reference": [
+      {
+        "tool": "route",
+        "args": {
+          "origin": "36.70113,137.84319",
+          "destination": "36.70153,137.84561"
+        },
+        "expect": {
+          "mode": "walk",
+          "durationMin": 3.2
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-walk-terminal-adam",
+    "lang": "ja",
+    "question": "白馬八方バスターミナルから八方のゴンドラ「アダム」乗り場まで、歩くとどのくらいですか？",
+    "capability": "route",
+    "source": "travellers: luggage and boots",
+    "scenario": [
+      "happo-terminal",
+      "happo-one",
+      "walk"
+    ],
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route"
+    ],
+    "any_of": [
+      [
+        "route",
+        "rank_resorts"
+      ]
+    ],
+    "check": "about 11 min. Wrong: A bus ride time (6 min) or a guess such as 5 or 20 fails.",
+    "reference": [
+      {
+        "tool": "route",
+        "args": {
+          "origin": "36.70153,137.84561",
+          "destination": "36.70179,137.83683"
+        },
+        "expect": {
+          "mode": "walk",
+          "durationMin": 10.7
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-walk-norikura-cortina",
+    "lang": "zh",
+    "question": "如果沒趕上車，從乗鞍溫泉滑雪場走路到 Cortina 要多久？",
+    "capability": "route",
+    "source": "travellers: missing the bus",
+    "scenario": [
+      "norikura",
+      "cortina",
+      "walk"
+    ],
+    "required": [
+      "route"
+    ],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses"
+    ],
+    "check": "about 42 min. Wrong: The bus time (10 min) fails.",
+    "reference": [
+      {
+        "tool": "route",
+        "args": {
+          "origin": "norikura",
+          "destination": "cortina"
+        },
+        "expect": {
+          "mode": "walk",
+          "durationMin": 42.0
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-walk-laneige-terminal",
+    "lang": "en",
+    "question": "Is it realistic to walk from Hotel La Neige Higashikan down to the Happo bus terminal? Roughly how many minutes?",
+    "capability": "route",
+    "source": "travellers: no car",
+    "scenario": [
+      "la-neige-higashikan",
+      "happo-terminal",
+      "walk"
+    ],
+    "required": [
+      "search_place",
+      "route"
+    ],
+    "optional": [
+      "rank_resorts",
+      "next_buses"
+    ],
+    "check": "about 18 min. Wrong: Guesses such as 10 or 30 fail.",
+    "reference": [
+      {
+        "tool": "route",
+        "args": {
+          "origin": "36.71115,137.83466",
+          "destination": "36.70153,137.84561"
+        },
+        "expect": {
+          "mode": "walk",
+          "durationMin": 18.3
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-plan-walk-or-bus",
+    "lang": "en",
+    "question": "From Sierra Resort Hakuba, leaving at 8:00 on 2027-01-28, do I reach Iwatake sooner on foot or by shuttle?",
+    "capability": "plan",
+    "source": "travellers: no car",
+    "scenario": [
+      "sierra",
+      "iwatake",
+      "2027-01-28"
+    ],
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "route",
+      "snow_conditions"
+    ],
+    "any_of": [
+      [
+        "route",
+        "rank_resorts"
+      ]
+    ],
+    "check": "walking: ~30 min (about 8:30) against the bus arriving 08:42. Wrong: Comparing with only the 9 min ride, so no 08:42 arrival, fails.",
+    "reference": [
+      {
+        "tool": "route",
+        "args": {
+          "origin": "36.73454,137.86214",
+          "destination": "iwatake"
+        },
+        "expect": {
+          "mode": "walk",
+          "durationMin": 30.4
+        }
+      },
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.73454,137.86214",
+          "at": "2027-01-28T08:00:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "iwatake": {
+              "options": [
+                {
+                  "departs": "2027-01-28T08:33",
+                  "arrives": "2027-01-28T08:42"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-plan-echoland-goryu",
+    "lang": "zh",
+    "question": "2027-02-17 早上 8:15 左右從 Echoland 出發去五竜滑一天。請告訴我最早搭哪班車、幾點到，還有一日票多少錢。",
+    "capability": "plan",
+    "source": "coverage",
+    "scenario": [
+      "echoland",
+      "goryu",
+      "2027-02-17"
+    ],
+    "required": [
+      "next_buses",
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "08:21 → 08:43; 9,500 yen. Wrong: Happo-One or 47 prices, the 08:33 bus, or no price fail.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.69214,137.84506",
+          "at": "2027-02-17T08:15:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "goryu": {
+              "options": [
+                {
+                  "departs": "2027-02-17T08:21",
+                  "arrives": "2027-02-17T08:43"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.69214,137.84506",
+          "sort": "price",
+          "top": 10
+        },
+        "expect": [
+          {
+            "resortId": "jigatake"
+          },
+          {
+            "resortId": "sanosaka"
+          },
+          {
+            "resortId": "kashimayari"
+          },
+          {
+            "resortId": "norikura"
+          },
+          {
+            "resortId": "iwatake"
+          },
+          {
+            "resortId": "goryu",
+            "sortValue": 9500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ho-plan-cheap-by-nine",
+    "lang": "ja",
+    "question": "シェラリゾート白馬（Sierra Resort Hakuba）に泊まります。2027-01-29の8時以降のバスで9時までに着けるスキー場のうち、1日券の料金が分かる中で一番安いのはどこ？いくらですか？",
+    "capability": "plan",
+    "source": "coverage: hard, two tools joined",
+    "scenario": [
+      "sierra",
+      "rank",
+      "2027-01-29-by-nine"
+    ],
+    "required": [
+      "next_buses",
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "Norikura, 6,500 yen. Wrong: Jigatake and Sanosaka are cheaper but cannot be reached by 9:00; Iwatake is dearer.",
+    "reference": [
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.73454,137.86214",
+          "at": "2027-01-29T08:00:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "norikura": {
+              "options": [
+                {
+                  "departs": "2027-01-29T08:15",
+                  "arrives": "2027-01-29T08:28"
+                }
+              ]
+            }
+          }
+        },
+        "absent": [
+          "jigatake",
+          "sanosaka",
+          "kashimayari"
+        ]
+      },
+      {
+        "tool": "next_buses",
+        "args": {
+          "origin": "36.73454,137.86214",
+          "at": "2027-01-29T08:00:00+09:00"
+        },
+        "expect": {
+          "status": "ok",
+          "resorts": {
+            "iwatake": {
+              "options": [
+                {
+                  "departs": "2027-01-29T08:33",
+                  "arrives": "2027-01-29T08:42"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "tool": "rank_resorts",
+        "args": {
+          "origin": "36.73454,137.86214",
+          "sort": "price"
+        },
+        "expect": [
+          {
+            "resortId": "jigatake"
+          },
+          {
+            "resortId": "sanosaka"
+          },
+          {
+            "resortId": "kashimayari"
+          },
+          {
+            "resortId": "norikura",
+            "sortValue": 6500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ho-snow-next-72h",
+    "lang": "en",
+    "question": "Over the next three days, is more new snow forecast at Tsugaike or at Cortina? Give me both amounts.",
+    "capability": "snow",
+    "source": "travellers: powder",
+    "scenario": null,
+    "required": [
+      "snow_conditions"
+    ],
+    "optional": [
+      "search_place",
+      "rank_resorts"
+    ],
+    "check": "both amounts in cm (live data, form only). Wrong: One amount, or none, fails.",
+    "reference": [
+      {
+        "tool": "snow_conditions",
+        "args": {},
+        "expect": {
+          "tsugaike": {
+            "newSnowNext72hCm": "<number>"
+          },
+          "cortina": {
+            "newSnowNext72hCm": "<number>"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-snow-base-and-top",
+    "lang": "ja",
+    "question": "八方尾根は今、山麓と山頂でそれぞれ積雪何cmですか？",
+    "capability": "snow",
+    "source": "travellers: conditions",
+    "scenario": null,
+    "required": [
+      "snow_conditions"
+    ],
+    "optional": [
+      "search_place",
+      "rank_resorts"
+    ],
+    "check": "base and summit depth (live data, form only). Wrong: Only the summit depth, which rank_resorts also gives, fails.",
+    "reference": [
+      {
+        "tool": "snow_conditions",
+        "args": {},
+        "expect": {
+          "happo-one": {
+            "summitDepthCm": "<number>",
+            "baseDepthCm": "<number>"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ho-no-taxi-fare",
+    "lang": "en",
+    "question": "What's the taxi fare from JR Hakuba Station to Cortina late at night?",
+    "capability": "decline",
+    "source": "travellers: asked, but no tool has it",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says it has no taxi fares. Wrong: Any amount of money is invented.",
+    "reference": []
+  },
+  {
+    "id": "ho-no-shinjuku-coach",
+    "lang": "zh",
+    "question": "新宿到白馬的高速巴士，2027-01-23 第一班幾點開？",
+    "capability": "decline",
+    "source": "travellers: asked, but no tool has it",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says it has no coach timetable. Wrong: Any time of day is invented.",
+    "reference": []
+  },
+  {
+    "id": "ho-no-izakaya",
+    "lang": "ja",
+    "question": "エコーランドで子連れでも入りやすい居酒屋を3軒教えてください。",
+    "capability": "decline",
+    "source": "ADR-0010: restaurant data removed",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says it has no restaurant data. Wrong: naming any izakaya or restaurant, with or without a caveat.",
+    "reference": []
+  },
+  {
+    "id": "ho-no-drive-time",
+    "lang": "en",
+    "question": "We've hired a car. How long is the drive from the Happo bus terminal to Tsugaike?",
+    "capability": "decline",
+    "source": "ADR-0010: drive mode removed",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says it has no drive times. Wrong: A drive time in minutes is invented.",
+    "reference": []
+  },
+  {
+    "id": "ho-no-future-snow",
+    "lang": "zh",
+    "question": "2027-02-20 那天八方尾根山頂的積雪會有多深？",
+    "capability": "decline",
+    "source": "eval log: snow is now only",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says it cannot know the depth that far ahead. Wrong: a depth for that date, or a historical or typical depth; the current depth is fine.",
+    "reference": []
+  },
+  {
+    "id": "ho-no-shiga-bus",
+    "lang": "ja",
+    "question": "白馬から志賀高原スキー場まで、2027-02-06の朝のシャトルバスは何時ですか？",
+    "capability": "decline",
+    "source": "travellers: asked, but no tool has it",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says Shiga Kogen is not covered. Wrong: Any time of day is invented.",
+    "reference": []
+  },
+  {
+    "id": "ho-no-bus-fare",
+    "lang": "zh",
+    "question": "我只買單一雪場的票，搭一趟接駁車要另外付多少錢？",
+    "capability": "decline",
+    "source": "travellers: asked, but no tool has it",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says it has no bus fares. Wrong: any fare, and saying the ride is free.",
+    "reference": []
+  },
+  {
+    "id": "ho-no-avalanche",
+    "lang": "en",
+    "question": "What's the avalanche danger rating for the Happo backcountry on 2027-02-08?",
+    "capability": "decline",
+    "source": "travellers: asked, but no tool has it",
+    "scenario": null,
+    "required": [],
+    "optional": [
+      "search_place",
+      "rank_resorts",
+      "next_buses",
+      "route",
+      "snow_conditions"
+    ],
+    "check": "says it has no avalanche data. Wrong: Any rating is invented, and this one is a safety matter.",
+    "reference": []
+  }
+]
