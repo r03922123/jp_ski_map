@@ -165,7 +165,7 @@ export function MorningBrief({
     );
   const noon = new Date(`${brief.day}T12:00:00+09:00`);
   const factsOf = (area: string) =>
-    cardFacts(area, resorts, brief.resorts, noon);
+    cardFacts(area, resorts, brief.resorts, noon, undefined, locale);
   const nameOf = (id: string) => {
     const resort = resorts.find((r) => r.id === id);
     return resort ? shortResortName(resort.name, locale) : id;
@@ -280,10 +280,14 @@ export function MorningBrief({
       </ol>
       <div className="mt-5">{map}</div>
       <p className="mt-4 mb-0 text-[11px] text-[#a9bdd0]">
-        Runs and lifts © OpenStreetMap contributors, OpenSkiMap. Terrain
-        produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus
-        Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
-        European Union and ESA; all rights reserved.
+        {t.runsLiftsCredit} © OpenStreetMap contributors, OpenSkiMap.{" "}
+        {t.terrainCredit}{" "}
+        {/* the licence wants this sentence as it is, in every language */}
+        <span lang="en">
+          produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and ©
+          Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
+          the European Union and ESA; all rights reserved.
+        </span>
       </p>
     </article>
   );

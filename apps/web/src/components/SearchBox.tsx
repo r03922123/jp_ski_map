@@ -197,6 +197,7 @@ export function SearchBox({
 }) {
   const { locale, t } = useI18n();
   const touch = useCoarsePointer();
+  const [original, setOriginal] = useState("");
   const [text, setText] = useState("");
   const [internalCategory, setInternalCategory] =
     useState<SearchCategory | null>(null);
@@ -238,6 +239,7 @@ export function SearchBox({
     committed.current = label ?? "";
     // the name of the last pick can come late: it must not replace the next place being typed
     if (typed && document.activeElement === inputRef.current) return;
+    setOriginal("");
     setTyped(false);
     if (label) setText(label);
     // a box that mirrors the app (the To box) empties when the app clears it
@@ -321,6 +323,7 @@ export function SearchBox({
       inputRef.current?.blur();
     rememberRecent(s);
     setRecent(loadRecent());
+    setOriginal("");
     setTyped(false);
     setText(name);
     setOpen(false);
@@ -329,6 +332,7 @@ export function SearchBox({
 
   function restoreDraft() {
     dropFoldedCategory();
+    setOriginal("");
     setTyped(false);
     setText(committed.current);
     setOpen(false);
@@ -348,6 +352,7 @@ export function SearchBox({
     inputRef.current?.blur();
     dropFoldedCategory();
     setText(committed.current);
+    setOriginal("");
     setTyped(false);
     setOpen(false);
     setActive(-1);
@@ -390,6 +395,9 @@ export function SearchBox({
         // Form-filling extensions tag search inputs (e.g. data-sharkid) before hydration.
         suppressHydrationWarning
         type="search"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
         disabled={disabled}
         role="combobox"
         aria-label={ariaLabel}
@@ -403,6 +411,9 @@ export function SearchBox({
         className={`peer w-full rounded-full border bg-background py-2 text-ellipsis ${text ? "pr-10" : "pr-2"} not-focus:text-transparent text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen || searchIcon ? "pl-9" : "pl-4"}`}
         value={text}
         onChange={(e) => {
+          const replacement =
+            (e.nativeEvent as InputEvent).inputType === "insertReplacementText";
+          setOriginal(replacement && typed && live ? text : "");
           setTyped(true);
           setText(e.target.value);
           setOpen(true);
@@ -491,6 +502,21 @@ export function SearchBox({
               }}
               className="rounded-xl bg-background p-1 shadow-lg md:hidden"
             />
+          )}
+          {original && live && (
+            <button
+              type="button"
+              className="block w-full break-words rounded-xl border bg-background px-4 py-2 text-left text-sm shadow-lg"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setText(original);
+                setOriginal("");
+                setActive(-1);
+                inputRef.current?.focus();
+              }}
+            >
+              {t.restoreSpelling(original)}
+            </button>
           )}
           {failed && (
             // in the panel, or the chips would lie over it on a phone
