@@ -61,6 +61,24 @@ GENERIC = frozenset(
     }
 )  # fmt: skip
 
+# Names people type for a resort that its own data doesn't start with ("白馬八方尾根スキー場").
+RESORT_ALIASES = {
+    "happo-one": ["八方尾根"],
+    "goryu": ["五竜"],
+    "iwatake": ["岩岳"],
+    "tsugaike": ["つがいけ", "栂池高原"],
+    "norikura": ["乗鞍温泉"],
+    "cortina": ["コルチナ"],
+    "sanosaka": ["さのさか"],
+    "kashimayari": ["鹿島槍"],
+    "jigatake": ["爺ガ岳"],
+    "hakuba47": ["白馬47"],
+}
+RESORT_AREAS = (
+    "happo", "goryu", "iwatake", "tsugaike", "norikura", "cortina", "sanosaka", "kashimayari",
+    "jigatake",
+)  # fmt: skip
+
 # Generic words that say a query wants somewhere to stay. "resort", "house" and "onsen" are
 # left out because ski resorts and baths use them too.
 LODGING_WORDS = frozenset(
@@ -159,6 +177,19 @@ def distinctive(tokens: list[str]) -> list[str]:
     return [t for t in tokens if t not in GENERIC]
 
 
+def asks_for_resort(tokens: list[str]) -> bool:
+    """Whether the words name an area or a resort and nothing else, also half typed: "goryu",
+    "gory", "八方". Two characters are enough in Japanese, three in Latin letters."""
+    words = distinctive(tokens)
+    if len(words) != 1:
+        return not words
+    word = words[0]
+    if word.isascii():
+        return len(word) >= 3 and any(area.startswith(word) for area in RESORT_AREAS)
+    names = [normalize(n) for aliases in RESORT_ALIASES.values() for n in aliases]
+    return len(word) >= 2 and any(n.startswith(word) for n in names)
+
+
 def only_lodging_words(query: str) -> bool:
     """Whether the query names a type of lodging and nothing else: "hotel", "ホテル"."""
     words = [KANA_LODGING_WORDS.get(t, t) for t in tokenize(normalize(query))]
@@ -252,9 +283,9 @@ def _span(q: str, name: str) -> tuple[int, int] | None:
 
 def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]:
     q = normalize(query)
-    # Only area/generic words ("iwatake", "goryu"): the user means the well-known place,
+    # Only area/generic words ("iwatake", "gory"): the user means the well-known place,
     # so resorts come before nearer lodges and stops, like Google's prominence ranking.
-    boost_resorts = not distinctive(tokenize(q))
+    boost_resorts = asks_for_resort(tokenize(q))
     hits: list[Hit] = []
     for e in entries:
         names = [e.name, *(([e.name_ja]) if e.name_ja else []), *e.aliases]
@@ -294,7 +325,17 @@ def build_index(
             )
     for r in resorts:
         base = r.access_points[0]
-        entries.append(Entry(r.id, "resort", r.name.en, r.name.ja, [], base.coord, "Ski resort"))
+        entries.append(
+            Entry(
+                r.id,
+                "resort",
+                r.name.en,
+                r.name.ja,
+                RESORT_ALIASES.get(r.id, []),
+                base.coord,
+                "Ski resort",
+            )
+        )
         if len(r.access_points) > 1:
             for ap in r.access_points:
                 entries.append(

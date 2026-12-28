@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A resort found by search** opens on the 3D table like one picked from the list, with the panel out of the way.
 - **The lake above Tsugaike** has its English name, Hakuba Oike Pond, on the parchment map.
 - **Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.
+- **Search finds a resort before its name is finished**, and by its short Japanese name. "gory", "hap", "八方" and "五竜" used to give bus stops and lodges, some without the resort at all.
 - **English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.
 - **Offline snow says its own day.** The strip gives the resorts' report times, with the date once the day has passed, not the time of the last download. An old report is no longer called today's snow.
 - **"Closed" only from a recent answer.** After a failed request the home page could call a resort closed from a copy hours old. A status over 90 minutes old is no longer shown.
