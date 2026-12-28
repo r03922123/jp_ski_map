@@ -1,7 +1,8 @@
 import { cn } from "cn";
+import { StaleClock } from "@/components/SourceLabel";
 import { useI18n } from "@/lib/i18n";
 import { headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
-import { sourceTime } from "@/lib/snow-source";
+import { isStale, isToday, readSource, sourceTime } from "@/lib/snow-source";
 
 /** A model's centimetres, whole: a decimal would claim a precision it doesn't have. */
 export const estimatedCm = (cm: number) =>
@@ -42,29 +43,56 @@ export function NewSnow({
   );
 }
 
-/** What the number is, in words: "New snow today" is the resort's, "24 h" the model's. */
+/**
+ * What the number is, in words: "New snow today" is the resort's, "24 h" the model's. Given the
+ * time now, a report from another day is no longer called today's.
+ */
 export function useNewSnowName(): (
   snow: ResortSnow | null | undefined,
+  now?: Date,
 ) => string {
   const { t } = useI18n();
-  return (snow) =>
-    headlineNewSnow(snow)?.reported ? t.newSnowToday : t.newSnow24h;
+  return (snow, now) => {
+    if (!snow || !headlineNewSnow(snow)?.reported) return t.newSnow24h;
+    return now && !isToday(snow.newSnowAsOf, now)
+      ? t.newSnowOldDay
+      : t.newSnowToday;
+  };
 }
 
-/** When a resort last updated its report, under its name: the time its page and its map label give too. */
+/**
+ * Whose report a row shows and when it was updated, under the resort's name: the time its page
+ * and its map label give too. Older than 90 minutes gets a clock.
+ */
 export function ReportTime({
   snow,
   now,
+  wrap = false,
 }: {
   snow: ResortSnow | undefined;
   now: Date;
+  /** the row may grow: the time takes a line of its own before the source is cut */
+  wrap?: boolean;
 }) {
   const { locale, t } = useI18n();
   if (!snow || snow.depthSource !== "reported") return null;
   return (
-    // in a narrow column the word gives way, never the time
-    <span className="flex min-w-0 gap-1 text-[11px] leading-4 tracking-tight text-mute">
-      <span className="truncate">{t.kindUpdated}</span>
+    // in a narrow column the source gives way, never the time
+    <span
+      className={cn(
+        "flex min-w-0 gap-x-1 text-[11px] leading-4 tracking-tight text-mute",
+        wrap && "flex-wrap",
+      )}
+    >
+      <span className="sr-only">{t.kindUpdated}</span>
+      {isStale(snow.asOf, now) && (
+        <span className="-mr-1 shrink-0">
+          <StaleClock />
+        </span>
+      )}
+      <span className="truncate" data-row-source>
+        {readSource(snow.source)?.provider}
+      </span>
       <time dateTime={snow.asOf} className="shrink-0">
         {sourceTime(snow.asOf, now, locale)}
       </time>

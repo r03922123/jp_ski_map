@@ -18,14 +18,14 @@ The API does every sum and every rule; the web only draws what it is given.
 | Hour by hour | Temperature | Snow, wind | Above the strip | The strip is left out |
 | Map pin | Name and one number, the reported depth (never a model's) | A grey dot when closed | On the resort page | "—" |
 | Ranking row (64px, taller when a name or walk time takes two lines) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Each resort's own time under its name; sources under the list | "—" |
-| Home row (48px) | Snow depth, the number on its map pin | New snow, lifts n/m, ride time of the next bus; "Closed" in words | Each resort's own time under its name; sources under the list | "—" |
+| Home row (48px, taller where source and time need two lines) | Snow depth, the number on its map pin | New snow, lifts n/m, ride time of the next bus; "Closed" in words | Each resort's own time under its name; sources under the list | "—" |
 | Departure row (56px) | Minutes until it leaves | Line, where to, clock time | – | A bus that has left fades to 40% |
 | Chosen trip | Whole time (32px) | One bar, a coloured piece a leg | – | A leg with no time gets an even share |
 
 The resort opens as a half sheet (snow depth, summit, slope); "Full report" gives the whole page. The home sheet has
 three stages: 18% the next departure, 52% and 92% that and today's snow ([T9](SPEC-hakuba-table.md)). From 768 px wide all of it stands in one
-380 px column beside the map. Offline, a 28 px strip on top gives the time of the data, and countdowns become the
-saved clock times, marked "cached".
+380 px column beside the map. Offline, a 28 px strip on top gives the reports' own times, oldest to newest and with
+their day once it has passed, and countdowns become the saved clock times, marked "cached".
 
 - New snow has one figure everywhere (`headlineNewSnow`): the resort's, called "New snow today", else the model's,
   called "New snow, 24 h", light, grey and with "est." beside it. The resort page shows it since 2026-12-26 (owner); from
@@ -37,7 +37,19 @@ saved clock times, marked "cached".
   catalogue's count (23). They never share a label.
 - A depth reported at one point is drawn with that point's name (黒菱). Its height isn't published, so its pin sits
   at mid-slope, is labelled with the name, and never says "base" or "summit".
-- Older than 90 minutes: the number turns grey and its source gets a clock.
+- A row names its source beside its time ("hakubavalley.com 07:44"). A map label's source is in its accessible name and
+  on the resort's page.
+- Older than 90 minutes: the number turns grey and its source gets a clock. In a row, new snow, depth and lifts turn
+  grey together, by the time under the resort's name.
+- A report from another day is never called today's: the home heading is "Last reported snow" when no report is from
+  today, and `/today` read later is the "Hakuba morning report".
+- Who is open or closed is said only from a `/api/weather` answer of the last 90 minutes. A failed request brings back
+  the kept answer whatever its age: on 2026-12-28 Norikura read "Closed" after it had opened.
+
+## Offline (`apps/web/public/sw.js`)
+- One app shell per build (`/sw.js?build=<id>`); the one before stays until the next build. Besides the base data, the
+  newest 60 API answers are kept.
+- A page that was never opened says "This page isn't saved for offline". Only `/` falls back to the map.
 - In season with no lift running by the resort's own count, the status is "No lifts running", not "Open".
 - An untimed bus has no countdown: its known time is at another stop.
 - The words are fixed: "Reported" (回報), "Model estimate" (模型估計), "Forecast" for Weathernews' forecast.

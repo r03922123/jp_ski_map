@@ -56,6 +56,7 @@ import {
   type Suggestion,
   skiDaysQuery,
   weatherQuery,
+  withoutOldStatus,
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
 import { markStarted } from "@/lib/boot-watchdog";
@@ -237,6 +238,14 @@ export function MapShell() {
   });
 
   const weather = useQuery(weatherQuery);
+  const now = useNow(60_000);
+  const weatherAt = weather.data?.asOf ?? null;
+  const weatherOld = isStale(weatherAt, now);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again when it grows old, not each minute
+  const weatherShown = useMemo(
+    () => withoutOldStatus(weather.data, now),
+    [weather.data, weatherOld],
+  );
   const { byResort: snowByResort, waiting: snowWaiting } = useResortSnow();
   const lodgingPins = useLodging(view);
   const { ranking, rankingState } = useRanking(mode, origin, rankOptions);
@@ -474,7 +483,7 @@ export function MapShell() {
   useBackToClose(piloting, session.exitPilot);
   const card = useMapCard({
     resorts: resorts.data,
-    weather: weather.data,
+    weather: weatherShown,
     snowByResort,
     piloting,
     onResortDirections: (id) => {
@@ -584,7 +593,7 @@ export function MapShell() {
       resort,
       snow: (resort && snowByResort.get(resort.id)) ?? null,
       isOpen:
-        weather.data?.resorts.findLast((w) => w.resortId === resort?.id)
+        weatherShown?.resorts.findLast((w) => w.resortId === resort?.id)
           ?.isOpen ?? null,
       onDetails: () => resort && openFromLine(resort.id),
     };
@@ -681,14 +690,11 @@ export function MapShell() {
 
   // this hour on the table (T7): where the sun is, and the weather unless it is old
   const skiDays = useQuery({ ...skiDaysQuery, enabled: in3D });
-  const now = useNow(in3D ? 60_000 : null);
   const forecast =
     skiDays.data?.find((d) => d.resortId === SUN_RESORT) ?? skiDays.data?.[0];
   // an answer kept offline from before the API sent the sun has none
   const hours = (forecast?.hours ?? []).filter((h) => h.sun);
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
-  const weatherAt = weather.data?.asOf ?? null;
-  const weatherOld = isStale(weatherAt, now);
   const airNow = useMemo(
     () => (weatherOld ? [] : (weather.data?.resorts ?? [])),
     [weatherOld, weather.data],
@@ -1225,7 +1231,7 @@ export function MapShell() {
         onTiles={() => setTiles(true)}
         terrainStyle={layers.style}
         slimSheet={slimSheet}
-        weather={weather.data ?? null}
+        weather={weatherShown ?? null}
         snowByResort={snowByResort}
         snowWaiting={snowWaiting}
         resorts={resorts.data ?? []}

@@ -15,7 +15,7 @@ export const RELOADED_KEY = "hakuba:boot-reloaded";
 
 /**
  * Seconds without a sign of life, counted while the tab is visible. A busy main thread doesn't
- * count them, nor does a phone asleep. SPEC-web-app v1.42 has the slow loads they were set by.
+ * count them, nor does a phone asleep. SPEC-web-app v1.43 has the slow loads they were set by.
  */
 export const BOOT_LIMITS = {
   /** After the last chunk that arrived, while the page still loads. */

@@ -79,6 +79,7 @@ export const ja: Messages = {
   summitTemps: "山頂の気温",
   wind: "風",
   mostNewSnow: "本日の新雪の最多（スキー場報告）",
+  mostNewSnowOld: "最終報告での新雪の最多",
   mostNewSnowModel: "新雪の最多（過去24時間、モデル推定）",
   sunUp: (deg: number) => `太陽高度 ${deg}°`,
   panelsBack: "検索・今日",
@@ -166,6 +167,7 @@ export const ja: Messages = {
   chipMyHotel: "宿泊先",
   setAsHotel: "宿泊先に設定",
   todaysSnow: "本日の積雪",
+  lastSnow: "最終報告の積雪",
   topResortsBySnow: "積雪トップのスキー場",
   openNow: "営業中",
   closedNow: "クローズ",
@@ -219,6 +221,7 @@ export const ja: Messages = {
   kindForecast: "予報",
   olderThan90Min: "90分以上前の情報",
   newSnowToday: "本日の新雪",
+  newSnowOldDay: "新雪（以前の報告）",
   newSnow24h: "24時間の新雪",
   newSnowWord: "新雪",
   estimateNote: (label: string) =>
@@ -350,7 +353,7 @@ export const ja: Messages = {
   connectAiAssistant: "AIアシスタントと連携",
 
   // Offline (T5)
-  offlineCachedAsOf: (hhmm: string) => `オフライン · ${hhmm}時点のデータ`,
+  offlineSnowAsOf: (when: string) => `オフライン · 積雪情報 ${when}`,
   offlineNoTimestamp: "オフライン · 保存データを表示中",
 
   // /connect page (T2)
@@ -406,6 +409,12 @@ export const ja: Messages = {
   briefTitle: "今朝の白馬",
   powderPick: "今日のパウダーピック",
   noPick: "今日のピックはありません",
+  briefOld: {
+    title: "白馬の朝のレポート",
+    powderPick: "パウダーピック",
+    noPick: "ピックなし",
+    order: "新雪の多い順、同じなら運行リフトの多い順。",
+  },
   noPickWhy: (why, n) =>
     why === "only_closed"
       ? "今日の新雪を発表したのはクローズ中のスキー場だけです"
