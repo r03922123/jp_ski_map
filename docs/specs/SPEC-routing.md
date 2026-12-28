@@ -35,7 +35,7 @@ Give walking routes and ETAs, plus a one-to-many time matrix, using a self-hoste
 - Never: commit tiles.
 
 ## Notes
-- ETAs come from typical road speeds, with no live traffic. Winter road conditions are not modeled, so the UI shows "ETA ~". **Decision (2026-10-28): show the raw Valhalla ETA with no winter multiplier.**
+- ETAs come from typical road speeds, with no live traffic. Winter road conditions are not modeled, so the UI shows "ETA ~". **Decision (2026-10-28): show the raw Valhalla ETA with no winter multiplier.** For walks this ends once the range below is served (owner, 2026-12-27).
 
 ## v1.1 — Google-Maps-style routes (approved scope 2026-10-30)
 Goal: the route experience reads like Google Maps directions. This section is the backend half; the UI is in [SPEC-web-app.md](SPEC-web-app.md#v11).
@@ -56,3 +56,48 @@ Goal: the route experience reads like Google Maps directions. This section is th
 - [ ] Maneuver mapping: a unit table covers every Valhalla type 0–39, and unknown types fall back to `straight`.
 - [ ] `shapeRange` of consecutive steps tiles the geometry (end of step i == begin of step i+1).
 - [ ] `/api/route/path` with 4 points returns one Route whose geometry passes within 50 m of every point.
+
+## Walking time with slope (2026-12-27)
+
+Built for the walks between shuttle stops, which a change of bus needs ([SPEC-bus-schedules](SPEC-bus-schedules.md),
+"Journeys with changes"). `/api/bus/journeys` serves it; the other endpoints still use Valhalla's own time.
+
+- **Pace:** `data/walk_pace.json` gives seconds per km for each slope, fast and slow. Between rows it is a straight line,
+  beyond ±30% it stays level. Correct a number there and rebuild. The numbers are first choices, not measured in Hakuba.
+- **A walk is a range, never one number.** The slow end plans a change of bus.
+- **Both directions are stored,** each with its own route: up takes longer than down.
+- **Heights** come from Copernicus GLO-30, every 30 m along Valhalla's walking route, with a running mean over five
+  samples. The source sees roofs and trees as ground, and the mean takes most of that out.
+- **Build:** `python -m hakuba_pipeline.footpaths` writes `data/bus/footpaths.json`: every pair of stops up to 1.5 km
+  apart on foot. The file names the stops, pace table, route tiles and elevation files it was made from.
+  `make validate-data` fails if a stop or the table changed since, and a test if the tiles did.
+
+## Journeys, door to door (2026-12-27)
+
+`GET /api/bus/journeys?from=&to=&at=&name=&toName=&freeOnly=` answers with every journey no other beats, changes included, and the
+walk without a bus. It is the base layer: exact values, no rounding, no words. **How wide a range looks on screen is the
+app's choice, made outside it.** The app shows
+the ones that change buses (SPEC-web-app v1.41).
+
+- **Every number says what it is.** `kind` is `scheduled` or `walk-estimate`, and `source` says where it is from:
+
+| Number | `kind` | `source` |
+|---|---|---|
+| A bus's time | `scheduled` | `timetable`, or `road-estimate` where the timetable prints none for that stop |
+| A walk between buses | `walk-estimate` | `slope`: `data/bus/footpaths.json` |
+| A walk from or to the address | `walk-estimate` | `flat`: its length at the level pace, so a climb takes longer |
+| No walk: the stop is the place | `walk-estimate` | `same-place` |
+| Leaving home, reaching the door | `walk-estimate` | `earliest` and `latest`, from a bus's time and the walk |
+
+- A walk from or to the address also has `durationS`, the route's own time. **It is the one to show**, so a walk reads the
+  same here as on the map. Between buses it is null: only the range is known.
+- A trip leaves as late as it can for the same arrival, changes and walking. The search alone takes the first bus out:
+  08:10 from Cortina, for an 11:20 that the 10:10 also catches.
+- `freeOnly=true` leaves out the paid line, before the search.
+- The slow end of each walk plans the trip, so a slow walker catches every bus in it.
+- No bus is said the way the other bus queries say it: `NO_DATA` or `SERVICE_ENDED`, with an empty list.
+- A direct bus whose arrival time nobody knows isn't in it. `/api/bus/to-place` still lists that one.
+
+**Outside the area the shuttles serve, nothing is routed.** The area is the valley and Omachi. Every routing answer, buses
+included, is then a 404 `{"error": "no_route", "code": "OUT_OF_SCOPE"}`. Before, a place such as Nagano Station was moved
+14 km to the edge of the map and got a walk and buses from there.

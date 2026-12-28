@@ -81,8 +81,17 @@ import { useBusTrip } from "@/lib/use-bus-trip";
 import { useLodging, useRanking } from "@/lib/use-lists";
 import { useMapCard } from "@/lib/use-map-card";
 import { useNow } from "@/lib/use-now";
-import { useModeDurations, useRoutes } from "@/lib/use-routes";
-import { pinPlace, type TripEvent, useTrip } from "@/lib/use-trip";
+import {
+  useModeDurations,
+  useNearestEntrance,
+  useRoutes,
+} from "@/lib/use-routes";
+import {
+  pinPlace,
+  selectedResortOf,
+  type TripEvent,
+  useTrip,
+} from "@/lib/use-trip";
 import { useViewUrl } from "@/lib/use-view-url";
 
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
@@ -229,6 +238,12 @@ export function MapShell() {
   const lodgingPins = useLodging(view);
   const { ranking, rankingState } = useRanking(mode, origin, rankOptions);
 
+  const chosenResortId = trip.point === null ? selectedResortOf(trip) : null;
+  const nearest = useNearestEntrance(
+    origin,
+    resorts.data?.find((r) => r.id === chosenResortId),
+  );
+
   const savedState = useSaved();
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
@@ -253,11 +268,13 @@ export function MapShell() {
     routeMode,
     target,
     sharedTarget,
+    targetWaiting,
     destinationMarker,
     busPlace,
     busChoice,
     busStop,
     onlyResortId,
+    busEnd,
     fromPlace,
     toPlace,
     showToBox,
@@ -270,7 +287,7 @@ export function MapShell() {
     canSwap,
     destinationKey,
     routeKey,
-  } = shownTrip(trip, { resorts, ranking, savedState, showNight });
+  } = shownTrip(trip, { resorts, nearest, savedState, showNight });
   const {
     rideRoute,
     rideLeg,
@@ -286,6 +303,7 @@ export function MapShell() {
     origin,
     originName,
     busPlace,
+    busEnd,
     busChoice,
     busStop,
     showNight,
@@ -301,7 +319,14 @@ export function MapShell() {
     setActiveRoute,
     highlight,
     setHighlight,
-  } = useRoutes({ mode, routeMode, origin, target, viaStops });
+  } = useRoutes({
+    mode,
+    routeMode,
+    origin,
+    target,
+    targetWaiting,
+    viaStops,
+  });
   const durations = useModeDurations({
     origin,
     target: sharedTarget,
@@ -1115,6 +1140,7 @@ export function MapShell() {
                       onClear: clearTo,
                     }
                   }
+                  journeys={busResults.journeys}
                   night={busResults.night}
                   showNight={showNight}
                   onShowNightChange={setShowNight}

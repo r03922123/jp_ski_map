@@ -152,7 +152,7 @@ class _Day(NamedTuple):
     meta: dict[str, Any]
 
 
-def _service_on(
+def service_on(
     day: date,
     timetables: list[Timetable],
     exceptions: list[ServiceException],
@@ -191,7 +191,7 @@ def _service_on(
     return _Day(active, status, code, message, next_date, nearest, meta)
 
 
-def _midnight(day: date, like: datetime) -> datetime:
+def midnight_of(day: date, like: datetime) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=like.tzinfo)
 
 
@@ -203,7 +203,7 @@ def _ended(day: date, first: BusOption | None) -> dict[str, Any]:
     return {"code": ErrorCode.SERVICE_ENDED, "message": message, "next_first_bus": first}
 
 
-class _Run(NamedTuple):
+class Run(NamedTuple):
     """One trip of one direction, with its stops as ids and its estimated times."""
 
     table: Timetable
@@ -213,16 +213,16 @@ class _Run(NamedTuple):
     offsets: dict[int, int]
 
 
-def _runs(tables: list[Timetable], alias: dict[str, str]) -> Iterator[_Run]:
+def runs_of(tables: list[Timetable], alias: dict[str, str]) -> Iterator[Run]:
     for t in tables:
         for d in t.directions:
             ids = [alias[s] for s in d.stops]
             estimated = {} if d.variable_stop_order else t.estimated_offsets.get(d.id, {})
             for trip in d.trips:
-                yield _Run(t, d, trip, ids, estimated.get(trip.n, {}))
+                yield Run(t, d, trip, ids, estimated.get(trip.n, {}))
 
 
-def _facts(run: _Run, stops: dict[str, BusStop], board: int, alight: int) -> dict[str, Any]:
+def _facts(run: Run, stops: dict[str, BusStop], board: int, alight: int) -> dict[str, Any]:
     """What a BusOption says about the bus itself, whoever rides it."""
     boarding = stops[run.ids[board]]
     return {
@@ -250,7 +250,7 @@ def bus_options(
     exceptions: Sequence[ServiceException] = (),
 ) -> BusResult:
     def on(day: date) -> _Day:
-        return _service_on(
+        return service_on(
             day, timetables, list(exceptions), newer_source_pending, free_only=free_only
         )
 
@@ -267,10 +267,10 @@ def bus_options(
         )
     resorts = _to_resorts(walks, at, today.tables, stops, alias)
     ended: dict[str, Any] = {}
-    if not resorts and _to_resorts(walks, _midnight(at.date(), at), today.tables, stops, alias):
+    if not resorts and _to_resorts(walks, midnight_of(at.date(), at), today.tables, stops, alias):
         first = None
         if today.next_date:
-            start = _midnight(today.next_date, at)
+            start = midnight_of(today.next_date, at)
             ahead = _to_resorts(walks, start, on(today.next_date).tables, stops, alias)
             first = min((o for r in ahead for o in r.options), key=_leaves, default=None)
         ended = _ended(at.date(), first)
@@ -290,7 +290,7 @@ def _to_resorts(
 ) -> list[ResortBusOptions]:
     day = at.date()
     best: dict[tuple[str, str, int, str], BusOption] = {}  # one entry per trip and resort
-    for run in _runs(active, alias):
+    for run in runs_of(active, alias):
         t, d, trip, ids, offsets = run
         for i, board in enumerate(ids):
             if board not in walks or i in d.alight_only or i in trip.skips:
@@ -306,7 +306,7 @@ def _to_resorts(
             if departs < ready:
                 continue
             for j in range(i + 1, len(ids)):
-                if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
+                if j in d.board_only or j in trip.skips or not may_pair(d, i, j):
                     continue
                 resort = stops[ids[j]].serves_resort_id
                 if resort is None:
@@ -377,7 +377,7 @@ def bus_options_to_place(
     """The next direct shuttles to a place, such as back to the lodging (spec v1.2)."""
 
     def on(day: date) -> _Day:
-        return _service_on(
+        return service_on(
             day, timetables, list(exceptions), newer_source_pending, free_only=free_only
         )
 
@@ -395,10 +395,10 @@ def bus_options_to_place(
     walk = (walks_from, walks_to)
     options = _to_place(*walk, at, today.tables, stops, alias)
     ended: dict[str, Any] = {}
-    if not options and _to_place(*walk, _midnight(at.date(), at), today.tables, stops, alias):
+    if not options and _to_place(*walk, midnight_of(at.date(), at), today.tables, stops, alias):
         first = None
         if today.next_date:
-            start = _midnight(today.next_date, at)
+            start = midnight_of(today.next_date, at)
             ahead = _to_place(*walk, start, on(today.next_date).tables, stops, alias)
             first = min(ahead, key=_leaves, default=None)
         ended = _ended(at.date(), first)
@@ -416,7 +416,7 @@ def _to_place(
     alias: dict[str, str],
 ) -> list[BusOption]:
     best: dict[tuple[str, str, int], BusOption] = {}  # one row per trip
-    for run in _runs(active, alias):
+    for run in runs_of(active, alias):
         t, d, trip, ids, offsets = run
         # one printed time: the blanks are "not published". With more, a blank
         # means this trip doesn't go there (V2 north trip 7 skips JR Hakuba).
@@ -436,7 +436,7 @@ def _to_place(
                 alight = ids[j]
                 if alight not in walks_to or alight == board:
                     continue
-                if j in d.board_only or j in trip.skips or not _may_pair(d, i, j):
+                if j in d.board_only or j in trip.skips or not may_pair(d, i, j):
                     continue
                 if not _serves(trip, j, blanks_served):
                     continue
@@ -482,7 +482,7 @@ def _thinned(options: Iterable[BusOption]) -> list[BusOption]:
     return timed + list(untimed.values())
 
 
-def _may_pair(d: Direction, board: int, alight: int) -> bool:
+def may_pair(d: Direction, board: int, alight: int) -> bool:
     """False when either end of the ride is reserved for riders of some other stop."""
     return all(
         (r.stop != board or r.only_with == alight) and (r.stop != alight or r.only_with == board)
@@ -514,8 +514,8 @@ def night_departures(
 ) -> NightResult:
     day = at.date()
     found: list[NightDeparture] = []
-    tonight = _service_on(day, timetables, list(exceptions), newer_source_pending, "night")
-    for t, _, trip, ids, _ in _runs(tonight.tables, alias):
+    tonight = service_on(day, timetables, list(exceptions), newer_source_pending, "night")
+    for t, _, trip, ids, _ in runs_of(tonight.tables, alias):
         for i, board in enumerate(ids[:-1]):
             time = trip.times[i]
             if board not in walks or time is None:

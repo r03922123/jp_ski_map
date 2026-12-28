@@ -81,7 +81,7 @@ Lines F/G (and N's return) publish only first-stop departures. The bus query lis
 - Ask first: adding a local OCR/vision model (e.g. PaddleOCR) as a draft generator. It is a possible later addition.
 
 ## Open Questions
-- Transfers (e.g. Line H → Line V): v2.
+- Transfers (e.g. Line H → Line V): see "Journeys with changes".
 - Is the full-season PDF a better single source than the per-line JPGs? It has fonts, so it may have extractable text. Check this during the first transcription.
 
 ## v1.1 — Season-agnostic schedules and "expected" times (approved scope 2026-10-30)
@@ -324,3 +324,22 @@ The operator now links route PNGs and individual stop PDFs without a season PDF.
 The scheduled watch fails explicitly until the source can be verified. An unreadable upstream also exits 2
 and fails the job. Keep the reviewed manifest until a person verifies the season and
 the new source mapping. An upload date alone cannot establish service dates.
+
+## Journeys with changes (2026-12-27)
+
+`services/api/src/hakuba_api/bus/raptor.py`: RAPTOR over the timetables above, written here rather than taken from a library. `/api/bus/journeys`
+serves it. Walks between stops come from `data/bus/footpaths.json`, at their slow end ([SPEC-routing](SPEC-routing.md)).
+
+- Round k finds what k rides reach, up to 4. Three changes are kept, and flagged `manyChanges`.
+- The answer is every journey that no other beats on arrival, number of changes and total walking together. They stand
+  side by side, soonest first; nothing is weighed into one score.
+- The boarding rules are those of the direct search: skipped stops, board-only and alight-only stops, reserved pairs. A
+  free shuttle must start or end at a resort.
+- A change takes 3 minutes besides any walk. That is a first choice, not measured. Two walks are never joined between
+  buses.
+- A stop whose time is neither printed nor estimated is not used. The direct search still lists those buses.
+- The caller passes the day's tables, so the service map decides first, as for every bus query.
+
+The tests hold it against two oracles. One tries every possible journey, on random networks and on the real timetables
+with one change. The other is the direct search behind `/api/bus/*`, which knows no changes, so it can check direct
+rides only.

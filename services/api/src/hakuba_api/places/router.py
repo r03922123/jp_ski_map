@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from hakuba_api.common import MAX_QUERY_CHARS, parse_lat_lng
 from hakuba_api.places.lodging import MAX_BBOX_DEG, Place, lodging_in_bbox
@@ -13,6 +13,8 @@ from hakuba_api.places.query import (
     resolve_short_link,
 )
 from hakuba_api.places.suggest import Suggestion, from_place, resolve_place, suggest
+from hakuba_api.routing.client import ValhallaClient
+from hakuba_api.routing.router import get_valhalla
 
 router = APIRouter(prefix="/api/places")
 
@@ -32,6 +34,7 @@ def search(q: SearchText, limit: Annotated[int, Query(ge=1, le=20)] = 10) -> lis
 
 @router.get("/suggest", response_model=list[Suggestion], response_model_by_alias=True)
 def suggest_places(
+    routing: Annotated[ValhallaClient, Depends(get_valhalla)],
     q: SearchText = "",
     near: Annotated[str, Query()] = "36.70,137.86",
     limit: Annotated[int, Query(ge=1, le=20)] = 8,
@@ -40,14 +43,15 @@ def suggest_places(
     """Search-as-you-type: a pasted Google Maps link, else the local index, else Photon.
 
     `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
-    place; with an empty `q` it lists the nearest ones to `near`."""
+    place; with an empty `q` it lists the nearest ones to `near`, on foot.
+    `distanceKind` says when a distance is only a straight line."""
     if not q.strip() and category is None:
         return []
     if is_google_maps_url(q):
         url = resolve_short_link(q) if is_short_link(q) else q
         place = parse_google_maps_url(url) if url else None
         return [from_place(place)] if place else []
-    return suggest(q, parse_lat_lng(near, "near"), limit, category=category)
+    return suggest(q, parse_lat_lng(near, "near"), limit, category=category, routing=routing)
 
 
 @router.get("/resolve", response_model=Suggestion, response_model_by_alias=True)

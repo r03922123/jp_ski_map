@@ -37,6 +37,8 @@ JST = ZoneInfo("Asia/Tokyo")
 
 # Hakuba Valley, Jigatake (south) to Cortina (north)
 HAKUBA_BBOX = {"south": 36.55, "west": 137.75, "north": 36.90, "east": 137.95}
+# Where trips are planned: the shuttles also serve Omachi's station and onsen hotels
+SERVICE_BBOX = {**HAKUBA_BBOX, "south": 36.48}
 
 
 def km(a: Coord, b: Coord) -> float:
@@ -49,11 +51,16 @@ def km(a: Coord, b: Coord) -> float:
     return 2 * 6371 * math.asin(math.sqrt(h))
 
 
+def _inside(box: dict[str, float], coord: Coord) -> bool:
+    return box["south"] <= coord.lat <= box["north"] and box["west"] <= coord.lng <= box["east"]
+
+
 def in_hakuba(coord: Coord) -> bool:
-    return (
-        HAKUBA_BBOX["south"] <= coord.lat <= HAKUBA_BBOX["north"]
-        and HAKUBA_BBOX["west"] <= coord.lng <= HAKUBA_BBOX["east"]
-    )
+    return _inside(HAKUBA_BBOX, coord)
+
+
+def in_service_area(coord: Coord) -> bool:
+    return _inside(SERVICE_BBOX, coord)
 
 
 def data_dir() -> Path:

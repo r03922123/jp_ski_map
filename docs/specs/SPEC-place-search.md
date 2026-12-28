@@ -356,3 +356,20 @@ CI has no Meilisearch, so its tests passed on the lexical ranker, which does use
 - For such a query lodging comes first and bus stops after it (v1.17): the "Hotel Hakuba" stop at the hotel's door had the
   same name and distance, and won the tie. A stop still comes up by its own name.
 - `tests/places/test_cascade.py` runs it with Meilisearch answering; `e2e-prod/smoke.spec.ts` checks each deploy's first row.
+
+## v1.18 — "Nearest" is on foot (2026-12-27)
+
+**Problem.** Search ordered by the straight line. In a valley with a river and few bridges that misleads: Cortina's nearest
+hotel by it is 2.7 km away and 7.6 km on foot.
+
+- `places/near.py` orders every list that goes by distance: the chips, "coffee near Happo", and names that match equally
+  well. The straight line only picks the 100 places that are measured, in one matrix call (4 to 13 ms).
+- The live search gets it too, but only for places Meilisearch scored exactly the same. The page keeps the same places in
+  the same order of quality, so the frozen config and its scores (v1.13) still hold for hit@5.
+- `distanceM` and `distanceKind` (`walk` or `straight-line`) are on the rows ordered by distance. A place that can't be
+  reached on foot comes last, with its straight line.
+- Without routing (down, or `near` outside the valley) the straight line orders the list and every row says so. When routing
+  failed, it is logged as an error.
+- Evals call `suggest` without routing, so their numbers don't move.
+- **Not yet:** the address lookup still breaks ties by the straight line, and "hotels near Cortina" is still read as a
+  name, not as a kind of place.
