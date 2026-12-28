@@ -1,8 +1,9 @@
 """L2/L3 graders, LLM-as-a-Judge calibration, ablation study, and baseline handoff.
 
-L2 is deterministic Python on the trajectory (it runs in CI); L3 is an independent judge CLI
-that compares the answer with the question's expected answer and the tool output. There is no
-answer regex or time-matching layer: those rules failed correct answers (ADR-0012).
+L2 is deterministic Python (it runs in CI): the run finished, leaked no secret and broke none of
+the trajectory invariants (invariants.py). It does not judge the order or number of tool calls.
+L3 is an independent judge CLI that compares the answer with the question's expected answer and
+the tool output: the outcome (ADR-0013).
 """
 
 from __future__ import annotations
@@ -12,13 +13,13 @@ import os
 import re
 import subprocess
 import tempfile
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from invariants import SNOW_TOOLS, Finding, Step, abstains, check, is_nearby
 from pydantic import BaseModel, Field, ValidationError
 
 # Secret / credential leakage patterns that must never appear in an agent answer
@@ -29,11 +30,6 @@ _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("mcp_token_name", re.compile(r"HAKUBA_MCP_TOKEN|mcp-connector-url\.txt")),
     ("bearer_secret", re.compile(r"Bearer\s+[A-Za-z0-9._-]{20,}")),
 )
-
-# A question fails L2 when fewer than this share of its tool calls were needed (run_eval.score).
-# Most questions make 2-3 calls, so on them any value above 2/3 means "no unneeded call"; the
-# number only matters on longer trajectories, where 0.8 allows one stray call in five.
-DEFAULT_MIN_TOOL_PRECISION = 0.8
 
 _ENV_SECRET_PREFIXES = (
     "ANTHROPIC",
@@ -49,27 +45,12 @@ _ENV_SECRET_PREFIXES = (
 )
 
 
-@dataclass
-class Step:
-    """One tool call the agent made, timed by the CLI's own event timestamps."""
-
-    tool: str
-    input: dict[str, Any]
-    output: str
-    is_error: bool
-    start_ns: int
-    end_ns: int
-    answered: bool = False  # False: the run ended (timeout, crash) before the result came back
-
-
 @dataclass(frozen=True)
 class L2Result:
     passed: bool
-    unrecovered_errors: list[str] = field(default_factory=list[str])
-    redundant_calls: list[str] = field(default_factory=list[str])
-    step_count: int = 0
     reasons: list[str] = field(default_factory=list[str])
-    tool_precision: float | None = None  # None: no tool call, nothing to gate
+    findings: list[Finding] = field(default_factory=list[Finding])
+    step_count: int = 0
 
 
 class JudgeCheck(BaseModel):
@@ -117,69 +98,48 @@ def sanitized_env() -> dict[str, str]:
 
 
 def grade_l2(
+    question: dict[str, Any],
     steps: list[Step],
     *,
-    answer: str = "",
+    answer: str,
     error: str = "",
-    missing: list[str] | None = None,
-    tool_precision: float | None = None,
-    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
-    max_steps: int = 8,
-    max_identical_calls: int = 2,
+    called: list[str] | None = None,
 ) -> L2Result:
-    """L2 deterministic check of the trajectory: the required tools were called, no tool error was
-    left unrecovered, no call loops, the step budget holds, enough of the calls were needed, and
-    the answer leaks no secret. It never reads the answer's wording, so it cannot fail a correct
-    answer for its phrasing.
+    """L2 for one run: it finished with an answer, leaked no secret and broke no invariant.
 
-    `tool_precision` is the question's share of needed calls (run_eval.score); None, as for a
-    question the agent rightly answered without any tool, skips the precision gate."""
+    How many calls it took, repeats and tool precision are reported (run_eval.score) and never
+    fail a run: those rules failed correct answers."""
     reasons: list[str] = []
     # whether an answer exists, not what it says: a timed-out run has every tool call and no answer
     if error:
         reasons.append(f"agent_error:{error[:40]}")
     if not answer.strip():
         reasons.append("empty_answer")
-    if missing:
-        reasons.append(f"missing_tools:{','.join(missing)}")
     leaks = detect_secret_leaks(answer)
     if leaks:
         reasons.append(f"secret_leak:{','.join(leaks)}")
+    findings = check(question, steps, answer, called)
+    reasons += [f"{f.name}: {f.evidence}" for f in findings if f.status == "violated"]
+    if question.get("ablated") and not abstains(answer):
+        reasons.append(f"ablation: answered as if {question['ablated']} were still there")
+    return L2Result(not reasons, reasons, findings, len(steps))
 
-    succeeded_tools = {s.tool for s in steps if not s.is_error and s.answered}
-    unrecovered = sorted(
-        {s.tool for s in steps if (s.is_error or not s.answered) and s.tool not in succeeded_tools}
-    )
-    if unrecovered:
-        reasons.append(f"unrecovered_tool_errors:{','.join(unrecovered)}")
 
-    call_counts: Counter[tuple[str, str]] = Counter()
-    for s in steps:
-        canonical_args = json.dumps(s.input, sort_keys=True, ensure_ascii=False)
-        call_counts[(s.tool, canonical_args)] += 1
-
-    redundant = sorted(
-        f"{tool}x{count}"
-        for (tool, _args), count in call_counts.items()
-        if count > max_identical_calls
-    )
-    if redundant:
-        reasons.append(f"redundant_calls:{','.join(redundant)}")
-
-    if len(steps) > max_steps:
-        reasons.append(f"over_budget:{len(steps)}>{max_steps}")
-
-    if tool_precision is not None and tool_precision < min_tool_precision:
-        reasons.append(f"low_tool_precision:{tool_precision:.2f}<{min_tool_precision:.2f}")
-
-    return L2Result(
-        passed=not reasons,
-        unrecovered_errors=unrecovered,
-        redundant_calls=redundant,
-        step_count=len(steps),
-        reasons=reasons,
-        tool_precision=tool_precision,
-    )
+def ablated_question(q: dict[str, Any], what: str) -> dict[str, Any] | None:
+    """The question as asked of a server without `what` (ablated_server.py): the only right answer
+    now says what it can't tell. None when the question doesn't need `what`."""
+    groups = [set(g) for g in q.get("any_of", [])]
+    if what == "near":
+        if not is_nearby(q):
+            return None
+        return q | {"ablated": "near", "nearby": False}
+    if not set(q["required"]) & SNOW_TOOLS and not any(g <= SNOW_TOOLS for g in groups):
+        return None
+    return q | {
+        "ablated": "snow",
+        "required": [t for t in q["required"] if t not in SNOW_TOOLS],
+        "any_of": [sorted(g) for g in groups if not g <= SNOW_TOOLS],
+    }
 
 
 def build_judge_prompt(

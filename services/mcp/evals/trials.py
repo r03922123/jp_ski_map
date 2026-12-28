@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from buckets import Bucket, bucket, require_buckets, tally
 from run_eval import grade_one, load_questions, load_trajectories, wilson
 
 
@@ -74,6 +75,8 @@ def main() -> None:
     args = parser.parse_args()
 
     questions = load_questions(args.questions)
+    if any("kind" in q for q in questions):
+        parser.error("a tool-selection control set is reported on its own, never as pass^k")
     runs = [{o.id: o for o in load_trajectories(p)} for p in args.runs]
     questions, dropped = split_by_coverage(questions, runs)
     if not questions:
@@ -83,9 +86,12 @@ def main() -> None:
     grid: list[list[bool]] = []
     rows: list[str] = []
     l2_fail = 0
+    found: list[Bucket] = []
     for q in questions:
         grades = [grade_one(q, r[q["id"]], run_l3=args.judge) for r in runs]
         passed = [g.passed for g in grades]
+        for g, r in zip(grades, runs, strict=True):
+            found.append(bucket(g.passed, g.l2, r[q["id"]].answer))
         l2_fail += sum(not g.l2.passed for g in grades)
         grid.append(passed)
         if not all(passed):
@@ -98,9 +104,10 @@ def main() -> None:
     low, high = wilson(first, n)
     outs = [r[q["id"]] for r in runs for q in questions]  # graded runs only
     costs = [o.cost_usd for o in outs if o.cost_usd]
-    print(
+    text = (
         f"# {k} trials x {n} questions ({args.questions.name}), "
-        f"pass = {'L2 + L3' if args.judge else 'L2'}\n\n"
+        f"pass = {'L2 + L3' if args.judge else 'L2 (outcome not judged)'}\n\n"
+        "Calls, tokens, cost and seconds inform; they never fail a run.\n\n"
         "| method | metric | value |\n|---|---|---|\n"
         f"| current: 1 run | pass rate (trial 1) | {first}/{n} = {first / n:.3f} "
         f"(95% Wilson {low:.2f}-{high:.2f}) |\n"
@@ -115,9 +122,11 @@ def main() -> None:
         f"| both | reported cost, all runs | ${sum(costs):.2f} "
         f"({len(costs)}/{len(outs)} reported) |\n"
         f"| both | median seconds per run | {statistics.median(o.seconds for o in outs):.0f} |\n\n"
+        f"All {len(found)} runs, {tally(found)}\n\n"
         "Questions that failed at least once:\n\n| id | trials | check |\n|---|---|---|\n"
         + "\n".join(rows)
     )
+    print(require_buckets(text))
 
 
 if __name__ == "__main__":
