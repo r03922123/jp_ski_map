@@ -27,7 +27,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import mlflow  # pyright: ignore[reportMissingImports]
 import mlflow.genai  # pyright: ignore[reportMissingImports]
@@ -218,14 +218,16 @@ def replay_trace(trace: Trace) -> tuple[list[str], list[Step], str, str]:
                 s.name,
                 s.inputs or {},
                 output if isinstance(output, str) else json.dumps(output, ensure_ascii=False),
-                failed if is_error is None else is_error == "True",
+                failed if is_error is None else str(is_error) == "True",
                 s.start_time_ns,
                 s.end_time_ns or s.start_time_ns,
-                answered != "False",
+                str(answered) != "False",
             )
         )
-    called_attr = root.get_attribute("called")
-    called = json.loads(called_attr) if called_attr else [s.tool for s in steps]
+    called = root.get_attribute("called")
+    if isinstance(called, str):  # a local store keeps the text, a tracking server parses it
+        called = json.loads(called)
+    called = cast(list[str], called or [s.tool for s in steps])
     out = root.outputs or {}
     return called, steps, str(out.get("answer") or ""), str(out.get("error") or "")
 
@@ -449,6 +451,8 @@ def _verdict(qid: str, feedback: dict[str, Any], names: list[str]) -> MlflowVerd
         return "" if e is None else str(getattr(e, "error_message", e))[:200]
 
     l2 = feedback.get(L2_NAME)
+    if l2 is not None and err(l2):  # the grader broke, which says nothing about the agent
+        raise RuntimeError(f"the L2 scorer crashed on {qid}: {err(l2)}")
     judged: dict[str, bool | None] = {}
     rationales: dict[str, str] = {}
     errors: dict[str, str] = {}
@@ -462,8 +466,8 @@ def _verdict(qid: str, feedback: dict[str, Any], names: list[str]) -> MlflowVerd
         rationales[name] = a.rationale or ""
         if err(a):
             errors[name] = err(a)
-    trajectory_ok = l2 is not None and err(l2) == "" and _passed(l2.feedback.value)
-    rationale = "no feedback" if l2 is None else (l2.rationale or err(l2))
+    trajectory_ok = l2 is not None and _passed(l2.feedback.value)
+    rationale = "no feedback" if l2 is None else (l2.rationale or "")
     return MlflowVerdict(
         id=qid,
         l2=trajectory_ok,
