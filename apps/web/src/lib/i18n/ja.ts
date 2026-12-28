@@ -22,6 +22,7 @@ export const ja: Messages = {
   searching: "検索中…",
   searchUnavailable:
     "現在検索できません。Googleマップのリンクを貼るか、地図をタップしてください。",
+  restoreSpelling: (text: string) => `「${text}」で検索し直す`,
   noMatches:
     "一致する場所がありません。住所やマップリンクを貼るか、地図をタップしてください。",
   noMatchesTouch:

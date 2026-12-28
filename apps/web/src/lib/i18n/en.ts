@@ -20,6 +20,7 @@ export const en = {
   searching: "Searching…",
   searchUnavailable:
     "Search is unavailable right now — paste a Google Maps link or tap the map instead.",
+  restoreSpelling: (text: string) => `Search for “${text}” instead`,
   noMatches: "No matches. Paste an address, Google Maps link, or tap the map.",
   noMatchesTouch:
     "No matches. Paste an address, Google Maps link, or long-press the map.",
