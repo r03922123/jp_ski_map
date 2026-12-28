@@ -1,0 +1,128 @@
+{
+  "rule": "A set is frozen by hash. It is scored once, by hakuba_search.gate, and is dev material from then on. Only a sealed set decides a promotion.",
+  "sets": [
+    {
+      "id": "place-v3",
+      "kind": "place-search",
+      "path": "ml/search/evals/eval_test_v3.json",
+      "sha256": "10bb414efac62b265e3265125aae6d266b3d9a5f5acb50d04154e78974c4aa50",
+      "cases": 60,
+      "state": "opened",
+      "openings": [
+        {
+          "date": "2026-12-09",
+          "candidate": "e5 fine-tune with cross-encoder",
+          "report": "docs/specs/SPEC-place-search.md"
+        },
+        {
+          "date": "2026-12-09",
+          "candidate": "rank fusion",
+          "report": "docs/experiments/2026-12-09-latest-data-and-rrf.md"
+        },
+        {
+          "date": "2026-12-17",
+          "candidate": "Meilisearch",
+          "report": "docs/experiments/2026-12-17-meilisearch.md"
+        },
+        {
+          "date": "2026-12-18",
+          "candidate": "BGE-M3",
+          "report": "docs/specs/SPEC-place-search.md"
+        }
+      ],
+      "note": "48 present + 12 absent. Scored at least four times and moved to dev v4 on 2026-12-18."
+    },
+    {
+      "id": "place-v4",
+      "kind": "place-search",
+      "path": "ml/search/evals/eval_test_v4.json",
+      "sha256": "0f4ae9ff5baf8f086585a7584d9f7c44d14235b3d94537dc0203f413854e18c2",
+      "cases": 100,
+      "state": "opened",
+      "openings": [
+        {
+          "date": "2026-12-18",
+          "candidate": "lexical baseline",
+          "report": "docs/experiments/2026-12-18-meilisearch-vs-bge-m3.md"
+        }
+      ],
+      "note": "Scored with the lexical baseline on 2026-12-18."
+    },
+    {
+      "id": "place-v5",
+      "kind": "place-search",
+      "path": "ml/search/evals/eval_test_v5.json",
+      "sha256": "cd5c745286c3a69a8a0e25b2c6a2db4324fdea646aa10aa9d20df38556f2e711",
+      "cases": 200,
+      "state": "opened",
+      "openings": [
+        {
+          "date": "2026-12-18",
+          "candidate": "Meilisearch, BGE-M3 cascade",
+          "report": "docs/experiments/2026-12-18-search-preprocessing-dev-v5.md"
+        }
+      ],
+      "note": "Scored once on 2026-12-18 to choose the cascade that production runs."
+    },
+    {
+      "id": "place-v6",
+      "kind": "place-search",
+      "path": "ml/search/evals/eval_blind_v6.json",
+      "sha256": "80b0e64b792ad188ef7e9c26f66847a0b1489f056551313529345556671c7935",
+      "cases": 60,
+      "state": "sealed",
+      "openings": [],
+      "note": "48 present + 12 absent. No engine has been run on it."
+    },
+    {
+      "id": "agent-35",
+      "kind": "agent",
+      "path": "services/mcp/evals/blind/agent_35.json",
+      "sha256": "19b43a7081ef000dc83272227aa2a17cb7248c41da80714a8ea36173b2c37424",
+      "cases": 35,
+      "state": "contaminated",
+      "openings": [],
+      "note": "The original 35 held-out tasks. 33 of them are in the dev set trip_questions.json, 28 word for word, so it measures consistency (pass^3) and can't decide a promotion."
+    },
+    {
+      "id": "agent-35-v2",
+      "kind": "agent",
+      "path": "services/mcp/evals/blind/agent_35_v2.json",
+      "sha256": "43df0e51db6c5fdaf834cf131dfcd141ff52ac61223be9294a87f5d4de434754",
+      "cases": 35,
+      "state": "sealed",
+      "openings": [],
+      "note": "35 tasks in the same mix as the original, taken from trip_questions_heldout.json by the hash of their id. No score of those 200 is recorded in the repo. Labels were replayed against the tools on 2026-12-27; no agent was run. Running the 200 breaks this seal too."
+    },
+    {
+      "id": "agent-t5",
+      "kind": "agent",
+      "path": "services/mcp/evals/trip_questions_heldout.json",
+      "sha256": "c94c44aec16602ace8102b987616b43640c13aa0c110802f9136364e4adc6879",
+      "cases": 200,
+      "state": "sealed",
+      "openings": [],
+      "note": "The 200 questions agent-35-v2 was taken from. 12 of its labels name snow fields the tools no longer have, and a few bus and price labels no longer match."
+    },
+    {
+      "id": "vlm-stops-v1",
+      "kind": "vlm-stops",
+      "path": "ml/timetable_vlm/evals/stops_v1.json",
+      "sha256": "aac8ed9e509048e1adf2a172d99eb6b25afe720a3dc1ffddff2c636136a1d858",
+      "cases": 92,
+      "state": "opened",
+      "openings": [],
+      "note": "The stops production shows. Their positions were checked while the timetables were drafted, so it is a regression set."
+    },
+    {
+      "id": "vlm-unseen-layout",
+      "kind": "vlm-stops",
+      "path": null,
+      "sha256": null,
+      "cases": 0,
+      "state": "missing",
+      "openings": [],
+      "note": "At least one timetable whose layout no model has seen. Opened only at a promotion gate."
+    }
+  ]
+}

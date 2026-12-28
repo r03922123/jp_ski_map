@@ -61,6 +61,7 @@ export const ja: Messages = {
 
   // Map controls & layers
   mapLayers: "地図レイヤー",
+  parchmentMap: "羊皮紙の地図",
   layersOn: (n: number) => `${n}件のレイヤーを表示中`,
   onTheMap: "地図に表示",
   mapLook: "地図の見た目",
@@ -213,6 +214,7 @@ export const ja: Messages = {
 
   // Resort details & Snow contract (T1)
   kindReported: "スキー場報告",
+  kindUpdated: "更新",
   kindModel: "モデル推定",
   kindForecast: "予報",
   olderThan90Min: "90分以上前の情報",
@@ -405,11 +407,13 @@ export const ja: Messages = {
   powderPick: "今日のパウダーピック",
   noPick: "今日のピックはありません",
   noPickWhy: (why, n) =>
-    why === "no_new_snow"
-      ? "今日の新雪を発表したスキー場はありません"
-      : n === 0
-        ? "今日の新雪はまだ発表されていません"
-        : `今日の新雪を発表したのはまだ${n}か所だけです`,
+    why === "only_closed"
+      ? "今日の新雪を発表したのはクローズ中のスキー場だけです"
+      : why === "no_new_snow"
+        ? "今日の新雪を発表したスキー場はありません"
+        : n === 0
+          ? "今日の新雪はまだ発表されていません"
+          : `今日の新雪を発表したのはまだ${n}か所だけです`,
   briefOrder: (n, total) =>
     `${total}か所中${n}か所が今日の新雪を発表。新雪の多い順、同じなら運行リフトの多い順。`,
   briefNumbers: { newSnow: "今日の新雪", depth: "積雪", lifts: "運行リフト" },
@@ -516,6 +520,15 @@ export const ja: Messages = {
       : "本日この時刻以降の便はありません。",
   noneToResort: (free: boolean) =>
     `この時刻以降、このスキー場への${free ? "無料" : ""}シャトルはありません。`,
+  withAChange: "乗り換えあり",
+  changesCount: (n: number) => `乗り換え${n}回`,
+  changeHere: (time: string, stop: string) => `${stop}で乗り換え: ${time}`,
+  changeOnFoot: (time: string, stop: string, walk: string) =>
+    `乗り換え: ${time}（${stop}まで徒歩で最長${walk}）`,
+  findingChanges: "乗り換えのある行き方を検索中…",
+  changesFailed: "乗り換えのある行き方を確認できませんでした。",
+  noDirectToResort: (free: boolean) =>
+    `この時刻以降、このスキー場への${free ? "無料の" : ""}直通シャトルはありません。`,
   noneToPlace: (free: boolean) =>
     `この時刻以降、この場所への${free ? "無料" : "直通"}シャトルはありません。`,
   shuttlesToResorts: "スキー場行きシャトル",
@@ -738,7 +751,12 @@ export const ja: Messages = {
     "Claude のディレクトリで jie-hong-lin の Hakuba Ski Map を探し、サインインして追加し、「Try in chat」を選びます。サーバー URL は不要です。",
   claudeTourNote:
     "2027年1月20日の場合、上の便は 8:14 発 8:19 着（日本時間）です。ご利用日の時刻表をご確認ください。",
-  liveCamsOf: (resort: string) => `${resort} · ライブカメラ`,
+  liveCamsOf: (resort: string) => `${resort} · カメラ`,
+  camLiveNow: "ライブ配信中",
+  camConnecting: "カメラに接続中…",
+  camUnavailable: "現在、映像を取得できません",
+  camUnavailableHint: "配信が止まっているか、カメラに接続できません。",
+  openCameraSource: "配信元のページを開く ↗",
   cameraFeeds: "カメラ一覧",
   openCamera: (name: string) => `${name}を開く ↗`,
   viaSource: (host: string) => `提供: ${host}`,

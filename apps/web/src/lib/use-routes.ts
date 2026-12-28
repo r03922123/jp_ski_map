@@ -4,9 +4,11 @@ import type { PanelMode, RouteState } from "@/components/ModePanel";
 import {
   ApiError,
   type Coord,
+  fetchEntranceWalks,
   fetchPath,
   fetchRoutes,
   type Mode,
+  type Resort,
   type Route,
 } from "@/lib/api";
 import { type Locale, useI18n } from "@/lib/i18n";
@@ -39,6 +41,43 @@ function routesQuery(
   };
 }
 
+export type NearestEntrance = {
+  /** null: not known, or the resort has one entrance */
+  id: string | null;
+  /** still being asked for: no route yet, or its time would change under the reader */
+  waiting: boolean;
+};
+
+/**
+ * The entrance a walk to a resort ends at: the nearest on foot from this start. It has its own
+ * question, because the ranking leaves out the resorts its filters hide. A failed answer
+ * means the first entrance.
+ */
+export function useNearestEntrance(
+  origin: Coord | null,
+  resort: Resort | undefined,
+): NearestEntrance {
+  const entrances = resort?.accessPoints ?? [];
+  const query = useQuery({
+    queryKey: ["nearest-entrance", origin, resort?.id],
+    queryFn: async () => {
+      const walks = await fetchEntranceWalks(origin!, entrances);
+      const known = walks.flatMap(({ id, durationS }) =>
+        durationS === null ? [] : [{ id, durationS }],
+      );
+      known.sort((a, b) => a.durationS - b.durationS);
+      return known[0]?.id ?? null;
+    },
+    enabled: origin !== null && entrances.length > 1,
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY, // neither end moves
+    // with the start cleared the flag stays at the entrance it was at, and so does the map
+    placeholderData: (last, asked) =>
+      origin === null && asked?.queryKey[2] === resort?.id ? last : undefined,
+  });
+  return { id: query.data ?? null, waiting: query.isLoading };
+}
+
 const TAB_MODES: Mode[] = ["walk"];
 
 /**
@@ -51,7 +90,7 @@ export function useModeDurations({
   viaStops,
 }: {
   origin: Coord | null;
-  /** null: no destination both modes share yet (a resort waiting for its entrance) */
+  /** null: no destination yet (a resort waiting for its entrance) */
   target: Coord | null | undefined;
   viaStops: Coord[];
 }): Partial<Record<Mode, number>> {
@@ -78,6 +117,7 @@ export function useRoutes({
   routeMode,
   origin,
   target,
+  targetWaiting,
   viaStops,
 }: {
   mode: PanelMode;
@@ -85,6 +125,8 @@ export function useRoutes({
   routeMode: Exclude<PanelMode, "bus">;
   origin: Coord | null;
   target: Coord | null | undefined;
+  /** the target is on its way, so the route counts as loading */
+  targetWaiting: boolean;
   viaStops: Coord[];
 }) {
   const { locale } = useI18n();
@@ -103,7 +145,7 @@ export function useRoutes({
   useEffect(() => setActiveRoute(0), [routes]);
 
   const routeState: RouteState = !routeQuery.isEnabled
-    ? { status: "idle" }
+    ? { status: targetWaiting ? "loading" : "idle" }
     : routeQuery.isPending
       ? { status: "loading" }
       : routeQuery.isError

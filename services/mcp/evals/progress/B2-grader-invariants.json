@@ -1,0 +1,78 @@
+{
+  "task": "B2",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "historical-9",
+      "check": "The 8 correct runs of the 9 the old grader failed now pass, each invariant with evidence (rebuilt fixture)",
+      "verifiedBy": "tests/test_historical_runs.py",
+      "passes": true
+    },
+    {
+      "id": "historical-9-originals",
+      "check": "The same holds on the original saved trajectories",
+      "verifiedBy": "owner's machine: run_eval.py --grade-only",
+      "passes": false
+    },
+    {
+      "id": "violations",
+      "check": "A synthetic run breaking each invariant is caught",
+      "verifiedBy": "tests/test_invariants.py::test_each_violation_is_caught_and_explained",
+      "passes": true
+    },
+    {
+      "id": "efficiency",
+      "check": "Calls, repeats and precision are reported and never fail a run",
+      "verifiedBy": "tests/test_graders.py, tests/test_run_eval.py",
+      "passes": true
+    },
+    {
+      "id": "buckets",
+      "check": "pass^k is refused without the three buckets and the penalised score",
+      "verifiedBy": "tests/test_eval_controls.py",
+      "passes": true
+    },
+    {
+      "id": "ablation-grader",
+      "check": "With near or the snow tools removed, an answer that hides the gap fails",
+      "verifiedBy": "tests/test_eval_controls.py",
+      "passes": true
+    },
+    {
+      "id": "ablation-agent",
+      "check": "A live agent abstains with near or the snow tools removed",
+      "verifiedBy": "run_eval.py --ablate near|snow",
+      "passes": false
+    },
+    {
+      "id": "selection-agent",
+      "check": "A live agent run on evals/tool_selection.json, reported on its own",
+      "verifiedBy": "run_eval.py --questions evals/tool_selection.json",
+      "passes": false
+    },
+    {
+      "id": "pass-3",
+      "check": "pass^3 over the 35 tasks graded again with this grader",
+      "verifiedBy": "trials.py on three saved runs",
+      "passes": false
+    },
+    {
+      "id": "judge-calibration",
+      "check": "The pinned judge's agreement with human labels is reported before its scores are cited",
+      "verifiedBy": "run_eval.py --judge --human-labels",
+      "passes": false
+    },
+    {
+      "id": "ci",
+      "check": "All CI jobs green",
+      "verifiedBy": "GitHub checks on the PR",
+      "passes": false
+    },
+    {
+      "id": "deploy-complete",
+      "check": "After the merge, the deploy is confirmed complete",
+      "verifiedBy": "scripts/deploy_complete.py",
+      "passes": false
+    }
+  ]
+}

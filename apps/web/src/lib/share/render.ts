@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
-import type { Brief, Resort, ResortSnow } from "@/lib/api";
+import type { Brief, Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
 import type { CardFacts } from "@/lib/share/facts";
 import { FORMATS, type Format, shareCard } from "@/lib/share/layout";
 import { withText, wordsOf } from "@/lib/share/png-text";
@@ -59,4 +59,9 @@ export const fetchCardData = () =>
   ]);
 
 export const fetchBriefData = () =>
-  Promise.all([getApi<Brief>("/api/brief"), getApi<Resort[]>("/api/resorts")]);
+  Promise.all([
+    getApi<Brief>("/api/brief"),
+    getApi<Resort[]>("/api/resorts"),
+    // who is closed: without it a closed resort could be the pick
+    getApi<WeatherSnapshot>("/api/weather"),
+  ]);

@@ -46,8 +46,8 @@ include = ["src", "tests", "evals"]
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
-extraPaths = ["evals"]
+extraPaths = ["evals", "../../ml/search/src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["evals"]
+pythonpath = ["evals", "../../ml/search/src"]

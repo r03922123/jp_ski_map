@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
@@ -32,7 +33,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import Receive, Scope, Send
 
-from hakuba_mcp import tracing
+from hakuba_mcp import errors, tracing
 from hakuba_mcp.server import mcp
 
 MODEL = "claude-haiku-5-5"
@@ -52,10 +53,12 @@ tools' results. Never state a fact, time, place or number that no tool returned.
 
 - Cite every fact: each sentence about a place, bus, route or snow figure must cite the search \
 result it came from. A place you mention without citing it will not appear on the map.
-- Bus times are timetable estimates, not live positions; say so when you give one. Snow depth \
-is what the resort reported, or a model estimate when `depthSource` is "model": say which, and \
-give `snowAsOf` when you quote snow. No tool has crowd data.
-- When the user names a hotel or place, find it with search_place first and pass its coord on.
+- Bus times are timetable estimates, not live positions; say so when you give one. Snow with \
+`provenance` "reported" is the resort's own figure: give its source and `asOf`. A null `value` \
+is not reported: say so, never 0. Anything under `modelEstimate` or `forecast` is an estimate: \
+call it one, and never compare resorts by it. No tool has crowd data.
+- When the user names a hotel or place, find it with search_place first and pass its coord on, \
+also as `near` when they want something close to it.
 - If the tools can't answer, say what is missing instead of guessing.
 - Answer in the language of the question, in at most 5 short sentences, plain text, no \
 markdown headings or tables.
@@ -340,7 +343,8 @@ async def _handle(request: Request) -> JSONResponse:
     if client is None:
         return _error(503, "Ask is not set up on this server.")
     try:
-        return JSONResponse(await answer(client, question.strip(), start or None))
+        with errors.in_session(f"ask-{uuid.uuid4()}"):
+            return JSONResponse(await answer(client, question.strip(), start or None))
     except SpendLimitError:
         return _error(503, PAUSED)
     except anthropic.APIError:
