@@ -149,21 +149,17 @@ def routing_unavailable(_: Request, __: RoutingUnavailableError) -> JSONResponse
     return JSONResponse({"error": "routing_unavailable"}, status_code=503)
 
 
-@app.exception_handler(UpstreamBusyError)
-def upstream_busy(_: Request, exc: UpstreamBusyError) -> JSONResponse:
-    return JSONResponse({"error": "upstream_busy", "source": exc.source}, status_code=503)
-
-
 @app.exception_handler(UpstreamError)
 def upstream_unavailable(_: Request, exc: UpstreamError) -> JSONResponse:
+    busy = isinstance(exc, UpstreamBusyError)
     return JSONResponse(
         {
-            "error": "upstream_unavailable",
+            "error": "upstream_busy" if busy else "upstream_unavailable",
             "source": exc.source,
             "code": ErrorCode.UPSTREAM_UNAVAILABLE,
             "message": "The data source is unavailable. Try again shortly.",
         },
-        status_code=502,
+        status_code=503 if busy else 502,
         headers={"Cache-Control": "no-store"},
     )
 

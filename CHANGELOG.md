@@ -7,13 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
-- **The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.
-- **Change layers on the 3D table with one tap**, without closing the one that is open.
-- **The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.
+- **Place search** reports an unavailable source when no match can be checked. Local matches still work during an outage.
 - **The morning brief** explains when reports are unavailable and offers a retry. A complete outage no longer looks like too few reports.
 - **"Open" only by day.** From 17:00 to 06:00 a resort's badge says "In season": it read the season's dates, not the hour.
 - **After the last bus** the home panel and a stop's card give the next first one.
 - **A trip's total starts when you leave for the bus**, not at the time typed in. A row warns when the walk leaves under three minutes to spare.
+- **The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.
+- **Change layers on the 3D table with one tap**, without closing the one that is open.
+- **The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.
 - **Tags in the trip lists** are on one row each. "Easiest", which was on all the others, is gone.
 - **The hints in the search, From and To boxes** are back, the stop to get on at is no longer cut, and a line chosen under the parchment brings the map back into view.
 - **A browser without WebGL 2** is told so, instead of "Loading the mountains…" for ever.

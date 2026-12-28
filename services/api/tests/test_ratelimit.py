@@ -141,7 +141,12 @@ def test_photon_over_budget_is_503_upstream_busy(
     busy = client.get("/api/places/search", params={"q": "hotel goryu"})
 
     assert busy.status_code == 503
-    assert busy.json() == {"error": "upstream_busy", "source": "photon"}
+    assert busy.json() == {
+        "error": "upstream_busy",
+        "code": "UPSTREAM_UNAVAILABLE",
+        "message": "The data source is unavailable. Try again shortly.",
+        "source": "photon",
+    }
     assert photon.calls.call_count == 1
 
 
@@ -162,9 +167,12 @@ def test_search_as_you_type_falls_back_to_local_hits_when_photon_is_busy(
 ) -> None:
     monkeypatch.setattr(ratelimit, "LIMITS", Limits(upstream={"photon": (0.01, 0)}))
 
-    response = client.get("/api/places/suggest", params={"q": "zzqx hakuba"})
-
+    response = client.get("/api/places/suggest", params={"q": "Pheonix"})
     assert response.status_code == 200
+    assert response.json()[0]["source"] == "index"
+    missing = client.get("/api/places/suggest", params={"q": "zzqx hakuba"})
+    assert missing.status_code == 503
+    assert missing.json()["code"] == "UPSTREAM_UNAVAILABLE"
     assert photon.calls.call_count == 0
 
 

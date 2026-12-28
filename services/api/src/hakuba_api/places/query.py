@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, unquote, unquote_plus, urlparse
 
 import httpx
 
-from hakuba_api.common import USER_AGENT, Coord
+from hakuba_api.common import USER_AGENT, Coord, UpstreamError
 from hakuba_api.places.index import normalize
 from hakuba_api.places.lodging import Place
 from hakuba_api.ratelimit import spend_upstream
@@ -256,8 +256,10 @@ def resolve_short_link(url: str, timeout_s: float = 5) -> str | None:
                 timeout=timeout_s,
                 headers={"User-Agent": USER_AGENT},
             )
-    except httpx.HTTPError:
-        return None
+    except httpx.HTTPError as exc:
+        raise UpstreamError("gmaps-link", type(exc).__name__) from exc
+    if response.is_server_error or response.status_code in (403, 408, 429):
+        raise UpstreamError("gmaps-link", f"HTTP {response.status_code}")
     if response.is_redirect:
         return response.headers.get("location")
     return None
