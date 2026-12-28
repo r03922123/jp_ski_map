@@ -71,6 +71,9 @@ export function useNearestEntrance(
     enabled: origin !== null && entrances.length > 1,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY, // neither end moves
+    // with the start cleared the flag stays at the entrance it was at, and so does the map
+    placeholderData: (last, asked) =>
+      origin === null && asked?.queryKey[2] === resort?.id ? last : undefined,
   });
   return { id: query.data ?? null, waiting: query.isLoading };
 }
