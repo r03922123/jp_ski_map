@@ -1647,6 +1647,8 @@ export interface components {
             source: string | null;
             /** Asof */
             asOf: string | null;
+            /** Estimates */
+            estimates: components["schemas"]["SnowEstimate"][];
         };
         /** SkiLine */
         SkiLine: {
@@ -1729,6 +1731,21 @@ export interface components {
             provider: string;
             /** Asof */
             asOf?: string | null;
+        };
+        /**
+         * SnowEstimate
+         * @description One provider's snowfall for a whole segment.
+         */
+        SnowEstimate: {
+            /** Source */
+            source: string;
+            /** Snowcm */
+            snowCm: number;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
         };
         /** SnowReport */
         SnowReport: {

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Snow forecasts as a range**: when two forecasts differ, a resort's page shows both ends, such as "13–30 cm", and what each one says. The three bars in the resort list now all come from one forecast.
 - **Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.
 - **English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.
 - **Offline snow says its own day.** The strip gives the resorts' report times, with the date once the day has passed, not the time of the last download. An old report is no longer called today's snow.

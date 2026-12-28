@@ -5,6 +5,8 @@
 export const changelogJa: Record<string, string> = {
   "**Shuttle trips on the parchment map**: pick From and To and see the trip in ink, with each ride, the change stop and the wait. The words beside it give the times, the fare of each ride and the source.":
     "**羊皮紙の地図でシャトルバスの移動を表示**：出発と到着を選ぶと、乗る便、乗り換えの停留所、待ち時間をインクで描きます。時刻、1乗車ごとの運賃、出典は文章でも確認できます。",
+  '**Snow forecasts as a range**: when two forecasts differ, a resort\'s page shows both ends, such as "13–30 cm", and what each one says. The three bars in the resort list now all come from one forecast.':
+    "**降雪予報を幅で表示**：2 つの予報が違うとき、スキー場のページに「13–30 cm」のように両端と、それぞれの予報の数字を表示します。スキー場一覧の 3 本の棒は、すべて同じ予報の数字になりました。",
   "**Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.":
     "**羊皮紙の地図のインクを濃くしました**：シャトルバスの路線と、発表のないスキー場のコースが読みやすくなりました。",
   "**The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).":
