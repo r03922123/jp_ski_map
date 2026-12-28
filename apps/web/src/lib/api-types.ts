@@ -1941,6 +1941,8 @@ export interface components {
             fastS: number;
             /** Slows */
             slowS: number;
+            /** Durations */
+            durationS: number | null;
             /** Distancem */
             distanceM: number | null;
             /**
@@ -2684,6 +2686,7 @@ export interface operations {
                 at?: string | null;
                 name?: string | null;
                 toName?: string | null;
+                freeOnly?: boolean;
             };
             header?: never;
             path?: never;

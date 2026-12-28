@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ChangeTrips } from "@/components/ChangeTrips";
 import { DateTimeField } from "@/components/DateTimeField";
 import { type Leg, LegStrip } from "@/components/LegStrip";
 import { StopLines } from "@/components/StopLines";
@@ -9,11 +10,13 @@ import { StopList } from "@/components/StopList";
 import type {
   BusOption,
   BusResult,
+  JourneyResult,
   NightResult,
   PlaceBusResult,
   Resort,
 } from "@/lib/api";
 import { type BusSort, elapsedSeconds, sortOptions } from "@/lib/bus-sort";
+import { changeTrips } from "@/lib/change-trips";
 import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
 import { type I18nValue, type Locale, useI18n } from "@/lib/i18n";
@@ -43,6 +46,8 @@ export type BusPanelProps = {
   /** a resort in the To box: list only its buses (SPEC-web-app v1.13 rule 5) */
   onlyResortId?: string | null;
   place?: BusPlace | null;
+  /** trips to the destination that change buses; idle with no destination */
+  journeys?: Loadable<JourneyResult>;
   night: Loadable<NightResult>;
   showNight: boolean;
   onShowNightChange: (show: boolean) => void;
@@ -526,10 +531,69 @@ function TomorrowButton({ tomorrowMorning, onJumpToDate }: TomorrowProps) {
   );
 }
 
+/**
+ * What there is to say after the direct buses to one destination: the trips with a change, and
+ * that there is no bus at all only once those have been asked for too.
+ */
+function Changes({
+  journeys = { status: "idle" },
+  direct,
+  destination,
+  noDirect,
+  noBus,
+  departAt,
+  lineColors,
+  tomorrow,
+}: {
+  journeys?: Loadable<JourneyResult>;
+  direct: BusOption[];
+  destination: string;
+  noDirect: string;
+  noBus: string;
+  departAt: string;
+  lineColors?: Record<string, string>;
+  tomorrow: ReactNode;
+}) {
+  const { t } = useI18n();
+  const trips =
+    journeys.status === "success" ? changeTrips(journeys.data, direct) : [];
+  const list = trips.length > 0 && (
+    <ChangeTrips
+      // a new answer opens its first trip again
+      key={`${departAt}|${destination}`}
+      trips={trips}
+      departAt={departAt}
+      destination={destination}
+      lineColors={lineColors}
+    />
+  );
+  if (direct.length > 0) return list || null;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <p className="text-sm text-muted-foreground">
+        {journeys.status === "idle" || (journeys.status === "success" && !list)
+          ? noBus
+          : noDirect}
+      </p>
+      {journeys.status === "loading" && (
+        <p className="text-sm text-muted-foreground">{t.findingChanges}</p>
+      )}
+      {journeys.status === "error" && (
+        <p role="alert" className="text-sm text-destructive">
+          {t.changesFailed}
+        </p>
+      )}
+      {list && <div className="w-full">{list}</div>}
+      {tomorrow}
+    </div>
+  );
+}
+
 function Results({
   departAt,
   resorts,
   result,
+  journeys,
   onlyResortId,
   freeOnly,
   selected,
@@ -543,14 +607,19 @@ function Results({
 }: RowProps &
   Pick<
     BusPanelProps,
-    "resorts" | "result" | "onlyResortId" | "freeOnly" | "lineColors"
+    | "resorts"
+    | "result"
+    | "journeys"
+    | "onlyResortId"
+    | "freeOnly"
+    | "lineColors"
   > &
   TomorrowProps) {
   const { locale, t } = useI18n();
   const notice = serviceNotice(result, { locale, t }, onJumpToDate);
   if (notice !== undefined || result.status !== "success") return notice;
   const data = result.data;
-  if (data.resorts.length === 0) {
+  if (data.resorts.length === 0 && !onlyResortId) {
     return (
       <div className="flex flex-col items-start gap-2">
         <SeasonNotice data={data} />
@@ -573,17 +642,6 @@ function Results({
   return (
     <div className="flex flex-col gap-3">
       <SeasonNotice data={data} />
-      {listed.length === 0 && (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            {t.noneToResort(freeOnly)}
-          </p>
-          <TomorrowButton
-            tomorrowMorning={tomorrowMorning}
-            onJumpToDate={onJumpToDate}
-          />
-        </div>
-      )}
       {listed.map((r) => {
         const name = names.get(r.resortId) ?? r.resortId;
         const sorted = sortOptions(r.options, sort);
@@ -620,6 +678,27 @@ function Results({
           </section>
         );
       })}
+      {onlyResortId && (
+        <Changes
+          journeys={journeys}
+          direct={listed.flatMap((r) => r.options)}
+          destination={names.get(onlyResortId) ?? onlyResortId}
+          noDirect={t.noDirectToResort(freeOnly)}
+          noBus={
+            data.resorts.length > 0
+              ? t.noneToResort(freeOnly)
+              : t.noMoreToday(freeOnly)
+          }
+          departAt={departAt}
+          lineColors={lineColors}
+          tomorrow={
+            <TomorrowButton
+              tomorrowMorning={tomorrowMorning}
+              onJumpToDate={onJumpToDate}
+            />
+          }
+        />
+      )}
     </div>
   );
 }
@@ -627,6 +706,8 @@ function Results({
 /** The next direct shuttles to a place, such as back to the lodging (v1.11). */
 function PlaceResults({
   place,
+  journeys,
+  lineColors,
   freeOnly,
   sort,
   onJumpToDate,
@@ -635,6 +716,8 @@ function PlaceResults({
 }: RowProps &
   TomorrowProps & {
     place: BusPlace;
+    journeys?: Loadable<JourneyResult>;
+    lineColors?: Record<string, string>;
     freeOnly: boolean;
   }) {
   const { locale, t } = useI18n();
@@ -662,17 +745,7 @@ function PlaceResults({
     <div className="flex flex-col gap-2">
       {toResorts}
       <SeasonNotice data={data} />
-      {data.options.length === 0 ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            {t.noneToPlace(freeOnly)}
-          </p>
-          <TomorrowButton
-            tomorrowMorning={tomorrowMorning}
-            onJumpToDate={onJumpToDate}
-          />
-        </div>
-      ) : (
+      {data.options.length > 0 && (
         <div className="flex flex-col gap-1">
           {sortOptions(data.options, sort).map((o) => (
             <OptionRow
@@ -687,6 +760,21 @@ function PlaceResults({
       {data.options.some((o) => !o.timed) && (
         <p className="text-xs text-muted-foreground">{t.stopOrderVaries}</p>
       )}
+      <Changes
+        journeys={journeys}
+        direct={data.options}
+        destination={place.name}
+        noDirect={t.noneToPlace(freeOnly)}
+        noBus={t.noneToPlace(freeOnly)}
+        departAt={rowProps.departAt}
+        lineColors={lineColors}
+        tomorrow={
+          <TomorrowButton
+            tomorrowMorning={tomorrowMorning}
+            onJumpToDate={onJumpToDate}
+          />
+        }
+      />
     </div>
   );
 }
@@ -836,6 +924,8 @@ export function BusPanel(props: BusPanelProps) {
         <PlaceResults
           departAt={departAt}
           place={props.place}
+          journeys={props.journeys}
+          lineColors={props.lineColors}
           freeOnly={props.freeOnly}
           selected={props.selected}
           onSelect={props.onSelect}

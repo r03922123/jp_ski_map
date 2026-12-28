@@ -89,6 +89,21 @@ export function shownTrip(
       )
     : null;
 
+  // Bus: where a trip with a change of bus goes, whichever bus is tapped. A resort waits for
+  // its nearest entrance.
+  const resortEnd = pointResortId ? point?.coord : entrance;
+  const busEnd =
+    mode !== "bus" || showNight
+      ? null
+      : (busPlace ??
+        (resort?.id === onlyResortId || pointResortId
+          ? (resorts.data
+              ?.filter((r) => r.id === onlyResortId && resortEnd)
+              .map((r) =>
+                resortPlace(r, resortEnd ?? r.accessPoints[0].coord),
+              )[0] ?? null)
+          : null));
+
   // The trip's end in this mode: the route's target, the To place and the map's marker,
   // the resort whose label stays, and whether the destination is set.
   const end =
@@ -161,6 +176,8 @@ export function shownTrip(
     /** where that bus is boarded, while Bus lists the day buses */
     busStop,
     onlyResortId,
+    /** Bus mode's destination, for trips with a change; null while there is none */
+    busEnd,
     fromPlace,
     toPlace,
     // two bars once there is a destination; until then one bar, with the place card under
