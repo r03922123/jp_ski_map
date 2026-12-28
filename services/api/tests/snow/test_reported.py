@@ -163,17 +163,42 @@ def test_yesterdays_snowfall_restamped_after_midnight_is_logged_and_not_todays(
     assert "goryu 15 cm at 2026-12-27T00:08" in logged[0]
 
 
-@pytest.mark.parametrize(("stamp", "counts"), [("05:59", False), ("06:00", True)])
-def test_a_restamping_resorts_snowfall_counts_from_its_cutoff(stamp: str, counts: bool) -> None:
-    got = morning_after("goryu", stamp, datetime(2026, 12, 27, 6, 5, tzinfo=JST))
+@pytest.mark.parametrize(
+    ("slug", "stamp", "counts"),
+    [
+        # 28 December 2026: Goryu's page kept yesterday's figure until about 10:00, Norikura's
+        # until 09:32, and Tsugaike's never showed when it was updated
+        ("goryu", "06:08", False),
+        ("goryu", "09:08", False),
+        ("goryu", "10:08", True),
+        ("norikura", "09:08", False),
+        ("norikura", "10:08", True),
+        ("tsugaike", "09:59", False),
+        ("tsugaike", "10:00", True),
+        # Cortina's was new at 06:45, Jigatake's at 07:14, Sanosaka's at 07:35
+        ("cortina", "06:09", False),
+        ("cortina", "07:59", False),
+        ("cortina", "08:00", True),
+        ("jiigatake", "08:08", True),
+        ("sanosaka", "07:08", False),
+        ("sanosaka", "08:08", True),
+    ],
+)
+def test_a_restamping_resorts_snowfall_counts_from_its_cutoff(
+    slug: str, stamp: str, counts: bool
+) -> None:
+    got = morning_after(slug, stamp, datetime(2026, 12, 27, 10, 30, tzinfo=JST))
     assert (got.new_snow is not None) == counts
 
 
-@pytest.mark.parametrize(("stamp", "counts"), [("00:08", False), ("05:59", False), ("06:00", True)])
-def test_a_restamped_pages_lifts_count_from_its_cutoff(stamp: str, counts: bool) -> None:
-    """At 00:08 on 28 December 2026 Jigatake's page still said two lifts were running."""
+@pytest.mark.parametrize(
+    ("stamp", "counts"), [("00:08", False), ("06:08", False), ("07:59", False), ("08:00", True)]
+)
+def test_a_restamped_pages_lifts_count_from_eight(stamp: str, counts: bool) -> None:
+    """At 06:08 on 28 December 2026 Jigatake's page still listed yesterday's two lifts as open.
+    Tsugaike's own snowfall waits until 10:00; its lifts don't."""
     recorded = (FIXTURES / "hakubavalley" / "2026-12-22-lifts_tsugaike.html").read_text()
-    got = morning_after("tsugaike", stamp, datetime(2026, 12, 27, 6, 5, tzinfo=JST), recorded)
+    got = morning_after("tsugaike", stamp, datetime(2026, 12, 27, 8, 5, tzinfo=JST), recorded)
     assert (got.lifts is not None) == counts
 
 
