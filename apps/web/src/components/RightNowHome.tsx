@@ -13,6 +13,7 @@ import {
   fetchStopLines,
   type Resort,
 } from "@/lib/api";
+import { dayAfter, nowInHakuba } from "@/lib/depart-at";
 import { useI18n } from "@/lib/i18n";
 import { busLineColor } from "@/lib/mode-colors";
 import { shortResortName } from "@/lib/resort-name";
@@ -44,6 +45,19 @@ const clockFmt = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   hour12: false,
 });
+
+const dayFmt = {
+  en: new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tokyo",
+    month: "short",
+    day: "numeric",
+  }),
+  ja: new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    month: "short",
+    day: "numeric",
+  }),
+};
 
 function hhmm(iso: string): string {
   const d = new Date(iso);
@@ -219,6 +233,13 @@ export function RightNowHome({
 
   // the board behind "All buses" has the rest
   const next = departures[0];
+  // after the last one the API names the next service day's first
+  const first = next ? null : (busQuery.data?.nextFirstBus ?? null);
+  const firstAt = first && new Date(first.departsAt);
+  const isTomorrow =
+    firstAt &&
+    nowInHakuba(firstAt).slice(0, 10) ===
+      dayAfter(nowInHakuba(new Date(nowMs)).slice(0, 10));
 
   return (
     <div data-right-now-home className="flex flex-col gap-4 text-ink">
@@ -252,8 +273,15 @@ export function RightNowHome({
             {t.loadingDepartures}
           </p>
         ) : !next ? (
-          <p className="m-0 flex h-14 items-center text-sm text-mute">
-            {t.noUpcomingBuses}
+          <p className="m-0 flex min-h-14 items-center text-sm text-mute">
+            {first && firstAt
+              ? t.firstBus(
+                  isTomorrow ? null : dayFmt[locale].format(firstAt),
+                  hhmm(first.departsAt),
+                  first.routeId.toUpperCase(),
+                  first.boardStopName,
+                )
+              : t.noUpcomingBuses}
           </p>
         ) : (
           <DepartureRow
@@ -276,7 +304,21 @@ export function RightNowHome({
         data-right-now-snow
         className="flex flex-col gap-1 max-md:group-data-[state=low]/sheet:hidden"
       >
-        <h2 className="m-0 text-[17px] leading-tight font-bold">{snowTitle}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="m-0 min-w-0 text-[17px] leading-tight font-bold">
+            {snowTitle}
+          </h2>
+          {/* a whole page load: that page keeps no map or trip of this one */}
+          <a
+            href="/today"
+            data-brief-link
+            // drawn 24 px high, touched 44, as All buses
+            className="relative inline-flex min-h-6 shrink-0 items-center text-[13px] font-semibold text-primary before:absolute before:inset-x-0 before:-inset-y-2.5"
+          >
+            {t.morningBrief}
+            <ChevronRight size={16} aria-hidden />
+          </a>
+        </div>
         <SnowToday
           resorts={resorts}
           rides={nextRides(busQuery.data, nowMs)}

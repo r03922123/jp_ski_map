@@ -19,6 +19,12 @@ export function nowInHakuba(now: Date = new Date()): string {
     .replace(" ", "T");
 }
 
+/** The day after "YYYY-MM-DD". */
+export function dayAfter(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 export function departRange(
   now: Date = new Date(),
   seasonSpan?: SeasonSpan | null,

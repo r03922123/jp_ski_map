@@ -16,7 +16,7 @@ exports[`MapView draws (characterization) > empty: every route source stays moun
     >
       <i
         data-layer="lodging-pins"
-        data-style="{"type":"circle","paint":{"circle-radius":6,"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
+        data-style="{"type":"circle","paint":{"circle-radius":["interpolate",["linear"],["zoom"],14,4,16,6],"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
       />
       <i
         data-layer="lodging-labels"
@@ -214,7 +214,7 @@ exports[`MapView draws (characterization) > navigating from the bus stop: the bu
     >
       <i
         data-layer="lodging-pins"
-        data-style="{"type":"circle","paint":{"circle-radius":6,"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
+        data-style="{"type":"circle","paint":{"circle-radius":["interpolate",["linear"],["zoom"],14,4,16,6],"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
       />
       <i
         data-layer="lodging-labels"
@@ -502,7 +502,7 @@ exports[`MapView draws (characterization) > navigating: the covered part, the ri
     >
       <i
         data-layer="lodging-pins"
-        data-style="{"type":"circle","paint":{"circle-radius":6,"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
+        data-style="{"type":"circle","paint":{"circle-radius":["interpolate",["linear"],["zoom"],14,4,16,6],"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
       />
       <i
         data-layer="lodging-labels"
@@ -790,7 +790,7 @@ exports[`MapView draws (characterization) > planning on foot: routes, alternates
     >
       <i
         data-layer="lodging-pins"
-        data-style="{"type":"circle","paint":{"circle-radius":6,"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
+        data-style="{"type":"circle","paint":{"circle-radius":["interpolate",["linear"],["zoom"],14,4,16,6],"circle-color":"#9333ea","circle-stroke-color":"#ffffff","circle-stroke-width":2}}"
       />
       <i
         data-layer="lodging-labels"

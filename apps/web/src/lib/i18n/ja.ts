@@ -104,6 +104,7 @@ export const ja: Messages = {
   wholeValley: "谷全体へ戻る",
   toField: "平面の地図",
   projection: "模型に投影",
+  hotelPins: "宿泊施設",
   valleyNow: "今の白馬バレー",
   summitTemps: "山頂の気温",
   wind: "風",
@@ -202,6 +203,10 @@ export const ja: Messages = {
   },
   nextDepartures: "次の発車",
   noUpcomingBuses: "現在運行予定のシャトルはありません。",
+  firstBus: (day, time, line, stop) =>
+    `本日の運行は終了しました。${day === null ? "明日" : day}の始発：${time} ${line}（${stop}）`,
+  firstBusTo: (time, line, to) => `明日の始発：${time} ${line}（${to}行き）`,
+  morningBrief: "今朝のまとめ",
   loadingDepartures: "発車時刻を読み込み中…",
   inMinutes: (m: number) =>
     m <= 0 ? "まもなく" : m < 60 ? `あと${m}分` : formatDuration(m * 60, "ja"),
@@ -213,6 +218,7 @@ export const ja: Messages = {
   topResortsBySnow: "積雪トップのスキー場",
   openNow: "営業中",
   closedNow: "クローズ",
+  inSeason: "シーズン中",
 
   // Modes & Directions (Citymapper pattern)
   travelMode: "移動手段",
@@ -220,7 +226,7 @@ export const ja: Messages = {
   modeWalk: "徒歩",
   modeLift: "リフト",
   tagFastest: "最速",
-  tagEasiest: "乗換少なめ",
+  tagEarliest: "最早着",
   tagLeastWalking: "徒歩少なめ",
   etaPrefix: "所要 約",
   arrivePrefix: "到着 約",
@@ -253,6 +259,7 @@ export const ja: Messages = {
   getOffAt: "降車",
   walkLabel: "徒歩",
   waitLabel: "待ち",
+  minutesToSpare: (m) => `余裕${m}分`,
   totalLabel: "合計",
   startBusJourney: "バス案内を開始",
   busPathApprox: "地図上のバス経路は概略です。",
@@ -554,6 +561,9 @@ export const ja: Messages = {
   timetableNote:
     "時刻は予告なく変更され、満席の場合もあります。早めにお越しください。出典：",
   timetableSource: "Hakuba Valley シャトル時刻表",
+  fareNote:
+    "Hakuba Valley シャトル（V1・V2）は現金不可です。オンラインまたはタッチ決済で支払うか、対象のリフト券を提示してください。",
+  fareSource: "運賃とリフト券",
   journeyLabel: "行程",
   stopsCount: (n: number) => `${n}停留所`,
   timeNotPublished: "時刻未公開",
@@ -598,6 +608,9 @@ export const ja: Messages = {
   busStopsLabel: "停留所",
   loadingWord: "読み込み中…",
   loadingTerrain: "山を読み込み中…",
+  noGraphics: "このブラウザでは地図を表示できません。",
+  noGraphicsHelp:
+    "WebGL 2が必要です。グラフィックアクセラレーションを有効にするか、別のブラウザでお試しください。検索・シャトルの時刻・積雪は利用できます。",
   linesFailed: "路線を読み込めませんでした。",
   noLines: "この日に停車する路線はありません。",
   linesHere: "このバス停の路線",

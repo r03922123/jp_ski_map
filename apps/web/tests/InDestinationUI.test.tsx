@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { PlaceCard } from "@/components/PlaceCard";
 import { ResortCard, ResortStatus } from "@/components/ResortCard";
@@ -48,8 +48,12 @@ const SAMPLE_SNOW = modelSnow({
 
 describe("In-destination UI surfaces (T1–T2)", () => {
   beforeEach(() => {
+    // "Open" is only said by day
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-12T10:00:00+09:00"));
     window.localStorage.clear();
   });
+  afterEach(() => void vi.useRealTimers());
 
   it("renders ResortCard with lift count, base/summit elevation, vertical drop from catalog stats", () => {
     render(

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { DepartureRow } from "@/components/DepartureRow";
 import {
   HAKUBA_STATION,
@@ -64,6 +64,46 @@ it("shows the next departure, and the board behind it has the rest", async () =>
   screen.getByRole("button", { name: "All buses" }).click();
   expect(onOpenBus).toHaveBeenCalledOnce();
   expect(screen.queryByText("Loading departures…")).not.toBeInTheDocument();
+});
+
+it("after the last bus, gives the next first one, and links the morning brief", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-12T20:00:00+09:00"));
+  onTestFinished(() => void vi.useRealTimers());
+  const first = { ...bus(0, "a"), departsAt: "2027-01-13T08:05:00+09:00" };
+  const answers: Record<string, unknown> = {
+    ...ANSWERS,
+    "/api/bus/options": { status: "ok", resorts: [], nextFirstBus: first },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const path = String(url).split("?")[0];
+      return new Response(JSON.stringify(answers[path] ?? {}), {
+        status: path in answers ? 200 : 404,
+      });
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RightNowHome
+        origin={HAKUBA_STATION.coord}
+        from="station"
+        resorts={[]}
+        onSelectResort={() => {}}
+        onOpenBus={() => {}}
+      />
+    </QueryClientProvider>,
+  );
+  expect(
+    await screen.findByText(
+      "No more shuttles today. First tomorrow: 08:05, V2 from JR Hakuba Station",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Morning brief" })).toHaveAttribute(
+    "href",
+    "/today",
+  );
 });
 
 it("takes a position in the valley as the start, not one in Tokyo", () => {

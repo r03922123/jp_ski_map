@@ -1236,6 +1236,18 @@ it("reports the base tiles once a tile of the base source completes it", () => {
   expect(onTiles).toHaveBeenCalledTimes(1);
 });
 
+it("says when the browser gives it nothing to draw on, and not for a tile's error", () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const onNoGraphics = vi.fn();
+  render(view(null, undefined, {}, { onNoGraphics }));
+  act(() => h.props.onError({ target: {}, error: new Error("a tile") }));
+  expect(onNoGraphics).not.toHaveBeenCalled();
+  // react-map-gl's report of a map it couldn't make
+  act(() => h.props.onError({ target: null, error: new Error("no WebGL") }));
+  expect(onNoGraphics).toHaveBeenCalledOnce();
+  logged.mockRestore();
+});
+
 // physical test, 2026-12-26: names floated over the dark room for seconds before the model came
 it("on the table waits for the terrain, not for the street map it hides", () => {
   vi.useFakeTimers();

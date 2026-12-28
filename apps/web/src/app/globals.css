@@ -560,6 +560,20 @@
   color: #a9c4d6;
   pointer-events: none;
 }
+/* no map is coming: said on the stage and on the still picture alike, between the panels */
+.no-graphics {
+  position: absolute;
+  inset: 30% 0 auto;
+  z-index: 1;
+  width: min(20rem, calc(100% - 8rem));
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #14233b;
+  font-size: 14px;
+  line-height: 1.4;
+}
 .maplibregl-map .maplibregl-canvas {
   transition: opacity 250ms;
 }

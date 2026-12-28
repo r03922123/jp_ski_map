@@ -72,3 +72,30 @@ it("says when the times are expected from last season, not published", async () 
   await waitFor(() => screen.getByText(/expected from last season/));
   expect(screen.queryByText(/published timetables/)).toBeNull();
 });
+
+it("once the last bus has gone, the stop's card gives tomorrow's first", async () => {
+  const answer = (lines: api.StopLine[]) => ({
+    stopId: "stop-happo",
+    name: "Happo",
+    basis: "published" as const,
+    lines,
+  });
+  const fetch = vi
+    .spyOn(api, "fetchStopLines")
+    .mockResolvedValueOnce(answer([line({ nextTimes: [] })]))
+    .mockResolvedValueOnce(
+      answer([
+        line({ rule: "alight_only", nextTimes: ["06:30"] }),
+        line({ nextTimes: ["08:14"] }),
+        line({ routeId: "v2", toward: "Cortina", nextTimes: ["07:50"] }),
+      ]),
+    );
+  render(<StopLinesNow stopId="stop-happo" at="2027-01-12T11:00:00.000Z" />);
+  expect(
+    await screen.findByText("First bus tomorrow: 07:50, V2 to Cortina"),
+  ).toBeInTheDocument();
+  expect(fetch).toHaveBeenLastCalledWith(
+    "stop-happo",
+    "2027-01-13T00:00:00+09:00",
+  );
+});

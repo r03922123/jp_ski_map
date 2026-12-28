@@ -15,7 +15,12 @@ import type {
   PlaceBusResult,
   Resort,
 } from "@/lib/api";
-import { type BusSort, elapsedSeconds, sortOptions } from "@/lib/bus-sort";
+import {
+  type BusSort,
+  elapsedSeconds,
+  sortOptions,
+  tightMinutes,
+} from "@/lib/bus-sort";
 import { changeTrips } from "@/lib/change-trips";
 import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
 import { formatDuration } from "@/lib/format";
@@ -26,6 +31,8 @@ import { useOffline } from "@/lib/offline";
 import { useNow } from "@/lib/use-now";
 
 const SHUTTLE_PAGE = "https://www.hakubavalley.com/en/access_en/shuttlebus_en/";
+/** Who rides free, and how the rest pay: read there on 2026-12-28. */
+const FARES_PAGE = `${SHUTTLE_PAGE}#shuttle_pay`;
 
 type Loadable<T> =
   | { status: "idle" }
@@ -226,15 +233,13 @@ function Journey({
 /** The chosen trip's answer: its whole time, then each leg as its share of it. */
 function TripTotal({
   option,
-  departAt,
   lineColor,
 }: {
   option: BusOption;
-  departAt: string;
   lineColor?: string;
 }) {
-  const { locale, t } = useI18n();
-  const total = elapsedSeconds(option, departAt);
+  const { locale } = useI18n();
+  const total = elapsedSeconds(option);
   const legs: Leg[] = [
     {
       key: "to-stop",
@@ -302,7 +307,8 @@ function OptionButton({
   const { locale, t } = useI18n();
   const now = useNow(30_000);
   const offline = useOffline();
-  const total = elapsedSeconds(option, departAt);
+  const total = elapsedSeconds(option);
+  const spare = tightMinutes(option);
   const line = option.routeId.toUpperCase();
   const bg = lineColor ?? MODE_COLORS.bus.hex;
   const refMs =
@@ -348,13 +354,24 @@ function OptionButton({
             >
               {line}
             </span>
-            {tag && (
-              <span className="truncate rounded-full bg-[#e8edf3] px-2 py-0.5 text-[11px] font-semibold text-[#34465f]">
-                {tag}
+            {/* a bus you may miss is no recommendation: the warning takes the tag's place */}
+            {spare !== null ? (
+              <span
+                data-tight
+                className="truncate rounded-full bg-[#fff4d6] px-2 py-0.5 text-[11px] font-semibold text-[#694700]"
+              >
+                {t.minutesToSpare(spare)}
               </span>
+            ) : (
+              tag && (
+                <span className="truncate rounded-full bg-[#e8edf3] px-2 py-0.5 text-[11px] font-semibold text-[#34465f]">
+                  {tag}
+                </span>
+              )
             )}
           </span>
-          <span className="truncate text-xs text-mute">
+          {/* wraps: where to get on is what the row is for */}
+          <span data-board className="text-xs text-mute">
             {t.walkLabel} {walk(option.walkS, locale)} · {t.boardAt}{" "}
             {option.boardStopName}
           </span>
@@ -432,11 +449,7 @@ function OptionRow({
       />
       {isSelected && (
         <ChosenTrip revealKey={onStart ? "start" : "journey"}>
-          <TripTotal
-            option={option}
-            departAt={departAt}
-            lineColor={lineColor}
-          />
+          <TripTotal option={option} lineColor={lineColor} />
           <Journey option={option} placeName={placeName} />
           {onStart && (
             <button
@@ -564,7 +577,6 @@ function Changes({
       // a new answer opens its first trip again
       key={`${departAt}|${destination}`}
       trips={trips}
-      departAt={departAt}
       destination={destination}
       lineColors={lineColors}
     />
@@ -648,7 +660,11 @@ function Results({
         const name = names.get(r.resortId) ?? r.resortId;
         const sorted = sortOptions(r.options, sort);
         const [fastest] = sortOptions(r.options, "arrival");
-        const minWalk = Math.min(...sorted.map((o) => o.walkS));
+        // one of each at most, and none on the rest: a tag two rows share says nothing
+        const leastWalk = sorted.reduce(
+          (best, o) => (o.walkS < best.walkS ? o : best),
+          fastest,
+        );
         return (
           <section
             key={r.resortId}
@@ -659,10 +675,10 @@ function Results({
             {sorted.map((o) => {
               const tag =
                 o === fastest
-                  ? t.tagFastest
-                  : o.walkS === minWalk
+                  ? t.tagEarliest
+                  : o === leastWalk
                     ? t.tagLeastWalking
-                    : t.tagEasiest;
+                    : null;
               return (
                 <OptionRow
                   key={optionKey(o)}
@@ -972,6 +988,17 @@ export function BusPanel(props: BusPanelProps) {
           {t.timetableSource}
         </a>
         .
+      </p>
+      <p data-fare-note className="text-xs text-muted-foreground">
+        {t.fareNote}{" "}
+        <a
+          className="underline"
+          href={FARES_PAGE}
+          target="_blank"
+          rel="noopener"
+        >
+          {t.fareSource}
+        </a>
       </p>
     </div>
   );

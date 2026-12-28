@@ -88,7 +88,7 @@ export function BusLinesLayer({
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": "#ffffff",
-          "line-width": 5,
+          "line-width": 6,
           "line-opacity": 0.8,
         }}
       />
@@ -100,8 +100,22 @@ export function BusLinesLayer({
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": ["get", "color"],
-          "line-width": 3,
+          "line-width": 4,
           "line-opacity": 0.85,
+        }}
+      />
+      {/* the line's colour may be a run's red or green: only a bus line has a road's stripe */}
+      <Layer
+        id="bus-lines-stripe"
+        type="line"
+        beforeId={LODGING_LAYER}
+        filter={lines}
+        minzoom={11}
+        layout={{ visibility }}
+        paint={{
+          "line-color": "#ffffff",
+          "line-width": 1.25,
+          "line-dasharray": [4, 4],
         }}
       />
       <Layer

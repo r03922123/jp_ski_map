@@ -113,6 +113,7 @@ export function MapShell() {
   useEffect(markStarted, []);
   const [loaded, setLoaded] = useState(false);
   const [tiles, setTiles] = useState(false);
+  const [noGraphics, setNoGraphics] = useState(false);
   const [routeSetup, setRouteSetup] = useState(false);
   const [tablePicks, setTablePicks] = useState(0);
   const [explorePlace, setExplorePlace] = useState<Suggestion | null>(null);
@@ -270,6 +271,7 @@ export function MapShell() {
     routeFilter: "",
     lifts: true,
     cams: false,
+    hotels: true,
   });
   const changeLayers = (change: Partial<MapLayers>) => {
     if (change.bus === false && card.isBusStop) card.close();
@@ -1233,13 +1235,19 @@ export function MapShell() {
       )}
       <div aria-hidden="true" className="map-placeholder" />
       {/* the flat map has its own relief to look at meanwhile; the stage is dark */}
-      {in3D && !tiles && (
+      {in3D && !tiles && !noGraphics && (
         <output className="table-loading">{t.loadingTerrain}</output>
+      )}
+      {noGraphics && (
+        <div role="alert" data-no-graphics className="no-graphics">
+          <strong>{t.noGraphics}</strong> {t.noGraphicsHelp}
+        </div>
       )}
       {/* after the sheet in the DOM, so Tab reaches the search box before the map's
           ~20 markers and links (T78); it paints below everything (z-index 0) */}
       <MapView
         onTiles={() => setTiles(true)}
+        onNoGraphics={() => setNoGraphics(true)}
         terrainStyle={layers.style}
         slimSheet={slimSheet}
         weather={weatherShown ?? null}
@@ -1264,7 +1272,7 @@ export function MapShell() {
         ride={mapRide}
         pilot={mapPilot}
         // hotels belong to the street map, not the table
-        lodging={in3D ? NO_PINS : lodgingPins}
+        lodging={in3D || !layers.hotels ? NO_PINS : lodgingPins}
         busStop={busStop}
         flyTo={flyTo}
         onLoad={() => setLoaded(true)}

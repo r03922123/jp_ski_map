@@ -70,14 +70,12 @@ function changeText(
 
 function Trip({
   trip,
-  departAt,
   open,
   onToggle,
   lineColors,
   destination,
 }: {
   trip: ChangeTrip;
-  departAt: string;
   open: boolean;
   onToggle: () => void;
   lineColors?: Record<string, string>;
@@ -88,7 +86,8 @@ function Trip({
   const [first, last] = [rides[0], rides[rides.length - 1]];
   const toStop = first.walk.durationS ?? 0;
   const toPlace = trip.walkToPlace.durationS ?? 0;
-  const total = secondsBetween(`${departAt}:00+09:00`, arrivalOfTrip(trip));
+  // from when you have to leave for the first bus, as a direct trip's total
+  const total = secondsBetween(first.departs.at, arrivalOfTrip(trip)) + toStop;
   return (
     <li>
       <button
@@ -173,12 +172,10 @@ function Trip({
 /** The trips that change buses, soonest first; the first is open, so its change is in view. */
 export function ChangeTrips({
   trips,
-  departAt,
   destination,
   lineColors,
 }: {
   trips: ChangeTrip[];
-  departAt: string;
   destination: string;
   lineColors?: Record<string, string>;
 }) {
@@ -192,7 +189,6 @@ export function ChangeTrips({
           <Trip
             key={trip.rides.map((r) => r.departs.at + r.routeId).join()}
             trip={trip}
-            departAt={departAt}
             destination={destination}
             lineColors={lineColors}
             open={open === i}

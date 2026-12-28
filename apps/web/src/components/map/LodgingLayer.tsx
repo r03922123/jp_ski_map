@@ -27,7 +27,8 @@ export function LodgingLayer({ lodging }: { lodging: Place[] }) {
         id={LODGING_LAYER}
         type="circle"
         paint={{
-          "circle-radius": 6,
+          // the whole village is in view at first: small there, full size once hotels have names
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 4, 16, 6],
           "circle-color": "#9333ea",
           "circle-stroke-color": "#ffffff",
           "circle-stroke-width": 2,
