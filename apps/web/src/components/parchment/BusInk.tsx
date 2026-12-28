@@ -5,7 +5,37 @@ import { distances, stopsAlong, walk } from "./footsteps";
 import { type Point, pathOf } from "./project";
 import type { Leg } from "./trip";
 
-const STRIDE_PX = 13; // from one print to the next
+const STRIDE_PX = 16; // from one print to the next
+
+/**
+ * A toy bear's foot, toes towards +x: four oval toes over one big, domed pad. Our own drawing,
+ * at print size, with gaps between its parts that still show on a phone.
+ */
+const PAD =
+  "M0.8 0C0.8 2.6 -0.8 4.6 -3 5.7C-5 6.6 -7.8 6.2 -8.2 4.2C-8.5 2 -8.5 -2 -8.2 -4.2C-7.8 -6.2 -5 -6.6 -3 -5.7C-0.8 -4.6 0.8 -2.6 0.8 0Z";
+const TOES = [
+  { x: 2.6, y: -5.6, turn: -14 },
+  { x: 5.4, y: -2.3, turn: -8 },
+  { x: 5.4, y: 2.3, turn: 8 },
+  { x: 2.6, y: 5.6, turn: 14 },
+] as const;
+
+function BearPrint() {
+  return (
+    <>
+      <path d={PAD} />
+      {TOES.map(({ x, y, turn }) => (
+        <ellipse
+          key={turn}
+          data-toe
+          rx={2.2}
+          ry={1.75}
+          transform={`translate(${x} ${y}) rotate(${turn})`}
+        />
+      ))}
+    </>
+  );
+}
 
 export type RoutePath = { routeId: string; points: Point[] };
 
@@ -71,7 +101,7 @@ export const BusLines = memo(function BusLines({
 });
 
 /**
- * Footprints walk a line, or all rides of a trip, from stop to stop: a drawing, not a bus's
+ * A bear's footprints walk a line, or all rides of a trip, from stop to stop: a drawing, not a bus's
  * position. In a layer of their own, so that a step doesn't draw the whole sheet again.
  */
 export function Footprints({
@@ -136,9 +166,10 @@ export function Footprints({
           data-footprint={foot % 2 ? "right" : "left"}
           opacity={0}
         >
-          <g transform={`scale(${px}) translate(0 ${foot % 2 ? 5 : -5})`}>
-            <ellipse cx={2.2} rx={5.4} ry={2.9} />
-            <ellipse cx={-6} rx={2.4} ry={2.3} />
+          <g
+            transform={`scale(${px}) translate(0 ${foot % 2 ? 7 : -7}) scale(1 ${foot % 2 ? 1 : -1})`}
+          >
+            <BearPrint />
           </g>
           <animateMotion
             {...timing}

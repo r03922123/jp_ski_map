@@ -14,7 +14,7 @@
   holds nothing that changes with the day.
 - **The home page's words.** The card uses its components (`HeroStat`, `LiftStatusBar`, `ResortStatus`, `SourceLabel`);
   `apps/web/tests/parchment.test.tsx` compares the two cards.
-- **Footprints are a drawing**, and the page says so: they never stand for a bus's position. They stop in a hidden tab and
+- **Footprints are a drawing** of a bear's paws, after the app's bear, and the page says so: they never stand for a bus's position. They stop in a hidden tab and
   aren't drawn with `prefers-reduced-motion`, on a day the line doesn't run, or while its stops are unknown.
 - **A dot is a bus, by the timetable** (v1.4). Each bus on the road is a dot where the timetable puts it, as on the 3D
   table; the line above the map says so, and says when the next one sets out while none is. It is not tracked. The line's name

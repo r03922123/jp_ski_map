@@ -13,6 +13,8 @@ export const changelogJa: Record<string, string> = {
     "**3D テーブルの表示をワンタップで切り替え**：開いている表示を閉じる必要がなくなりました。",
   "**The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.":
     "**羊皮紙の地図に数字の説明**：拡大・縮小ボタンも、スキー場のカードに隠れなくなりました。",
+  "**Bear paws on the parchment map**: the footprints that walk a shuttle line or a trip are now a bear's.":
+    "**羊皮紙の地図にクマの足跡**：シャトルバスの路線や移動をたどる足跡が、クマの足跡になりました。",
   "**Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.":
     "**3D テーブルのシャトル**：シャトルの表示で、時刻表から見て今いるはずの場所に、路線名つきで各バスを示します。走っている便がなければ次の発車時刻を示します。GPS ではないため、遅れているバスの実際の位置とは異なります。",
   "**A tap from a long walk to the buses**: when a walk takes over 45 minutes, a **See buses** button opens the buses for the same trip.":
