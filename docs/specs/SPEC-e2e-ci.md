@@ -46,8 +46,9 @@ Chromium)**, apart from the others: Playwright's iPhone 14 profile (Safari's nam
 390 × 844. It covers the layers sheet (open, drag, close), the language button, a tap on a lift and on a run, a search that
 fails and its Back button, a saved star's timing on a load and a reload, and the search box's text.
 `e2e/share-phone.spec.ts` runs with it: the Share buttons, their sheet and the picture's proportions, with a blank picture.
-So do `e2e/table-phone.spec.ts`, the 3D table after its graphics were lost and its labels, and
+So do `e2e/table-phone.spec.ts`, the 3D table after its graphics were lost and its labels,
 `e2e/live-cams-phone.spec.ts`: a camera that streams, one that has ended and one that never answers, with a stand-in
-for YouTube's player.
+for YouTube's player, and `e2e/parchment-phone.spec.ts`: `/parchment` from the whole valley to one resort and back, by tap
+and by two fingers.
 
 The engine is Chromium's. An iPhone runs WebKit, which this check does not cover.
