@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.
 - **Offline snow says its own day.** The strip gives the resorts' report times, with the date once the day has passed, not the time of the last download. An old report is no longer called today's snow.
 - **"Closed" only from a recent answer.** After a failed request the home page could call a resort closed from a copy hours old. A status over 90 minutes old is no longer shown.
 - **An old report is marked across its row**: new snow, depth and lifts turn grey together and the time gets a clock. Rows name their source. The MCP tools' snow figures have `stale`.
@@ -18,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Share a snow card**: a picture of a resort's or the valley's reported snow, for a post (4:5) or a story (9:16), with the source and time of every number ([SPEC-share-cards](docs/specs/SPEC-share-cards.md)).
 - **A link to a resort shows its snow card** in LINE, Instagram, Threads and X. Any other link shows the valley's.
 - **The morning brief** at `/today`: all ten resorts by the new snow they reported today, with the day's Powder Pick on top. No pick until half of them have reported.
+- **This changelog in the app**: at `/changelog`, in English and Japanese, linked from the foot of the layers panel.
 
 ### Changed
 - **The MCP tools keep reports and estimates apart**: every snow figure has its value, source, times and whether it is reported or a model's. An estimate appears only where a report is missing, in a field of its own. `search_place` takes `near`, so "closest to my hotel" starts from the hotel ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).

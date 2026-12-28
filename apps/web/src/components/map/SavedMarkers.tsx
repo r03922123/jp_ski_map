@@ -1,4 +1,5 @@
 import { Marker } from "react-map-gl/maplibre";
+import { useI18n } from "@/lib/i18n";
 import type { SavedMarker } from "@/lib/saved-places";
 
 const SAVED_ICONS: Record<SavedMarker["icon"], string> = {
@@ -19,6 +20,7 @@ export function SavedMarkers({
   piloting: boolean;
   onSelectSaved?: (id: string) => void;
 }) {
+  const { t } = useI18n();
   return saved.map((p) => (
     <Marker
       key={`saved-${p.id}`}
@@ -33,7 +35,7 @@ export function SavedMarkers({
       <button
         type="button"
         data-saved-marker={p.id}
-        aria-label={`Saved: ${p.name}`}
+        aria-label={t.savedPlace(p.name)}
         title={p.name}
         className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-amber-50 text-sm shadow"
       >
