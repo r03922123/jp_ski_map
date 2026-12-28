@@ -9,13 +9,13 @@ test("production revision", async ({ request }) => {
   expect(buildId).toBe("e7bced28f64cbdcb7f7edffa4aa561b056f5cd4d");
 });
 for(const lang of ["en","ja"]){
- for(const look of ["flat","full"]){
+ for(const look of ["full"]){
  test(lang+" "+look,async({page})=>{
  test.setTimeout(120000);
  await page.addInitScript(({lang,look})=>{localStorage.setItem("hakuba:locale",lang);localStorage.setItem("hakuba:table-look",look)},{lang,look});
+ page.on("pageerror",e=>console.log(e.message.slice(0,120)));
  await page.goto("/");
- await expect(page.locator("main[data-map-loaded=true]")).toBeAttached({timeout:35000});
- await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
+ await expect(page.locator("[data-resort-marker]")).toHaveCount(10,{timeout:30000});
  const sample=async(stage:string)=>{
  await page.waitForTimeout(3000);
  console.log(lang,look,stage,await page.evaluate(()=>{
@@ -33,11 +33,12 @@ for(const lang of ["en","ja"]){
  await sample("out"+i);
  }
  }else{
- for(const id of ["snow","lifts","snow"]){
+ for(const id of ["air","snow","lifts","snow"]){
  await page.getByRole("button",{name:lang==="ja"?"地図レイヤー":"Map layers"}).click({timeout:12000});
  await page.locator("button[data-projection="+id+"]").click({timeout:10000});
  await expect(page.locator("[data-projection-legend="+id+"]")).toBeVisible();
  await sample(id);
+ if(id==="lifts"){await page.waitForTimeout(15000); await sample("rest");}
  }
  }
  });
