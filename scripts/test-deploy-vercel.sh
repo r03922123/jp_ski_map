@@ -67,6 +67,7 @@ new_repo() {
     echo '[]' >"$REPO/data/$f"
   done
   echo 'pyproject' >"$REPO/services/api/pyproject.toml"
+  echo '# Changelog' >"$REPO/CHANGELOG.md"
   printf '.vercel/\n.env\n.run/\n.ux-evidence/\ndata/bus/raw/\ninfra/valhalla/custom_files/\n' >"$REPO/.gitignore"
   echo 'tiles' >"$REPO/infra/valhalla/custom_files/hakuba/valhalla_tiles.tar"
   (cd "$REPO/infra/valhalla/custom_files/hakuba" && shasum -a 256 valhalla_tiles.tar) >"$REPO/infra/valhalla/hakuba-tiles.sha256"
@@ -134,6 +135,7 @@ for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.jso
   bus/timetables/2025-26/line-a.json; do
   uploaded "services/api/data/$f" || fail "not uploaded: services/api/data/$f"
 done
+uploaded apps/web/CHANGELOG.md || fail "changelog not beside the web app"
 uploaded services/api/tiles/valhalla_tiles.tar || fail "tiles not uploaded"
 [[ $(cat "$VERCEL_STUB_LOG.build") == "$(git_q rev-parse HEAD)" ]] || fail "build id is not the commit"
 # bus/models.py serves the road-time estimates only if they ship (SPEC-bus-schedules v1.4)

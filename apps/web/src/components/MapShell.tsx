@@ -1063,8 +1063,10 @@ export function MapShell() {
                   <>
                     {meeting && meeting.name === toPlace?.name && (
                       <p className="text-sm font-semibold text-primary">
-                        Meet {meeting.at.replace("T", " · ")} JST ·{" "}
-                        {meeting.name}
+                        {t.meetLine(
+                          meeting.at.replace("T", " · "),
+                          meeting.name,
+                        )}
                       </p>
                     )}
                     {mode === "bus" && canSwap && !showNight && (

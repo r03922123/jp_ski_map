@@ -58,7 +58,6 @@ import {
   BASE_SOURCE,
   flatValley,
   HAKUBA_VIEW,
-  MAP_ATTRIBUTION,
   MAP_STYLE_URL,
   MAPLIBRE_WORKER_URL,
 } from "@/lib/map-config";
@@ -67,12 +66,7 @@ import { addPmtiles } from "@/lib/pmtiles";
 import type { Projection } from "@/lib/projection";
 import type { Region } from "@/lib/region";
 import type { RideStopMark } from "@/lib/ride-stops";
-import {
-  type LngLat,
-  MD_BREAKPOINT_PX,
-  mapPadding,
-  SHORT_SCREEN_PX,
-} from "@/lib/route-geo";
+import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
 import type { ResortSnow } from "@/lib/snow-contract";
@@ -82,6 +76,7 @@ import { useCompactCredits } from "@/lib/use-compact-credits";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
+import { useMapLanguage } from "@/lib/use-map-language";
 import { useTableStage } from "@/lib/use-table-stage";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
@@ -352,6 +347,7 @@ export default function MapView({
   const piloting = pilot !== null;
 
   useCompactCredits(mapRef, mapReady, fitKey);
+  const credits = useMapLanguage(mapRef, mapReady, t);
 
   // A finger or mouse button down on the map. MapLibre's easeTo stops gesture handlers,
   // so an ease that starts mid-press (a GPS fix, the map finishing loading) would cancel
@@ -544,15 +540,8 @@ export default function MapView({
           : (null as unknown as undefined)
       }
       style={{ position: "absolute", inset: 0, zIndex: 0 }}
-      attributionControl={{
-        customAttribution: MAP_ATTRIBUTION,
-        // MapLibre's own cut-off is 640 px, but the sheet covers the corner up to `md`
-        // and on its side a phone has no line to spare for them
-        compact:
-          window.innerWidth < MD_BREAKPOINT_PX ||
-          window.innerHeight < SHORT_SCREEN_PX ||
-          undefined,
-      }}
+      locale={t.mapLibre}
+      attributionControl={credits}
       interactiveLayerIds={[
         LODGING_LAYER,
         ALT_HIT_LAYER,
@@ -761,7 +750,7 @@ export default function MapView({
           <Hero
             pose={pilot.pose}
             left={facesLeft(pilot.heading, pilot.camera?.bearing ?? 0)}
-            alt="Your position"
+            alt={t.yourPosition}
             scale={2} // a tilted navigation map: big enough to find at a glance
           />
         </Marker>
@@ -789,7 +778,7 @@ export default function MapView({
           // nothing to tap: a press here is a press on the map (a pan must start)
           style={{ zIndex: 1, pointerEvents: "none" }}
         >
-          <PixelSprite id="flag" sprite={ICONS.flag} alt="Destination" />
+          <PixelSprite id="flag" sprite={ICONS.flag} alt={t.destinationWord} />
         </Marker>
       )}
       {origin && (

@@ -837,3 +837,20 @@ to Jigatake said "No more shuttles to this resort", though V2 and then V1 get th
 **Not in it:** drawing these trips on the map, and Start. They are read, not selected.
 
 **Done when** `apps/web/e2e/bus-changes.spec.ts` shows the trip from the live timetables, in English and Japanese.
+
+## v1.42: Japanese all the way, and the changelog (2026-12-28, audit issue 312, U2 and U4)
+
+1. What the app writes itself is in `en.ts` and `ja.ts`, MapLibre's button names and the credits' labels included
+   (`use-map-language.ts`). A change of language changes them on the map that is there: MapLibre takes its `locale` only
+   when a map is made, and a new map would lose the view.
+2. **English on purpose in Japanese:**
+   - `3D`, which is the Japanese word too. The looks Alpine, Relief and Sport are アルペン, 起伏 and スポーツ.
+   - Copernicus' notice, in the credits and on `/today`: its licence wants the sentence as it is. `/today` says in
+     Japanese, before it, what the terrain is made from.
+   - Names of sources, stops and places that have no Japanese name in the data, and the share cards (SPEC-share-cards).
+   - `/privacy`, and the tools' descriptions on `/connect`, which come from the MCP registry.
+3. `/changelog` is `CHANGELOG.md`, read when the page is built. Its link is on the foot of the layers panel, beside the
+   parchment map's. The Japanese is in `apps/web/src/lib/i18n/changelog-ja.ts`, by the English line it translates: a new
+   or reworded line shows in English, and the page says so, until its Japanese is added.
+
+**Done when** `apps/web/e2e/japanese.spec.ts` passes on a laptop and on a phone.

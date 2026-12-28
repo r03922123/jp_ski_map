@@ -59,6 +59,7 @@ export const en = {
   // Map controls & layers
   mapLayers: "Map layers",
   parchmentMap: "Parchment map",
+  changelog: "Changelog",
   layersOn: (n: number) => `${n} ${n === 1 ? "layer" : "layers"} on`,
   onTheMap: "On the map",
   mapLook: "Map look",
@@ -66,6 +67,34 @@ export const en = {
   liftLines: "Lift lines",
   cams: "Cams",
   view3D: "3D",
+  /** The looks of the ground, by the id `MapLayers.style` keeps. */
+  mapStyles: { Alpine: "Alpine", Relief: "Relief", Sport: "Sport" },
+  /** What each credit on the map is for; the names and notices after it are the sources' own. */
+  mapCredits: {
+    runs: "Runs",
+    snow: "Snow",
+    shuttle: "Shuttle",
+    places: "Places",
+    licences: "licences",
+    terrain: "Terrain",
+  },
+  /** MapLibre's own words, by its ids (its `locale` option). */
+  mapLibre: {
+    "AttributionControl.ToggleAttribution": "Toggle attribution",
+    "Map.Title": "Map",
+    "Marker.Title": "Map marker",
+    "NavigationControl.ResetBearing":
+      "Drag to rotate map, click to reset north",
+    "NavigationControl.ZoomIn": "Zoom in",
+    "NavigationControl.ZoomOut": "Zoom out",
+  },
+  riderAvatar: "Rider avatar",
+  yourPosition: "Your position",
+  busWord: "bus",
+  stopNamed: (n: number, name: string) => `Stop ${n}: ${name}`,
+  liveCamsAt: (resort: string, n: number) => `${resort} live cameras (${n})`,
+  routeChip: (selected: boolean, time: string) =>
+    `${selected ? "Selected route" : "Alternate route"}, ${time}`,
   viewTable: "Table",
   viewField: "Field",
   toTable: "3D table of the valley",
@@ -343,6 +372,7 @@ export const en = {
   timeAtStop: "Time at the stop",
   showOnMap: "Map",
   meetHere: "Meet here",
+  meetLine: (when: string, name: string) => `Meet ${when} JST · ${name}`,
   meetAtPlace: (name: string) => `Meet at ${name}`,
   website: "Website",
   addToWalkingRoute: "Add to walking route",
@@ -428,6 +458,9 @@ export const en = {
   readingReports: "Reading the snow reports…",
   briefFailed:
     "The snow reports can't be read right now. Try again in a few minutes.",
+  runsLiftsCredit: "Runs and lifts",
+  /** Said before Copernicus' notice, which its licence wants word for word. */
+  terrainCredit: "Terrain",
   openTheMap: "Open the map",
   seeOnMap: (name: string) => `See ${name} on the map`,
   cardFailed: "The card couldn't be drawn. Check your connection.",
@@ -696,6 +729,19 @@ export const en = {
   openCamera: (name: string) => `Open ${name} ↗`,
   viaSource: (host: string) => `via ${host}`,
   startingPoint: "Starting point",
+
+  // Error page
+  errorTitle: "Something went wrong",
+  errorBody:
+    "The map stopped. If you were navigating, check the road and your surroundings, then try again.",
+  errorRef: (digest: string) => `Ref: ${digest}`,
+
+  // Changelog
+  changelogIntro: "What changed in Hakuba Ski Map, newest first.",
+  changelogEnglish: null as string | null,
+  changelogSource: "CHANGELOG.md on GitHub",
+  changelogUnreleased: "Latest",
+  changelogKinds: {} as Record<string, string>,
   pickEndpoint: "Pick an endpoint on the map",
 };
 

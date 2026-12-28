@@ -62,6 +62,7 @@ export const ja: Messages = {
   // Map controls & layers
   mapLayers: "地図レイヤー",
   parchmentMap: "羊皮紙の地図",
+  changelog: "更新履歴",
   layersOn: (n: number) => `${n}件のレイヤーを表示中`,
   onTheMap: "地図に表示",
   mapLook: "地図の見た目",
@@ -69,6 +70,32 @@ export const ja: Messages = {
   liftLines: "リフト・コース",
   cams: "ライブカメラ",
   view3D: "3D",
+  mapStyles: { Alpine: "アルペン", Relief: "起伏", Sport: "スポーツ" },
+  mapCredits: {
+    runs: "コース",
+    snow: "雪",
+    shuttle: "シャトル",
+    places: "場所",
+    licences: "ライセンス",
+    terrain: "地形",
+  },
+  mapLibre: {
+    "AttributionControl.ToggleAttribution": "地図の出典を表示・非表示",
+    "Map.Title": "地図",
+    "Marker.Title": "地図のマーカー",
+    "NavigationControl.ResetBearing":
+      "ドラッグで地図を回転、クリックで北を上に戻す",
+    "NavigationControl.ZoomIn": "拡大",
+    "NavigationControl.ZoomOut": "縮小",
+  },
+  riderAvatar: "ライダーのアバター",
+  yourPosition: "現在地",
+  busWord: "バス",
+  stopNamed: (n: number, name: string) => `経由地${n}: ${name}`,
+  liveCamsAt: (resort: string, n: number) =>
+    `${resort}のライブカメラ（${n}台）`,
+  routeChip: (selected: boolean, time: string) =>
+    `${selected ? "選択中の経路" : "別の経路"}、${time}`,
   viewTable: "立体",
   viewField: "平面",
   toTable: "谷全体の立体模型",
@@ -344,6 +371,8 @@ export const ja: Messages = {
   timeAtStop: "滞在時間",
   showOnMap: "地図",
   meetHere: "ここで集合",
+  meetLine: (when: string, name: string) =>
+    `待ち合わせ ${when}（日本時間）· ${name}`,
   meetAtPlace: (name: string) => `${name}で集合`,
   website: "公式サイト",
   addToWalkingRoute: "徒歩ルートに追加",
@@ -420,6 +449,8 @@ export const ja: Messages = {
   notReported: "発表なし",
   readingReports: "積雪情報を読み込み中…",
   briefFailed: "積雪情報を読み込めません。数分後にもう一度お試しください。",
+  runsLiftsCredit: "コース・リフト",
+  terrainCredit: "地形は Copernicus WorldDEM-30 を加工して作成しています：",
   openTheMap: "地図を開く",
   seeOnMap: (name) => `${name}を地図で見る`,
   cardFailed: "カードを作成できませんでした。接続を確認してください。",
@@ -761,5 +792,26 @@ export const ja: Messages = {
   openCamera: (name: string) => `${name}を開く ↗`,
   viaSource: (host: string) => `提供: ${host}`,
   startingPoint: "出発地",
+
+  // Error page
+  errorTitle: "問題が発生しました",
+  errorBody:
+    "地図が停止しました。案内中だった場合は、道路と周囲の安全を確認してから、もう一度お試しください。",
+  errorRef: (digest: string) => `エラー番号: ${digest}`,
+
+  // Changelog
+  changelogIntro: "白馬スキーマップの変更点を新しい順に掲載しています。",
+  changelogEnglish: "日本語訳がまだない項目は英語で表示しています。",
+  changelogSource: "GitHub の CHANGELOG.md（英語）",
+  changelogUnreleased: "最新",
+  changelogKinds: {
+    Added: "追加",
+    Changed: "変更",
+    Fixed: "修正",
+    Removed: "削除",
+    Deprecated: "廃止予定",
+    Security: "セキュリティ",
+    Documentation: "ドキュメント",
+  },
   pickEndpoint: "地図で地点を選ぶ",
 };
