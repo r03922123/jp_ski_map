@@ -6,7 +6,7 @@ test("production revision", async ({ request }) => {
   expect(response.ok()).toBeTruthy();
   const { buildId } = await response.json();
   console.log("production build", buildId);
-  expect(buildId).toBe("77462f05c41cbd2bf923d6147606c6def4316a2a");
+  expect(buildId).toBe("158a4bb3068a3bddd1567c8eedcdd246993b97d2");
 });
 test("seven public tools and labelled resort snow", async ({request}) => {
  const rpc=async (id:number,method:string,params={})=>{
