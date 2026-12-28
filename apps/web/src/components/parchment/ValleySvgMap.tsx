@@ -89,7 +89,7 @@ export function ValleySvgMap({
           const from = readSource(s?.source);
           const provenance =
             from && s
-              ? `${{ reported: t.kindReported, model: t.kindModel, forecast: t.kindForecast }[from.kind]} · ${from.provider} · ${sourceTime(s.asOf, now, locale)}`
+              ? `${{ reported: t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[from.kind]} · ${from.provider} · ${sourceTime(s.asOf, now, locale)}`
               : undefined;
           return (
             <button

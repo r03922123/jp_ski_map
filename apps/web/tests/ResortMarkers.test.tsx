@@ -53,7 +53,7 @@ const pin = (
 it("is a name and the reported depth, with no temperature or weather", () => {
   expect(pin()).toEqual({
     text: "Happo-One70 cm",
-    name: "Hakuba Happo-One Snow Resort, Reported depth 70 cm, Reported · hakubavalley.com · 12 Jan 06:05",
+    name: "Hakuba Happo-One Snow Resort, Reported depth 70 cm, Updated · hakubavalley.com · 12 Jan 06:05",
     closed: false,
     pictures: 0,
   });
@@ -67,7 +67,7 @@ it("marks a closed resort in words too, not by colour alone", () => {
   const { name, closed } = pin(reportedSnow(), false);
   expect(closed).toBe(true);
   expect(name).toBe(
-    "Hakuba Happo-One Snow Resort, Closed, Reported depth 70 cm, Reported · hakubavalley.com · 12 Jan 06:05",
+    "Hakuba Happo-One Snow Resort, Closed, Reported depth 70 cm, Updated · hakubavalley.com · 12 Jan 06:05",
   );
 });
 
@@ -84,7 +84,7 @@ it("marks a model's new snow as an estimate on the pin, and a report not", () =>
     "snow",
   );
   expect(reported.text).toBe("Happo-One10 cm");
-  expect(reported.name).toContain("New snow today 10 cm, Reported");
+  expect(reported.name).toContain("New snow today 10 cm, Updated");
 });
 
 it("leaves the stacking to the table while it is on it", () => {
