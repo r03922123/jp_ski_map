@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.":
+    "**羊皮紙の地図のインクを濃くしました**：シャトルバスの路線と、発表のないスキー場のコースが読みやすくなりました。",
   "**The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).":
     "**MCP ツールが、答えられない理由を伝えます**：空の結果ではなく、6 種類のコードのどれかと次にできることを返します。最終バスが出た後と、バスの運行がない日を区別します。長野からの移動は、経路を作らずにお断りします（[SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)）。",
   "**One API contract** ([SPEC-api-contract](docs/specs/SPEC-api-contract.md)): `/api/health` names the build, `/api/contract` lists the error codes and what may be shown after its day, and the API can read the coming snow format, which it does not write yet.":

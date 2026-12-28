@@ -30,7 +30,7 @@ import {
 } from "./ink-data";
 import { type Name, placeNames, type Side } from "./labels";
 import { boxOf, type Point, pointOf, toSheet } from "./project";
-import { inkOf } from "./snow-ink";
+import { GHOST_OPACITY, inkOf } from "./snow-ink";
 import { parchmentWords } from "./strings";
 import { useMapView } from "./use-map-view";
 import {
@@ -704,7 +704,7 @@ function MapKey({ words }: { words: ReturnType<typeof parchmentWords> }) {
           stroke={ink}
           strokeWidth={1.5}
           strokeDasharray="3 3.4"
-          opacity={0.5}
+          opacity={GHOST_OPACITY}
         />,
         "ghost",
       )}
