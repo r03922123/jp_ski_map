@@ -76,6 +76,7 @@ export const en = {
   summitTemps: "Summit temperatures",
   wind: "Wind",
   mostNewSnow: "Most new snow today, reported",
+  mostNewSnowOld: "Most new snow in the latest reports",
   mostNewSnowModel: "Most new snow, past 24 h, model estimate",
   sunUp: (deg: number) => `Sun ${deg}° up`,
   panelsBack: "Search · Today",
@@ -164,6 +165,8 @@ export const en = {
   chipMyHotel: "My hotel",
   setAsHotel: "Set as My hotel",
   todaysSnow: "Today's snow",
+  // no report is from today: said by its day in each row
+  lastSnow: "Last reported snow",
   topResortsBySnow: "Top resorts by snow",
   openNow: "Open",
   closedNow: "Closed",
@@ -218,6 +221,7 @@ export const en = {
   kindForecast: "Forecast",
   olderThan90Min: "Older than 90 minutes",
   newSnowToday: "New snow today",
+  newSnowOldDay: "New snow, earlier report",
   newSnow24h: "New snow, 24 h",
   newSnowWord: "New snow",
   estimateNote: (label: string) =>
@@ -349,7 +353,7 @@ export const en = {
   connectAiAssistant: "Connect an AI assistant",
 
   // Offline (T5)
-  offlineCachedAsOf: (hhmm: string) => `Offline · data as of ${hhmm}`,
+  offlineSnowAsOf: (when: string) => `Offline · snow as of ${when}`,
   offlineNoTimestamp: "Offline · showing saved data",
 
   // /connect page (T2)
@@ -406,6 +410,13 @@ export const en = {
   briefTitle: "Hakuba this morning",
   powderPick: "Powder Pick",
   noPick: "No pick today",
+  // read on a later day, as a page kept offline is
+  briefOld: {
+    title: "Hakuba morning report",
+    powderPick: "Powder Pick",
+    noPick: "No pick",
+    order: "Most new snow first; a tie goes to more lifts open.",
+  },
   noPickWhy: (
     why: "too_few_reports" | "no_new_snow" | "only_closed",
     n: number,

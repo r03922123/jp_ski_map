@@ -55,6 +55,17 @@ const parts = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
+const read = (d: Date) =>
+  Object.fromEntries(parts.formatToParts(d).map((p) => [p.type, p.value]));
+
+/** On this day in Hakuba. Before the clock is read, after mount, every time is. */
+export const isToday = (iso: string, now: Date): boolean => {
+  const at = new Date(iso);
+  if (now.getTime() === 0 || Number.isNaN(at.getTime())) return true;
+  const [a, n] = [read(at), read(now)];
+  return a.day === n.day && a.month === n.month;
+};
+
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 /** "07:00" today, "21 Dec 07:00" (12/21 07:00) on another day, both in Hakuba time. */
@@ -65,14 +76,22 @@ export function sourceTime(
 ): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
-  const read = (d: Date) =>
-    Object.fromEntries(parts.formatToParts(d).map((p) => [p.type, p.value]));
-  const [a, n] = [read(at), read(now)];
+  const a = read(at);
   const clock = `${a.hour}:${a.minute}`;
-  // the epoch until the clock is read after mount
-  const today = now.getTime() === 0 || (a.day === n.day && a.month === n.month);
-  if (today) return clock;
+  if (isToday(iso, now)) return clock;
   return locale === "ja"
     ? `${a.month}/${a.day} ${clock}`
     : `${a.day} ${MONTHS[Number(a.month) - 1]} ${clock}`;
+}
+
+/** "07:00–16:09", "28 Dec 06:59–16:09", "27 Dec 16:09–28 Dec 06:59": a day is said once. */
+export function sourceSpan(
+  { at, until }: { at: string; until: string },
+  now: Date,
+  locale: "en" | "ja" = "en",
+): string {
+  const [from, to] = [at, until].map((iso) => sourceTime(iso, now, locale));
+  if (from === to) return from;
+  const day = from.slice(0, -5);
+  return `${from}–${day && to.startsWith(day) ? to.slice(day.length) : to}`;
 }

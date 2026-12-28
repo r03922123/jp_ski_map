@@ -335,7 +335,8 @@ def rank_resorts(
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
     Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit) and
-    the resort's own depthCm and newSnowCm: value, source, asOf (JST), fetchedAt, provenance.
+    the resort's own depthCm and newSnowCm: value, source, asOf (JST), fetchedAt, stale,
+    provenance. stale true = over 90 minutes old: say when it is from.
     Snow and lifts rank by reports only. rank null = that resort did not report it: it comes
     last and has no place, so never call it the least snowy. modelEstimate appears only where a
     report is missing: say it is an estimate, and never rank or compare by it.
@@ -680,7 +681,8 @@ def snow_conditions() -> list[dict[str, Any]]:
 
     depthCm and newSnowCm (today's snowfall) are what the resort itself reports. Each has value,
     source, asOf (when the source reported it, JST; null = it prints no time), fetchedAt (when
-    we read it; null = unknown) and provenance "reported". value null = not reported: say so,
+    we read it; null = unknown), stale (true = over 90 minutes old: say when it is from; null = no
+    time) and provenance "reported". value null = not reported: say so,
     never 0. measuredAt is the resort's measuring point where it names one; no page says base or
     summit. modelEstimate appears only where a report is missing, with provenance "model": call
     it an estimate. forecast is the model's new snow for the next 24 and 72 h. temperatureC is a
