@@ -1,6 +1,6 @@
 import { Marker } from "react-map-gl/maplibre";
 import { NewSnow, useNewSnowName } from "@/components/NewSnow";
-import { fmtRange } from "@/components/SkiDayStrip";
+import { fmtForecast } from "@/components/SkiDayStrip";
 import type { Resort, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Projection } from "@/lib/projection";
@@ -77,7 +77,7 @@ export function ResortMarkers({
       const projected = ahead
         ? {
             name: t.forecastFor(ahead.date),
-            value: fmtRange(ahead.byResort.get(r.id) ?? null),
+            value: fmtForecast(ahead.byResort.get(r.id) ?? null, t.estShort),
           }
         : projection === "snow"
           ? {

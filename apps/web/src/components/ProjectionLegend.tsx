@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NewSnow } from "@/components/NewSnow";
-import { fmtRange } from "@/components/SkiDayStrip";
+import { fmtForecast } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
 import {
   busMapQuery,
@@ -183,7 +183,11 @@ export function ProjectionLegend({
               { color: NO_DATA, label: "—" },
             ]}
           />
-          {ahead && <p className="text-mute">{t.snowAheadNote}</p>}
+          {ahead && (
+            <p className="text-mute">
+              {t.snowAheadNote(ahead.part, ahead.from.length > 1)}
+            </p>
+          )}
           <Sources
             of={
               ahead
@@ -377,7 +381,7 @@ function MostSnow({
             </span>
             <span className="whitespace-nowrap tabular-nums">
               {ahead ? (
-                fmtRange(ahead.byResort.get(id) ?? null)
+                fmtForecast(ahead.byResort.get(id) ?? null, t.estShort)
               ) : (
                 <NewSnow snow={snow.find((s) => s.resortId === id)} unit />
               )}

@@ -76,6 +76,7 @@ const onSelectResort = vi.fn();
 const days = [
   {
     date: "2026-12-24",
+    part: "whole" as const,
     byResort: new Map([["happo-one", { low: 14, high: 55 }]]),
     from: [
       { source: "Weathernews forecast", at: AT },

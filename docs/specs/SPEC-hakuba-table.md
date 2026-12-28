@@ -322,7 +322,11 @@ eye, and one layer had to be closed to open another.
 - **Layer tabs** on the legend card: a press changes the layer, and the card stays. Close is beside them.
 - **Coming days** for new snow: the past 24 hours, or one of up to three ski days whose daytime isn't over. A day is its
   night and its daytime added **within one forecast**; the lowest and highest forecast are then the range
-  (`apps/web/src/lib/snow-ahead.ts`). Labels show the range, never a single number, and the colour is its middle.
+  (`apps/web/src/lib/snow-ahead.ts`). Labels show the range, and the colour is its middle.
+  Where the forecasts agree or only one is left, the number is marked "est.", as a model's snow is elsewhere.
+- **A day whose night has begun** is its daytime alone, and the note says so, when more forecasts cover that than the
+  whole day. Weathernews keeps no hours that are over: on 2026-12-29 the whole day left one forecast, 6 cm for a resort
+  Weathernews gave 21 cm in the daytime.
 - **The same forecasts for every resort.** Only sources that cover all resorts are used; if none does, the one that covers
   most. A resort with one forecast fewer would otherwise rank by who forecast it.
 - **The three with the most**, each a press from its card. The past 24 hours rank reports alone once there is one, so an

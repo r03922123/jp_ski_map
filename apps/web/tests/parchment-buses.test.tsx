@@ -34,6 +34,7 @@ const RUN = {
 const VIEW = { ...toSheet({ lat: 36.7, lng: 137.85 }), k: 1 };
 const FRAME = { width: 400, height: 400 };
 
+let features = FEATURES;
 const show = async (
   clock: string,
   only: string | null = null,
@@ -43,14 +44,14 @@ const show = async (
   render(
     <QueryClientProvider client={new QueryClient()}>
       <BusDots
-        features={FEATURES}
+        features={features}
         view={VIEW}
         frame={FRAME}
         only={only}
         named={named}
         still={false}
       />
-      <BusDotsKey features={FEATURES} still={false} />
+      <BusDotsKey features={features} only={only} still={false} />
     </QueryClientProvider>,
   );
   await act(() => vi.advanceTimersByTimeAsync(50));
@@ -58,6 +59,7 @@ const show = async (
 const dots = () => document.querySelectorAll<HTMLElement>("[data-bus-dot]");
 
 beforeEach(() => {
+  features = FEATURES;
   vi.useFakeTimers();
   vi.stubGlobal(
     "fetch",
@@ -87,8 +89,20 @@ it("keeps the names off the whole valley, where they would hide the map", async 
 });
 
 it("has only the chosen line's buses while a line is chosen", async () => {
+  await show("08:30:00", "v2");
+  expect(dots()).toHaveLength(1);
+});
+
+it("has no dot, and no word of one, for a chosen line without a bus", async () => {
   await show("08:30:00", "v4");
   expect(dots()).toHaveLength(0);
+  expect(document.querySelector("[data-bus-key]")).toBeNull();
+});
+
+it("doesn't name a next bus while the roads are missing: some may be on the way", async () => {
+  features = [];
+  await show("07:00:00");
+  expect(document.querySelector("[data-bus-key]")).toBeNull();
 });
 
 it("says when the next bus sets out while none is on the road", async () => {

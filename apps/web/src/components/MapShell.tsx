@@ -75,7 +75,7 @@ import {
   useSaved,
   visibleMarkers,
 } from "@/lib/saved-places";
-import { snowAhead } from "@/lib/snow-ahead";
+import { lastTurn, snowAhead } from "@/lib/snow-ahead";
 import { useResortSnow } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
 import { setTableLook, useTableLook } from "@/lib/table";
@@ -575,9 +575,9 @@ export function MapShell() {
   });
   // the search panel's resort line opens that resort's page, which takes the focus; the line
   // is not there while a phone's card is open, and has the focus back when it closes
-  const openedFrom = useRef<"line" | "panel" | null>(null);
+  const openedFrom = useRef<string | null>(null);
   const openFromLine = (id: string) => {
-    openedFrom.current = "line";
+    openedFrom.current = "[data-place-card-resort]";
     card.openResort(id, true);
   };
   /** What a searched or start place that is a resort says of it, found by id or by name. */
@@ -638,11 +638,7 @@ export function MapShell() {
     const from = openedFrom.current;
     if (cardOpen || !from) return;
     openedFrom.current = null;
-    document
-      .querySelector<HTMLElement>(
-        from === "line" ? "[data-place-card-resort]" : "[data-region-back]",
-      )
-      ?.focus({ preventScroll: true });
+    document.querySelector<HTMLElement>(from)?.focus({ preventScroll: true });
   }, [cardOpen]);
   const quietTop = !atHome || cardOpen || explorePlace !== null;
   // From and To show no chips: a category picked before would filter From out of sight
@@ -699,9 +695,10 @@ export function MapShell() {
   // an answer kept offline from before the API sent the sun has none
   const hours = (forecast?.hours ?? []).filter((h) => h.sun);
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
+  const turn = now.getTime() > 0 ? lastTurn(skiDays.data ?? [], now) : null;
   const snowDays = useMemo(
-    () => (now.getTime() > 0 ? snowAhead(skiDays.data ?? [], now) : []),
-    [skiDays.data, now],
+    () => (turn === null ? [] : snowAhead(skiDays.data ?? [], new Date(turn))),
+    [skiDays.data, turn],
   );
   // a day that ends while the page is open goes, and the past 24 hours come back
   const snowDay = snowDays.find((d) => d.date === pickedSnowDay) ?? null;
@@ -751,7 +748,7 @@ export function MapShell() {
   /** From the list or the search: looked at on the table, not under the panel. */
   const openOnTable = (id: string) => {
     foldAway();
-    openedFrom.current = "panel";
+    openedFrom.current = "[data-region-back]";
     card.openResort(id, true);
   };
   const fold = () => {
@@ -1474,7 +1471,12 @@ export function MapShell() {
             shown={legend}
             onShow={setProjection}
             resorts={resorts.data ?? []}
-            onSelectResort={(id) => edit({ type: "resortTapped", id })}
+            onSelectResort={(id) => {
+              if (!atHome) return edit({ type: "resortTapped", id });
+              // the legend goes with the button pressed: focus goes to the card, and back
+              openedFrom.current = `[data-most-snow="${id}"]`;
+              card.openResort(id, true);
+            }}
             snowDays={snowDays}
             snowDay={snowDay?.date ?? null}
             onSnowDay={setSnowDay}

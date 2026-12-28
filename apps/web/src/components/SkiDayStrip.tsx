@@ -1,6 +1,7 @@
 "use client";
 
 import { ConditionChip } from "@/components/ConditionChip";
+import { estimatedCm } from "@/components/NewSnow";
 import { SourceLabel } from "@/components/SourceLabel";
 import type { ResortSkiDays, SkiDay, Surface } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -26,6 +27,17 @@ export function fmtRange(range: { low: number; high: number } | null): string {
   if (!range) return "—";
   const [low, high] = [fmtSnow(range.low), fmtSnow(range.high)];
   return `${low === high ? low : `${low}–${high}`} cm`;
+}
+
+/** The same on its own, without its forecasts beside it: one number is marked as an estimate. */
+export function fmtForecast(
+  range: { low: number; high: number } | null,
+  est: string,
+): string {
+  const text = fmtRange(range);
+  return range && !text.includes("–")
+    ? `${estimatedCm(range.low)} cm ${est}`
+    : text;
 }
 
 const middle = (range: { low: number; high: number } | null) =>

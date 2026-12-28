@@ -15,14 +15,25 @@ import { toSheet } from "./project";
 import { parchmentWords } from "./strings";
 import { type Frame, toScreen, type View } from "./view";
 
-/** Where the timetable puts the day's buses at this moment; null while it can't be had. */
-function useBusesNow(features: BusFeature[], still: boolean) {
+/**
+ * Where the timetable puts the day's buses at this moment, or one line's; null while it can't be
+ * had, or the roads to put them on can't.
+ */
+function useBusesNow(
+  features: BusFeature[],
+  only: string | null,
+  still: boolean,
+) {
   const now = useNow(still ? 30_000 : 1_000).getTime();
   const { day, s } = hakubaClock(now);
   const { data } = useLiveBusRuns(now > 0 ? day : null);
   const roads = useMemo(() => roadsOf({ features }), [features]);
-  return data
-    ? { buses: busesOnTable(data.runs, roads, s), next: nextRun(data.runs, s) }
+  const runs = useMemo(
+    () => data?.runs.filter((r) => !only || r.routeId === only),
+    [data, only],
+  );
+  return runs && roads.size > 0
+    ? { buses: busesOnTable(runs, roads, s), next: nextRun(runs, s) }
     : null;
 }
 
@@ -47,36 +58,37 @@ export function BusDots({
   named: boolean;
   still: boolean;
 }) {
-  const now = useBusesNow(features, still);
-  return now?.buses
-    .filter((b) => !only || b.line === only.toUpperCase())
-    .map(({ line, place: [lng, lat] }, i) => {
-      const p = toScreen(toSheet({ lat, lng }), view, frame);
-      return (
-        <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: two buses of a line have no id to tell them apart
-          key={i}
-          aria-hidden="true"
-          data-bus-dot={line}
-          className="pm-bus"
-          style={{ left: p.x, top: p.y }}
-        >
-          {named && <span>{line}</span>}
-        </span>
-      );
-    });
+  const now = useBusesNow(features, only, still);
+  return now?.buses.map(({ line, place: [lng, lat] }, i) => {
+    const p = toScreen(toSheet({ lat, lng }), view, frame);
+    return (
+      <span
+        // biome-ignore lint/suspicious/noArrayIndexKey: two buses of a line have no id to tell them apart
+        key={i}
+        aria-hidden="true"
+        data-bus-dot={line}
+        className="pm-bus"
+        style={{ left: p.x, top: p.y }}
+      >
+        {named && <span>{line}</span>}
+      </span>
+    );
+  });
 }
 
 /** What the dots are, on the map; without a bus on the road, when the next one sets out. */
 export function BusDotsKey({
   features,
+  only,
   still,
 }: {
   features: BusFeature[];
+  /** the chosen line's buses alone */
+  only: string | null;
   still: boolean;
 }) {
   const words = parchmentWords(useI18n().locale);
-  const now = useBusesNow(features, still);
+  const now = useBusesNow(features, only, still);
   if (!now) return null;
   const { buses, next } = now;
   if (!buses.length && !next) return null;

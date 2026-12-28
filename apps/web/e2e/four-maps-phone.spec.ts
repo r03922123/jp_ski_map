@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { MARCH_20, onFixtureDay } from "./bus-fixture";
-import { fixDay } from "./fixed-day";
+import { fixDay, skiDays } from "./fixed-day";
 import { at } from "./parchment";
 import { GPU, tableSeen } from "./table-state";
 
@@ -47,6 +47,24 @@ test("the table: another layer, a coming day and its snowiest resort, a press ea
   page,
 }) => {
   await fixDay(page);
+  // two forecasts 10 cm apart at night: a coming day is a range
+  await page.route("**/api/snow/ski-days", (route) =>
+    route.fulfill({
+      json: skiDays.map((r) => ({
+        ...r,
+        days: r.days.map((d) => ({
+          ...d,
+          overnight: {
+            ...d.overnight,
+            estimates: d.overnight.estimates.map((e, i) => ({
+              ...e,
+              snowCm: e.snowCm + 10 * i,
+            })),
+          },
+        })),
+      })),
+    }),
+  );
   await page.goto("/?view=table");
   await page.locator("[data-now='snow']").tap();
   const legend = page.locator("[data-projection-legend]");
@@ -69,10 +87,10 @@ test("the table: another layer, a coming day and its snowiest resort, a press ea
 
   const labels = page.locator("[data-projected='snow']");
   await expect(labels).toHaveCount(10);
-  const past = await labels.allInnerTexts();
   await legend.locator("[data-snow-day]").nth(1).tap();
   await expect(legend).toContainText("lowest to highest forecast");
-  await expect.poll(() => labels.allInnerTexts()).not.toEqual(past);
+  // the 24th at the first resort: a night of 10 or 20 and a daytime of 5
+  await expect(labels.filter({ hasText: "15–25 cm" })).toHaveCount(1);
 
   await legend.locator("[data-layer-tab='lifts']").tap();
   await expect(legend).toHaveAttribute("data-projection-legend", "lifts");
@@ -82,6 +100,11 @@ test("the table: another layer, a coming day and its snowiest resort, a press ea
   await first.tap();
   await expect(page.locator("[data-map-card]")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${id}`));
+
+  // the legend went with the button, so focus is in the card, and comes back to the button
+  await expect(page.locator("[data-map-card] :focus")).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(`[data-most-snow='${id}']`)).toBeFocused();
 });
 
 test("the parchment says what its numbers are, and its buttons clear the card", async ({

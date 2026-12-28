@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ResortSkiDays } from "@/lib/api";
-import { mostSnow, snowAhead } from "@/lib/snow-ahead";
+import { lastTurn, mostSnow, snowAhead } from "@/lib/snow-ahead";
 import type { ResortSnow } from "@/lib/snow-contract";
 
 const AT = "2026-12-29T04:00:00+09:00";
 type Cm = Record<string, number>;
-const part = (cm: Cm, end: string) => ({
-  start: AT,
+const part = (cm: Cm, start: string, end: string) => ({
+  start,
   end,
   estimates: Object.entries(cm).map(([source, snowCm]) => ({
     source,
@@ -14,16 +14,19 @@ const part = (cm: Cm, end: string) => ({
     asOf: AT,
   })),
 });
+/** 16:00 of the day before, when a ski day's night begins */
+const eve = (date: string) =>
+  new Date(Date.parse(`${date}T16:00:00+09:00`) - 86_400_000).toISOString();
 const resort = (resortId: string, ...days: [string, Cm, Cm][]) =>
   ({
     resortId,
     days: days.map(([date, night, day]) => ({
       date,
-      overnight: part(night, `${date}T08:00:00+09:00`),
-      daytime: part(day, `${date}T16:00:00+09:00`),
+      overnight: part(night, eve(date), `${date}T06:00:00+09:00`),
+      daytime: part(day, `${date}T06:00:00+09:00`, `${date}T16:00:00+09:00`),
     })),
   }) as unknown as ResortSkiDays;
-const now = new Date("2026-12-29T17:00:00+09:00");
+const now = new Date("2026-12-29T15:59:00+09:00");
 
 describe("the snow of a coming ski day (SPEC-hakuba-table T12)", () => {
   it("adds night and day of one forecast, then takes the lowest and highest", () => {
@@ -67,7 +70,7 @@ describe("the snow of a coming ski day (SPEC-hakuba-table T12)", () => {
         [
           resort(
             "a",
-            ["2026-12-29", { o: 9 }, { o: 9 }],
+            ["2026-12-28", { o: 9 }, { o: 9 }],
             ["2026-12-30", { w: 40 }, { o: 1 }],
             ["2026-12-31", { o: 0 }, { o: 3 }],
           ),
@@ -75,6 +78,45 @@ describe("the snow of a coming ski day (SPEC-hakuba-table T12)", () => {
         now,
       ).map((d) => d.date),
     ).toEqual(["2026-12-31"]);
+  });
+});
+
+describe("the day whose night has begun", () => {
+  // one of the two forecasts keeps no hours that are over
+  const today = [
+    resort("a", ["2026-12-29", { o: 1 }, { w: 21, o: 5 }]),
+    resort("b", ["2026-12-29", { o: 3 }, { w: 24, o: 6 }]),
+  ];
+  const dawn = new Date("2026-12-29T05:00:00+09:00");
+
+  it("is its daytime alone when more forecasts have that, rather than drop the higher one", () => {
+    const [day] = snowAhead(today, dawn);
+    expect(day.part).toBe("daytime");
+    expect(day.byResort.get("a")).toEqual({ low: 5, high: 21 });
+    expect(day.from.map((f) => f.source)).toEqual(["w", "o"]);
+  });
+
+  it("is whole when the night adds to every forecast", () => {
+    const [day] = snowAhead(
+      [resort("a", ["2026-12-29", { w: 2, o: 1 }, { w: 21, o: 5 }])],
+      dawn,
+    );
+    expect(day.part).toBe("whole");
+    expect(day.byResort.get("a")).toEqual({ low: 6, high: 23 });
+  });
+
+  it("stays whole before that night begins: half of it is missing, not over", () => {
+    const [day] = snowAhead(today, new Date("2026-12-28T15:00:00+09:00"));
+    expect(day.part).toBe("whole");
+    expect(day.from.map((f) => f.source)).toEqual(["o"]);
+  });
+
+  it("changes only when a night begins or a day ends, not each minute", () => {
+    expect(lastTurn(today, dawn)).toBe(Date.parse("2026-12-28T16:00:00+09:00"));
+    expect(lastTurn(today, new Date("2026-12-29T16:00:00+09:00"))).toBe(
+      Date.parse("2026-12-29T16:00:00+09:00"),
+    );
+    expect(lastTurn(today, new Date("2026-12-27T00:00:00+09:00"))).toBe(0);
   });
 });
 

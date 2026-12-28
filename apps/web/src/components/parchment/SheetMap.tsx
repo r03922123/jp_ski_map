@@ -510,7 +510,11 @@ export function SheetMap({
           const s = snowByResort.get(id);
           return s?.reportedDepthCm != null && isStale(s.asOf, now);
         }) && <span>{words.oldKey}</span>}
-        <BusDotsKey features={buses} still={still} />
+        <BusDotsKey
+          features={buses}
+          only={chosen?.routeId ?? null}
+          still={still}
+        />
       </p>
       <figure className="pm-figure">
         <section
