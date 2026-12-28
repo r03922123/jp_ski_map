@@ -84,6 +84,8 @@ At most 350 KB over the wire (gzip) for what is this page's own, on opening. Mea
 320 KB: the bus map 101, the hachures 82, the fonts 57, the lifts, runs and paths 33, and the rest is script, styles and the
 other API answers. The limit was 300 KB before the ground was drawn; the hachures are what goes over it. The finer ones (45 KB)
 come only with the area level.
+The shuttle trip added 5 KB of script, so about 325 KB (2026-12-28). A trip itself is some 3 KB, asked for only once both ends
+are chosen.
 
 ## Checks
 
