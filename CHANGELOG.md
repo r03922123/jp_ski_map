@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
+- **Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.
 - **Shuttle trips on the parchment map**: pick From and To and see the trip in ink, with each ride, the change stop and the wait. The words beside it give the times, the fare of each ride and the source.
 - **The parchment map in detail** (`/parchment`): every lift, run, station, hut and shuttle stop is drawn, with the peaks, lakes and rivers, hachures from the real terrain, and the paths the map data can prove. It zooms from the valley to one resort. The ink is darkest where most new snow was reported today, and stays pale where nothing was reported ([SPEC-parchment-map](docs/specs/SPEC-parchment-map.md)).
 - **The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).

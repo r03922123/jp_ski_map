@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import type { components, operations } from "@/lib/api-types";
+import type { BusRuns } from "@/lib/bus-runs";
 import type { Locale } from "@/lib/i18n";
 import { isStale } from "@/lib/snow-source";
 
@@ -194,13 +195,24 @@ export const skiLinesQuery = queryOptions({
 });
 
 /** The bus layer's GeoJSON (SPEC-bus-schedules v1.5): the URL MapLibre fetched, so cached. */
+/** Every bus run of a day in Hakuba, "2026-12-29", with its place on the road at each stop. */
+export const busRunsQuery = (day: string) =>
+  queryOptions({
+    queryKey: ["bus-runs", day],
+    queryFn: () =>
+      getJson<BusRuns>(
+        `/api/bus/runs?at=${encodeURIComponent(`${day}T12:00:00+09:00`)}`,
+      ),
+    staleTime: Number.POSITIVE_INFINITY, // a day's timetable changes with a deploy
+  });
+
 export const busMapQuery = queryOptions({
   queryKey: ["bus-map"],
   queryFn: () =>
     getJsonCached<{
       features: {
         geometry: { type: string; coordinates?: unknown };
-        properties: { routeId?: string; color?: string };
+        properties: { shapeId?: string; routeId?: string; color?: string };
       }[];
     }>("/api/bus/map", "hakuba:cache:bus-map"),
   staleTime: Number.POSITIVE_INFINITY,

@@ -124,7 +124,7 @@ export const en = {
     air: "Weather this hour",
     snow: "New snow",
     lifts: "Lifts running now",
-    buses: "Shuttle roads",
+    buses: "Shuttles by the timetable",
     sun: "Sunlight by the hour",
   },
   closeProjection: "Turn this layer off",
@@ -138,6 +138,12 @@ export const en = {
   liftsRunning: "Lifts running",
   busPulseNote:
     "The moving lights show the roads the shuttles use, not where a bus is now.",
+  busesOnRoad: (n: number) => `${n} on the table now`,
+  nextBusOut: (time: string, line: string) =>
+    `None on the table now. Next out: ${line} at ${time}`,
+  noMoreBuses: "No more timed shuttles today",
+  busTimetableNote:
+    "Placed by the timetable, not by GPS: a late bus is not where its light is. Lines without stop times may be missing.",
   sunHour: "Hour",
   sunAt: (deg: number, from: string) => `Sun ${deg}° up in the ${from}`,
   sunDown: "Sun below the horizon",

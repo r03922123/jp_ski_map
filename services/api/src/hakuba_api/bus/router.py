@@ -25,6 +25,7 @@ from hakuba_api.bus.query import (
     bus_options_to_place,
     night_departures,
 )
+from hakuba_api.bus.runs import BusRuns, bus_runs
 from hakuba_api.bus.season import official_season_span
 from hakuba_api.bus.service_map import ServiceException, load_exceptions
 from hakuba_api.cache_keys import cache_control
@@ -240,6 +241,18 @@ def get_line_stops(
     if found is None:
         raise HTTPException(status_code=404, detail=f"no line {route_id!r} runs that day")
     return found
+
+
+@router.get("/runs", response_model=BusRuns, response_model_by_alias=True)
+def get_bus_runs(
+    response: Response,
+    timetables: Annotated[list[Timetable], Depends(load_timetables)],
+    exceptions: Annotated[list[ServiceException], Depends(load_exceptions)],
+    at: PlausibleDateTime | None = None,
+) -> BusRuns:
+    if at:  # without a day the answer changes at midnight
+        response.headers["Cache-Control"] = cache_control("http:bus", 3600, browser=True)
+    return bus_runs(when(at).date(), timetables, exceptions, stops_by_id(), stop_alias_map())
 
 
 @router.get("/map")

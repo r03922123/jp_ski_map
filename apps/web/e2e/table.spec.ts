@@ -409,7 +409,7 @@ test.describe("on a device that keeps up", () => {
 
     await pick("buses");
     await expect(page.locator("canvas[data-bus-pulses]")).toBeAttached();
-    await expect(legend).toContainText("not where a bus is now");
+    await expect(legend).toContainText("not by GPS");
 
     await pick("sun");
     const sun = legend.locator("[data-sun-position]");

@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.":
+    "**3D テーブルのシャトル**：シャトルの表示で、時刻表から見て今いるはずの場所に、路線名つきで各バスを示します。走っている便がなければ次の発車時刻を示します。GPS ではないため、遅れているバスの実際の位置とは異なります。",
   "**Shuttle trips on the parchment map**: pick From and To and see the trip in ink, with each ride, the change stop and the wait. The words beside it give the times, the fare of each ride and the source.":
     "**羊皮紙の地図でシャトルバスの移動を表示**：出発と到着を選ぶと、乗る便、乗り換えの停留所、待ち時間をインクで描きます。時刻、1乗車ごとの運賃、出典は文章でも確認できます。",
   '**Snow forecasts as a range**: when two forecasts differ, a resort\'s page shows both ends, such as "13–30 cm", and what each one says. The three bars in the resort list now all come from one forecast.':

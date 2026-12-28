@@ -1,8 +1,22 @@
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { Pause, Play, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SourceLabel } from "@/components/SourceLabel";
-import type { HourForecast, Resort, ResortWeather } from "@/lib/api";
+import {
+  busMapQuery,
+  busRunsQuery,
+  type HourForecast,
+  type Resort,
+  type ResortWeather,
+} from "@/lib/api";
+import {
+  busesOnTable,
+  clockOf,
+  hakubaClock,
+  nextRun,
+  roadsOf,
+} from "@/lib/bus-runs";
 import { useI18n } from "@/lib/i18n";
 import {
   compassPoint,
@@ -15,6 +29,7 @@ import {
 import { shortResortName } from "@/lib/resort-name";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { timesBySource } from "@/lib/snow-source";
+import { useNow } from "@/lib/use-now";
 import { span, valleyNow } from "@/lib/valley-now";
 import { weatherKindOf } from "@/lib/weather-ui";
 
@@ -147,7 +162,7 @@ export function ProjectionLegend({
           />
         </>
       )}
-      {shown === "buses" && <p className="text-mute">{t.busPulseNote}</p>}
+      {shown === "buses" && <BusesNow />}
       {shown === "sun" &&
         (now ? (
           <>
@@ -243,3 +258,33 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 });
 /** "09:00", in Hakuba time. */
 const fmtClock = (iso: string) => clock.format(new Date(iso));
+
+/** How many buses the timetable has on the table now, or when the next sets out. */
+function BusesNow() {
+  const { t } = useI18n();
+  const { day, s } = hakubaClock(useNow(10_000).getTime());
+  const { data } = useQuery({
+    ...busRunsQuery(day),
+    enabled: day > "1970-01-02",
+  });
+  const { data: map } = useQuery(busMapQuery);
+  const roads = useMemo(() => map && roadsOf(map), [map]);
+  if (!data || !roads) return <p className="text-mute">{t.busPulseNote}</p>;
+  const running = busesOnTable(data.runs, roads, s).length;
+  const next = nextRun(data.runs, s);
+  return (
+    <>
+      <p className="font-medium tabular-nums" data-buses-now={running}>
+        {running > 0
+          ? t.busesOnRoad(running)
+          : next
+            ? t.nextBusOut(
+                clockOf(next.stops[0].atS),
+                next.routeId.toUpperCase(),
+              )
+            : t.noMoreBuses}
+      </p>
+      <p className="mt-1 text-mute">{t.busTimetableNote}</p>
+    </>
+  );
+}
