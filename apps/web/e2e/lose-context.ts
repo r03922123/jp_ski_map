@@ -99,8 +99,7 @@ export async function survivesTheLoss(page: Page) {
   await loseContext(page);
   await newMap(page);
   await settled(page);
-  // 0 to 3 for the same ground, 56 to 68 for the smeared one it used to be
-  expect(await apart(page, before, await page.screenshot())).toBeLessThan(8);
+  const after = await page.screenshot();
   for (const [i, value] of (await camera(page)).entries())
     expect(value).toBeCloseTo(stood[i], 2);
   expect(
@@ -109,4 +108,9 @@ export async function survivesTheLoss(page: Page) {
     ),
   ).toMatchObject({ lost: 1, restored: 1, lastOnTable: true });
   await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
+
+  // off the map first: drawn on the CPU, it left the comparison no time in CI
+  await page.goto("about:blank");
+  // 0 to 3 for the same ground, 56 to 68 for the smeared one it used to be
+  expect(await apart(page, before, after)).toBeLessThan(8);
 }
