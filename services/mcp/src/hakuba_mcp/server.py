@@ -277,9 +277,10 @@ def public_tool(title: str):
 
 @public_tool("Find a place in Hakuba")
 def search_place(query: str, limit: int = 5, near: str | None = None) -> list[dict[str, Any]]:
-    """Find a hotel, station or any place in Hakuba by name (English or Japanese) or a
-    Google Maps link. A category query such as 'coffee near Happo' or 'onsen' returns
-    only places of that category, nearest first.
+    """Find a place in Hakuba by name (English or Japanese), category or Google Maps link.
+
+    A category query such as 'coffee near Happo' or 'onsen' returns only places of that
+    category, nearest first.
 
     near: 'lat,lng' to search from. Pass it for any "nearest", "closest" or "nearby" question
     (the user's hotel or stop, found with this tool first). Without it the village centre counts
