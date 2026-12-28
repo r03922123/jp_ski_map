@@ -89,5 +89,5 @@ connector and winter map checks.
 ## Winter map milestone · tidy
 
 - [x] Recheck the live map, connector and anonymous tool access.
-- [ ] Preserve seconds when calculating the departure after a village errand.
+- [x] Preserve seconds when calculating the departure after a village errand.
   Rounding down can make a shuttle look reachable up to 59 seconds too early.
