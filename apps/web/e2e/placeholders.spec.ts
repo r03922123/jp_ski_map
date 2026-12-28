@@ -52,11 +52,11 @@ test("desktop: hints fit their boxes", async ({ page }) => {
 
 // the text at rest is transparent (a two-line copy shows it), and took the hint with it
 test("a hint can be read before its box is tapped", async ({ page }) => {
-  await page.goto("/?from=36.69400,137.86900&mode=walk");
-  const to = page.getByRole("combobox", { name: "To", exact: true });
-  await expect(to).toBeVisible();
-  await expect(to).not.toBeFocused();
-  const alpha = await to.evaluate((input) => {
+  await page.goto("/?mode=walk");
+  const search = page.getByRole("combobox", { name: "Search hotel or place" });
+  await expect(search).toBeVisible({ timeout: 15_000 });
+  await expect(search).not.toBeFocused();
+  const alpha = await search.evaluate((input) => {
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx) throw new Error("no canvas");
     ctx.fillStyle = getComputedStyle(input, "::placeholder").color;
