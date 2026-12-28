@@ -1,6 +1,7 @@
 """The guard in conftest.py: the default run never reaches the network (SPEC.md)."""
 
 import socket
+from collections.abc import Iterator
 
 import httpx
 import pytest
@@ -8,6 +9,16 @@ from fastapi.testclient import TestClient
 
 from hakuba_api.main import app
 from hakuba_api.places import photon
+
+
+@pytest.fixture(scope="module")
+def proxy_in_env() -> Iterator[None]:
+    """Module scope, so the proxy is set before conftest's per-test guard runs, as on a
+    machine that has one."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("https_proxy", "http://proxy.test:3128")
+        patch.setenv("HTTPS_PROXY", "http://proxy.test:3128")
+        yield
 
 
 def test_a_test_that_opens_a_connection_fails_loudly() -> None:
@@ -35,3 +46,9 @@ def test_an_unfaked_call_to_a_name_that_would_not_resolve_fails_too(
     monkeypatch.setenv("HAKUBA_SEMANTIC_URL", "http://semantic.test")
     with pytest.raises(AssertionError, match="tried to reach semantic.test"):
         TestClient(app).get("/api/places/suggest", params={"q": "zz-nothing"})
+
+
+@pytest.mark.usefixtures("proxy_in_env")
+def test_a_proxy_in_the_environment_does_not_hide_the_upstream() -> None:
+    with pytest.raises(AssertionError, match="tried to reach upstream.test"):
+        httpx.get("https://upstream.test/", timeout=1)
