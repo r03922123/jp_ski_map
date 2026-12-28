@@ -11,8 +11,14 @@ console.log("device:", phone.name, "iOS", phone.os);
 sh(`xcrun simctl boot ${phone.udid} || true`); sh(`xcrun simctl bootstatus ${phone.udid} -b`);
 spawn("safaridriver", ["-p", "4444"], { stdio: "inherit" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-await sleep(3000);
-let base = "http://127.0.0.1:4444/session";
+let host;
+for (let i = 0; i < 120 && !host; i++) {
+  await sleep(500);
+  for (const h of ["127.0.0.1", "[::1]"])
+    try { await (await fetch(`http://${h}:4444/status`)).text(); host = h; break; } catch {}
+}
+console.log("safaridriver at", host);
+let base = `http://${host}:4444/session`;
 const call = async (method, path, body) => {
   const res = await fetch(base + path, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
   const { value } = await res.json();
