@@ -1,3 +1,4 @@
+import { formatDuration } from "@/lib/format";
 import type { Messages } from "./en";
 
 export const ja: Messages = {
@@ -125,7 +126,7 @@ export const ja: Messages = {
     air: "この1時間の天気",
     snow: "新雪",
     lifts: "現在のリフト運行",
-    buses: "シャトルの道",
+    buses: "時刻表によるシャトルの位置",
     sun: "時間ごとの日当たり",
   },
   closeProjection: "この表示を消す",
@@ -139,6 +140,12 @@ export const ja: Messages = {
   liftsRunning: "運行中のリフト",
   busPulseNote:
     "動く光はシャトルが通る道を示すもので、バスの現在地ではありません。",
+  busesOnRoad: (n: number) => `現在、テーブル上に ${n} 台`,
+  nextBusOut: (time: string, line: string, stop: string) =>
+    `現在、テーブル上に便はありません。次は ${stop} ${time}発の ${line}`,
+  noMoreBuses: "時刻のわかる便は本日終了しました",
+  busTimetableNote:
+    "GPS ではなく時刻表から求めた位置です。遅れているバスは光の場所にいません。一部の停留所は推定時刻で、表示されない便もあります。",
   sunHour: "時刻",
   sunAt: (deg: number, from: string) => `太陽は${from}、高度${deg}°`,
   sunDown: "太陽は地平線の下",
@@ -190,7 +197,8 @@ export const ja: Messages = {
   nextDepartures: "次の発車",
   noUpcomingBuses: "現在運行予定のシャトルはありません。",
   loadingDepartures: "発車時刻を読み込み中…",
-  inMinutes: (m: number) => (m <= 0 ? "まもなく" : `あと${m}分`),
+  inMinutes: (m: number) =>
+    m <= 0 ? "まもなく" : m < 60 ? `あと${m}分` : formatDuration(m * 60, "ja"),
   walkMin: (m: number) => `徒歩${m}分`,
   chipMyHotel: "宿泊先",
   setAsHotel: "宿泊先に設定",
@@ -216,6 +224,7 @@ export const ja: Messages = {
   previewNavAria: "ルートをプレビュー",
   findingRoute: "経路を検索中…",
   longWalkNote: "徒歩では距離があります。シャトルバスもご検討ください。",
+  seeBuses: "バスを見る",
   winterSpeedNote:
     "通常の道路速度による目安です。積雪時は余裕を持ってお出かけください。",
   routeOptions: "経路候補",

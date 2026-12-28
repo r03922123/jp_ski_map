@@ -84,7 +84,7 @@ Picked in the layers panel, on the table only. The number on each resort's label
 |---|---|---|
 | New snow | `newSnowCm` of `/api/snow/resorts`: the resort's report, else a model's estimate marked "est." | A glow over each resort's own runs, five steps, brighter with more snow; the dimmest grey when there is no number |
 | Lifts | `lifts {open, total}` of the same | Each resort's lift lines lit green, amber or out; only a running resort glows. Resorts publish how many run, not which, so all of one resort's lines share a light |
-| Shuttles | `/api/bus/map` | Lights along the roads. They are not bus positions, which nobody publishes, and the card says so |
+| Shuttles | `/api/bus/map`, `/api/bus/runs` | A light with its line's name where the timetable puts each bus now. Nobody publishes real positions, and the card says these are not GPS, how many are on the table, or when the next sets out. Until the day's runs are known, lights along the roads that say only which way the lines go. Off while the map flies by itself: measuring the roads for each frame made an iPhone drop the table (2026-12-29) |
 | Sunlight | `sun` in each hour of `/api/snow/ski-days` | Slopes lit from the sun's direction, the ridges' shadows over the valley (T7), and a button that plays 24 hours. A clear sky is assumed, and a slow device draws no shadows of the ridges; the card says both |
 
 - On a phone the table turns side-on (−74°) while a projection is up, because up the valley the slopes are under the
@@ -194,7 +194,7 @@ source and time. A number whose oldest part is over 90 minutes old is dimmed, as
   T10 says how.
 - A folded panel is out of the tab order, and focus that was in it goes to "Search · Today".
 - On a phone the line shows only while the panels are folded: beside the home sheet there is no room for it.
-- Any other work (a search result, a trip, the saved list, the flat map) unfolds them. (T9: closing a trip folds them again.)
+- Any other work (a search result other than a resort, a trip, the saved list, the flat map) unfolds them. (T9: closing a trip folds them again.)
 - Data is asked for again every ten minutes while the page is in view.
 
 Tests: `apps/web/tests/table-now.test.ts`, `apps/web/tests/table-wind.test.ts`,
@@ -251,7 +251,7 @@ The owner, 2026-12-23: the app opens on the table with no panel at all, and not 
 
 - Deepest first. A closed resort, or one with no lift running, is last and says so: on a day with no new snow the old
   order was in truth "nearest", with a closed resort second. The Walk tab of a trip keeps the ranking and its filters.
-- Picking a resort folds the panel away, so that it is seen on the table and not under a list.
+- Picking a resort, in the list or through search, folds the panel away, so that it is seen on the table and not under a list.
 - Over the table the panels are its own dark glass (`data-glass` on `main`), by the tokens they are drawn with.
 - When the panel comes, the model is framed for the room it leaves. A phone's half sheet hides the button for north
   (the ring is a compass) and the resorts' labels (the list has them all, with the same numbers).

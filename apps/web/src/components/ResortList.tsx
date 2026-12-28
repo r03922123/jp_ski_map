@@ -10,7 +10,6 @@ import { SourceLabel } from "@/components/SourceLabel";
 import { Waiting } from "@/components/Waiting";
 import {
   type RankedResort,
-  type ResortSkiDays,
   resortsQuery,
   type SortKey,
   skiDaysQuery,
@@ -26,6 +25,7 @@ import {
   headlineNewSnow,
   useResortSnow,
 } from "@/lib/snow-contract";
+import { threeDays } from "@/lib/snow-estimates";
 import { isStale, timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 
@@ -38,14 +38,6 @@ type RankedRow = Pick<
 const CELLS =
   "grid grid-cols-[minmax(0,1fr)_3.25rem_2.75rem_2.5rem_3rem] items-center gap-x-1.5";
 const BAR_PX = 28;
-
-/** A ski day's snow, night and day; null when either isn't known, never the smaller sum. */
-const dayTotals = (days: ResortSkiDays | undefined) =>
-  [0, 1, 2].map((i) => {
-    const d = days?.days[i];
-    const [night, day] = [d?.overnight.snowCm, d?.daytime.snowCm];
-    return night == null || day == null ? null : night + day;
-  });
 
 /**
  * The resorts side by side: the same four cells in every row, 64 px or a little more (new snow, three ski
@@ -88,11 +80,14 @@ export function ResortList({
   const totals = new Map(
     resorts.map((r) => [
       r.resortId,
-      dayTotals(skiDays.data?.find((d) => d.resortId === r.resortId)),
+      threeDays(skiDays.data?.find((d) => d.resortId === r.resortId)),
     ]),
   );
   // one scale for the whole column, at least 5 cm: 0.3 cm must not look like a storm
-  const most = Math.max(5, ...[...totals.values()].flat().map((v) => v ?? 0));
+  const most = Math.max(
+    5,
+    ...[...totals.values()].flatMap(({ cm }) => cm.map((v) => v ?? 0)),
+  );
   const snows = resorts.flatMap((r) => snowByResort.get(r.resortId) ?? []);
   const sources = [
     {
@@ -102,16 +97,11 @@ export function ResortList({
         .map((s) => ({ source: s.newSnowSource, at: s.newSnowAsOf })),
     },
     {
-      // two places: the night is a model's, the day may be a forecast's
       label: t.colDays,
-      from: (skiDays.data ?? []).flatMap((r) =>
-        r.days.flatMap((d) =>
-          [d.overnight, d.daytime].map((s) => ({
-            source: s.source,
-            at: s.asOf,
-          })),
-        ),
-      ),
+      from: [...totals.values()].map(({ source, asOf }) => ({
+        source,
+        at: asOf,
+      })),
     },
     {
       label: t.lifts,
@@ -161,7 +151,7 @@ export function ResortList({
           const names = catalog.data?.find((c) => c.id === r.resortId)?.name;
           const snow = snowByResort.get(r.resortId);
           const depth = headlineDepth(snow);
-          const days = totals.get(r.resortId) ?? [];
+          const days = totals.get(r.resortId)?.cm ?? [];
           const ride = rides?.get(r.resortId);
           // the row dims together, by the time under its name
           const old = isStale(snow?.asOf, now) || undefined;

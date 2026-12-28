@@ -61,6 +61,8 @@ const weather = {
     surfaceSource: i < 5 ? "Reported (SURF&SNOW)" : null,
   })),
 };
+// both forecasts cover every part and agree, so that a part is one number and the list has bars
+const ESTIMATED_BY = ["Weathernews forecast", "Open-Meteo model estimate"];
 const part = (start: string, end: string, snowCm: number, source: string) => ({
   start,
   end,
@@ -69,6 +71,7 @@ const part = (start: string, end: string, snowCm: number, source: string) => ({
   summitMaxC: -6,
   source,
   asOf: AS_OF,
+  estimates: ESTIMATED_BY.map((by) => ({ source: by, snowCm, asOf: AS_OF })),
 });
 const skiDays = RESORTS.map((resortId, i) => ({
   resortId,

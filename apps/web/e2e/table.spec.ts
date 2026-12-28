@@ -365,6 +365,75 @@ test.describe("on a device that keeps up", () => {
     expect(frames).toBeLessThanOrEqual(2);
   });
 
+  test("the shuttle layer rests while the map flies, and follows a hand", async ({
+    page,
+  }) => {
+    devOnly("reads the dev map handle");
+    await open(page);
+    await page.getByRole("button", { name: "Map layers" }).click();
+    await page.locator("button[data-projection=buses]").click();
+    /** Whether the layer shows at rest, in the middle of a move and after it; and how often it
+     * was drawn while the map moved, beside how often the map moved. */
+    const turn = (byHand: boolean) =>
+      page.evaluate(async (byHand) => {
+        type Turning = {
+          getBearing(): number;
+          easeTo(to: object, by?: object): void;
+          on(event: "move", heard: () => void): void;
+          off(event: "move", heard: () => void): void;
+          once(event: "moveend", heard: () => void): void;
+        };
+        const map = (window as unknown as { __hakubaMap: Turning }).__hakubaMap;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          "canvas[data-bus-pulses]",
+        );
+        const ctx = canvas?.getContext("2d");
+        if (!canvas?.width || !ctx) return null;
+        const shows = () =>
+          ctx
+            .getImageData(0, 0, canvas.width, canvas.height)
+            .data.some((v) => v > 0);
+        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        const before = shows();
+        let moves = 0;
+        let draws = 0;
+        const moved = () => {
+          moves++;
+        };
+        // every drawing starts by wiping the canvas
+        const wipe = ctx.clearRect;
+        ctx.clearRect = (...box) => {
+          draws++;
+          wipe.apply(ctx, box);
+        };
+        map.on("move", moved);
+        const ended = new Promise<void>((r) => map.once("moveend", r));
+        map.easeTo(
+          { bearing: map.getBearing() + 20, duration: 1500 },
+          byHand ? { originalEvent: new Event("wheel") } : undefined,
+        );
+        await wait(800);
+        const during = shows();
+        await ended;
+        map.off("move", moved);
+        ctx.clearRect = wipe;
+        await wait(1000);
+        return { before, during, after: shows(), moves, draws };
+      }, byHand);
+    await expect(async () => {
+      expect((await turn(false))?.before).toBe(true);
+    }).toPass({ timeout: 20_000 });
+    expect(await turn(false)).toMatchObject({
+      before: true,
+      during: false,
+      after: true,
+    });
+    const hand = await turn(true);
+    expect(hand).toMatchObject({ before: true, during: true, after: true });
+    // about every second move; the buses' own steps, two a second, are far fewer
+    expect(hand?.draws).toBeGreaterThan((hand?.moves ?? 0) / 4);
+  });
+
   test("one projection at a time, with its source in a card", async ({
     page,
   }) => {
@@ -409,7 +478,7 @@ test.describe("on a device that keeps up", () => {
 
     await pick("buses");
     await expect(page.locator("canvas[data-bus-pulses]")).toBeAttached();
-    await expect(legend).toContainText("not where a bus is now");
+    await expect(legend).toContainText("not by GPS");
 
     await pick("sun");
     const sun = legend.locator("[data-sun-position]");

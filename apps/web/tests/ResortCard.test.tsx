@@ -129,6 +129,7 @@ describe("ResortCard", () => {
     summitMaxC: -4,
     source,
     asOf: source && at,
+    estimates: source && snowCm !== null ? [{ source, snowCm, asOf: at }] : [],
   });
   const skiDays: ResortSkiDays = {
     resortId: "happo-one",
@@ -284,6 +285,27 @@ describe("ResortCard", () => {
     expect(text(root, "[data-ski-day-flag=strong_wind]")).toBe("Strong wind");
     expect(text(root, "[data-condition-chip]")).toBe("Powder");
     expect(text(root, "[data-hour-strip] li")).toBe("07:000°—16 m/s");
+  });
+
+  it("gives a part from the lowest forecast to the highest, and says which says what", () => {
+    const daytime = {
+      ...segment(30, "Weathernews forecast"),
+      estimates: [
+        { source: "Weathernews forecast", snowCm: 30, asOf: at },
+        { source: "Open-Meteo model estimate", snowCm: 13, asOf: at },
+      ],
+    };
+    const root = page({
+      skiDays: { ...skiDays, days: [{ ...skiDays.days[0], daytime }] },
+    });
+    expect(text(root, "[data-ski-day-segment=daytime]")).toContain("13–30 cm");
+    const said = [
+      ...root.querySelectorAll("[data-ski-day-estimate=daytime]"),
+    ].map((e) => e.textContent);
+    expect(said).toEqual([
+      expect.stringMatching(/^Daytime 30 cm:Forecast · Weathernews/),
+      expect.stringMatching(/^Daytime 13 cm:Model estimate · Open-Meteo/),
+    ]);
   });
 
   it("makes no chip without a report, and draws two points without terrain", () => {

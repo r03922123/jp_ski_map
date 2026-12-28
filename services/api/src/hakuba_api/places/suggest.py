@@ -19,8 +19,8 @@ from hakuba_api.places.index import (
     Entry,
     Hit,
     Kind,
+    asks_for_resort,
     build_index,
-    distinctive,
     fits_lodging_words,
     normalize,
     only_lodging_words,
@@ -338,10 +338,10 @@ def resolve_place(place_id: str, at: Coord | None) -> Suggestion | None:
 
 
 def _resorts_first(query: str, near: Coord, index: list[Entry]) -> list[Suggestion]:
-    """For a query of only area words ("Goryu", "Hakuba Goryu") the resort itself, as the
+    """For a query of only area words ("Goryu", "Hakuba Gor") the resort itself, as the
     lexical ranker already does with RESORT_PROMINENCE. Meilisearch's page has no such prior,
     and on production "Goryu" gave three bus stops and a hotel twice, but no resort."""
-    if distinctive(tokenize(normalize(query))):
+    if not asks_for_resort(tokenize(normalize(query))):
         return []
     resorts = [e for e in index if e.kind == "resort" and ":" not in e.id]
     return [_from_hit(h) for h in rank(resorts, query, near, 2)]

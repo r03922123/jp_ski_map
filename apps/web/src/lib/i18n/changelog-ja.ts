@@ -3,8 +3,18 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.":
+    "**3D テーブルのシャトル**：シャトルの表示で、時刻表から見て今いるはずの場所に、路線名つきで各バスを示します。走っている便がなければ次の発車時刻を示します。GPS ではないため、遅れているバスの実際の位置とは異なります。",
+  "**A tap from a long walk to the buses**: when a walk takes over 45 minutes, a **See buses** button opens the buses for the same trip.":
+    "**長い徒歩からバスへワンタップ**：徒歩が 45 分を超えるとき、「バスを見る」ボタンで同じ行き先のバスを開けます。",
+  "**A resort found by search** opens on the 3D table like one picked from the list, with the panel out of the way.":
+    "**検索で選んだスキー場**：一覧から選んだときと同じように 3D テーブル上で開き、パネルは閉じます。",
+  "**The lake above Tsugaike** has its English name, Hakuba Oike Pond, on the parchment map.":
+    "**栂池の上の白馬大池**：羊皮紙の地図の英語表示で、英語名（Hakuba Oike Pond）になりました。",
   "**Shuttle trips on the parchment map**: pick From and To and see the trip in ink, with each ride, the change stop and the wait. The words beside it give the times, the fare of each ride and the source.":
     "**羊皮紙の地図でシャトルバスの移動を表示**：出発と到着を選ぶと、乗る便、乗り換えの停留所、待ち時間をインクで描きます。時刻、1乗車ごとの運賃、出典は文章でも確認できます。",
+  '**Snow forecasts as a range**: when two forecasts differ, a resort\'s page shows both ends, such as "13–30 cm", and what each one says. The three bars in the resort list now all come from one forecast.':
+    "**降雪予報を幅で表示**：2 つの予報が違うとき、スキー場のページに「13–30 cm」のように両端と、それぞれの予報の数字を表示します。スキー場一覧の 3 本の棒は、すべて同じ予報の数字になりました。",
   "**Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.":
     "**羊皮紙の地図のインクを濃くしました**：シャトルバスの路線と、発表のないスキー場のコースが読みやすくなりました。",
   "**The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).":
@@ -31,6 +41,12 @@ export const changelogJa: Record<string, string> = {
     "**時刻表が公開されていない日は、バスの時刻を表示しません。** これまでは昨シーズンの時刻を「予想」として表示していました。今は運行がないことと、最も近い運行日を伝えます。最終バスの後は、API が翌日の始発を返します。",
   "**Resorts rank by what they report.** A resort that hasn't reported its new snow or depth no longer gets a place from a model's estimate: it comes after the others, unranked. The API's `fresh_snow` sort, which mixed in a forecast, is removed.":
     "**スキー場の順位は発表値で決まります。** 新雪や積雪をまだ発表していないスキー場に、モデル推定で順位を付けることをやめました。順位なしで後ろに並びます。予報が混ざっていた API の並び順 `fresh_snow` は削除しました。",
+  '**Search finds a resort before its name is finished**, and by its short Japanese name. "gory", "hap", "八方" and "五竜" used to give bus stops and lodges, some without the resort at all.':
+    "**スキー場名の入力途中でも、日本語の短い名前でも見つかります。** これまで「gory」「hap」「八方」「五竜」ではバス停や宿ばかりが並び、スキー場が出ないこともありました。",
+  '**A span of report times past midnight says both days**: "28 Dec 06:59–29 Dec 02:09", not "28 Dec 06:59–02:09".':
+    "**日付をまたぐ発表時刻には両方の日付が付きます。** 「12/28 06:59–12/29 02:09」のように表示します。",
+  '**A bus hours away counts down in hours**: "3 h 59 min", not "in 239 min".':
+    "**数時間後のバスは時間単位で表示します。** 「あと239分」ではなく「3時間59分」です。",
   "**English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.":
     "**日本語表示に残っていた英語を修正**：地図の見た目、出典、ボタンの名前、`/today` の日付、待ち合わせの表示、エラー画面も日本語になりました。",
   "Fix round from physical tests": "実地テストを受けた修正",

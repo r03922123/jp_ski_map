@@ -6,7 +6,8 @@ ski in the morning.
 
 One provider answers for a whole segment and is named on it: Weathernews when its forecast
 covers every hour, else Open-Meteo. Weathernews starts at the current hour, so a segment
-already under way is Open-Meteo's. Values of the two are never added together.
+already under way is Open-Meteo's. Values of the two are never added together. They can differ by
+half, so a segment also gives what each of them says.
 """
 
 from collections.abc import Callable
@@ -72,6 +73,14 @@ OPEN_METEO = "Open-Meteo model estimate"
 Flag = Literal["strong_wind", "night_freeze", "day_thaw"]
 
 
+class SnowEstimate(ApiModel):
+    """One provider's snowfall for a whole segment."""
+
+    source: str
+    snow_cm: float  # at the summit
+    as_of: datetime
+
+
 class SkiDaySegment(ApiModel):
     start: datetime
     end: datetime
@@ -80,6 +89,8 @@ class SkiDaySegment(ApiModel):
     summit_max_c: float | None
     source: str | None  # None when nothing covers the segment
     as_of: datetime | None  # when that source was read: a saved model run can be hours old
+    # every provider that covers the segment, the one above first; empty when none does
+    estimates: list[SnowEstimate]
 
 
 class SkiDay(ApiModel):
@@ -168,15 +179,23 @@ def _covering(
 def _segment(providers: list[Hours], start: datetime, end: datetime) -> SkiDaySegment:
     hours = _hours(start, end)
     p = _covering(providers, hours, lambda p: p.snow_cm)
+    estimates = [
+        SnowEstimate(
+            source=q.source, snow_cm=round(sum(q.snow_cm[h] for h in hours), 1), as_of=q.as_of
+        )
+        for q in providers
+        if all(h in q.snow_cm for h in hours)
+    ]
     temps = [p.summit_c[h] for h in hours if h in p.summit_c] if p else []
     return SkiDaySegment(
         start=start,
         end=end,
-        snow_cm=round(sum(p.snow_cm[h] for h in hours), 1) if p else None,
+        snow_cm=estimates[0].snow_cm if estimates else None,
         summit_min_c=round(min(temps), 1) if temps else None,
         summit_max_c=round(max(temps), 1) if temps else None,
         source=p.source if p else None,
         as_of=p.as_of if p else None,
+        estimates=estimates,
     )
 
 

@@ -5,7 +5,13 @@ import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { Layer, type MapRef, Source } from "react-map-gl/maplibre";
 import { LODGING_LAYER } from "@/components/map/LodgingLayer";
-import { busMapQuery, type HourForecast, type Resort } from "@/lib/api";
+import {
+  busMapQuery,
+  busRunsQuery,
+  type HourForecast,
+  type Resort,
+} from "@/lib/api";
+import { busesOnTable, hakubaClock, onBlock, roadsOf } from "@/lib/bus-runs";
 import {
   LIFT_LIGHTS,
   liftLight,
@@ -13,8 +19,8 @@ import {
   snowColor,
 } from "@/lib/projection";
 import type { ResortSnow } from "@/lib/snow-contract";
-import { BLOCK } from "@/lib/table";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
+import { useNow } from "@/lib/use-now";
 
 const FADE = { duration: 300, delay: 0 };
 
@@ -218,13 +224,16 @@ const PULSE_SPACING_PX = 90;
 const PULSE_PX_PER_S = 26;
 const TAIL_PX = 28;
 const FRAME_MS = 33; // 30 a second is plenty for lights this slow
+const PLATE_PX = { w: 40, h: 18 }; // room for a line's name beside its bus
+const BUS_STEP_MS = 500; // a bus crosses about a pixel of the table in this time
 
 type Path = { color: string; xy: number[]; at: number[]; length: number };
 
 /**
- * Lights running along the shuttle roads: which way the lines go, not where a bus is (the
- * operators publish no positions). On a canvas over the map, so that the terrain under it
- * is not drawn again for each frame.
+ * The shuttle roads, and on them each bus where the timetable puts it now, with its line's
+ * name: the operators publish no positions, and the legend says so. While the day's runs are
+ * not known, lights run along the roads instead and only say which way the lines go. On a
+ * canvas over the map, so that the terrain under it is not drawn again for each frame.
  */
 function BusPulses({
   mapRef,
@@ -235,6 +244,11 @@ function BusPulses({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { data } = useQuery(busMapQuery);
+  const { day } = hakubaClock(useNow(60_000).getTime());
+  const { data: timetable } = useQuery({
+    ...busRunsQuery(day),
+    enabled: on && day > "1970-01-02", // the clock is read after mount
+  });
   useEffect(() => {
     const map = mapRef.current?.getMap();
     const canvas = canvasRef.current;
@@ -251,7 +265,23 @@ function BusPulses({
       if ((lines.get(key)?.coords.length ?? 0) < coords.length)
         lines.set(key, { color: lit(properties.color), coords });
     }
-    const still = prefersReducedMotion();
+    const roads = roadsOf(data);
+    const drawBuses = () => {
+      if (!timetable) return;
+      const { s } = hakubaClock(Date.now());
+      const named: { x: number; y: number }[] = [];
+      for (const bus of busesOnTable(timetable.runs, roads, s)) {
+        const { x, y } = map.project(bus.place as [number, number]);
+        // every bus has its light; a name only where it covers no other one
+        const free = named.every(
+          (n) =>
+            Math.abs(n.x - x) > PLATE_PX.w || Math.abs(n.y - y) > PLATE_PX.h,
+        );
+        if (free) named.push({ x, y });
+        drawBus(ctx, x, y, free ? bus.line : null, lit(bus.color));
+      }
+    };
+    const still = prefersReducedMotion() || timetable !== undefined;
     let paths: Path[] = [];
     let stale = true;
     const measure = () => {
@@ -279,9 +309,14 @@ function BusPulses({
       });
       stale = false;
     };
+    // Measuring anew for each frame of a flight made an iPhone too slow for the table, which
+    // then went flat: the roads and buses are off while the map moves itself, and back on
+    // arrival. Under a hand they stay.
+    let flying = map.isMoving();
     const draw = (now: number) => {
-      if (stale) measure();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (flying) return;
+      if (stale) measure();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       for (const path of paths) {
@@ -303,6 +338,7 @@ function BusPulses({
         }
       }
       ctx.globalAlpha = 1;
+      drawBuses();
     };
     let raf = 0;
     let last = 0;
@@ -313,21 +349,46 @@ function BusPulses({
       }
       raf = requestAnimationFrame(frame);
     };
+    // one frame at a time, however many moves ask for it. The first keeps its place: put off
+    // by each move, it would never come while the map moves
+    let asked = false;
+    const redraw = () => {
+      if (asked) return;
+      asked = true;
+      raf = requestAnimationFrame((now) => {
+        asked = false;
+        draw(now);
+      });
+    };
     const moved = () => {
       stale = true;
-      if (still) requestAnimationFrame(draw);
+      if (still) redraw();
     };
+    const left = (e: { originalEvent?: unknown }) => {
+      flying = !e.originalEvent;
+    };
+    const arrived = () => {
+      flying = false;
+      moved();
+    };
+    map.on("movestart", left);
     map.on("move", moved);
+    map.on("moveend", arrived);
     map.on("idle", moved);
     map.on("resize", moved);
-    raf = requestAnimationFrame(still ? draw : frame);
+    if (still) redraw();
+    else raf = requestAnimationFrame(frame);
+    const steps = timetable ? setInterval(redraw, BUS_STEP_MS) : undefined;
     return () => {
       cancelAnimationFrame(raf);
+      clearInterval(steps);
+      map.off("movestart", left);
       map.off("move", moved);
+      map.off("moveend", arrived);
       map.off("idle", moved);
       map.off("resize", moved);
     };
-  }, [mapRef, on, data]);
+  }, [mapRef, on, data, timetable]);
   return (
     <canvas
       ref={canvasRef}
@@ -339,12 +400,35 @@ function BusPulses({
   );
 }
 
-/** The lines run on beyond the table's edge; the lights stop at it. */
-const onBlock = ([lng, lat]: number[]) =>
-  lng > BLOCK.west &&
-  lng < BLOCK.east &&
-  lat > BLOCK.south &&
-  lat < BLOCK.north;
+/** A bus: a light on the road, and its line's name on a dark plate beside it. */
+function drawBus(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  name: string | null,
+  color: string,
+) {
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.35;
+  ctx.beginPath();
+  ctx.arc(x, y, 9, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#fff6df";
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, 2 * Math.PI);
+  ctx.fill();
+  if (!name) return;
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  const w = ctx.measureText(name).width + 8;
+  ctx.fillStyle = "rgba(8, 14, 24, 0.85)";
+  ctx.beginPath();
+  ctx.roundRect(x + 8, y - 8, w, 16, 4);
+  ctx.fill();
+  ctx.fillStyle = "#fff6df";
+  ctx.fillText(name, x + 12, y + 0.5);
+}
 
 /** Strokes a path between two distances along it. */
 function trace(

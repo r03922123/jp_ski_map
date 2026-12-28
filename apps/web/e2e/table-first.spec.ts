@@ -72,6 +72,21 @@ for (const [name, viewport] of Object.entries({
       expect(new URL(page.url()).search).toBe("");
     });
 
+    test("a resort found by search is looked at on the table too", async ({
+      page,
+    }) => {
+      await open(page);
+      await today(page).click();
+      await page.getByRole("combobox").first().fill("Cortina");
+      await page
+        .getByRole("option", { name: /Cortina Snow Resort/ })
+        .first()
+        .click();
+      await expect(page.locator("[data-map-card]")).toBeInViewport();
+      await noPanels(page);
+      await expect(page).toHaveURL(/\/\?area=cortina$/);
+    });
+
     test("All buses opens the board from the same start", async ({ page }) => {
       await open(page);
       await today(page).click();

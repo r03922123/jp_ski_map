@@ -3,7 +3,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { BusFront, Footprints } from "lucide-react";
 import type { ReactNode } from "react";
-import { DirectionsPanel } from "@/components/DirectionsPanel";
+import { DirectionsPanel, LongWalkNote } from "@/components/DirectionsPanel";
 import type { Coord, Mode, Resort, Route } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { formatDistance, formatDuration } from "@/lib/format";
@@ -107,6 +107,7 @@ export function ModePanel({
   // so render never reads it: Next flags that as an unstable value.
   const now = useNow(departAt ? null : 30_000);
   const walkStart = now.getTime() === 0 ? null : now;
+  const seeBuses = busPanel ? () => onModeChange("bus") : undefined;
   const directions =
     route.status === "success" ? (
       <DirectionsPanel
@@ -118,6 +119,7 @@ export function ModePanel({
         departAt={departAt ?? walkStart}
         onStart={onStart}
         startKind={startKind}
+        onSeeBuses={seeBuses}
       />
     ) : (
       <RouteSummary mode={mode} route={route} />
@@ -164,7 +166,7 @@ export function ModePanel({
         <>
           {busPanel}
           {placeStrip}
-          <RouteSummary mode="walk" route={route} />
+          <RouteSummary mode="walk" route={route} onSeeBuses={seeBuses} />
         </>
       ) : mode === "walk" && rankingPanel ? (
         rankingPanel
@@ -197,7 +199,15 @@ export function ModePanel({
   );
 }
 
-function RouteSummary({ mode, route }: { mode: PanelMode; route: RouteState }) {
+function RouteSummary({
+  mode,
+  route,
+  onSeeBuses,
+}: {
+  mode: PanelMode;
+  route: RouteState;
+  onSeeBuses?: () => void;
+}) {
   const { locale, t } = useI18n();
   if (route.status === "idle") return null;
   if (route.status === "loading") {
@@ -218,7 +228,7 @@ function RouteSummary({ mode, route }: { mode: PanelMode; route: RouteState }) {
         {formatDistance(distanceM)}
       </p>
       {mode === "walk" && durationS > LONG_WALK_S && (
-        <p className="text-sm text-amber-700">{t.longWalkNote}</p>
+        <LongWalkNote onSeeBuses={onSeeBuses} />
       )}
       <details>
         <summary className="cursor-pointer text-sm text-muted-foreground">

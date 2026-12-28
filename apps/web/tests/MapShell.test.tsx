@@ -1445,11 +1445,11 @@ describe("MapShell trip rules", () => {
     await waitFor(() => expect(document.activeElement).not.toBe(document.body));
   });
 
-  it("a searched resort's page takes the focus, and hands it back to the line it opened from", async () => {
+  it("on the flat map, a searched resort's page takes the focus, and hands it back to the line it opened from", async () => {
     vi.mocked(api.fetchSuggestions).mockResolvedValue([
       { ...station, id: happo.id, kind: "resort", name: happo.name.en },
     ]);
-    renderShell();
+    renderShell("?view=field");
     await waitFor(() => expect(map().resorts).toHaveLength(1));
     await search(/Happo-One/);
     const line = () => document.querySelector("[data-place-card-resort]");
@@ -1459,6 +1459,41 @@ describe("MapShell trip rules", () => {
     fireEvent.click(close);
     expect(line()).not.toBeNull();
     expect(document.activeElement).toBe(line());
+  });
+
+  it("on the table, a searched resort opens at once, like one of the list", async () => {
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      { ...station, id: happo.id, kind: "resort", name: happo.name.en },
+    ]);
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    await search(/Happo-One/);
+    expect(document.querySelector("[data-place-card-resort]")).toBeNull();
+    const close = document.activeElement as HTMLElement;
+    expect(close).toHaveAccessibleName(/Close/);
+    fireEvent.click(close);
+    expect(screen.getByRole("button", { name: "Whole valley" })).toHaveFocus();
+    // the pick is done with: its name is no draft left in the box
+    fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search · Today" }));
+    expect(fromBox()).toHaveValue("");
+  });
+
+  it("on the table, one base of a resort is a place, not the resort's page", async () => {
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      {
+        ...station,
+        id: `${happo.id}:nakiyama`,
+        kind: "resort",
+        name: "Happo-One · Nakiyama",
+      },
+    ]);
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    await search(/Nakiyama/);
+    expect(
+      screen.getByRole("button", { name: /Close selected place/ }),
+    ).toBeInTheDocument();
   });
 
   it("a start in the link wins over My hotel", async () => {
