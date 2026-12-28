@@ -865,6 +865,12 @@ test.describe("odd input in the only search box · phone 393x852", () => {
     await routeDrawn(page);
     const before = page.url();
     const box = page.getByRole("combobox", { name: /search/i });
+    // A successful empty search is distinct from an unavailable provider.
+    await page.route("**/api/places/suggest**", (route) =>
+      new URL(route.request().url()).searchParams.get("q") === "zxqvjkwq"
+        ? route.fulfill({ json: [] })
+        : route.fallback(),
+    );
     await box.fill("zxqvjkwq");
     await expect(page.getByText(/No matches/)).toBeVisible({ timeout: 15_000 });
     await box.fill("ホテル".repeat(100));
