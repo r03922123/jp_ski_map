@@ -218,9 +218,23 @@ class _Snow:
     reported: bool
 
 
+def _figures(resort: str, row: dict[str, Any]) -> Iterator[_Snow]:
+    """One resort's snow figures. A reading names its own `provenance`; in runs saved before that,
+    a `reported…Cm` key held the resort's figure and any other `…Cm` key a model's."""
+    for key, v in row.items():
+        if isinstance(v, dict):
+            inner = cast(dict[str, Any], v)
+            if key.endswith("Cm") and "provenance" in inner:
+                if isinstance(inner.get("value"), int | float):
+                    yield _Snow(resort, float(inner["value"]), inner["provenance"] == "reported")
+            else:
+                yield from _figures(resort, inner)
+        elif key.endswith("Cm") and isinstance(v, int | float):
+            yield _Snow(resort, float(v), key.startswith("reported"))
+
+
 def _snow_rows(steps: list[Step]) -> list[_Snow]:
-    """Every snow figure the tools returned. A key that starts with `reported` is the resort's own
-    figure; any other `…Cm` key is a model estimate."""
+    """Every snow figure the tools returned."""
     out: list[_Snow] = []
 
     def read(value: Any) -> None:
@@ -233,9 +247,7 @@ def _snow_rows(steps: list[Step]) -> list[_Snow]:
                 for v in row.values():
                     read(v)
                 return
-            for key, v in walk(row):
-                if key.endswith("Cm") and isinstance(v, int | float):
-                    out.append(_Snow(row["resortId"], float(v), key.startswith("reported")))
+            out.extend(_figures(str(row["resortId"]), row))
 
     for s in steps:
         if s.tool in SNOW_TOOLS and s.ok:

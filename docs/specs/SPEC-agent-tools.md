@@ -11,18 +11,39 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 
 | Tool | Wraps | Inputs | Output (trimmed) |
 |---|---|---|---|
-| `search_place` | `GET /api/places/suggest` (local index + optional semantic retrieval) | `query`, `limit=5` | `name, nameJa, kind, coord, detail` |
-| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank, resortId, name, sortValue, walkMin, reportedDepthCm, summitDepthCm, reportedNewSnowCm, newSnow24hCm, snowAsOf` |
+| `search_place` | `GET /api/places/suggest` (local index + optional semantic retrieval) | `query`, `limit=5`, `near?` (`lat,lng` to search from; default the village) | `name, nameJa, kind, coord, detail` |
+| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank` (null: not reported), `resortId, name, sortValue, walkMin, depthCm, newSnowCm, modelEstimate?` ("Snow values" below) |
 | `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
 | `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng` or a resort id); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary` |
-| `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow` | — | per resort `resortId, reportedDepthCm, reportedDepthAt, depthSource, summitDepthCm, baseDepthCm` (the last two are the model's), `reportedNewSnowCm` (today's, as the resort reports it, at `newSnowAsOf`), `newSnowPast24hCm, newSnowNext24hCm, newSnowNext72hCm` (always the model's), `newSnowSource, newSnowAsOf, temperatureSource, snowAsOf` |
+| `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow`, `/api/snow/resorts` | — | per resort `resortId, depthCm` (with `measuredAt`), `newSnowCm, modelEstimate?, forecast` (\"Snow values\" below), `temperatureC, elevationM, temperatureSource` |
 | `stop_lines` (2026-12-18, MCP clients only) | `GET /api/bus/stops/{id}/lines` | `stop_id` (e.g. `stop-hotel-hakuba`), `at?` | `stop, basis`, `code` (`SERVICE_ENDED` once the day's last bus there has gone, else null), per line `routeId, route, toward, rule, nextTimes, lastTime, service, freeWithPass, adultJpy` |
 | `line_stops` (2026-12-18, MCP clients only) | `GET /api/bus/lines/{route}` | `route_id` (e.g. `e2`), `at?` | `routeId, route, basis, service, freeWithPass, adultJpy`, per direction its stops with `rule, first, last` |
 
 - Prompt `plan_ski_day(start, date)`: origin → snow → rank → bus or walk → answer with times, and say bus times are timetable estimates.
-- `snowAsOf` is the local time the snow figures are from. The API serves its last good snow report for up to 6 h when Open-Meteo is down (SPEC-snow-conditions), so both tool descriptions tell the model to say that time whenever it quotes snow figures. The rule is unconditional because the tools don't give the model the current time, so it could not tell an old report from a fresh one.
 - Errors: see "Errors" below.
 - Base URL: env `HAKUBA_API_URL`, default `http://127.0.0.1:8010` (the dev API; set the production URL to use the deployed API).
+
+## Snow values
+Each snow figure is `{value, source, asOf, fetchedAt, provenance}` (`services/mcp/src/hakuba_mcp/provenance.py`).
+
+| Field | `provenance` | Holds |
+|---|---|---|
+| `depthCm`, `newSnowCm` | `reported` | the resort's own figure, or Weathernews' observed depth |
+| `modelEstimate.{summitDepthCm, baseDepthCm, newSnowPast24hCm}` | `model` | an estimate, only for a figure the resort did not report |
+| `forecast.{newSnowNext24hCm, newSnowNext72hCm}` | `model` | what may fall |
+
+- `value: null` is "not reported": never 0, and never filled from the model. A `reported` value whose source is not one
+  of the reporters is dropped.
+- `asOf` is when the source reported it, in Japan time; null when it prints no time (Weathernews). `fetchedAt` is when we
+  read it. The API sends that only from snow format 2 ([SPEC-api-contract](SPEC-api-contract.md)), so until then it is null
+  for the resorts' figures. The tools read format 2 as soon as it comes.
+- `rank_resorts` sorted by snow refuses an answer (`UPSTREAM_UNAVAILABLE`) in which a place was earned by anything but
+  the reported figure. A resort without a report has `rank: null` and comes last.
+- The tools' text tells the model to give source and `asOf` with every figure, whatever its age: they don't say what time
+  it is now, so the model can't tell an old report from a fresh one.
+- Tests: `services/mcp/tests/test_snow_provenance.py`; `near` on the path production runs:
+  `services/api/tests/places/test_near_live_cascade.py`. `services/mcp/evals/check_snow_provenance.py` compares the
+  deployed figures with the official pages and wants 9 of 10 resorts reporting.
 
 ## Errors
 A tool that can't answer returns a successful JSON-RPC result with `isError: true` and the text

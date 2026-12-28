@@ -152,6 +152,26 @@ def test_a_correct_answer_breaks_no_invariant(row: Row) -> None:
     assert [f for f in check(question, steps, answer) if f.status == "violated"] == []
 
 
+def test_snow_reads_the_provenance_of_a_value() -> None:
+    def reading(value: float | None, kind: str) -> dict[str, Any]:
+        return {"value": value, "provenance": kind}
+
+    row = {
+        "resortId": "cortina",
+        "depthCm": reading(None, "reported"),
+        "newSnowCm": reading(10, "reported"),
+        "modelEstimate": {"summitDepthCm": reading(133, "model")},
+    }
+    steps = [call("snow_conditions", [row])]
+
+    def status(answer: str) -> str:
+        return check(ask("Cortina?"), steps, answer)[0].status
+
+    assert status("Cortina reports 10 cm of new snow.") == "ok"
+    assert status("Cortina has 133 cm.") == "violated"
+    assert status("No depth is reported; a model estimates 133 cm of snow.") == "ok"
+
+
 def test_every_invariant_has_a_control() -> None:
     assert {name for name, _, _ in BROKEN} == set(NAMES)
 
