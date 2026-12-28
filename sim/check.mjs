@@ -11,13 +11,19 @@ console.log("device:", phone.name, "iOS", phone.os);
 sh(`xcrun simctl boot ${phone.udid} || true`); sh(`xcrun simctl bootstatus ${phone.udid} -b`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // a phone just made indexes and updates for minutes: wait until the machine is quiet
-sh(`xcrun simctl openurl ${phone.udid} http://127.0.0.1:3001/parchment?open=1`);
+const quiet = async () => {
 for (let i = 0, calm = 0; i < 48 && calm < 3; i++) {
   await sleep(10000);
   const load = Number(sh("sysctl -n vm.loadavg").split(" ")[1]);
   calm = load < 4 ? calm + 1 : 0;
   if (i % 3 === 0) console.log("load", load);
 }
+};
+await quiet();
+for (let i = 0; i < 6; i++)
+  try { sh(`xcrun simctl openurl ${phone.udid} "http://127.0.0.1:3001/parchment?open=1"`); console.log("Safari opened"); break; }
+  catch { console.log("Safari not ready"); await sleep(20000); }
+await quiet();
 spawn("safaridriver", ["-p", "4444"], { stdio: "inherit" });
 let host;
 for (let i = 0; i < 120 && !host; i++) {
