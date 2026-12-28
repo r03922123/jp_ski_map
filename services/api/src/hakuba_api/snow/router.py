@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
+from hakuba_api.cache_keys import cache_control
 from hakuba_api.catalog import load_resorts
 from hakuba_api.common import JST, TtlCache, UpstreamBusyError, UpstreamError
 from hakuba_api.snow.models import NewSnow, SnowDepth, SnowReport, SummitTemps
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/api")
 
 HourlyFetcher = Callable[[list[Point]], list[HourlySeries]]
 
-_cache = TtlCache[str, list[SnowReport]](ttl_s=3600)
+_cache = TtlCache[str, list[SnowReport]]("snow:model")
 
 # When Open-Meteo fails, the last good reports are served instead (HTTP's stale-if-error,
 # RFC 5861): a few hours old beats no snow at all, and each report's `as_of` says how old
@@ -53,7 +54,7 @@ _fetching = threading.Lock()
 
 # Read at most once per half-hour slot (SPEC-snow-conditions). A source that fails is not
 # retried inside the slot: the next one in line answers, and the values stay put.
-_reported_cache = TtlCache[datetime, dict[str, ReportedSnow]](ttl_s=3600, max_size=4)
+_reported_cache = TtlCache[datetime, dict[str, ReportedSnow]]("snow:reported", max_size=4)
 _fetching_reported = threading.Lock()
 
 
@@ -116,7 +117,7 @@ def cache_seconds(reports: list[SnowReport], now: datetime) -> int:
 
 
 def set_cache_headers(response: Response, reports: list[SnowReport], now: datetime) -> None:
-    response.headers["Cache-Control"] = f"public, max-age=0, s-maxage={cache_seconds(reports, now)}"
+    response.headers["Cache-Control"] = cache_control("http:snow", cache_seconds(reports, now))
 
 
 @router.get("/snow", response_model=list[SnowReport], response_model_by_alias=True)

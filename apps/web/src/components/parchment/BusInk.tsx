@@ -3,6 +3,7 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import { distances, stopsAlong, walk } from "./footsteps";
 import { type Point, pathOf } from "./project";
+import type { Leg } from "./trip";
 
 const STRIDE_PX = 13; // from one print to the next
 
@@ -13,6 +14,7 @@ export const BusLines = memo(function BusLines({
   routes,
   chosen,
   stops,
+  faded: back = false,
   px,
 }: {
   routes: RoutePath[];
@@ -20,6 +22,8 @@ export const BusLines = memo(function BusLines({
   chosen: RoutePath | null;
   /** its stops in order; null while they are unknown, or it doesn't run today */
   stops: Point[] | null;
+  /** a trip is drawn over them: they step back as for a chosen line */
+  faded?: boolean;
   px: number;
 }) {
   const faded = useMemo(
@@ -33,7 +37,7 @@ export const BusLines = memo(function BusLines({
         stroke="#8c3b2a"
         strokeWidth={1.5 * px}
         strokeDasharray={`${5 * px} ${5 * px}`}
-        opacity={chosen ? 0.3 : 0.75}
+        opacity={chosen || back ? 0.3 : 0.75}
       >
         {faded.map((r) => (
           <path key={r.id} data-parchment-line={r.id} d={r.d} />
@@ -67,33 +71,37 @@ export const BusLines = memo(function BusLines({
 });
 
 /**
- * Footprints walk the line from stop to stop: a drawing, not a bus's position. In a layer of
- * their own, so that a step doesn't draw the whole sheet again.
+ * Footprints walk a line, or all rides of a trip, from stop to stop: a drawing, not a bus's
+ * position. In a layer of their own, so that a step doesn't draw the whole sheet again.
  */
 export function Footprints({
-  routeId,
-  points,
-  stops,
+  id,
+  legs,
+  rounds,
   viewBox,
   px,
 }: {
-  routeId: string;
-  points: Point[];
-  stops: Point[];
+  id: string;
+  /** one after the other; between two of them they wait for the next bus */
+  legs: Leg[];
+  /** how often to walk it before they are gone; without it, on and on */
+  rounds?: number;
   viewBox: string;
   /** one pixel at the zoom the walk is made for */
   px: number;
 }) {
   const svg = useRef<SVGSVGElement>(null);
-  const steps = useMemo(
-    () =>
-      walk(
-        distances(points).at(-1) ?? 0,
-        stopsAlong(points, stops),
-        STRIDE_PX * px,
-      ),
-    [points, stops, px],
-  );
+  const steps = useMemo(() => {
+    let length = 0;
+    const stops: number[] = [];
+    const changes: number[] = [];
+    for (const leg of legs) {
+      if (length) changes.push(length);
+      for (const s of stopsAlong(leg.points, leg.stops)) stops.push(length + s);
+      length += distances(leg.points).at(-1) ?? 0;
+    }
+    return walk(length, stops, STRIDE_PX * px, changes);
+  }, [legs, px]);
   // nobody sees a hidden tab's footprints
   useEffect(() => {
     const follow = () => {
@@ -105,18 +113,18 @@ export function Footprints({
     return () => document.removeEventListener("visibilitychange", follow);
   }, []);
   if (!steps) return null;
-  const d = pathOf(points);
+  const d = legs.map((leg) => pathOf(leg.points)).join("");
   const timing = {
     dur: `${steps.seconds}s`,
     keyTimes: steps.keyTimes,
     calcMode: "discrete",
-    repeatCount: "indefinite",
+    repeatCount: rounds ?? "indefinite",
   };
   return (
     <svg
       ref={svg}
       aria-hidden="true"
-      data-footprints={routeId}
+      data-footprints={id}
       viewBox={viewBox}
       className="absolute inset-0 size-full"
       fill="#3b2a18"
