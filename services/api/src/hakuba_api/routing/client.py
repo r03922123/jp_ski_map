@@ -7,7 +7,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from hakuba_api.common import Coord
+from hakuba_api.common import Coord, in_service_area
 from hakuba_api.routing.models import (
     Lang,
     LineString,
@@ -94,8 +94,17 @@ class NoRouteError(Exception):
     """Valhalla could not connect the locations (off-graph point, no path)."""
 
 
+class OutOfScopeError(NoRouteError):
+    """A place outside the valley. The engine would move it to the edge of the map and answer."""
+
+
 class RoutingUnavailableError(Exception):
     """Valhalla is down or failed unexpectedly."""
+
+
+def _in_scope(*places: Coord) -> None:
+    if not all(in_service_area(p) for p in places):
+        raise OutOfScopeError("outside the area the shuttles serve")
 
 
 def _location(coord: Coord) -> dict[str, Any]:
@@ -200,6 +209,7 @@ class ValhallaClient:
         alternates: int,
         lang: Lang = "en",
     ) -> RouteSet:
+        _in_scope(origin, destination)
         body = _request(mode, [_location(origin), _location(destination)], lang)
         if alternates:
             body["alternates"] = alternates
@@ -222,6 +232,7 @@ class ValhallaClient:
     ) -> Route:
         """One route through ordered points. Middle points are pass-through (a bus line's
         stops on its road path) unless `stop_at_points`: then each is a real stop."""
+        _in_scope(*points)
         locations = [_location(p) for p in points]
         if not stop_at_points:
             for loc in locations[1:-1]:
@@ -233,6 +244,7 @@ class ValhallaClient:
         self, mode: Mode, origin: Coord, targets: list[tuple[str, Coord]]
     ) -> list[MatrixCell]:
         """One-to-many durations, in target order (Valhalla `sources_to_targets`)."""
+        _in_scope(origin, *(c for _, c in targets))
         data = self._post(
             "/sources_to_targets",
             {

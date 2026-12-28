@@ -798,3 +798,37 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
    Japanese words on one line.
 
 **Done when** `apps/web/e2e/loading-and-edges.spec.ts` passes.
+
+## v1.40: One walk, one time and distance (2026-12-28, defect on production)
+
+**The defect.** Happo-One to Goryu read "1 h 5 min · 5.5 km", then "58 min · 4.9 km". Both were right, for two entrances:
+Escal Plaza, listed first, and Iimori, the nearest. Walk was routed to the first until the ranking answered, seconds
+later. With a ranking filter that left Goryu out, it stayed on the first.
+
+1. A walk to a resort ends at its entrance nearest on foot from the start. `/api/matrix` says which, asked for that resort
+   alone, so the ranking's filters don't decide it (this replaces v1.33 rule 2's "the ranking's nearest").
+2. Until it answers there is no route, marker or time: the panel says "Finding route…". If it fails, the walk goes to the
+   first entrance. With the start cleared, the flag stays at the entrance it was at, so the map doesn't move.
+3. The panel, the Walk tab, the map's chip and the arrival time read the same route, in Bus mode too for the tab. The
+   ranked list's walk times come from the same engine.
+
+**Done when** `apps/web/e2e/route.spec.ts` ("one walk shows one time and distance") sees one figure from the first to the
+last, with a filter and without.
+
+## v1.41: Trips with a change of bus (2026-12-28, defect on production)
+
+**The defect.** `/api/bus/journeys` had answered with changes since 27 December, and the app never asked it. Hakuba Cortina
+to Jigatake said "No more shuttles to this resort", though V2 and then V1 get there.
+
+1. With a destination in Bus mode, the app also asks `/api/bus/journeys`, with the same start, time and free-only box.
+2. **With a change of bus** lists up to three trips that change: all of them when no direct bus goes, else only those that
+   arrive before the soonest direct one. The first is open, with each line, stop, time and change.
+3. "No more shuttles" is said only once both answers are empty. While the second is on its way, or if it fails, the panel
+   says that and no more than "No direct shuttle".
+4. A walk from or to the address shows `durationS`, the same time as everywhere else. A walk between two buses shows the
+   slow end of its range, "up to", because the trip is planned on it.
+5. "≈" marks a road-time estimate, as on a direct bus.
+
+**Not in it:** drawing these trips on the map, and Start. They are read, not selected.
+
+**Done when** `apps/web/e2e/bus-changes.spec.ts` shows the trip from the live timetables, in English and Japanese.

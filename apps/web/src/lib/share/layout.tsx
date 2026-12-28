@@ -1,5 +1,11 @@
 import type { CSSProperties, ReactElement } from "react";
-import { type CardFacts, type Fact, VALLEY } from "@/lib/share/facts";
+import { en } from "@/lib/i18n/en";
+import {
+  type CardFacts,
+  type Fact,
+  NOT_REPORTED,
+  VALLEY,
+} from "@/lib/share/facts";
 
 /**
  * The share card's drawing, for next/og: flexbox and inline styles only. Plain functions, not
@@ -168,6 +174,14 @@ const source = (fact: Fact) => (
         {fact.where}
       </div>
     )}
+    {/* the word on its own line: with the source it would not fit beside the other numbers */}
+    {fact.source !== NOT_REPORTED && (
+      <div style={{ ...row }}>
+        {fact.stale
+          ? `${en.kindUpdated} · ${en.olderThan90Min}`
+          : en.kindUpdated}
+      </div>
+    )}
     <div style={{ ...row }}>{fact.source}</div>
   </div>
 );
@@ -302,8 +316,13 @@ const rim = (at: CSSProperties) => (
 /** The feed card's two parts, smaller, over the picture's left; the mountain is right. */
 function linkPreview(facts: CardFacts, terrain: string): ReactElement {
   // the valley's plate also names resorts, and may have reports of two sources and two days
+  // and the pick has a line more over its name
   const long = [facts.depth, facts.lifts].some((f) => f.source.length > 60);
-  const scale = long ? 0.62 : facts.area === VALLEY ? 0.7 : 0.74;
+  const scale = long
+    ? 0.62
+    : facts.area === VALLEY || facts.kicker
+      ? 0.7
+      : 0.74;
   const small = (at: CSSProperties, origin: string, part: ReactElement) => (
     <div
       style={{

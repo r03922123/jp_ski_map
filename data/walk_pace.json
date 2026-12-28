@@ -1,0 +1,14 @@
+{
+  "about": "Walking pace by slope, in seconds per km. gradePercent is rise over run: above 0 is uphill. Between two rows the pace is a straight line; beyond the ends it stays at the end row. fast: dry road, normal shoes. slow: snow on the road, ski boots or bags. First choices, not measured in Hakuba: fast stays near published hiking curves, slow is about 1.4 times that.",
+  "rows": [
+    { "gradePercent": -30, "fast": 1400, "slow": 2000 },
+    { "gradePercent": -20, "fast": 1000, "slow": 1450 },
+    { "gradePercent": -10, "fast": 720, "slow": 1050 },
+    { "gradePercent": -5, "fast": 690, "slow": 1000 },
+    { "gradePercent": 0, "fast": 720, "slow": 1030 },
+    { "gradePercent": 5, "fast": 850, "slow": 1200 },
+    { "gradePercent": 10, "fast": 1000, "slow": 1420 },
+    { "gradePercent": 20, "fast": 1400, "slow": 2000 },
+    { "gradePercent": 30, "fast": 2000, "slow": 2850 }
+  ]
+}
