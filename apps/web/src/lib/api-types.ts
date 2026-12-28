@@ -844,6 +844,8 @@ export interface components {
             routeId: string;
             /** Routename */
             routeName: string;
+            /** Directionid */
+            directionId: string;
             /** Trip */
             trip: number;
             walk: components["schemas"]["Walk"];
