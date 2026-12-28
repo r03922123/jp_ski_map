@@ -428,13 +428,50 @@ const overlaps = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 type Label = { id: string; x: number; y: number; w: number; h: number };
-type Place = { lift: number; slide: number };
+/** `covered`: there was no room, and on its point it lies over another label. */
+type Place = { lift: number; slide: number; covered?: true };
+
+/** The field has no sky. Stay directly over the point and keep a picked card's
+ * anchor fixed, even when a nearby label must give way until the next zoom. */
+export function placeFieldLabels(
+  labels: (Label & { picked: boolean })[],
+  viewport: Box,
+): Map<string, Place> {
+  const positions = new Map<string, Place>();
+  const taken: Box[] = [];
+  const order = [...labels].sort(
+    (a, b) => Number(b.picked) - Number(a.picked) || b.y - a.y,
+  );
+  for (const label of order) {
+    const place: Place = { lift: 0, slide: 0 };
+    let box = boxOf(label, place);
+    if (!overlaps(box, viewport)) continue;
+    if (!label.picked) {
+      positions.set(label.id, place);
+      // Always move above the whole collision. A short leader keeps the
+      // connection clear without moving the apparent location sideways.
+      for (;;) {
+        const hit = taken.find((other) => overlaps(box, other));
+        if (!hit) break;
+        place.lift += Math.ceil(box.bottom - hit.top);
+        box = boxOf(label, place);
+        if (box.top < viewport.top || place.lift > 2 * label.h) {
+          place.covered = true;
+          break;
+        }
+      }
+    }
+    if (!place.covered) taken.push(boxOf(label, place, LABEL_GAP_PX));
+  }
+  return positions;
+}
 
 /**
  * How far to raise each label above its point, and slide it along its leader line, so that
  * none covers another or a map button. The nearest stand lowest: the far ones have the sky
  * behind them. A label left without room has the first choice in another round; one that
- * still finds none, or whose point is out of sight, stays on its point.
+ * still finds none, or whose point is out of sight, stays on its point, and is `covered` if
+ * that puts it over another one that shows.
  */
 export function placeLabels(
   labels: Label[],
@@ -451,20 +488,40 @@ export function placeLabels(
     tried = placeInOrder(order, taken, clear);
     if (tried.crowded.length < best.crowded.length) best = tried;
   }
+  for (const id of best.crowded) {
+    const on = (l: Label) => boxOf(l, best.places.get(l.id) as Place);
+    const label = labels.find((l) => l.id === id) as Label;
+    const over = labels.some(
+      (l) =>
+        l !== label &&
+        !best.places.get(l.id)?.covered &&
+        overlaps(on(l), on(label)),
+    );
+    if (over)
+      best.places.set(id, { ...(best.places.get(id) as Place), covered: true });
+  }
   return best.places;
 }
+
+/** Where a label stands, and the room it keeps around it. */
+const boxOf = (
+  { x, y, w, h }: Label,
+  { lift, slide }: Place,
+  gap = 0,
+): Box => ({
+  left: x + slide - w / 2 - gap,
+  right: x + slide + w / 2 + gap,
+  top: y - lift - h - gap,
+  bottom: y - lift + gap,
+});
 
 function placeInOrder(labels: Label[], taken: Box[], clear: Box) {
   const placed = [...taken];
   const places = new Map<string, Place>();
   const crowded: string[] = [];
-  for (const { id, x, y, w, h } of labels) {
-    const boxAt = ({ lift, slide }: Place): Box => ({
-      left: x + slide - w / 2 - LABEL_GAP_PX,
-      right: x + slide + w / 2 + LABEL_GAP_PX,
-      top: y - lift - h - LABEL_GAP_PX,
-      bottom: y - lift + LABEL_GAP_PX,
-    });
+  for (const label of labels) {
+    const { id, x, y, w, h } = label;
+    const boxAt = (place: Place) => boxOf(label, place, LABEL_GAP_PX);
     const reach = Math.max(0, w / 2 - LINE_INSET_PX);
     const inSight =
       x > clear.left &&

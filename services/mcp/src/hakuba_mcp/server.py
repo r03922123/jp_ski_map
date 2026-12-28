@@ -12,14 +12,16 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from itertools import product
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Annotated, Any, Literal, cast
 from urllib.parse import quote
 
 import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
 from hakuba_mcp import provenance, scope, tracing
 from hakuba_mcp.errors import POLICY, UPSTREAM, ErrorCode, ToolFailure, breaker
@@ -47,6 +49,8 @@ SortKey = Literal[
     "vertical",
     "price",
 ]
+RESORTS = 10  # in the catalog: more can't be ranked
+BUSES_PER_RESORT = 3  # the API's MAX_OPTIONS_PER_RESORT: more can't be listed
 SNOW_SORTS: frozenset[SortKey] = frozenset({"new_snow", "snow_depth", "lifts_open"})
 
 
@@ -325,7 +329,7 @@ def rank_resorts(
     night_skiing: bool | None = None,
     hakuba_valley_pass: bool | None = None,
     max_walk_min: float | None = None,
-    top: int = 5,
+    top: Annotated[int, Field(ge=1, le=RESORTS)] = 5,
 ) -> list[dict[str, Any]]:
     """Rank the Hakuba Valley resorts from an origin by ONE criterion and return the top ones.
 
@@ -334,8 +338,10 @@ def rank_resorts(
     lifts_open (share of lifts open, 0 to 1, as the resort reports today),
     runs (as each resort counts them), area (skiable ha),
     run_length (total run length, m), vertical (m), price (cheapest day ticket, JPY).
-    Filters are optional. Each item gives resortId, walkMin, sortValue (in the sort's unit) and
-    the resort's own depthCm and newSnowCm: value, source, asOf (JST), fetchedAt, provenance.
+    Filters are optional. top: how many resorts, 1 to 10 (all of them).
+    Each item gives resortId, walkMin (to the resort's nearest entrance), sortValue (in the
+    sort's unit) and the resort's own depthCm and newSnowCm: value, source, asOf (JST),
+    fetchedAt, stale, provenance. stale true = over 90 minutes old: say when it is from.
     Snow and lifts rank by reports only. rank null = that resort did not report it: it comes
     last and has no place, so never call it the least snowy. modelEstimate appears only where a
     report is missing: say it is an estimate, and never rank or compare by it.
@@ -401,22 +407,25 @@ def next_buses(
     origin: str,
     at: str | None = None,
     origin_name: str | None = None,
-    per_resort: int = 2,
+    per_resort: Annotated[int, Field(ge=1, le=BUSES_PER_RESORT)] = 2,
 ) -> dict[str, Any]:
-    """Next Hakuba Valley shuttle buses from an origin to each reachable resort.
+    """Next direct Hakuba Valley shuttle buses from an origin to each reachable resort.
 
     origin: 'lat,lng'. at: ISO time like 2026-12-20T08:00:00+09:00 (default now, JST).
     origin_name: the hotel's name, so its own pickup stop counts as 0 min walk.
-    Returns `basis` (published, or expected = projected from last season), and per resort the
-    earliest options: board stop and its stable boardStopId, walkMin to it, departs/arrives
-    (local time), rideMin.
+    per_resort: how many buses to list for each resort, 1 to 3.
+    Direct buses only. A resort with no options has no direct bus left that day, but a journey
+    with a change of bus may exist: the web map shows those, this tool does not.
+    Returns `basis` (always published: a day outside the published timetables is NO_DATA), and
+    per resort the earliest options: board stop and its stable boardStopId, walkMin to it,
+    departs/arrives (local time), rideMin.
     When `timed` is false the timetable has no time at the boarding stop or at the resort:
     `departs` is the time at `departsFrom`, which can be an earlier stop (the bus reaches the
     boarding stop later, at an unpublished time). Arrival and ride duration are unknown
     because the stop order may vary. `estimated` lists approximate road times for
     lines that print only the first stop time. No live positions are available.
-    With no bus to give it is an error: SERVICE_ENDED = the day's last bus from here has gone,
-    NO_DATA = no bus from here at all that day.
+    With no bus to give it is an error: SERVICE_ENDED = the day's last direct bus from here has
+    gone, NO_DATA = no direct bus from here at all that day.
     """
     _in_area(origin)
     at, day = _moment(at)
@@ -516,7 +525,8 @@ def stop_lines(stop_id: str, at: str | None = None) -> dict[str, Any]:
 
     stop_id: a stable stop id such as 'stop-hotel-hakuba'.
     at: ISO time like 2027-01-12T08:00:00+09:00 (default now, JST).
-    Returns `basis` (published, or expected = projected from last season) and per line:
+    Returns `basis` (published, or expected = that day has no published timetable for some line,
+    so last season's is moved to it: say it is not confirmed) and per line:
     route, toward (the direction's last stop), rule (board_and_alight, board_only, or
     alight_only = the bus only drops off here, so `nextTimes` are arrivals), nextTimes
     (at most three, local HH:MM), lastTime, the service period, freeWithPass and adultJpy.
@@ -629,13 +639,14 @@ def _no_line(path: str, route_id: str, day: str | None) -> ToolFailure:
     )
 
 
-def _resolve(place: str, resorts: list[dict[str, Any]]) -> str:
-    """'lat,lng' passes through; a resort id becomes its main access point."""
+def _entrances(place: str, resorts: list[dict[str, Any]]) -> list[tuple[str, str | None]]:
+    """The points a walk can start or end at, each with its entrance's name: every access point
+    of a resort id, or just the 'lat,lng' itself, which has no name."""
     if "," in place:
-        return place
+        return [(place, None)]
     for resort in resorts:
         if resort["id"] == place:
-            return _coord(resort["accessPoints"][0]["coord"])
+            return [(_coord(a["coord"]), a["name"]["en"]) for a in resort["accessPoints"]]
     ids = ", ".join(r["id"] for r in resorts)  # so the agent's retry needs no guess
     raise ToolFailure(
         ErrorCode.NOT_FOUND,
@@ -648,29 +659,41 @@ def _resolve(place: str, resorts: list[dict[str, Any]]) -> str:
 def route(origin: str, destination: str) -> dict[str, Any]:
     """Walking ETA between two places (Valhalla routing).
 
-    origin / destination: 'lat,lng', or a resort id (e.g. 'happo-one') for its main base.
-    Returns mode ("walk"), durationMin, distanceKm and a one-line summary of the way.
+    origin / destination: 'lat,lng', or a resort id (e.g. 'happo-one') for its nearest entrance.
+    Returns mode ("walk"), durationMin, distanceKm and a one-line summary of the way. For a
+    resort id also originEntrance / destinationEntrance, the entrance that walk uses: name it,
+    because a resort can have two that are far apart.
     """
     _in_area(origin, destination)
     resorts: list[dict[str, Any]] = (
         [] if "," in origin and "," in destination else _get("/api/resorts", None, list)
     )
-    endpoints = {"from": _resolve(origin, resorts), "to": _resolve(destination, resorts)}
-    try:
-        r = _get("/api/route", {"mode": "walk", **endpoints}, dict)
-    except ToolFailure as e:
-        if e.code is not ErrorCode.NOT_FOUND:
-            raise
+    starts, ends = _entrances(origin, resorts), _entrances(destination, resorts)
+    walks: list[tuple[dict[str, Any], str | None, str | None]] = []
+    no_way: ToolFailure | None = None
+    # at most 2 x 2 calls. Any other failure ends the tool: the entrance left out may be nearest
+    for (start, start_name), (end, end_name) in product(starts, ends):
+        try:
+            r = _get("/api/route", {"mode": "walk", "from": start, "to": end}, dict)
+            walks.append((r, start_name, end_name))
+        except ToolFailure as e:
+            if e.code is not ErrorCode.NOT_FOUND:
+                raise
+            no_way = e
+    if not walks:
         raise ToolFailure(
             ErrorCode.NOT_FOUND,
             "No walking way joins these two points",
             next_step="Check both coordinates with search_place. Do not estimate a time.",
-        ) from e
+        ) from no_way
+    r, start_name, end_name = min(walks, key=lambda w: w[0]["durationS"])
     return {
         "mode": r["mode"],  # "walk": says so to a client whose tool list still offers drive
         "durationMin": _min(r["durationS"]),
         "distanceKm": round(r["distanceM"] / 1000, 1),
         "summary": r.get("summary"),
+        **({"originEntrance": start_name} if start_name else {}),
+        **({"destinationEntrance": end_name} if end_name else {}),
     }
 
 
@@ -680,7 +703,8 @@ def snow_conditions() -> list[dict[str, Any]]:
 
     depthCm and newSnowCm (today's snowfall) are what the resort itself reports. Each has value,
     source, asOf (when the source reported it, JST; null = it prints no time), fetchedAt (when
-    we read it; null = unknown) and provenance "reported". value null = not reported: say so,
+    we read it; null = unknown), stale (true = over 90 minutes old: say when it is from; null = no
+    time) and provenance "reported". value null = not reported: say so,
     never 0. measuredAt is the resort's measuring point where it names one; no page says base or
     summit. modelEstimate appears only where a report is missing, with provenance "model": call
     it an estimate. forecast is the model's new snow for the next 24 and 72 h. temperatureC is a

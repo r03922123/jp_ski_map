@@ -1,4 +1,5 @@
 import type { Brief, Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
+import type { Locale } from "@/lib/i18n";
 import { en } from "@/lib/i18n/en";
 import { shortResortName } from "@/lib/resort-name";
 import { isStale, readSource, timesBySource } from "@/lib/snow-source";
@@ -47,6 +48,12 @@ const jst = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", ...options });
 const DAY = jst({ day: "numeric", month: "short" });
 const CLOCK = jst({ hour: "2-digit", minute: "2-digit" });
+/** "12/26", and "26 Dec" in English. */
+const DAY_JA = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  day: "numeric",
+  month: "numeric",
+});
 const DATE = jst({
   weekday: "short",
   day: "numeric",
@@ -55,15 +62,15 @@ const DATE = jst({
 });
 
 /** The day is always said: a card is read on days other than its own. */
-const stamp = (iso: string) => {
+const stamp = (iso: string, locale: Locale) => {
   const at = new Date(iso);
-  return `${DAY.format(at)} ${CLOCK.format(at)}`;
+  return `${(locale === "ja" ? DAY_JA : DAY).format(at)} ${CLOCK.format(at)}`;
 };
 
 /** Who reported, and when: from the oldest to the newest where it was several resorts. */
-function sourceLine(reports: Report[]): string {
+function sourceLine(reports: Report[], locale: Locale): string {
   const lines = timesBySource(reports).map(({ source, at, until }) => {
-    const [from, to] = [stamp(at), stamp(until)];
+    const [from, to] = [stamp(at, locale), stamp(until, locale)];
     const day = from.slice(0, -5);
     const end = to.startsWith(day) ? to.slice(day.length) : to;
     return `${readSource(source)?.provider} · ${from}${from === to ? "" : `–${end}`} JST`;
@@ -89,7 +96,12 @@ const reportedDepth = (s: ResortSnow, name: string): Reading[] =>
     : [];
 
 /** The highest reading, and whose it is. */
-function most(label: string, readings: Reading[], named: boolean): Fact {
+function most(
+  label: string,
+  readings: Reading[],
+  named: boolean,
+  locale: Locale,
+): Fact {
   const cm = Math.max(...readings.map((r) => r.cm));
   const top = readings.filter((r) => r.cm === cm);
   const names = top.map((r) => r.name);
@@ -103,7 +115,7 @@ function most(label: string, readings: Reading[], named: boolean): Fact {
         : names.length > 2
           ? `${names.length} resorts`
           : names.join(" & "),
-    source: sourceLine(top),
+    source: sourceLine(top, locale),
     at: oldest(top),
   };
 }
@@ -116,6 +128,8 @@ export function cardFacts(
   now: Date,
   /** resorts to call closed where the card names them */
   closed: ReadonlySet<string> = new Set(),
+  /** how the sources' dates are written; the card itself is English (SPEC-share-cards) */
+  locale: Locale = "en",
 ): CardFacts | null {
   const valley = area === VALLEY;
   const resort = resorts.find((r) => r.id === area);
@@ -145,11 +159,13 @@ export function cardFacts(
       valley ? "Most new snow today" : "New snow today",
       read(reportedNewSnow),
       valley,
+      locale,
     ),
     depth: most(
       valley ? "Deepest snow" : "Snow depth",
       read(reportedDepth),
       valley,
+      locale,
     ),
     lifts: {
       label: "Lifts open",
@@ -159,7 +175,7 @@ export function cardFacts(
         valley && lifts.length
           ? `${lifts.length} of ${resorts.length} resorts`
           : null,
-      source: sourceLine(liftReports),
+      source: sourceLine(liftReports, locale),
       at: oldest(liftReports),
     },
   };

@@ -1376,6 +1376,7 @@ describe("MapShell trip rules", () => {
     });
     renderShell();
     await waitFor(() => expect(map().resorts).toHaveLength(1));
+    expect(ask).not.toHaveBeenCalled();
     act(() => map().onSelectResort("happo-one"));
     fireEvent.click(await screen.findByRole("button", { name: /Go here/ }));
     await waitFor(() => expect(map().destination).toEqual(gondola));
@@ -1385,6 +1386,7 @@ describe("MapShell trip rules", () => {
     fireEvent.click(
       within(offers).getByRole("button", { name: "Use my location" }),
     );
+    expect(ask).toHaveBeenCalledTimes(1);
     act(() => ask.mock.lastCall?.[0]({ coords: at }));
     expect(map().origin).toEqual({ lat: 36.7, lng: 137.86 });
     expect(document.querySelector("[data-start-offers]")).toBeNull();

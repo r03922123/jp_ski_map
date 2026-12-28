@@ -621,3 +621,30 @@ tailscale down && tailscale up --hostname=hakuba-map   # rebuilds every path; th
 1. **GitHub repo visibility.** See [ADR-0005](../adr/0005-repo-visibility.md): friends only this
    season, and the repo stays public for now.
 2. **Branch name.** Local is `master`, but `ci.yml` triggers on `main`, so CI would never run. Rename to `main` before the first push.
+
+### Release gate (2026-12-27)
+
+What CI's `deploy` job does around a promotion. The job is also the lock: one at a time, never cancelled.
+
+1. **Before.** The smoke suite passes on the staged build, and `scripts/release_gate.py` finds every test designated for
+   `staged` in `scripts/release_gate.json` among the passed ones. A renamed, skipped or filtered-out test closes the gate.
+2. **Promote.** `scripts/promote-vercel.sh` first notes the deployment it replaces, and whether that one reports a contract
+   version, so has been through Prepare.
+3. **Deploy-complete** ([SPEC-api-contract](SPEC-api-contract.md)), tried for about a minute. If it never holds, the job fails
+   and nothing rolls back by itself: look at what production serves.
+4. **After.** `scripts/probe_map_files.py` reads the first 16,384 bytes and three tiles of each PMTiles file: 206, the
+   right `Content-Range`, the committed bytes. Then `e2e-prod/after-deploy.config.ts` runs on production, on a 390×844
+   phone and a laptop, in English and Japanese.
+5. **A failure in step 4 rolls back first:** `scripts/rollback-vercel.sh` returns to the deployment noted in step 2, unless it
+   never completed Prepare. The next green push to main deploys again, so fix main before it.
+   **Not when Vercel's firewall held the check up.** The checks on production send the bypass header, which keeps the bot
+   protection from challenging them, but Vercel still challenges what it takes for an attack. Such an answer carries
+   `x-vercel-mitigated`. When that explains every failed test, the job fails without a rollback: look by hand.
+   After a real rollback, set `DEPLOY_PAUSED=true` before anything else, then look for the cause.
+6. **The record.** `release-<commit>` is an artifact kept for 90 days: commit, deployment, two health reads, the time
+   it completed, the deployment before, and `released`, `rolled back` or `failed`.
+
+**To add a check on production** (the terrain noise scenario, for example): put the test in `apps/web/e2e-prod/`, in a file that
+`playwright.config.ts` ignores, and its `project › title` in the `after-deploy` list. `repeatEach` covers "cold load × 5".
+
+A real rollback by this script has not been rehearsed yet.

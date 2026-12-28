@@ -100,6 +100,10 @@ if [[ -d $STAGE/data/bus/shapes ]]; then cp -R "$STAGE/data/bus/shapes" "$API/da
   die "no timetables in this commit: data/bus/timetables/<season>/*.json"
 rm -rf "$STAGE/data"
 
+# The web app builds /changelog from it, in a folder of its own.
+[[ -s $STAGE/CHANGELOG.md ]] || die "missing or empty in this commit: CHANGELOG.md"
+cp "$STAGE/CHANGELOG.md" "$STAGE/apps/web/CHANGELOG.md"
+
 # Nothing else guards this: a truncated tar passes the build and segfaults on the first route.
 # The copy is what gets hashed, so the bytes checked are the bytes uploaded.
 TILES="$ROOT/infra/valhalla/custom_files/hakuba/valhalla_tiles.tar"

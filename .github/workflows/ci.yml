@@ -245,6 +245,8 @@ jobs:
         run: scripts/test-deploy-vercel.sh
       - name: A deploy counts as complete only when all three conditions hold
         run: python3 scripts/test_deploy_complete.py
+      - name: The release gate and the map file probe tell good from bad
+        run: python3 scripts/test_release_gate.py
       - uses: astral-sh/setup-uv@v7
       # The stub above skips the real vendor step; this runs it as the deploy does, on Linux x86_64.
       - name: Slim pyvalhalla imports, and the staged lock no longer installs pyvalhalla
@@ -329,11 +331,75 @@ jobs:
         env:
           PROD_URL: ${{ steps.stage.outputs.url }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: pnpm exec playwright test -c e2e-prod/playwright.config.ts
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/staged.json
+        run: pnpm exec playwright test -c e2e-prod/playwright.config.ts --reporter=list,json
+      - name: Every designated test ran and passed (none may be renamed away or skipped)
+        run: python3 scripts/release_gate.py staged "$RUNNER_TEMP/staged.json"
       - name: Promote it if this commit is still main's tip
+        id: promote
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           STAGED_URL: ${{ steps.stage.outputs.url }}
         run: scripts/promote-vercel.sh "$STAGED_URL" "$PROD_DOMAIN"
+      # The release gate (SPEC-deploy). Nothing below counts before `complete` passes.
+      - name: Deploy-complete, by the project's one definition
+        id: complete
+        if: steps.promote.outputs.promoted == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          STAGED_URL: ${{ steps.stage.outputs.url }}
+        run: >-
+          python3 scripts/deploy_complete.py "https://$PROD_DOMAIN" "$STAGED_URL"
+          --build "$GITHUB_SHA" --snapshot none --record "$RUNNER_TEMP/release.json"
+      - name: The map's files arrive in parts, as committed
+        id: map_files
+        if: steps.complete.outcome == 'success'
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: python3 scripts/probe_map_files.py "https://$PROD_DOMAIN"
+      - name: Production on a phone and a laptop, in English and Japanese
+        id: browser
+        if: steps.complete.outcome == 'success'
+        working-directory: apps/web
+        env:
+          PROD_URL: https://${{ env.PROD_DOMAIN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/after-deploy.json
+        # the gate reads the report and decides, also when tests failed
+        run: |
+          pnpm exec playwright test -c e2e-prod/after-deploy.config.ts --reporter=list,json || true
+          python3 ../../scripts/release_gate.py after-deploy "$RUNNER_TEMP/after-deploy.json"
+      - name: Roll back first when production fails after a complete deploy
+        id: rollback
+        # not when Vercel's firewall held the check up: that says nothing about the build
+        if: >-
+          failure() && steps.complete.outcome == 'success' && (
+          (steps.map_files.outcome == 'failure' && steps.map_files.outputs.held_up != 'true') ||
+          (steps.browser.outcome == 'failure' && steps.browser.outputs.held_up != 'true'))
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          PREVIOUS: ${{ steps.promote.outputs.previous }}
+          PREPARED: ${{ steps.promote.outputs.previous_prepared }}
+        run: scripts/rollback-vercel.sh "$PREVIOUS" "$PROD_DOMAIN" "$PREPARED"
+      - name: Finish the release record
+        if: ${{ !cancelled() && steps.promote.outputs.promoted == 'true' }}
+        env:
+          JOB: ${{ job.status }}
+          PREVIOUS: ${{ steps.promote.outputs.previous }}
+          ROLLBACK: ${{ steps.rollback.outcome }}
+        run: python3 scripts/release_gate.py record "$RUNNER_TEMP/release.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() && steps.promote.outputs.promoted == 'true' }}
+        with:
+          name: release-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/release.json
+            ${{ runner.temp }}/after-deploy.json
+          retention-days: 90

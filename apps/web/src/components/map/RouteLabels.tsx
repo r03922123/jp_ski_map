@@ -17,7 +17,7 @@ export function RouteLabels({
   piloting: boolean;
   onSelectRoute?: (index: number) => void;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const active = routes[activeRoute] ?? null;
   const labels = useMemo(
     () =>
@@ -55,7 +55,7 @@ export function RouteLabels({
                 data-route-label={
                   index === activeRoute ? "active" : "alternate"
                 }
-                aria-label={`${index === activeRoute ? "Selected route" : "Alternate route"}, ${text}`}
+                aria-label={t.routeChip(index === activeRoute, text)}
                 aria-pressed={index === activeRoute}
                 onClick={(e) => {
                   e.stopPropagation();
