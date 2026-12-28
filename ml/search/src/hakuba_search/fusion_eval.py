@@ -21,6 +21,7 @@ from hakuba_api.places.query import clean_query
 from hakuba_api.places.rerank import is_out_of_scope
 from hakuba_api.places.suggest import load_index, suggest
 
+from hakuba_search import blindsets
 from hakuba_search.embed import BASE_MODEL, Embedder
 from hakuba_search.evaluate import EVALS, NEAR, K, changed_queries, hit_at, mean_se, paired_diff
 from hakuba_search.fusion import fuse
@@ -127,6 +128,7 @@ def main() -> None:
         return
     entries = load_index()
     index = {e.id: e for e in entries}
+    blindsets.refuse_sealed(EVALS / args.cases)
     cases = json.loads((EVALS / args.cases).read_text())["cases"]
     emb: Embedder | HybridSearcher = Embedder(entries, BASE_MODEL)
     if args.scorer == "cross":  # v1.9's Platt fit on eval_dev, as in evaluate.py

@@ -657,6 +657,20 @@ def redact(text: str, api_url: str) -> str:
     return text.replace(base, api_label(base)) if base else text
 
 
+def open_if_sealed(questions: Path, candidate: str | None) -> None:
+    """A sealed set is asked once, for a named candidate, and is dev material from then on. The
+    rules and the record are ml/registry/blind_sets.json's (its module needs only the stdlib)."""
+    sys.path.append(str(HERE.parents[2] / "ml" / "search" / "src"))
+    from hakuba_search import blindsets
+
+    for s in blindsets.load().values():
+        if s["path"] and (blindsets.ROOT / s["path"]).resolve() == questions.resolve():
+            if candidate:
+                blindsets.open_set(s["id"], candidate, date.today().isoformat())
+            else:
+                blindsets.refuse_sealed(questions)
+
+
 def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
@@ -674,6 +688,11 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
         help="headless CLI runner (default: agy)",
     )
     parser.add_argument("--model", help="CLI model override (default: the CLI's default)")
+    parser.add_argument(
+        "--open-blind",
+        metavar="VERSION",
+        help="open a sealed question set for this candidate; it is recorded and can't be undone",
+    )
     parser.add_argument("--only", help="comma-separated question ids")
     parser.add_argument(
         "--mlflow",
@@ -796,6 +815,7 @@ def run_questions(
 def main() -> None:
     parser, args = parse_args()
     api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
+    open_if_sealed(args.questions, args.open_blind)
 
     # 1. Questions, and what an agent did with each: a live run, or one saved earlier.
     questions = load_questions(args.questions)

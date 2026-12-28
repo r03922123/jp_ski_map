@@ -8,6 +8,7 @@ answers every time. Run run_eval.py k times with --save-trajectories, then (from
 """
 
 import argparse
+import json
 import math
 import statistics
 from dataclasses import dataclass
@@ -67,11 +68,19 @@ def split_by_coverage(
     return kept, dropped
 
 
+def of_trials(found: list[Bucket]) -> Bucket:
+    """One case over k trials: right only if right every time; one confident error makes it one."""
+    if "error" in found:
+        return "error"
+    return "abstention" if "abstention" in found else "accurate"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--questions", type=Path, required=True)
     parser.add_argument("runs", type=Path, nargs="+", help="one --save-trajectories file per trial")
     parser.add_argument("--judge", action="store_true", help="also grade L3 (agy CLI judge)")
+    parser.add_argument("--rows", type=Path, help="write one bucket per question, for the gate")
     args = parser.parse_args()
 
     questions = load_questions(args.questions)
@@ -87,17 +96,23 @@ def main() -> None:
     rows: list[str] = []
     l2_fail = 0
     found: list[Bucket] = []
+    cases: list[dict[str, str]] = []
     for q in questions:
         grades = [grade_one(q, r[q["id"]], run_l3=args.judge) for r in runs]
         passed = [g.passed for g in grades]
-        for g, r in zip(grades, runs, strict=True):
-            found.append(bucket(g.passed, g.l2, r[q["id"]].answer))
+        mine: list[Bucket] = [
+            bucket(g.passed, g.l2, r[q["id"]].answer) for g, r in zip(grades, runs, strict=True)
+        ]
+        found += mine
+        cases.append({"id": q["id"], "bucket": of_trials(mine)})
         l2_fail += sum(not g.l2.passed for g in grades)
         grid.append(passed)
         if not all(passed):
             marks = " ".join("P" if p else "F" for p in passed)
             rows.append(f"| {q['id']} | {marks} | {q['check']} |")
 
+    if args.rows:
+        args.rows.write_text("".join(json.dumps(c) + "\n" for c in cases), encoding="utf-8")
     s = summary(grid)
     k, n = s.k, s.n_questions
     first = round(s.single_runs[0] * n)

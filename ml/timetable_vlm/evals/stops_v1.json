@@ -1,0 +1,1468 @@
+{
+ "about": "The stops of the 2026-27 timetables that have a verified position, frozen 2026-12-27 from data/. A stop is accurate within 100 m, an error when farther, an abstention when it is not located.",
+ "toleranceM": 100,
+ "cases": [
+  {
+   "id": "stop-3-parking",
+   "name": {
+    "en": "#3 Parking",
+    "ja": "八方第3駐車場"
+   },
+   "coord": {
+    "lat": 36.69998,
+    "lng": 137.8436
+   },
+   "routes": [
+    "h1",
+    "h2"
+   ]
+  },
+  {
+   "id": "stop-alpine-chalets",
+   "name": {
+    "en": "Alpine Chalets Hakuba",
+    "ja": "アルパインシャレー白馬"
+   },
+   "coord": {
+    "lat": 36.69121,
+    "lng": 137.84947
+   },
+   "routes": [
+    "e2",
+    "f1",
+    "g4",
+    "g6",
+    "t1"
+   ]
+  },
+  {
+   "id": "stop-alpine-route-hotel-kanouya",
+   "name": {
+    "en": "Alpine Route Hotel / Kanouya",
+    "ja": "アルペンルートホテル／叶家"
+   },
+   "coord": {
+    "lat": 36.52911,
+    "lng": 137.80694
+   },
+   "routes": [
+    "g9"
+   ]
+  },
+  {
+   "id": "stop-ana-kuroyon",
+   "name": {
+    "en": "ANA Holiday Inn Resort Shinano Omachi Kuroyon",
+    "ja": "ANAホリデイ・インリゾート信濃大町くろよん"
+   },
+   "coord": {
+    "lat": 36.52966,
+    "lng": 137.79619
+   },
+   "routes": [
+    "g9",
+    "gurutto",
+    "o1",
+    "v1"
+   ]
+  },
+  {
+   "id": "stop-bosco",
+   "name": {
+    "en": "Bosco",
+    "ja": "ボスコ"
+   },
+   "coord": {
+    "lat": 36.66339,
+    "lng": 137.84222
+   },
+   "routes": [
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-cook",
+   "name": {
+    "en": "Pension Cook",
+    "ja": "ペンションクック"
+   },
+   "coord": {
+    "lat": 36.66146,
+    "lng": 137.84047
+   },
+   "routes": [
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-cortina",
+   "name": {
+    "en": "Hakuba Cortina Snow Resort",
+    "ja": "白馬コルチナスキー場"
+   },
+   "coord": {
+    "lat": 36.77721,
+    "lng": 137.88832
+   },
+   "routes": [
+    "konayuki",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-courtyard-by-marriott-hakuba",
+   "name": {
+    "en": "Courtyard By Marriott Hakuba",
+    "ja": "コートヤード・バイ・マリオット白馬"
+   },
+   "coord": {
+    "lat": 36.691361,
+    "lng": 137.837502
+   },
+   "routes": [
+    "f2",
+    "g2",
+    "h3",
+    "r1"
+   ]
+  },
+  {
+   "id": "stop-cultured",
+   "name": {
+    "en": "Cultured",
+    "ja": "カルチャード"
+   },
+   "coord": {
+    "lat": 36.68413,
+    "lng": 137.8474
+   },
+   "routes": [
+    "f3"
+   ]
+  },
+  {
+   "id": "stop-double-black-hotel",
+   "name": {
+    "en": "Double Black Hotel",
+    "ja": null
+   },
+   "coord": {
+    "lat": 36.70542,
+    "lng": 137.8422
+   },
+   "routes": [
+    "f6"
+   ]
+  },
+  {
+   "id": "stop-echoland-main-st",
+   "name": {
+    "en": "Echoland Main Str.",
+    "ja": "エコーランドメイン通り"
+   },
+   "coord": {
+    "lat": 36.691445,
+    "lng": 137.843964
+   },
+   "routes": [
+    "e1",
+    "t1"
+   ]
+  },
+  {
+   "id": "stop-echoland-spicy",
+   "name": {
+    "en": "Echoland (Spicy)",
+    "ja": "エコーランド（スパイシー）"
+   },
+   "coord": {
+    "lat": 36.69214,
+    "lng": 137.84506
+   },
+   "routes": [
+    "v1",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-gakuto-villas",
+   "name": {
+    "en": "Gakuto Villas",
+    "ja": "ガクトヴィラ"
+   },
+   "coord": {
+    "lat": 36.70867,
+    "lng": 137.83766
+   },
+   "routes": [
+    "f5",
+    "g8",
+    "h1",
+    "h2",
+    "i1"
+   ]
+  },
+  {
+   "id": "stop-goryu-escal-plaza",
+   "name": {
+    "en": "ABLE Hakuba GORYU ESCAL PLAZA",
+    "ja": "エイブル白馬五竜エスカルプラザ"
+   },
+   "coord": {
+    "lat": 36.66293,
+    "lng": 137.83667
+   },
+   "routes": [
+    "g1",
+    "g2",
+    "g3",
+    "g4",
+    "g5",
+    "g6",
+    "g7",
+    "g9",
+    "gurutto",
+    "l1",
+    "v1",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-goryu-hon-dorinishi",
+   "name": {
+    "en": "Goryu Hon-dorinishi",
+    "ja": "五竜本通り西"
+   },
+   "coord": {
+    "lat": 36.68775,
+    "lng": 137.835016
+   },
+   "routes": [
+    "f1",
+    "g6"
+   ]
+  },
+  {
+   "id": "stop-goryu-iimori",
+   "name": {
+    "en": "ABLE Hakuba GORYU IIMORI",
+    "ja": "エイブル白馬五竜いいもり"
+   },
+   "coord": {
+    "lat": 36.66858,
+    "lng": 137.83895
+   },
+   "routes": [
+    "g2",
+    "g3",
+    "g4",
+    "g5",
+    "g6",
+    "g7",
+    "g8",
+    "l1"
+   ]
+  },
+  {
+   "id": "stop-goryu-no-7-parking",
+   "name": {
+    "en": "Goryu No.7 Parking",
+    "ja": "五竜第7駐車場"
+   },
+   "coord": {
+    "lat": 36.656322,
+    "lng": 137.845418
+   },
+   "routes": [
+    "g1"
+   ]
+  },
+  {
+   "id": "stop-hakuba-47-ent",
+   "name": {
+    "en": "Hakuba 47 Ent.",
+    "ja": "Hakuba47入口"
+   },
+   "coord": {
+    "lat": 36.680902,
+    "lng": 137.840373
+   },
+   "routes": [
+    "f2"
+   ]
+  },
+  {
+   "id": "stop-hakuba-amber-resort-by-jade-villa",
+   "name": {
+    "en": "Hakuba Amber Resort by Jade Villa",
+    "ja": "アンバーリゾート ジェイド ヴィラ"
+   },
+   "coord": {
+    "lat": 36.68661,
+    "lng": 137.83872
+   },
+   "routes": [
+    "r1"
+   ]
+  },
+  {
+   "id": "stop-hakuba-forest-ent",
+   "name": {
+    "en": "Hakuba Forest Ent.",
+    "ja": "白馬の森入口"
+   },
+   "coord": {
+    "lat": 36.657469,
+    "lng": 137.840619
+   },
+   "routes": [
+    "g1",
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-hakuba-goryu-bus-stop",
+   "name": {
+    "en": "Hakuba Goryu Bus Stop",
+    "ja": "白馬五竜バス停"
+   },
+   "coord": {
+    "lat": 36.65675,
+    "lng": 137.84817
+   },
+   "routes": [
+    "g1"
+   ]
+  },
+  {
+   "id": "stop-hakuba-highland-hotel",
+   "name": {
+    "en": "Hakuba Highland Hotel",
+    "ja": "白馬ハイランドホテル"
+   },
+   "coord": {
+    "lat": 36.690561,
+    "lng": 137.8665591
+   },
+   "routes": [
+    "e3",
+    "f6",
+    "g1",
+    "r2"
+   ]
+  },
+  {
+   "id": "stop-hakuba-inn-bloom-parking",
+   "name": {
+    "en": "Hakuba Inn Bloom Parking",
+    "ja": "Hakuba Inn Bloom駐車場"
+   },
+   "coord": {
+    "lat": 36.690915,
+    "lng": 137.8472
+   },
+   "routes": [
+    "f1",
+    "g2",
+    "g6"
+   ]
+  },
+  {
+   "id": "stop-hakuba-tokyu-hotel",
+   "name": {
+    "en": "Hakuba Tokyu Hotel",
+    "ja": "白馬東急ホテル"
+   },
+   "coord": {
+    "lat": 36.7060573,
+    "lng": 137.8392606
+   },
+   "routes": [
+    "e4",
+    "f5",
+    "g3",
+    "h1",
+    "h2",
+    "t2",
+    "t3"
+   ]
+  },
+  {
+   "id": "stop-hakuba47",
+   "name": {
+    "en": "Hakuba 47 Winter Sports Park",
+    "ja": "Hakuba 47 ウインタースポーツパーク"
+   },
+   "coord": {
+    "lat": 36.68456,
+    "lng": 137.82773
+   },
+   "routes": [
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "l1",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-happo-bus-terminal",
+   "name": {
+    "en": "Hakuba Happo Bus Terminal",
+    "ja": "白馬八方バスターミナル"
+   },
+   "coord": {
+    "lat": 36.7015349,
+    "lng": 137.8456096
+   },
+   "routes": [
+    "g3",
+    "h1",
+    "h2",
+    "h3",
+    "i2",
+    "konayuki",
+    "n1",
+    "t1",
+    "t2",
+    "t3",
+    "v1",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-happo-gondola",
+   "name": {
+    "en": "Happo Gondola Lift",
+    "ja": "八方ゴンドラリフト"
+   },
+   "coord": {
+    "lat": 36.70179,
+    "lng": 137.83683
+   },
+   "routes": [
+    "e4",
+    "h1",
+    "h2",
+    "t2"
+   ]
+  },
+  {
+   "id": "stop-happo-kokusai",
+   "name": {
+    "en": "Happo Kokusai Slope Evergreen",
+    "ja": "八方国際ゲレンデ・エバーグリーン"
+   },
+   "coord": {
+    "lat": 36.70653,
+    "lng": 137.83428
+   },
+   "routes": [
+    "h1",
+    "h2"
+   ]
+  },
+  {
+   "id": "stop-happo-nakiyama",
+   "name": {
+    "en": "Happo Nakiyama Slope",
+    "ja": "八方名木山ゲレンデ"
+   },
+   "coord": {
+    "lat": 36.69824,
+    "lng": 137.83881
+   },
+   "routes": [
+    "e1",
+    "e2",
+    "e3",
+    "gurutto",
+    "h1",
+    "h2",
+    "h3",
+    "v1",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-happo-no-3-parking-b",
+   "name": {
+    "en": "Happo No.3 Parking B",
+    "ja": "八方第3駐車場B"
+   },
+   "coord": {
+    "lat": 36.699961,
+    "lng": 137.843653
+   },
+   "routes": [
+    "f4",
+    "g5"
+   ]
+  },
+  {
+   "id": "stop-happo-sakka",
+   "name": {
+    "en": "Happo Sakka Slope",
+    "ja": "八方咲花ゲレンデ"
+   },
+   "coord": {
+    "lat": 36.71091,
+    "lng": 137.83063
+   },
+   "routes": [
+    "h1",
+    "h2",
+    "h3",
+    "i1",
+    "t3"
+   ]
+  },
+  {
+   "id": "stop-hotel-hakuba",
+   "name": {
+    "en": "Hotel Hakuba",
+    "ja": "ホテル白馬"
+   },
+   "coord": {
+    "lat": 36.697108,
+    "lng": 137.8539256
+   },
+   "routes": [
+    "e2",
+    "e3",
+    "f3",
+    "g1",
+    "r2"
+   ]
+  },
+  {
+   "id": "stop-hotel-oak-forest",
+   "name": {
+    "en": "Hotel Oak Forest",
+    "ja": "ホテル オークフォレスト"
+   },
+   "coord": {
+    "lat": 36.6911774,
+    "lng": 137.8336599
+   },
+   "routes": [
+    "f1",
+    "g2",
+    "h3",
+    "r1"
+   ]
+  },
+  {
+   "id": "stop-hotel-ogiya",
+   "name": {
+    "en": "Hotel Ogiya",
+    "ja": "ホテル扇屋"
+   },
+   "coord": {
+    "lat": 36.70365,
+    "lng": 137.84467
+   },
+   "routes": [
+    "f5"
+   ]
+  },
+  {
+   "id": "stop-hotel-st-malte",
+   "name": {
+    "en": "Hotel St. Malte",
+    "ja": "サンマルテ"
+   },
+   "coord": {
+    "lat": 36.65954,
+    "lng": 137.84063
+   },
+   "routes": [
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-iwatake",
+   "name": {
+    "en": "Hakuba Iwatake Snow Field",
+    "ja": "白馬岩岳スノーフィールド"
+   },
+   "coord": {
+    "lat": 36.71705,
+    "lng": 137.85862
+   },
+   "routes": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "gurutto",
+    "i1",
+    "i2",
+    "i3",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-jade-chalet",
+   "name": {
+    "en": "Jade Chalet",
+    "ja": "ジェイド シャレー"
+   },
+   "coord": {
+    "lat": 36.68516,
+    "lng": 137.84617
+   },
+   "routes": [
+    "r2"
+   ]
+  },
+  {
+   "id": "stop-jigatake",
+   "name": {
+    "en": "Jigatake Snow Resort",
+    "ja": "爺ガ岳スキー場"
+   },
+   "coord": {
+    "lat": 36.55807,
+    "lng": 137.80286
+   },
+   "routes": [
+    "o1",
+    "v1"
+   ]
+  },
+  {
+   "id": "stop-jr-hakuba",
+   "name": {
+    "en": "JR Hakuba Station",
+    "ja": "JR白馬駅"
+   },
+   "coord": {
+    "lat": 36.6956821,
+    "lng": 137.8632682
+   },
+   "routes": [
+    "e3",
+    "f6",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-jr-kamishiro-station",
+   "name": {
+    "en": "JR Kamishiro Station",
+    "ja": "JR神城駅"
+   },
+   "coord": {
+    "lat": 36.65788,
+    "lng": 137.84653
+   },
+   "routes": [
+    "g1"
+   ]
+  },
+  {
+   "id": "stop-jr-shinano-omachi-station",
+   "name": {
+    "en": "JR Shinano-Omachi Station",
+    "ja": "JR信濃大町駅"
+   },
+   "coord": {
+    "lat": 36.49984,
+    "lng": 137.86116
+   },
+   "routes": [
+    "gurutto",
+    "o1"
+   ]
+  },
+  {
+   "id": "stop-juro-onsen",
+   "name": {
+    "en": "Juro Onsen",
+    "ja": "十郎の湯"
+   },
+   "coord": {
+    "lat": 36.6696697,
+    "lng": 137.8460319
+   },
+   "routes": [
+    "g8"
+   ]
+  },
+  {
+   "id": "stop-kai-alps-hotel",
+   "name": {
+    "en": "Kai Alps Hotel",
+    "ja": "界アルプスホテル"
+   },
+   "coord": {
+    "lat": 36.53155,
+    "lng": 137.80767
+   },
+   "routes": [
+    "g9",
+    "o1"
+   ]
+  },
+  {
+   "id": "stop-kanemaru",
+   "name": {
+    "en": "Kanemaru",
+    "ja": "かねまる"
+   },
+   "coord": {
+    "lat": 36.663459,
+    "lng": 137.848934
+   },
+   "routes": [
+    "g1"
+   ]
+  },
+  {
+   "id": "stop-kashimayari-central",
+   "name": {
+    "en": "Kashimayari (Central Slope)",
+    "ja": "鹿島槍スキー場ファミリーパーク（中央ゲレンデ）"
+   },
+   "coord": {
+    "lat": 36.5971,
+    "lng": 137.82533
+   },
+   "routes": [
+    "o1"
+   ]
+  },
+  {
+   "id": "stop-kashimayari-nakatsuna",
+   "name": {
+    "en": "Kashimayari (Nakatsuna Slope)",
+    "ja": "鹿島槍スキー場ファミリーパーク（中綱ゲレンデ）"
+   },
+   "coord": {
+    "lat": 36.59453,
+    "lng": 137.83826
+   },
+   "routes": [
+    "r1",
+    "r2",
+    "v1"
+   ]
+  },
+  {
+   "id": "stop-keyakino-ki",
+   "name": {
+    "en": "Keyakino-ki",
+    "ja": "けやきの樹"
+   },
+   "coord": {
+    "lat": 36.70907,
+    "lng": 137.83903
+   },
+   "routes": [
+    "f6",
+    "g4",
+    "i3"
+   ]
+  },
+  {
+   "id": "stop-kirikubo-ent",
+   "name": {
+    "en": "Kirikubo Ent.",
+    "ja": "切久保入口"
+   },
+   "coord": {
+    "lat": 36.71953,
+    "lng": 137.8618
+   },
+   "routes": [
+    "e4"
+   ]
+  },
+  {
+   "id": "stop-kitaharakan",
+   "name": {
+    "en": "Kitaharakan",
+    "ja": "北原館"
+   },
+   "coord": {
+    "lat": 36.6608894,
+    "lng": 137.8487564
+   },
+   "routes": [
+    "g1"
+   ]
+  },
+  {
+   "id": "stop-koharu-resort-hotel-suites",
+   "name": {
+    "en": "Koharu Resort Hotel & Suites",
+    "ja": "コハルリゾート＆スイート"
+   },
+   "coord": {
+    "lat": 36.712235,
+    "lng": 137.831109
+   },
+   "routes": [
+    "f5",
+    "g8"
+   ]
+  },
+  {
+   "id": "stop-kurobe-kanko-hotel",
+   "name": {
+    "en": "Kurobe Kanko Hotel",
+    "ja": "黒部観光ホテル"
+   },
+   "coord": {
+    "lat": 36.52804,
+    "lng": 137.81125
+   },
+   "routes": [
+    "g9"
+   ]
+  },
+  {
+   "id": "stop-kurobe-view-hotel",
+   "name": {
+    "en": "Kurobe View Hotel",
+    "ja": "黒部ビューホテル"
+   },
+   "coord": {
+    "lat": 36.53045,
+    "lng": 137.80595
+   },
+   "routes": [
+    "g9"
+   ]
+  },
+  {
+   "id": "stop-la-naige",
+   "name": {
+    "en": "La Naige",
+    "ja": "ラ・ネージュ"
+   },
+   "coord": {
+    "lat": 36.71112,
+    "lng": 137.83471
+   },
+   "routes": [
+    "f5",
+    "g8",
+    "i1",
+    "t3"
+   ]
+  },
+  {
+   "id": "stop-la-vigne-hakuba-north-parking",
+   "name": {
+    "en": "La Vigne Hakuba North Parking",
+    "ja": "ラ ヴィーニュ白馬 北駐車場"
+   },
+   "coord": {
+    "lat": 36.69251,
+    "lng": 137.84503
+   },
+   "routes": [
+    "e1",
+    "f3",
+    "g5",
+    "g8",
+    "h3",
+    "n1",
+    "r2",
+    "t1"
+   ]
+  },
+  {
+   "id": "stop-lion-cafe",
+   "name": {
+    "en": "Lion Café",
+    "ja": "ライオンカフェ"
+   },
+   "coord": {
+    "lat": 36.70132,
+    "lng": 137.84664
+   },
+   "routes": [
+    "f4",
+    "g4"
+   ]
+  },
+  {
+   "id": "stop-meteor",
+   "name": {
+    "en": "Meteor",
+    "ja": "ミーティア"
+   },
+   "coord": {
+    "lat": 36.68936,
+    "lng": 137.84353
+   },
+   "routes": [
+    "f1",
+    "g2",
+    "g6"
+   ]
+  },
+  {
+   "id": "stop-minamiya",
+   "name": {
+    "en": "Minamiya",
+    "ja": "みなみ家前"
+   },
+   "coord": {
+    "lat": 36.69521,
+    "lng": 137.8461
+   },
+   "routes": [
+    "f3",
+    "g5",
+    "g8",
+    "r2"
+   ]
+  },
+  {
+   "id": "stop-misorano-rotary",
+   "name": {
+    "en": "Misorano Rotary",
+    "ja": "みそら野ロータリー"
+   },
+   "coord": {
+    "lat": 36.69027,
+    "lng": 137.83875
+   },
+   "routes": [
+    "e1",
+    "f2",
+    "g2",
+    "g6",
+    "n1",
+    "r1",
+    "t1"
+   ]
+  },
+  {
+   "id": "stop-misorano-ryusei-kaen",
+   "name": {
+    "en": "Misorano Ent. (Ryusei Kaen)",
+    "ja": "みそらの入口（流星花園）"
+   },
+   "coord": {
+    "lat": 36.68319,
+    "lng": 137.85121
+   },
+   "routes": [
+    "e2",
+    "t1",
+    "v1"
+   ]
+  },
+  {
+   "id": "stop-misorano-seven-eleven",
+   "name": {
+    "en": "Misorano Ent. (Seven Eleven)",
+    "ja": "みそら野入口（セブンイレブン）"
+   },
+   "coord": {
+    "lat": 36.68327,
+    "lng": 137.85197
+   },
+   "routes": [
+    "f2",
+    "g3",
+    "r1"
+   ]
+  },
+  {
+   "id": "stop-mominoki",
+   "name": {
+    "en": "Hakuba Mominoki Hotel",
+    "ja": "白馬樅の木ホテル"
+   },
+   "coord": {
+    "lat": 36.7070112,
+    "lng": 137.8366547
+   },
+   "routes": [
+    "e4",
+    "f5",
+    "g3",
+    "h1",
+    "h2",
+    "t2",
+    "t3"
+   ]
+  },
+  {
+   "id": "stop-mont-blanc",
+   "name": {
+    "en": "Hotel Mont Blanc Hakuba",
+    "ja": "ホテルモンブラン白馬"
+   },
+   "coord": {
+    "lat": 36.6587113,
+    "lng": 137.8406298
+   },
+   "routes": [
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-mount",
+   "name": {
+    "en": "Mount",
+    "ja": "マウント"
+   },
+   "coord": {
+    "lat": 36.7016428,
+    "lng": 137.8436327
+   },
+   "routes": [
+    "h1",
+    "h2"
+   ]
+  },
+  {
+   "id": "stop-nonnel",
+   "name": {
+    "en": "Nonnel",
+    "ja": "ノンネル"
+   },
+   "coord": {
+    "lat": 36.66,
+    "lng": 137.83927
+   },
+   "routes": [
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-norikura",
+   "name": {
+    "en": "Hakuba Norikura Onsen Snow Resort",
+    "ja": "白馬乗鞍温泉スキー場"
+   },
+   "coord": {
+    "lat": 36.76568,
+    "lng": 137.87698
+   },
+   "routes": [
+    "konayuki",
+    "n1",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-ochikura-jizo-mae",
+   "name": {
+    "en": "Ochikura Jizo-mae",
+    "ja": "落倉 地蔵前"
+   },
+   "coord": {
+    "lat": 36.7348812,
+    "lng": 137.8659249
+   },
+   "routes": [
+    "konayuki",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-omachi-onsen-yakushinoyu",
+   "name": {
+    "en": "Omachi Onsen Yakushinoyu",
+    "ja": "大町温泉郷（くろべ路、薬師の湯）"
+   },
+   "coord": {
+    "lat": 36.52698,
+    "lng": 137.80991
+   },
+   "routes": [
+    "o1"
+   ]
+  },
+  {
+   "id": "stop-omachi-onsenkyo",
+   "name": {
+    "en": "Omachi Onsenkyo",
+    "ja": "大町温泉郷"
+   },
+   "coord": {
+    "lat": 36.527489,
+    "lng": 137.811605
+   },
+   "routes": [
+    "gurutto"
+   ]
+  },
+  {
+   "id": "stop-omachi-onsenkyo-ent",
+   "name": {
+    "en": "Omachi Onsenkyo Ent.",
+    "ja": "大町温泉郷入口"
+   },
+   "coord": {
+    "lat": 36.527489,
+    "lng": 137.811605
+   },
+   "routes": [
+    "g9",
+    "v1"
+   ]
+  },
+  {
+   "id": "stop-pals-inn-raicho",
+   "name": {
+    "en": "Pals Inn Raicho",
+    "ja": "パルズイン雷鳥"
+   },
+   "coord": {
+    "lat": 36.66154,
+    "lng": 137.84416
+   },
+   "routes": [
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-panorama-hotel",
+   "name": {
+    "en": "Panorama Hotel",
+    "ja": "パノラマホテル"
+   },
+   "coord": {
+    "lat": 36.69904,
+    "lng": 137.84534
+   },
+   "routes": [
+    "f4",
+    "g5"
+   ]
+  },
+  {
+   "id": "stop-pension-minamijujisei",
+   "name": {
+    "en": "Pension Minamijujisei",
+    "ja": "ペンション南十字星"
+   },
+   "coord": {
+    "lat": 36.68585,
+    "lng": 137.84237
+   },
+   "routes": [
+    "e2",
+    "f1",
+    "g6",
+    "r1"
+   ]
+  },
+  {
+   "id": "stop-rantanrirun",
+   "name": {
+    "en": "Rantanrirun",
+    "ja": "ランタンリルン"
+   },
+   "coord": {
+    "lat": 36.6612,
+    "lng": 137.84256
+   },
+   "routes": [
+    "g7"
+   ]
+  },
+  {
+   "id": "stop-ryokusuitei-keisui",
+   "name": {
+    "en": "Ryokusuitei Keisui",
+    "ja": "緑翠亭・景水"
+   },
+   "coord": {
+    "lat": 36.5314,
+    "lng": 137.80848
+   },
+   "routes": [
+    "g9"
+   ]
+  },
+  {
+   "id": "stop-sanosaka",
+   "name": {
+    "en": "White Resort HAKUBA SANOSAKA",
+    "ja": "White Resort 白馬さのさか"
+   },
+   "coord": {
+    "lat": 36.6282,
+    "lng": 137.84181
+   },
+   "routes": [
+    "gurutto",
+    "r1",
+    "r2",
+    "v1"
+   ]
+  },
+  {
+   "id": "stop-satomi",
+   "name": {
+    "en": "Satomi",
+    "ja": "里見"
+   },
+   "coord": {
+    "lat": 36.7672385,
+    "lng": 137.8834337
+   },
+   "routes": [
+    "konayuki",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-shinden-kouminkan",
+   "name": {
+    "en": "Shinden Kouminkan",
+    "ja": "新田公民館"
+   },
+   "coord": {
+    "lat": 36.71384,
+    "lng": 137.86742
+   },
+   "routes": [
+    "e4",
+    "i3"
+   ]
+  },
+  {
+   "id": "stop-shirouma-pal-house",
+   "name": {
+    "en": "Shirouma Pal House",
+    "ja": "しろうまパルハウス"
+   },
+   "coord": {
+    "lat": 36.695225,
+    "lng": 137.849077
+   },
+   "routes": [
+    "e2",
+    "f3"
+   ]
+  },
+  {
+   "id": "stop-sierra-resort-hotel-hakuba",
+   "name": {
+    "en": "Sierra Resort Hotel Hakuba",
+    "ja": "ホテルシェラリゾート白馬"
+   },
+   "coord": {
+    "lat": 36.7345432,
+    "lng": 137.8621407
+   },
+   "routes": [
+    "t1",
+    "t2",
+    "t3"
+   ]
+  },
+  {
+   "id": "stop-skala-inn",
+   "name": {
+    "en": "Skala Inn",
+    "ja": "スカラ イン"
+   },
+   "coord": {
+    "lat": 36.69106,
+    "lng": 137.83548
+   },
+   "routes": [
+    "f2",
+    "g2",
+    "h3"
+   ]
+  },
+  {
+   "id": "stop-snowlines-lodge",
+   "name": {
+    "en": "Snowlines Lodge",
+    "ja": "スノーラインズロッジ"
+   },
+   "coord": {
+    "lat": 36.69489,
+    "lng": 137.84578
+   },
+   "routes": [
+    "e1"
+   ]
+  },
+  {
+   "id": "stop-spicy-rental-wadano",
+   "name": {
+    "en": "Spicy Rental Wadano",
+    "ja": "スパイシーレンタル（和田野店）"
+   },
+   "coord": {
+    "lat": 36.707413,
+    "lng": 137.837281
+   },
+   "routes": [
+    "h1",
+    "h2"
+   ]
+  },
+  {
+   "id": "stop-suisha-goya",
+   "name": {
+    "en": "Suisha Goya",
+    "ja": "水車小屋"
+   },
+   "coord": {
+    "lat": 36.713839,
+    "lng": 137.867419
+   },
+   "routes": [
+    "i3"
+   ]
+  },
+  {
+   "id": "stop-tateyama-prince",
+   "name": {
+    "en": "Tateyama Prince Hotel",
+    "ja": "立山プリンスホテル"
+   },
+   "coord": {
+    "lat": 36.5301,
+    "lng": 137.80778
+   },
+   "routes": [
+    "g9",
+    "gurutto",
+    "v1"
+   ]
+  },
+  {
+   "id": "stop-the-gakusui",
+   "name": {
+    "en": "The Gakusui",
+    "ja": null
+   },
+   "coord": {
+    "lat": 36.71319,
+    "lng": 137.86739
+   },
+   "routes": [
+    "e4",
+    "i3"
+   ]
+  },
+  {
+   "id": "stop-the-happo",
+   "name": {
+    "en": "The Happo",
+    "ja": null
+   },
+   "coord": {
+    "lat": 36.7011056,
+    "lng": 137.8430846
+   },
+   "routes": [
+    "f4"
+   ]
+  },
+  {
+   "id": "stop-traumerai",
+   "name": {
+    "en": "Traumerai",
+    "ja": "トロイメライ"
+   },
+   "coord": {
+    "lat": 36.68717,
+    "lng": 137.84661
+   },
+   "routes": [
+    "e2",
+    "f3",
+    "g5",
+    "r2"
+   ]
+  },
+  {
+   "id": "stop-tsugaike-gondola",
+   "name": {
+    "en": "Tsugaike Mountain Resort (Gondola)",
+    "ja": "つがいけマウンテンリゾート（ゴンドラ山麓駅）"
+   },
+   "coord": {
+    "lat": 36.74962,
+    "lng": 137.87084
+   },
+   "routes": [
+    "i2",
+    "konayuki",
+    "t1",
+    "t2",
+    "t3",
+    "v2"
+   ]
+  },
+  {
+   "id": "stop-tsugaike-kanenonaruoka",
+   "name": {
+    "en": "Tsugaike Mountain Resort (Kanenonaruoka)",
+    "ja": "つがいけマウンテンリゾート（鐘の鳴る丘）"
+   },
+   "coord": {
+    "lat": 36.74495,
+    "lng": 137.87182
+   },
+   "routes": [
+    "t1",
+    "t2",
+    "t3"
+   ]
+  },
+  {
+   "id": "stop-wadano-gateway",
+   "name": {
+    "en": "Wadano Gateway",
+    "ja": null
+   },
+   "coord": {
+    "lat": 36.7042565,
+    "lng": 137.8442182
+   },
+   "routes": [
+    "f5"
+   ]
+  },
+  {
+   "id": "stop-yamano-hotel",
+   "name": {
+    "en": "Yamano Hotel",
+    "ja": "山のホテル"
+   },
+   "coord": {
+    "lat": 36.69416,
+    "lng": 137.83825
+   },
+   "routes": [
+    "f4"
+   ]
+  },
+  {
+   "id": "stop-yupuru-kizakiko",
+   "name": {
+    "en": "Yupuru Kizakiko",
+    "ja": "ゆーぷる木崎湖"
+   },
+   "coord": {
+    "lat": 36.5424915,
+    "lng": 137.8415967
+   },
+   "routes": [
+    "o1"
+   ]
+  }
+ ]
+}
