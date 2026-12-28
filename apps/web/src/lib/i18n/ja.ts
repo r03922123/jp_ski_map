@@ -135,7 +135,7 @@ export const ja: Messages = {
   mostSnow: "雪が多い順",
   forecastFor: (day: string) => `${day}の降雪予報`,
   snowAheadNote: (part, several) =>
-    `${part === "whole" ? "夜と日中の合計" : "今日の日中のみ"}。${several ? "予報の最小〜最大で、色は中間の値です。" : "この日を予報しているのは1社だけです。"}`,
+    `${part === "whole" ? "夜と日中の合計" : "今日の日中のみ"}。${several ? "予報の最小〜最大で、色は中間の値です。" : "全体を含む予報は1社だけです。"}`,
   liftLight: {
     all: "全基",
     some: "一部",

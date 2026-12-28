@@ -81,7 +81,7 @@ describe("the snow of a coming ski day (SPEC-hakuba-table T12)", () => {
   });
 });
 
-describe("the day whose night has begun", () => {
+describe("today, in Hakuba", () => {
   // one of the two forecasts keeps no hours that are over
   const today = [
     resort("a", ["2026-12-29", { o: 1 }, { w: 21, o: 5 }]),
@@ -105,14 +105,14 @@ describe("the day whose night has begun", () => {
     expect(day.byResort.get("a")).toEqual({ low: 6, high: 23 });
   });
 
-  it("stays whole before that night begins: half of it is missing, not over", () => {
-    const [day] = snowAhead(today, new Date("2026-12-28T15:00:00+09:00"));
+  it("stays whole the evening before: tonight's snow must not go unsaid", () => {
+    const [day] = snowAhead(today, new Date("2026-12-28T17:00:00+09:00"));
     expect(day.part).toBe("whole");
     expect(day.from.map((f) => f.source)).toEqual(["o"]);
   });
 
-  it("changes only when a night begins or a day ends, not each minute", () => {
-    expect(lastTurn(today, dawn)).toBe(Date.parse("2026-12-28T16:00:00+09:00"));
+  it("changes only when a day begins or its daytime ends, not each minute", () => {
+    expect(lastTurn(today, dawn)).toBe(Date.parse("2026-12-29T00:00:00+09:00"));
     expect(lastTurn(today, new Date("2026-12-29T16:00:00+09:00"))).toBe(
       Date.parse("2026-12-29T16:00:00+09:00"),
     );

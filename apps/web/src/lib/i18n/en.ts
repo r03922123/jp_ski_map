@@ -135,7 +135,7 @@ export const en = {
   mostSnow: "Most snow",
   forecastFor: (day: string) => `Snow forecast for ${day}`,
   snowAheadNote: (part: "whole" | "daytime", several: boolean) =>
-    `${part === "whole" ? "Night and day together" : "Today's daytime only"}, ${several ? "lowest to highest forecast. The colour is the middle." : "from the one forecast that has it."}`,
+    `${part === "whole" ? "Night and day together" : "Today's daytime only"}, ${several ? "lowest to highest forecast. The colour is the middle." : "from the one forecast that covers all of it."}`,
   liftLight: {
     all: "All",
     some: "Some",

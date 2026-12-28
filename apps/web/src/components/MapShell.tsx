@@ -1472,7 +1472,7 @@ export function MapShell() {
             onShow={setProjection}
             resorts={resorts.data ?? []}
             onSelectResort={(id) => {
-              if (!atHome) return edit({ type: "resortTapped", id });
+              if (placingStop) return edit({ type: "resortTapped", id });
               // the legend goes with the button pressed: focus goes to the card, and back
               openedFrom.current = `[data-most-snow="${id}"]`;
               card.openResort(id, true);

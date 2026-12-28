@@ -15,13 +15,17 @@ export type SnowAhead = {
 
 const DAYS = 3;
 
+/** When the day begins in Hakuba. */
+const midnight = (date: string) => Date.parse(`${date}T00:00:00+09:00`);
+
 /**
  * The next ski days, each resort from its lowest forecast to its highest. Night and day are
  * added within one forecast, and all resorts are read by the same ones: those that cover every
  * resort, else the one that covers most. Otherwise the map would compare forecasts, not resorts.
  *
- * Some forecasts keep no hours that are over. Once a day's night has begun they can't be summed,
- * so the daytime alone is taken if more of them have it: today's 21 cm must not go unsaid.
+ * Some forecasts keep no hours that are over, so today's night can't be added to them: today
+ * the daytime alone is taken if more of them have it, lest 21 cm go unsaid. Not the evening before,
+ * when tonight's snow is what matters.
  */
 export function snowAhead(all: ResortSkiDays[], now: Date): SnowAhead[] {
   const dates = [
@@ -35,12 +39,7 @@ export function snowAhead(all: ResortSkiDays[], now: Date): SnowAhead[] {
   ].sort();
   return dates.slice(0, DAYS).flatMap((date) => {
     const whole = compared(all, date, "whole");
-    const begun = all.some((r) =>
-      r.days.some(
-        (d) =>
-          d.date === date && Date.parse(d.overnight.start) <= now.getTime(),
-      ),
-    );
+    const begun = midnight(date) <= now.getTime();
     const daytime = begun ? compared(all, date, "daytime") : null;
     const best =
       daytime && daytime.from.length > (whole?.from.length ?? 0)
@@ -91,7 +90,7 @@ function compared(
 }
 
 /**
- * When a night last began or a day last ended, 0 before the first: `snowAhead` says the same from
+ * When a day last began or its daytime last ended, 0 before the first: `snowAhead` says the same from
  * one such turn to the next, so the table needn't be drawn again each minute.
  */
 export const lastTurn = (all: ResortSkiDays[], now: Date): number =>
@@ -99,10 +98,7 @@ export const lastTurn = (all: ResortSkiDays[], now: Date): number =>
     0,
     ...all
       .flatMap((r) =>
-        r.days.flatMap((d) => [
-          Date.parse(d.overnight.start),
-          Date.parse(d.daytime.end),
-        ]),
+        r.days.flatMap((d) => [midnight(d.date), Date.parse(d.daytime.end)]),
       )
       .filter((at) => at <= now.getTime()),
   );
