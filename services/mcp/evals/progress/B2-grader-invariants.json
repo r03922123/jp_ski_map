@@ -24,19 +24,19 @@
       "id": "efficiency",
       "check": "Calls, repeats and precision are reported and never fail a run",
       "verifiedBy": "tests/test_graders.py, tests/test_run_eval.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "buckets",
       "check": "pass^k is refused without the three buckets and the penalised score",
       "verifiedBy": "tests/test_eval_controls.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "ablation-grader",
       "check": "With near or the snow tools removed, an answer that hides the gap fails",
       "verifiedBy": "tests/test_eval_controls.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "ablation-agent",

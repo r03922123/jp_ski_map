@@ -6,37 +6,37 @@
       "id": "registry",
       "check": "Every model is in one registry that matches what the code runs",
       "verifiedBy": "ml/search/tests/test_registry.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "production-only",
       "check": "The server loads only stage production",
       "verifiedBy": "ml/search/tests/test_artefact.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "promotion",
       "check": "A model without a won blind report or on dirty data can't be production",
       "verifiedBy": "ml/search/tests/test_registry.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "external-llms",
       "check": "Agent, judge and tiebreaker versions are listed, and a new one needs the gate",
       "verifiedBy": "ml/search/tests/test_registry.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "one-artefact",
       "check": "The eval and the server load the reranker with one function that refuses any change",
       "verifiedBy": "ml/search/tests/test_artefact.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "parity-code",
       "check": "Both paths give identical scores with stand-in weights",
       "verifiedBy": "ml/search/tests/test_artefact.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "parity-real",

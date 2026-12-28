@@ -71,7 +71,7 @@ require `--mlflow` because evaluation traces include full tool inputs, results a
 Use synthetic examples only. Adding `--judge` calls a model API and may incur charges.
 Select its model with `--mlflow-judge-model` or accept the provider default with `--mlflow-scorers`.
 
-`evals/trip_questions.json` has 100 dev questions (since 2026-12-18: the earlier 41, the 35 retired held-out questions and 24 new ones, rebalanced to English 40, Japanese 25, Traditional Chinese 18 and Simplified Chinese 17. It had 100 until 2026-11-25, when the 34 that asked for drive times, 13 that needed `nearby_pois`, and 12 crowd questions were dropped, ADR-0010 / ADR-0011), each with the tools it must call and its expected answer (`check`). `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then grades it with L2 (five trajectory invariants, in CI) and, with `--judge`, an L3 judge that compares the answer with `check` and the tool output ([ADR-0013](../../docs/adr/0013-agent-eval-invariants.md)).
+`evals/trip_questions.json` has 100 dev questions (since 2026-12-18: the earlier 41, the 35 retired held-out questions and 24 new ones, rebalanced to English 40, Japanese 25, Traditional Chinese 18 and Simplified Chinese 17. It had 100 until 2026-11-25, when the 34 that asked for drive times, 13 that needed `nearby_pois`, and 12 crowd questions were dropped, ADR-0010 / ADR-0011), each with the tools it must call and its expected answer (`check`). `evals/run_eval.py` runs each one through headless Claude Code with only this server's tools, then grades it with L2 (six trajectory invariants, in CI) and, with `--judge`, an L3 judge that compares the answer with `check` and the tool output ([ADR-0013](../../docs/adr/0013-agent-eval-invariants.md)).
 
 ```bash
 uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --ablation --out evals/last_run.md
@@ -95,7 +95,7 @@ HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py
 uvx --from 'uv==0.9.30' uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 ```
 
-**The grader is MLflow's** (since 2026-12-19): L2 is a code scorer over the five invariants, each also logged on its own (`invariant_<name>`), and with `--judge` L3 is MLflow's built-in ExpectationsGuidelines (`correctness`) and Guidelines (`useful`) judges, which call the judge model's API with its key from your environment. Their pass rate is the report's and the CI gate's (`--baseline`), and the old CLI judge doesn't run. The comparison file lines them up with the old L2:
+**The grader is MLflow's** (since 2026-12-19): L2 is a code scorer over the six invariants, each also logged on its own (`invariant_<name>`), and with `--judge` L3 is MLflow's built-in ExpectationsGuidelines (`correctness`) and Guidelines (`useful`) judges, which call the judge model's API with its key from your environment. Their pass rate is the report's and the CI gate's (`--baseline`), and the old CLI judge doesn't run. The comparison file lines them up with the old L2:
 
 ```bash
 OPENAI_API_KEY=... HAKUBA_API_URL=<API URL> uvx --from 'uv==0.9.30' uv run python evals/run_eval.py --runner claude --judge --mlflow-scorers --mlflow-judge-model openai:/gpt-4.1-mini --questions evals/trip_questions_heldout.json --save-trajectories evals/heldout.jsonl --compare-out evals/grader_comparison.md

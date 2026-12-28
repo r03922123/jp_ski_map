@@ -1,0 +1,66 @@
+{
+  "task": "Intent routing, session lookup by position, snow scorecard",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "classifier",
+      "check": "A fixed rule names the path; no wrong path on its own cases or the dev questions",
+      "verifiedBy": "services/mcp/evals/route_eval.py",
+      "passes": false
+    },
+    {
+      "id": "path",
+      "check": "With routing on, Ask walks the path in order and hands over when a step fails",
+      "verifiedBy": "services/mcp/tests/test_routing.py",
+      "passes": true
+    },
+    {
+      "id": "trace",
+      "check": "Intent and path are traced without the question",
+      "verifiedBy": "services/mcp/tests/test_routing.py",
+      "passes": true
+    },
+    {
+      "id": "invariant",
+      "check": "A sixth invariant checks the route",
+      "verifiedBy": "services/mcp/tests/test_routing.py",
+      "passes": false
+    },
+    {
+      "id": "position",
+      "check": "A run or a session can be read by position",
+      "verifiedBy": "services/mcp/evals/session.py",
+      "passes": false
+    },
+    {
+      "id": "scorecard",
+      "check": "20 fixed targets are scored against the reports and stored in the registry",
+      "verifiedBy": "ml/registry/snow_scorecard.json",
+      "passes": false
+    },
+    {
+      "id": "hide",
+      "check": "A drifted estimate must be hidden from the tools",
+      "verifiedBy": "services/mcp/tests/test_snow_scorecard.py",
+      "passes": false
+    },
+    {
+      "id": "live-routing",
+      "check": "A live eval with routing on is no worse than without",
+      "verifiedBy": "owner: needs an API key and a paid run",
+      "passes": false
+    },
+    {
+      "id": "switch-on",
+      "check": "HAKUBA_ASK_ROUTING is set in production and checked there",
+      "verifiedBy": "owner",
+      "passes": false
+    },
+    {
+      "id": "each-snapshot",
+      "check": "The scorecard runs at every snapshot",
+      "verifiedBy": "needs a scheduled job",
+      "passes": false
+    }
+  ]
+}

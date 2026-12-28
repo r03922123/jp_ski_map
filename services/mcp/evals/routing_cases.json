@@ -1,0 +1,449 @@
+[
+  {
+    "id": "nb-1",
+    "lang": "en",
+    "question": "When is the next bus from Hakuba Alps Hotel to Tsugaike?",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-2",
+    "lang": "en",
+    "question": "What time is the first shuttle to Cortina from Echoland tomorrow morning?",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-3",
+    "lang": "ja",
+    "question": "エコーランドから八方尾根へ行く次のバスは何時ですか？",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-4",
+    "lang": "ja",
+    "question": "明日の朝、神城駅から五竜への始発のシャトルバスは何時発ですか？",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-5",
+    "lang": "zh-TW",
+    "question": "從和田野走出來，下一班去岩岳的接駁車幾點？",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-6",
+    "lang": "zh-CN",
+    "question": "从白马站去栂池，最早一班巴士几点？",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-7",
+    "lang": "en",
+    "question": "Next shuttle to Happo-One from 36.7012,137.8611?",
+    "intent": "next_bus",
+    "path": [
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-8",
+    "lang": "en",
+    "question": "Which bus gets me from JR Hakuba Station to Norikura around 9am?",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-9",
+    "lang": "ja",
+    "question": "八方バスターミナルから鹿島槍へのバスは次いつ来ますか？",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "nb-10",
+    "lang": "zh-TW",
+    "question": "現在從八方巴士總站到五龍，下一班車是什麼時候？",
+    "intent": "next_bus",
+    "path": [
+      "search_place",
+      "next_buses"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-1",
+    "lang": "en",
+    "question": "How deep is the snow at Goryu right now?",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-2",
+    "lang": "en",
+    "question": "How much new snow did Cortina get?",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-3",
+    "lang": "ja",
+    "question": "栂池の今の積雪は何センチですか？",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-4",
+    "lang": "ja",
+    "question": "八方尾根の新雪は何cm？",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-5",
+    "lang": "zh-TW",
+    "question": "岩岳現在積雪多深？",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-6",
+    "lang": "zh-CN",
+    "question": "五龙今天下了多少新雪？",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-7",
+    "lang": "en",
+    "question": "What's the current snow depth at Sanosaka?",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sn-8",
+    "lang": "ja",
+    "question": "爺ガ岳の山頂の積雪を教えて",
+    "intent": "snow",
+    "path": [
+      "snow_conditions"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sl-1",
+    "lang": "en",
+    "question": "Which shuttle lines stop at Echoland Main Street?",
+    "intent": "stop_lines",
+    "path": [
+      "search_place",
+      "stop_lines"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sl-2",
+    "lang": "en",
+    "question": "What bus lines serve Hakuba Happo Bus Terminal?",
+    "intent": "stop_lines",
+    "path": [
+      "search_place",
+      "stop_lines"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sl-3",
+    "lang": "ja",
+    "question": "みそら野ロータリーに停まるバスはどの路線ですか？",
+    "intent": "stop_lines",
+    "path": [
+      "search_place",
+      "stop_lines"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sl-4",
+    "lang": "zh-TW",
+    "question": "有哪些接駁車路線會停白馬站？",
+    "intent": "stop_lines",
+    "path": [
+      "search_place",
+      "stop_lines"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sl-5",
+    "lang": "zh-CN",
+    "question": "哪些线路经过八方巴士总站？",
+    "intent": "stop_lines",
+    "path": [
+      "search_place",
+      "stop_lines"
+    ],
+    "passes": true
+  },
+  {
+    "id": "sl-6",
+    "lang": "ja",
+    "question": "白馬駅前のバス停を通る系統を教えてください",
+    "intent": "stop_lines",
+    "path": [
+      "search_place",
+      "stop_lines"
+    ],
+    "passes": true
+  },
+  {
+    "id": "op-1",
+    "lang": "en",
+    "question": "Which resort has the most new snow, and what's the next bus there from my hotel?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-2",
+    "lang": "en",
+    "question": "Plan a day at Tsugaike with the first bus and lunch near the gondola.",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-3",
+    "lang": "en",
+    "question": "Is it quicker to walk or take the bus to Happo from Wadano?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-4",
+    "lang": "en",
+    "question": "What time is the last bus from Tsugaike back to Hakuba Station?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-5",
+    "lang": "en",
+    "question": "How much is the bus to Cortina?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-6",
+    "lang": "en",
+    "question": "Next highway bus from Nagano Station to Happo?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-7",
+    "lang": "en",
+    "question": "Is the snow deeper at Cortina or Tsugaike?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-8",
+    "lang": "en",
+    "question": "How deep will the snow be at Happo on February 20?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-9",
+    "lang": "en",
+    "question": "How deep is the snow in Niseko?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-10",
+    "lang": "en",
+    "question": "I need to be at Goryu by 9:00. Which bus should I catch from Echoland?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-11",
+    "lang": "ja",
+    "question": "栂池から白馬駅に戻る次のバスは何時ですか？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-12",
+    "lang": "ja",
+    "question": "新雪が一番多いスキー場はどこですか？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-13",
+    "lang": "ja",
+    "question": "八方尾根へのバスの時刻とリフト券の値段を教えてください",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-14",
+    "lang": "ja",
+    "question": "去年の2月、八方尾根の積雪は何センチでしたか？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-15",
+    "lang": "ja",
+    "question": "五竜の近くで夕食におすすめの店は？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-16",
+    "lang": "zh-TW",
+    "question": "明天去五龍好還是岩岳好？雪況和巴士都考慮。",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-17",
+    "lang": "zh-TW",
+    "question": "去栂池的接駁車可以帶狗嗎？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-18",
+    "lang": "zh-CN",
+    "question": "住八方，明天早上想去新雪最多的雪场，坐几点的车？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-19",
+    "lang": "zh-CN",
+    "question": "从栂池坐巴士回白马站，下一班几点？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-20",
+    "lang": "en",
+    "question": "Where can I rent a snowboard near Happo?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-21",
+    "lang": "en",
+    "question": "Which lines stop at Echoland, and when is the next one to Goryu?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-22",
+    "lang": "en",
+    "question": "Can I ski at Iwatake in the morning and take a bus to Happo for night skiing?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-23",
+    "lang": "ja",
+    "question": "コルチナ行きのバスは運休していますか？",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  },
+  {
+    "id": "op-24",
+    "lang": "en",
+    "question": "What stops does the e2 line make?",
+    "intent": "open",
+    "path": null,
+    "passes": true
+  }
+]

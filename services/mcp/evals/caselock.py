@@ -45,6 +45,7 @@ def changed(locks: dict[str, str], root: Path = HERE) -> list[str]:
 def case_files() -> list[str]:
     return [
         "tool_selection.json",
+        "routing_cases.json",
         *(f"progress/{p.name}" for p in (HERE / "progress").glob("*.json")),
     ]
 
