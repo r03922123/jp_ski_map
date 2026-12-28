@@ -687,6 +687,7 @@ export const en = {
     "For January 20, 2027, the scheduled trip above runs from 8:14 to 8:19 am JST. Check the timetable for your date.",
   liveCamsOf: (resort: string) => `${resort} · Webcams`,
   camLiveNow: "Live now",
+  camStill: "Still picture, not live. Press play.",
   camConnecting: "Connecting to the camera…",
   camUnavailable: "Can't get the picture right now",
   camUnavailableHint:

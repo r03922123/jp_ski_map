@@ -7,15 +7,24 @@ import { expect, type Page } from "@playwright/test";
  */
 const PLAYER = "https://www.youtube-nocookie.com/embed/**";
 
-export type Stream = "live" | "ended" | "recording" | "silent" | "blocked";
+export type Stream =
+  | "live"
+  | "ended"
+  | "recording"
+  | "recording unplayed"
+  | "autoplay blocked"
+  | "silent"
+  | "blocked";
 
 export async function streams(page: Page, kind: Stream) {
   await page.unroute(PLAYER);
   await page.route(PLAYER, (route) => {
     if (kind === "blocked") return route.abort();
     const says = {
-      live: `say("infoDelivery", { playerState: 1, videoData: { isLive: true } })`,
-      recording: `say("infoDelivery", { playerState: 1, videoData: { isLive: false } })`,
+      live: `say("infoDelivery", { playerState: 1, videoData: { isLive: true, author: "Goryu" } })`,
+      "autoplay blocked": `say("infoDelivery", { playerState: -1, videoData: { isLive: true, author: "Goryu" } }); say("onAutoplayBlocked")`,
+      "recording unplayed": `say("infoDelivery", { playerState: -1, videoData: { isLive: false, author: "Goryu" } }); say("onAutoplayBlocked")`,
+      recording: `say("infoDelivery", { playerState: 1, videoData: { isLive: false, author: "Goryu" } })`,
       ended: `say("onError", 150)`,
       silent: "",
     }[kind];

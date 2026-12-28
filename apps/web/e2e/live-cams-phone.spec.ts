@@ -38,10 +38,23 @@ test("a stream that has ended says so, and Try again recovers", async ({
   await expectLive(page);
 });
 
-test("a finished stream's recording is not shown as live", async ({ page }) => {
-  await streams(page, "recording");
+for (const kind of ["recording", "recording unplayed"] as const)
+  test(`a ${kind} is not shown as a camera`, async ({ page }) => {
+    await streams(page, kind);
+    await openGoryu(page);
+    await expectFailed(page);
+  });
+
+test("a stream waiting for its play button is called a still", async ({
+  page,
+}) => {
+  await streams(page, "autoplay blocked");
   await openGoryu(page);
-  await expectFailed(page);
+  await expect(
+    card(page).getByText("Still picture, not live. Press play."),
+  ).toBeVisible();
+  await expect(card(page).getByText("Live now")).toHaveCount(0);
+  await expect(card(page).locator("iframe")).toBeVisible();
 });
 
 for (const kind of ["silent", "blocked"] as const)

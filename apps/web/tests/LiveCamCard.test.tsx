@@ -73,7 +73,8 @@ const state = (playerState: number, isLive?: boolean) =>
     event: "infoDelivery",
     info: {
       playerState,
-      ...(isLive !== undefined && { videoData: { isLive } }),
+      // the channel's name: the video's details are in
+      ...(isLive !== undefined && { videoData: { isLive, author: "Goryu" } }),
     },
   });
 /** as the real player starts: it calls every video "not live" until it plays */
@@ -154,6 +155,71 @@ describe("LiveCamCard's stream", () => {
     state(3);
     wait(PICTURE_MS);
     expectFailed();
+  });
+
+  it("finds a recording before it plays, with autoplay blocked too", () => {
+    answer();
+    act(() => {
+      // both before React takes the player off the card
+      const from = player()?.contentWindow;
+      for (const message of [
+        {
+          event: "infoDelivery",
+          info: {
+            playerState: -1,
+            videoData: { isLive: false, author: "Goryu" },
+          },
+        },
+        { event: "onAutoplayBlocked" },
+      ])
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            origin: "https://www.youtube-nocookie.com",
+            source: from,
+            data: JSON.stringify(message),
+          }),
+        );
+    });
+    expectFailed();
+  });
+
+  it("fails on the player's error screen, which may come without onError", () => {
+    answer();
+    say({ event: "onAutoplayBlocked" });
+    say({
+      event: "infoDelivery",
+      info: {
+        playerState: -1,
+        videoData: { isLive: true, author: "Goryu", errorCode: "auth" },
+      },
+    });
+    expectFailed();
+  });
+
+  it("waits for the video's details before calling it a recording", () => {
+    answer();
+    // seen between two "live" messages of a real stream: no details, and "not live"
+    state(-1, true);
+    say({
+      event: "infoDelivery",
+      info: { playerState: 3, videoData: { isLive: false, author: "" } },
+    });
+    expect(player()).toBeTruthy();
+    state(1);
+    expect(screen.getByText("Live now")).toBeTruthy();
+  });
+
+  it("says a picture that isn't playing is a still", () => {
+    const still = "Still picture, not live. Press play.";
+    answer();
+    state(-1, true);
+    say({ event: "onAutoplayBlocked" });
+    expect(screen.getByText(still)).toBeTruthy();
+    expect(screen.queryByText("Live now")).toBeNull();
+    state(1, true);
+    expect(screen.queryByText(still)).toBeNull();
+    state(2);
+    expect(screen.getByText(still)).toBeTruthy();
   });
 
   it("does not pass a finished stream's recording off as live", () => {

@@ -753,6 +753,7 @@ export const ja: Messages = {
     "2027年1月20日の場合、上の便は 8:14 発 8:19 着（日本時間）です。ご利用日の時刻表をご確認ください。",
   liveCamsOf: (resort: string) => `${resort} · カメラ`,
   camLiveNow: "ライブ配信中",
+  camStill: "静止画です（ライブではありません）。再生を押してください。",
   camConnecting: "カメラに接続中…",
   camUnavailable: "現在、映像を取得できません",
   camUnavailableHint: "配信が止まっているか、カメラに接続できません。",

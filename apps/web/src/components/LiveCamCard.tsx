@@ -148,6 +148,9 @@ export function LiveCamCard({
             {t.camLiveNow}
           </span>
         )}
+        {isStream && camState === "still" && (
+          <span className="font-medium text-ink">{t.camStill}</span>
+        )}
         <span>
           {t.viaSource(
             sourceHost(cam.kind === "webpage" ? cam.url : cam.source),
