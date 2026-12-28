@@ -134,6 +134,8 @@ type MapViewProps = {
   /** What the labels stand on is there (the table's terrain, else the base map's tiles): the
       placeholder can go. May repeat. */
   onTiles?: () => void;
+  /** The browser gave the map nothing to draw on (no WebGL 2), so none is coming. */
+  onNoGraphics?: () => void;
   onViewChange?: (view: { bbox: Bbox; zoom: number }) => void;
   /** The point for an open stop box (and a mouse click's point when there is no onDropPin). */
   onPickOrigin: (coord: Coord) => void;
@@ -329,6 +331,7 @@ function OneMap({
   flyTo,
   onLoad,
   onTiles,
+  onNoGraphics,
   onViewChange,
   onPickOrigin,
   onSelectResort,
@@ -642,6 +645,11 @@ function OneMap({
         setMapReady(true);
         onTiles?.(); // whatever failed to load, nothing more is coming
         onLoad?.();
+      }}
+      // react-map-gl reports a map it couldn't make here too, as an error with no target
+      onError={(e) => {
+        console.error(e.error);
+        if (!(e.target as unknown)) onNoGraphics?.();
       }}
       // before "load", which also waits for terrain, radar and the ski lines
       onSourceData={(e) => {

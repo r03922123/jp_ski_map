@@ -724,6 +724,7 @@ e2e specs pass.
      (earliest first) before those without.
 2. The bracket after a timed option's times is walk + ride (+ the walk to a place), not the ride alone. The
    journey's "Line X · N stops · M min" stays the ride alone. Waiting isn't counted.
+   *Amended 2026-12-28 (v1.44):* the total runs from leaving for the bus to the door.
 
 **Done when** `tests/BusPanel.test.tsx` ("sort and total time (v1.35)") passes and the bus and touch-target e2e
 specs still pass.
@@ -882,3 +883,26 @@ How close a healthy load came to the limits (production build, Chromium, the slo
 | 50 kbps, 1 s, CPU 6× | 58 s | 10 s | 0 s |
 
 **Done when** `apps/web/e2e/boot-watchdog.spec.ts` passes.
+
+## v1.44: What the feature test found (2026-12-28, the owner's yes)
+
+Every feature of the live site was tried in two browsers and on a simulated iPhone. These eleven were wrong or missing.
+
+1. **"Open" at night.** The badge read the season's dates, not the hour. See SPEC-snow-presentation.
+2. **After the last bus** the home panel gives the next service day's first one (`nextFirstBus`), and a stop's card
+   tomorrow's first at that stop.
+3. **A trip's total** counts from leaving for the bus, direct or with a change, not from the time typed in "Leave after".
+   When the walk leaves less than three minutes at the stop, the row says so in the tag's place.
+4. **Tags.** "Earliest" and "Least walking" are each on one row at most, and the other rows have none. "Easiest" is gone:
+   it was on every row the other two were not.
+5. **No WebGL 2:** the page says the browser can't draw the map, instead of loading for ever.
+6. **Hotels** have a switch in the flat map's layers, and smaller dots until zoom 16. Bus lines carry a white stripe,
+   which no run has, because their colours come close to the runs' red and green.
+7. **Paying:** the bus panel says the Hakuba Valley Shuttle takes no cash, with the operator's page.
+8. **The morning brief** (`/today`) is linked beside the home panel's snow.
+9. **Hints** in the search, From and To boxes have a colour of their own. They took half of the text's, which is
+   transparent at rest since v1.42.
+10. **The stop to get on at** wraps in a bus row instead of being cut.
+11. **A line chosen under the parchment** brings the map back into view.
+
+**Done when** `apps/web/e2e/trust-fixes.spec.ts`, `apps/web/e2e/placeholders.spec.ts` and the unit tests pass.

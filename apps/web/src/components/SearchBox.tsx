@@ -400,7 +400,9 @@ export function SearchBox({
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         placeholder={placeholder}
-        className={`peer w-full rounded-full border bg-background py-2 text-ellipsis ${text ? "pr-10" : "pr-2"} not-focus:text-transparent text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen || searchIcon ? "pl-9" : "pl-4"}`}
+        // the hint has a colour of its own: Tailwind's default is half of the text's, and the
+        // text at rest is transparent (the two-line copy below shows it)
+        className={`peer w-full rounded-full border bg-background py-2 text-ellipsis ${text ? "pr-10" : "pr-2"} not-focus:text-transparent placeholder:text-muted-foreground text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen || searchIcon ? "pl-9" : "pl-4"}`}
         value={text}
         onChange={(e) => {
           setTyped(true);

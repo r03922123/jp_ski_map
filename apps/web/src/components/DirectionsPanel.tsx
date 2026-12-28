@@ -145,7 +145,7 @@ export function DirectionsPanel({
                 ? t.tagFastest
                 : i === shortestIdx
                   ? t.tagLeastWalking
-                  : t.tagEasiest;
+                  : null;
             return (
               <li key={`${r.durationS}-${r.distanceM}-${i}`}>
                 <button
@@ -169,9 +169,11 @@ export function DirectionsPanel({
                     <span className="text-xs text-muted-foreground">
                       {formatDistance(r.distanceM)}
                     </span>
-                    <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
-                      {tag}
-                    </span>
+                    {tag && (
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                        {tag}
+                      </span>
+                    )}
                   </span>
                   {r.summary && (
                     <span className="line-clamp-2 min-w-0 break-words text-right text-xs text-muted-foreground">

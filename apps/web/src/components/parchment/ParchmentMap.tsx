@@ -38,6 +38,13 @@ const labelOf = (resortId: string | null) =>
     `[data-parchment-resort="${CSS.escape(resortId ?? "")}"]`,
   );
 
+/** On a phone the lines are listed below the map: one chosen there is drawn out of sight. */
+const showMap = (still: boolean) =>
+  document.querySelector(".pm-map")?.scrollIntoView?.({
+    block: "nearest",
+    behavior: still ? "auto" : "smooth",
+  });
+
 type Shape = RoutePath & { shapeId: string };
 
 /** The bus map's lines and stops on the sheet. */
@@ -246,6 +253,7 @@ export function ParchmentMap({
                         onClick={() => {
                           setDirectionId(null);
                           setRouteId(r.routeId === routeId ? null : r.routeId);
+                          if (r.routeId !== routeId) showMap(still);
                         }}
                       >
                         {r.routeId.toUpperCase()}

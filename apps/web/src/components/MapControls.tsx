@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
+  BedDouble,
   BusFront,
   CableCar,
   Layers,
@@ -32,6 +33,8 @@ export type MapLayers = {
   routeFilter: string;
   lifts: boolean;
   cams: boolean;
+  /** the hotel pins, which only the flat map has */
+  hotels: boolean;
 };
 
 /** Whether the layers panel is open, and the button that opens it. */
@@ -123,7 +126,7 @@ export function MapControls({
       ) ?? [],
     ),
   ].sort();
-  // lift lines are on from the start, so they are not counted
+  // lift lines and hotels are on from the start, so they are not counted
   const layerCount =
     Number(layers.bus) + Number(layers.cams) + Number(in3D && !!projection);
   return (
@@ -179,7 +182,7 @@ export function MapControls({
               </span>
             </>
           ) : (
-            !layers.lifts && (
+            !(layers.lifts && layers.hotels) && (
               <span className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-white" />
             )
           )}
@@ -235,6 +238,17 @@ export function MapControls({
                     active: layers.cams,
                     run: () => onLayers({ cams: !layers.cams }),
                   },
+                  ...(in3D
+                    ? []
+                    : [
+                        {
+                          id: "hotels",
+                          label: t.hotelPins,
+                          Icon: BedDouble,
+                          active: layers.hotels,
+                          run: () => onLayers({ hotels: !layers.hotels }),
+                        },
+                      ]),
                 ].map(({ id, label, active, run, Icon }) => (
                   <button
                     type="button"

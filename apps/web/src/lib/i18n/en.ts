@@ -72,6 +72,7 @@ export const en = {
   wholeValley: "Whole valley",
   toField: "Flat field map",
   projection: "On the table",
+  hotelPins: "Hotels",
   valleyNow: "The valley now",
   summitTemps: "Summit temperatures",
   wind: "Wind",
@@ -159,6 +160,12 @@ export const en = {
   },
   nextDepartures: "Next departures",
   noUpcomingBuses: "No upcoming shuttles right now.",
+  // day: null for tomorrow
+  firstBus: (day: string | null, time: string, line: string, stop: string) =>
+    `No more shuttles today. First ${day === null ? "tomorrow" : `on ${day}`}: ${time}, ${line} from ${stop}`,
+  firstBusTo: (time: string, line: string, to: string) =>
+    `First bus tomorrow: ${time}, ${line} to ${to}`,
+  morningBrief: "Morning brief",
   loadingDepartures: "Loading departures…",
   inMinutes: (m: number) => (m <= 0 ? "Now" : `in ${m} min`),
   walkMin: (m: number) => `${m} min walk`,
@@ -170,6 +177,8 @@ export const en = {
   topResortsBySnow: "Top resorts by snow",
   openNow: "Open",
   closedNow: "Closed",
+  // open this season, at an hour when nobody tells us whether a lift runs
+  inSeason: "In season",
 
   // Modes & Directions (Citymapper pattern)
   travelMode: "Travel mode",
@@ -177,7 +186,7 @@ export const en = {
   modeWalk: "Walk",
   modeLift: "Lift",
   tagFastest: "Fastest",
-  tagEasiest: "Easiest",
+  tagEarliest: "Earliest",
   tagLeastWalking: "Least walking",
   etaPrefix: "ETA ~",
   arrivePrefix: "Arrive ~",
@@ -208,6 +217,7 @@ export const en = {
   getOffAt: "Get off",
   walkLabel: "walk",
   waitLabel: "wait",
+  minutesToSpare: (m: number) => `Tight: ${m} min to spare`,
   totalLabel: "total",
   startBusJourney: "Start bus journey",
   busPathApprox: "Bus path on the map is approximate.",
@@ -516,6 +526,9 @@ export const en = {
   timetableNote:
     "Timetables may change without notice and buses can be full — arrive early. Source:",
   timetableSource: "Hakuba Valley shuttle timetables",
+  fareNote:
+    "No cash on the Hakuba Valley Shuttle (V1, V2): pay online or tap to pay, or show an eligible lift pass.",
+  fareSource: "Fares and passes",
   journeyLabel: "Journey",
   stopsCount: (n: number) => `${n} ${n === 1 ? "stop" : "stops"}`,
   timeNotPublished: "time not published",
@@ -562,6 +575,9 @@ export const en = {
   busStopsLabel: "Bus stops",
   loadingWord: "Loading…",
   loadingTerrain: "Loading the mountains…",
+  noGraphics: "This browser can't draw the map.",
+  noGraphicsHelp:
+    "It needs WebGL 2: turn on graphics acceleration or try another browser. Search, shuttle times and snow still work.",
   linesFailed: "Couldn't load the lines.",
   noLines: "No line stops here that day.",
   linesHere: "Lines at this stop",

@@ -381,7 +381,21 @@ export function ResortCard({
   );
 }
 
-/** Open, partly open or closed, by the season and the resort's own lift count. */
+const hourInHakuba = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tokyo",
+  hour: "2-digit",
+  hour12: false,
+});
+/**
+ * When "Open" can be said of a mountain: from the ski day's 06:00 to 17:00. Nobody gives us the
+ * lifts' hours, so outside it (night skiing too) only the season is known.
+ */
+const isSkiHour = (now: Date) => {
+  const hour = Number(hourInHakuba.format(now));
+  return hour >= 6 && hour < 17;
+};
+
+/** Open, partly open or closed, by the season, the hour and the resort's own lift count. */
 export function ResortStatus({
   isOpen,
   lifts,
@@ -392,8 +406,10 @@ export function ResortStatus({
   className?: string;
 }) {
   const { t } = useI18n();
+  const now = useNow(60_000);
   if (isOpen === null) return null;
-  const running = isOpen && lifts?.open !== 0;
+  const inSeason = isOpen && lifts?.open !== 0;
+  const running = inSeason && isSkiHour(now);
   const partly = running && lifts != null && lifts.open < lifts.total;
   return (
     <span
@@ -419,9 +435,11 @@ export function ResortStatus({
         ? t.partlyOpen
         : running
           ? t.openNow
-          : isOpen
-            ? t.noLiftsRunning // in season, but the resort's own count is 0
-            : t.closedNow}
+          : inSeason
+            ? t.inSeason
+            : isOpen
+              ? t.noLiftsRunning // in season, but the resort's own count is 0
+              : t.closedNow}
     </span>
   );
 }
