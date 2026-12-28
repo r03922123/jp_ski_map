@@ -36,6 +36,7 @@ export function TripForm({
   from,
   to,
   onChoose,
+  cleared,
   trip,
   day,
   onDay,
@@ -44,6 +45,9 @@ export function TripForm({
   from: string | null;
   to: string | null;
   onChoose: (from: string | null, to: string | null) => void;
+  /** goes up when the page empties the boxes. Safari says nothing of a choice equal to the last
+   *  one made by hand in a box, though the page emptied it since: a new box has no last one */
+  cleared: number;
   trip: Trip;
   /** the later day asked for; null: from now */
   day: string | null;
@@ -77,6 +81,7 @@ export function TripForm({
     <div className="pm-pick">
       <label htmlFor={`parchment-${name}`}>{label}</label>
       <select
+        key={cleared}
         id={`parchment-${name}`}
         data-trip-end={name}
         value={value ?? ""}
