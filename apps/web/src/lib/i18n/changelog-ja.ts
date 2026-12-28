@@ -27,6 +27,8 @@ export const changelogJa: Record<string, string> = {
     "**時刻表が公開されていない日は、バスの時刻を表示しません。** これまでは昨シーズンの時刻を「予想」として表示していました。今は運行がないことと、最も近い運行日を伝えます。最終バスの後は、API が翌日の始発を返します。",
   "**Resorts rank by what they report.** A resort that hasn't reported its new snow or depth no longer gets a place from a model's estimate: it comes after the others, unranked. The API's `fresh_snow` sort, which mixed in a forecast, is removed.":
     "**スキー場の順位は発表値で決まります。** 新雪や積雪をまだ発表していないスキー場に、モデル推定で順位を付けることをやめました。順位なしで後ろに並びます。予報が混ざっていた API の並び順 `fresh_snow` は削除しました。",
+  "**Search finds a resort before its name is finished**, and by its short Japanese name. \"gory\", \"hap\", \"八方\" and \"五竜\" used to give bus stops and lodges, some without the resort at all.":
+    "**スキー場名の入力途中でも、日本語の短い名前でも見つかります。** これまで「gory」「hap」「八方」「五竜」ではバス停や宿ばかりが並び、スキー場が出ないこともありました。",
   "**English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.":
     "**日本語表示に残っていた英語を修正**：地図の見た目、出典、ボタンの名前、`/today` の日付、待ち合わせの表示、エラー画面も日本語になりました。",
   "Fix round from physical tests": "実地テストを受けた修正",

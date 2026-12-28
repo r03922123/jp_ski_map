@@ -13,6 +13,7 @@ from hakuba_api.common import Coord
 from hakuba_api.main import app
 from hakuba_api.places import cascade, photon
 from hakuba_api.places import suggest as suggest_mod
+from hakuba_api.places.index import asks_for_resort, normalize, tokenize
 from hakuba_api.places.photon import PHOTON_REVERSE_URL, PHOTON_URL
 from hakuba_api.places.query import parse_intent
 from hakuba_api.places.suggest import Suggestion, dedupe, suggest
@@ -86,6 +87,40 @@ def test_goryu_gives_the_resort_first_on_the_lexical_path(mock: respx.MockRouter
     page = suggest("Goryu", NEAR, 5, use_photon=False)
     assert page[0].id == "goryu"
     assert len({s.id for s in page}) == len(page)
+
+
+@pytest.mark.parametrize(
+    ("query", "resort"),
+    [
+        ("cortin", "cortina"),
+        ("gory", "goryu"),
+        ("hakuba gor", "goryu"),
+        ("hap", "happo-one"),
+        ("tsugaik", "tsugaike"),
+        ("sanosak", "sanosaka"),
+        ("八方", "happo-one"),
+        ("五竜", "goryu"),
+        ("岩岳", "iwatake"),
+        ("栂池", "tsugaike"),
+        ("乗鞍", "norikura"),
+        ("コルチ", "cortina"),
+        ("白馬47", "hakuba47"),
+    ],
+)
+@pytest.mark.parametrize("meili", [True, False])
+def test_a_half_typed_or_japanese_resort_name_gives_the_resort_first(
+    mock: respx.MockRouter, monkeypatch: pytest.MonkeyPatch, meili: bool, query: str, resort: str
+) -> None:
+    if meili:  # its page holds stops and a hotel, as production's did for "gory" (2026-12-29)
+        monkeypatch.setenv("HAKUBA_MEILI_URL", MEILI)
+        hits = [{"id": i, "_rankingScore": 0.99} for i in GORYU_PAGE]
+        mock.post(f"{MEILI}/indexes/{cascade.INDEX_UID}/search").respond(json={"hits": hits})
+    assert suggest(query, NEAR, 5, use_photon=False)[0].id == resort
+
+
+@pytest.mark.parametrize("query", ["ha", "hak", "snow", "八", "八方池山荘", "Lion Cafe"])
+def test_other_words_do_not_ask_for_a_resort(query: str) -> None:
+    assert not asks_for_resort(tokenize(normalize(query)))
 
 
 def test_dedupe_keeps_stop_twins_but_not_lodging_twins() -> None:
