@@ -188,6 +188,17 @@ describe("placeLabels", () => {
     expect(p.left).toBeGreaterThanOrEqual(0);
   });
 
+  it("says which labels no room was left for, so that none covers another", () => {
+    // room for one row only
+    const low = { ...clear, top: 270, bottom: 305 };
+    const crowd = ["a", "b", "c"].map((id, i) => label(id, 200 + i * 4, 300));
+    const places = placeLabels(crowd, [], low);
+    const shown = crowd.filter((l) => !places.get(l.id)?.covered);
+    expect(shown).toHaveLength(1);
+    // alone it stays, however little room there is
+    expect(placeLabels([crowd[0]], [], low).get("a")?.covered).toBeUndefined();
+  });
+
   it("gives up rather than raise a label out of sight", () => {
     const wall = { left: 0, top: -1000, right: 400, bottom: 190 };
     expect(place([label("a", 150, 200)], [wall])[0]).toMatchObject({

@@ -370,6 +370,10 @@
 [data-map-view="table"] .resort-label {
   pointer-events: auto;
 }
+/* no room for it beside the others (use-table-stage.ts) */
+[data-map-view="table"] .resort-label[data-covered] {
+  visibility: hidden;
+}
 @media (hover: hover) {
   [data-map-view="table"] .resort-label:hover {
     border-color: #29e6ff;

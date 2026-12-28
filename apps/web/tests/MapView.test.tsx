@@ -23,7 +23,21 @@ const h = vi.hoisted(() => {
     canvas: { clientHeight: 800, clientWidth: 400 },
     projected: { x: 200, y: 400 },
     // what react-map-gl's getMap() hands out, for what its ref doesn't pass on
-    raw: { getLayer: (id: string) => ({ id }), setPaintProperty: vi.fn() },
+    raw: {
+      getLayer: (id: string) => ({ id }),
+      setPaintProperty: vi.fn(),
+      on: (name: string, then: () => void) => s.heard.set(name, then),
+      off: () => {},
+      moving: false,
+      isMoving: () => s.raw.moving,
+      getCenter: () => ({ lng: 137.9, lat: 36.66 }),
+      getZoom: () => 12.5,
+      getPitch: () => 60,
+      getBearing: () => 33,
+      getPadding: () => ({ top: 1, right: 2, bottom: 3, left: 4 }),
+    },
+    // what listens on that map
+    heard: new Map<string, () => void>(),
     map: {
       getMap: () => s.raw,
       easeTo: vi.fn(),
@@ -63,7 +77,7 @@ vi.mock("react-map-gl/maplibre", async () => {
       h.pressOnNextCommit = false;
       (p.onMouseDown as () => void)?.();
     });
-    return <div>{p.children}</div>;
+    return <div data-map>{p.children}</div>;
   });
   const Nothing = () => null;
   const Marker = (p: { onClick?: (e: unknown) => void }) =>
@@ -204,6 +218,49 @@ describe("MapView follow camera (Task 67)", () => {
     expect(h.map.easeTo.mock.calls[0][0]).toMatchObject({
       center: [137.86, 36.7],
     });
+  });
+});
+
+// issue #312, U5: MapLibre's own restore leaves the 3D table smeared
+describe("MapView after the system gave its graphics back", () => {
+  const at = { lat: 36.7, lng: 137.84 };
+  const opened = () => {
+    render(view(null, undefined, undefined, { flyTo: at }));
+    act(() => h.props.onLoad({ target: h.map }));
+    expect(h.map.flyTo).toHaveBeenCalledTimes(1);
+    h.map.flyTo.mockClear();
+  };
+  const restored = () => {
+    const old = document.querySelector("[data-map]");
+    act(() => h.heard.get("webglcontextrestored")?.());
+    act(() => h.props.onLoad({ target: h.map }));
+    expect(document.querySelector("[data-map]")).not.toBe(old);
+  };
+  beforeEach(() => {
+    h.map.flyTo.mockClear();
+    h.raw.moving = false;
+  });
+
+  it("is a new map, standing where the old one was left", () => {
+    opened();
+    restored();
+    expect(h.props.initialViewState).toEqual({
+      longitude: 137.9,
+      latitude: 36.66,
+      zoom: 12.5,
+      pitch: 60,
+      bearing: 33,
+      padding: { top: 1, right: 2, bottom: 3, left: 4 },
+    });
+    // the user may have gone on from the place they searched for
+    expect(h.map.flyTo).not.toHaveBeenCalled();
+  });
+
+  it("makes a move again that was cut short", () => {
+    opened();
+    h.raw.moving = true;
+    restored();
+    expect(h.map.flyTo).toHaveBeenCalledTimes(1);
   });
 });
 
