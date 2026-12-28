@@ -11,13 +11,13 @@ type State = "blank" | "inking" | "open";
 /** The blank parchment and its oath; then the map, as ink coming through; then blank again. */
 export function ParchmentReveal({
   initialOpen,
-  resort,
+  keep,
   still,
   children,
 }: {
   initialOpen: boolean;
-  /** the resort of the address, to keep when the page is asked for again */
-  resort: string | null;
+  /** the rest of the address, to keep when the page is asked for again */
+  keep: Record<string, string | null>;
   /** no animation: the map is there at once */
   still: boolean;
   /** given the button that folds the map */
@@ -59,7 +59,12 @@ export function ParchmentReveal({
             for the open map as a plain form does, so that no press is lost. */}
         <form action="/parchment" className="contents">
           <input type="hidden" name="open" value="1" />
-          {resort && <input type="hidden" name="resort" value={resort} />}
+          {Object.entries(keep).map(
+            ([name, value]) =>
+              value && (
+                <input key={name} type="hidden" name={name} value={value} />
+              ),
+          )}
           <button
             ref={unfoldButton}
             type="submit"

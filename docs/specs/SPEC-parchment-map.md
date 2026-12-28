@@ -1,6 +1,6 @@
 # Spec: parchment-map
 
-> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (v1.2, 2026-12-28).
+> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (v1.3, 2026-12-28).
 
 `/parchment`: the valley as a 2D ink map on old paper, with the same live snow as the home page.
 
@@ -45,6 +45,29 @@ change. `pipeline/tests/test_parchment.py` rebuilds the files and compares them.
 Nothing is joined up by hand. A path that can't be shown from the data is left out: the trailhead 大谷原登山口 is only a
 point, as no mapped path in the snapshot connects it.
 
+## A shuttle trip
+
+Two selects, From and To, hold the ten resorts. With both chosen the page asks `/api/bus/journeys` from now in Hakuba, and shows
+the first journey: each ride, the change stop and the wait. Choosing a trip puts a chosen line away, and the reverse.
+
+- **On the map** each ride has its own dash, ink and line name, and the change stop has the wait. `labels.ts` places both after
+  the resorts' names, so they cover none. All of it is there at once.
+- **A ride keeps to its road.** `trip.ts` takes the shape of the ride's `directionId` (`south` is not `south-via-jr`) and cuts it
+  between the two stops, by the line's own order of stops: a road passes some places twice. Without a shape or that order the
+  ride is only in words, which say so. Stops are never joined by a straight line.
+- **In words**, English and Japanese: each ride's line, stops, times, fare and source, the walks and the wait. They are called
+  timetable times, and a `road-estimate` an estimate. A walk between stops is a range, so its slow end is taken: the shorter wait.
+- **Fares are per ride, never a sum.** The operator allows a change within an hour of payment, for fares paid online only, and
+  "free with a pass" has conditions. The words say both and link to the operator's page.
+- **No trip says why**: an error (also without a network), a timetable awaiting review, no service that day, none left, or none
+  between the two. With none left the next service day is
+  one press away, from 08:00. The old trip goes as soon as another is asked for. A first bus that has left is said so.
+- **On a phone it is a trip or a resort's card**, since the card would cover the trip: opening the one closes the other. An
+  address with both shows the trip, which takes two choices to get back and the card one tap. On a wide screen both stay.
+- **Footprints** walk the whole trip twice with a longer pause at a change, then are gone. If a ride can't be drawn there are none.
+
+A road that leaves the sheet, as V1's does south of Jigatake, is cut at the sheet's edge.
+
 ## Moving about
 
 The sheet is to scale with north up. Three levels (whole valley, area, resort) decide what is drawn and named; `labels.ts`
@@ -53,7 +76,9 @@ work. On a phone the valley fills the frame, and a tap on a resort goes to it, a
 
 ## Links
 
-- `?open=1` skips the unfolding. `?resort=<id>` opens that resort's card. They combine.
+- `?open=1` skips the unfolding. `?resort=<id>` opens that resort's card. `?from=<id>&to=<id>` shows the trip
+  between two resorts. They combine, and an unknown id is ignored. A page opened on a resort and a trip
+  shows the resort first, on a phone only the trip.
 - The buttons that open the map are a plain form to `?open=1` until the page's script is there, so an early press isn't lost.
 - The way in is "Parchment map" on the foot of the layers panel. It is a whole page load, so no map or trip state crosses.
 
@@ -63,8 +88,11 @@ At most 350 KB over the wire (gzip) for what is this page's own, on opening. Mea
 320 KB: the bus map 101, the hachures 82, the fonts 57, the lifts, runs and paths 33, and the rest is script, styles and the
 other API answers. The limit was 300 KB before the ground was drawn; the hachures are what goes over it. The finer ones (45 KB)
 come only with the area level.
+The shuttle trip added 5 KB of script, so about 325 KB (2026-12-28). A trip itself is some 3 KB, asked for only once both ends
+are chosen.
 
 ## Checks
 
-`apps/web/tests/parchment.test.tsx`, `apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an
-emulated iPhone, 390 × 844, in CI's own iPhone check) and `pipeline/tests/test_parchment.py`.
+`apps/web/tests/parchment.test.tsx`, `apps/web/tests/parchment-trip.test.tsx` (the trip, with fixed API answers),
+`apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an emulated iPhone, 390 × 844, in CI's own
+iPhone check) and `pipeline/tests/test_parchment.py`.

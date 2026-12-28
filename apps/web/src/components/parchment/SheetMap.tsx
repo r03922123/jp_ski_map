@@ -28,10 +28,12 @@ import {
   useInkLines,
   useInkPlaces,
 } from "./ink-data";
-import { type Name, placeNames, type Side } from "./labels";
-import { boxOf, type Point, pointOf, toSheet } from "./project";
+import { type Name, placeNames, type Rect, type Side } from "./labels";
+import { boxOf, type Point, pointOf, SHEET, toSheet } from "./project";
 import { inkOf } from "./snow-ink";
 import { parchmentWords } from "./strings";
+import { TripInk } from "./TripInk";
+import type { Leg } from "./trip";
 import { useMapView } from "./use-map-view";
 import {
   clampView,
@@ -63,6 +65,14 @@ const PHONE = 768;
 const CARD_PART = 0.5;
 
 export type Stop = { id: string; at: Point; name: string; nameJa: string };
+/** A trip as the sheet shows it: the rides on their roads, and the wait at each change. */
+export type DrawnTrip = {
+  key: string;
+  /** the page was opened on it and on a resort: the resort is what it shows */
+  behindResort: boolean;
+  rides: { line: string; leg: Leg | null }[];
+  waits: { at: Point; text: string }[];
+};
 
 function valleyView(resorts: Resort[]) {
   const points = resorts.flatMap((r) => {
@@ -101,6 +111,7 @@ export function SheetMap({
   routes,
   chosen,
   chosenStops,
+  trip,
   stops,
   still,
 }: {
@@ -113,6 +124,7 @@ export function SheetMap({
   routes: RoutePath[];
   chosen: RoutePath | null;
   chosenStops: Point[] | null;
+  trip: DrawnTrip | null;
   stops: Stop[];
   still: boolean;
 }) {
@@ -159,14 +171,10 @@ export function SheetMap({
       return (f: Frame): View => {
         if (!own.length) return whole(f);
         const box = own.length > 1 ? boxOf(own) : boxAround(own[0], 150);
-        const covered =
-          withCard && window.innerWidth < PHONE
-            ? Math.max(0, f.height - window.innerHeight * (1 - CARD_PART))
-            : 0;
         return fit(
           box,
           f,
-          { left: 26, right: 26, top: 40, bottom: 26 + covered },
+          { left: 26, right: 26, top: 40, bottom: 26 + cardOver(f, withCard) },
           { min: 0.8, max: 2.4 },
         );
       };
@@ -201,6 +209,37 @@ export function SheetMap({
   useEffect(() => {
     cameFrom.current = true;
   }, []);
+
+  // a new trip comes into the frame whole, unless the page was opened on a resort
+  const legs = useMemo(() => trip?.rides.map((r) => r.leg) ?? null, [trip]);
+  const shownTrip = useRef<string | null>(null);
+  const covered = selectedId !== null;
+  useEffect(() => {
+    if (shownTrip.current === (trip?.key ?? null)) return;
+    shownTrip.current = trip?.key ?? null;
+    if (!trip || trip.behindResort) return;
+    const drawnLegs = trip.rides.flatMap((r) => r.leg ?? []);
+    if (!drawnLegs.length) return;
+    const road = boxOf(drawnLegs.flatMap((l) => l.points));
+    const ends = boxOf(
+      drawnLegs.flatMap((l) => [l.stops[0], l.stops[l.stops.length - 1]]),
+    );
+    pendingResort.current.id = null;
+    go((f) => {
+      const room = {
+        left: 40,
+        right: 40,
+        top: 46,
+        bottom: 34 + cardOver(f, covered),
+      };
+      const all = fit(road, f, room, { max: 1.1 });
+      const fits = (road.bottom - road.top) * all.k <= f.height - 80;
+      // a road that leaves the sheet, or is too long for the frame: then its stops of getting on and off
+      return fits && road.bottom < SHEET.height
+        ? all
+        : fit(ends, f, room, { max: 1.1 });
+    });
+  }, [trip, go, covered]);
 
   const goTo = (to: Level) => {
     pendingResort.current.id = null;
@@ -296,6 +335,36 @@ export function SheetMap({
         // the runs lie west of most bases, the open valley floor east
         sides: ["right", "left"],
       });
+    // the trip next: only a resort's name goes before its wait and its lines
+    const spare = placed.map(({ at: on }): Rect => {
+      const { x, y } = at(on);
+      return [x - 9, y - 9, x + 9, y + 9];
+    });
+    for (const [i, w] of (trip?.waits ?? []).entries())
+      add("wait", `${i}`, w.text, w.at, {
+        size: 15,
+        gap: 12,
+        pad: 6,
+        slides: true,
+        sides: AROUND,
+        spare,
+      });
+    for (const [i, { line, leg }] of (trip?.rides ?? []).entries()) {
+      if (!leg) continue;
+      // its name stands anywhere along it, the middle first
+      const spots = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9].map(
+        (part) => leg.points[Math.round(part * (leg.points.length - 1))],
+      );
+      const first = spots.find((p) => inFrame(at(p), frame));
+      if (first)
+        add("ride", `${i}`, line, first, {
+          size: 14,
+          gap: 10,
+          pad: 4,
+          or: spots.map(at),
+          spare,
+        });
+    }
     const height = (p: Place) =>
       drawnLevel !== "valley" && p.m ? `${p.m} m` : undefined;
     for (const p of shownPlaces)
@@ -390,6 +459,7 @@ export function SheetMap({
     return { all: all.filter((n) => n.kind !== "resort"), spots };
   }, [
     placed,
+    trip,
     shownPlaces,
     lines,
     stops,
@@ -407,6 +477,18 @@ export function SheetMap({
     2 * frame.width * px,
     2 * frame.height * px,
   ].join(" ");
+  const lineLegs = useMemo(
+    () =>
+      chosen && chosenStops
+        ? [{ points: chosen.points, stops: chosenStops }]
+        : null,
+    [chosen, chosenStops],
+  );
+  // only a trip drawn from end to end is walked: feet don't jump over a ride
+  const tripLegs = useMemo(
+    () => (legs?.every((l) => l !== null) ? legs : null),
+    [legs],
+  );
   // a zoom step of its own, so that a small move doesn't start the walk again
   const walkPx = 2 ** (-Math.round(Math.log2(Math.min(2, drawn.k)) * 2) / 2);
 
@@ -461,8 +543,10 @@ export function SheetMap({
               routes={routes}
               chosen={chosen}
               stops={chosenStops}
+              faded={trip !== null}
               px={px}
             />
+            {legs && <TripInk legs={legs} px={px} />}
             <InkSymbols
               places={shownPlaces}
               stops={stops}
@@ -490,13 +574,22 @@ export function SheetMap({
               );
             })}
           </svg>
-          {chosen && chosenStops && !still && (
+          {trip && tripLegs && !still && (
+            <Footprints
+              key={trip.key}
+              id="trip"
+              legs={tripLegs}
+              rounds={2}
+              viewBox={viewBox}
+              px={walkPx}
+            />
+          )}
+          {chosen && lineLegs && !still && (
             // a key of its own: another line or direction starts from its first step
             <Footprints
               key={`${chosen.routeId} ${chosen.points.length} ${chosen.points[0]?.x}`}
-              routeId={chosen.routeId}
-              points={chosen.points}
-              stops={chosenStops}
+              id={chosen.routeId}
+              legs={lineLegs}
               viewBox={viewBox}
               px={walkPx}
             />
@@ -638,6 +731,11 @@ const RANK: Record<Place["kind"], number> = {
   peak: 4,
   end: 5,
 };
+/** How much of the frame's foot a resort's card covers. */
+const cardOver = (f: Frame, card: boolean) =>
+  card && window.innerWidth < PHONE
+    ? Math.max(0, f.height - window.innerHeight * (1 - CARD_PART))
+    : 0;
 const centreOf = (f: Frame): Point => ({ x: f.width / 2, y: f.height / 2 });
 const away = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const boxAround = (p: Point, r: number) => ({
@@ -652,6 +750,8 @@ function halfway(d: string): Point {
   const [a, b] = points;
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
+const inFrame = (p: Point, f: Frame) =>
+  p.x >= 0 && p.y >= 0 && p.x <= f.width && p.y <= f.height;
 /** A river's name stands on the part of it that is in sight, near the frame's middle. */
 function middleOf(
   points: Point[],
@@ -661,7 +761,7 @@ function middleOf(
   let best: { off: number; p: Point } | null = null;
   for (const p of points) {
     const s = at(p);
-    if (s.x < 0 || s.y < 0 || s.x > frame.width || s.y > frame.height) continue;
+    if (!inFrame(s, frame)) continue;
     const off = Math.hypot(s.x - frame.width / 2, s.y - frame.height * 0.45);
     if (!best || off < best.off) best = { off, p };
   }
