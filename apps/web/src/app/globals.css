@@ -342,6 +342,19 @@
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
+[data-map-view="field"] .resort-label {
+  position: relative;
+  transform: translateY(calc(-1 * var(--lift, 0px)));
+}
+[data-map-view="field"] .resort-label::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 100%;
+  left: 50%;
+  height: var(--lift, 0px);
+  border-left: 1px solid #254e65;
+}
 /* on the table a resort is projected, not pinned: a lit ring on the model, a beam up from it
    (--lift: use-table-stage.ts) and its name in the air. Amber is for the picked one alone */
 [data-map-view="table"] .resort-label {
@@ -371,7 +384,7 @@
   pointer-events: auto;
 }
 /* no room for it beside the others (use-table-stage.ts) */
-[data-map-view="table"] .resort-label[data-covered] {
+.resort-label[data-covered] {
   visibility: hidden;
 }
 @media (hover: hover) {
@@ -571,7 +584,7 @@
 .resort-label[data-waiting] {
   visibility: hidden;
 }
-[data-map-tiles="true"] .resort-label[data-waiting] {
+[data-map-tiles="true"] .resort-label[data-waiting]:not([data-covered]) {
   animation: resort-label-late 0s 8s forwards;
 }
 @keyframes resort-label-late {

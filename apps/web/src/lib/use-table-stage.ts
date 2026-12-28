@@ -7,6 +7,7 @@ import {
   type Box,
   LIGHT_CHANGED,
   moveTooSlow,
+  placeFieldLabels,
   placeLabels,
   setTableLook,
   type TableLook,
@@ -72,7 +73,7 @@ function clearTable(map: MapLibreMap): () => void {
 const BEAM_PX = 22;
 
 /** Moves the resort labels off each other, a thin line down to each one's place. */
-function raiseLabels(map: MapLibreMap): () => void {
+function raiseLabels(map: MapLibreMap, table: boolean): () => void {
   const box = map.getContainer();
   const lay = () => {
     const labels = Array.from(
@@ -84,11 +85,23 @@ function raiseLabels(map: MapLibreMap): () => void {
       return {
         id: el.dataset.resortMarker as string,
         x: (r.left + r.right) / 2,
-        y: r.bottom - BEAM_PX,
+        y: r.bottom - (table ? BEAM_PX : 0),
+        picked: el.getAttribute("aria-pressed") === "true",
         w: el.offsetWidth,
         h: el.offsetHeight,
       };
     });
+    if (!table) {
+      const places = placeFieldLabels(at, box.getBoundingClientRect());
+      for (const el of labels) {
+        const place = places.get(el.dataset.resortMarker as string);
+        el.toggleAttribute("data-covered", !!place?.covered);
+        const lift = `${place?.lift ?? 0}px`;
+        if (el.style.getPropertyValue("--lift") !== lift)
+          el.style.setProperty("--lift", lift);
+      }
+      return;
+    }
     // not the folding attribution, which lies over the labels only at first; the one that stays,
     // on a wide screen, ends the room below
     const credits =
@@ -160,7 +173,7 @@ function raiseLabels(map: MapLibreMap): () => void {
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["style"],
+    attributeFilter: ["style", "aria-pressed"],
   });
   // the legend card comes and goes beside the map
   const shell = box.closest("main");
@@ -174,7 +187,7 @@ function raiseLabels(map: MapLibreMap): () => void {
       el.removeAttribute("data-covered");
       el.style.removeProperty("--lift");
       el.style.removeProperty("--slide");
-      if (el.parentElement) el.parentElement.style.zIndex = "1";
+      if (table && el.parentElement) el.parentElement.style.zIndex = "1";
     }
   };
 }
@@ -266,9 +279,10 @@ export function useTableStage(
   }: { styleReady: boolean; on: boolean; look: TableLook },
 ) {
   useEffect(() => {
-    const map = styleReady && on ? mapRef.current?.getMap() : null;
+    const map = styleReady ? mapRef.current?.getMap() : null;
     if (!map) return;
-    const undo = [clearTable(map), raiseLabels(map)];
+    if (!on) return raiseLabels(map, false);
+    const undo = [clearTable(map), raiseLabels(map, true)];
     return () => {
       for (const f of undo) f();
     };
