@@ -24,6 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [2026-12-26] — Fix round from physical tests
 
 ### Fixed
+- **Whole names in the route panel**: a long From or To takes two lines instead of being cut, and so do the walk times in the resort list. The Japanese page shows Japanese names there.
+- **Remove destination** goes back to one search bar and the place's card, also in a trip begun with Plan route.
 - **New snow is what the resort reports** ([#261](https://github.com/r03922123/jp_ski_map/pull/261)). The model's figure stands in only when there is no report, muted and marked "est.". A resort has one report time on its map label, in the lists and on its card. Lifts running and lifts in the catalogue no longer share a label.
 - **Back to the whole valley** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): the Table button and "Remove destination" fly back to it.
 - **A start for every trip** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): any place or resort card can set My hotel, and without one "Use my location" is offered under the empty box.

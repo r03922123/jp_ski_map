@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { type Messages, useI18n } from "@/lib/i18n";
+import { shownName } from "@/lib/place-name";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
@@ -194,7 +195,7 @@ export function SearchBox({
   category?: SearchCategory | null;
   onCategoryChange?: (next: SearchCategory | null) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const touch = useCoarsePointer();
   const [text, setText] = useState("");
   const [internalCategory, setInternalCategory] =
@@ -311,7 +312,8 @@ export function SearchBox({
 
   function choose(s: Suggestion) {
     // committed first: on touch the blur() below runs the draft rule, which must keep the pick
-    committed.current = s.name;
+    const name = shownName(s, locale, t);
+    committed.current = name;
     onSelect(s);
     // a touch screen's keyboard would stay up over the results (the rows keep the box
     // focused while pressed): let go, as Google Maps does; a desktop keeps focus
@@ -320,7 +322,7 @@ export function SearchBox({
     rememberRecent(s);
     setRecent(loadRecent());
     setTyped(false);
-    setText(s.name);
+    setText(name);
     setOpen(false);
     setActive(-1);
   }
@@ -398,7 +400,7 @@ export function SearchBox({
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         placeholder={placeholder}
-        className={`w-full rounded-full border bg-background py-2 ${text ? "pr-10" : "pr-2"} text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen || searchIcon ? "pl-9" : "pl-4"}`}
+        className={`peer w-full rounded-full border bg-background py-2 text-ellipsis ${text ? "pr-10" : "pr-2"} not-focus:text-transparent text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden ${surfaceOpen || searchIcon ? "pl-9" : "pl-4"}`}
         value={text}
         onChange={(e) => {
           setTyped(true);
@@ -419,6 +421,19 @@ export function SearchBox({
         }}
         onKeyDown={onKeyDown}
       />
+      {/* at rest a name too long for one line takes two, which an input cannot do */}
+      {text && (
+        <span
+          aria-hidden="true"
+          data-box-text
+          className={cn(
+            "pointer-events-none absolute inset-y-0 right-10 flex items-center text-sm peer-focus:hidden",
+            surfaceOpen || searchIcon ? "left-9" : "left-4",
+          )}
+        >
+          <span className="line-clamp-2 break-words leading-4">{text}</span>
+        </span>
+      )}
       {surfaceOpen ? (
         <button
           type="button"

@@ -446,6 +446,7 @@ export const ja: Messages = {
   addWord: "追加",
   doneWord: "完了",
   droppedPin: "指定した地点",
+  chosenPlace: "選択した場所",
   goHere: "ここへ行く",
   startHere: "ここから出発",
   addStop: "経由地に追加",

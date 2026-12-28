@@ -453,6 +453,7 @@ export const en = {
   addWord: "Add",
   doneWord: "Done",
   droppedPin: "Dropped pin",
+  chosenPlace: "Chosen place",
   goHere: "Go here",
   startHere: "Start here",
   addStop: "Add stop",

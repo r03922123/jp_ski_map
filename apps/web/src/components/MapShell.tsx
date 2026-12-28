@@ -62,6 +62,7 @@ import { useI18n } from "@/lib/i18n";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
+import { shownName, startName } from "@/lib/place-name";
 import { firstSunnyHour, type Projection } from "@/lib/projection";
 import { useRegion } from "@/lib/region";
 import {
@@ -409,6 +410,15 @@ export function MapShell() {
     }
   };
   // nowhere to go is the whole valley on the table again, also with a start
+  const removeDestination = () => {
+    clearTo();
+    // From alone is one bar and its card again (SPEC-web-app v1.13 rule 4), also when the two
+    // boxes came from Plan route. With no start the trip is still being planned
+    if (!origin) return;
+    setRouteSetup(false);
+    setMapEndpoint(null);
+    focusTripHeader();
+  };
   const clearTo = () => {
     edit({ type: "destinationCleared" });
     card.close();
@@ -491,7 +501,12 @@ export function MapShell() {
           type: "startSet",
           start: {
             by: "pin",
-            pin: { coord: stop.coord, name: stop.name, id: stop.stopId },
+            pin: {
+              coord: stop.coord,
+              name: stop.name,
+              nameJa: stop.nameJa,
+              id: stop.stopId,
+            },
           },
         });
       else
@@ -502,6 +517,7 @@ export function MapShell() {
             kind: "stop",
             coord: stop.coord,
             name: stop.name,
+            nameJa: stop.nameJa,
           },
         });
     },
@@ -580,11 +596,17 @@ export function MapShell() {
   const homeStart = homeGeo
     ? { coord: homeGeo, name: t.yourLocation }
     : hotel
-      ? { id: hotel.id, coord: hotel.coord, name: hotel.name }
+      ? {
+          id: hotel.id,
+          coord: hotel.coord,
+          name: hotel.name,
+          nameJa: hotel.nameJa,
+        }
       : {
           id: HAKUBA_STATION.id,
           coord: HAKUBA_STATION.coord,
-          name: locale === "ja" ? HAKUBA_STATION.nameJa : HAKUBA_STATION.name,
+          name: HAKUBA_STATION.name,
+          nameJa: HAKUBA_STATION.nameJa,
         };
   const busFromHome = () => {
     edit({ type: "startSet", start: { by: "pin", pin: homeStart } });
@@ -860,7 +882,9 @@ export function MapShell() {
                   onCategoryChange={setSearchCategory}
                   // the top card reads From → To (BC-L1): never blank while there is a start
                   label={
-                    explorePlace?.name ?? searchLabel ?? fromPlace?.name ?? null
+                    explorePlace
+                      ? shownName(explorePlace, locale, t)
+                      : startName(searchLabel, fromPlace, locale, t)
                   }
                   labelId={explorePlace?.id}
                   onSelect={(place) => {
@@ -892,7 +916,7 @@ export function MapShell() {
                     setMapEndpoint(null);
                     edit({ type: "destinationChosen", place });
                   }}
-                  onClear={clearTo}
+                  onClear={removeDestination}
                 />
               }
               onClose={() => closeRouteSetup("cancel")}
@@ -907,7 +931,9 @@ export function MapShell() {
                 origin === null && (
                   <StartOffers
                     hotel={
-                      hotel && hotel.id !== toPlace?.id ? hotel.name : null
+                      hotel && hotel.id !== toPlace?.id
+                        ? shownName(hotel, locale, t)
+                        : null
                     }
                     onHotel={() => {
                       if (hotel)
@@ -1018,6 +1044,7 @@ export function MapShell() {
                   point: {
                     coord: place.coord,
                     name: place.name,
+                    nameJa: place.nameJa,
                     id: place.kind === "pin" ? null : place.id,
                   },
                 });
@@ -1135,9 +1162,9 @@ export function MapShell() {
                   onlyResortId={onlyResortId}
                   place={
                     busPlace && {
-                      name: busPlace.name,
+                      name: shownName(busPlace, locale, t),
                       result: busResults.toPlace,
-                      onClear: clearTo,
+                      onClear: removeDestination,
                     }
                   }
                   journeys={busResults.journeys}

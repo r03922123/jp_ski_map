@@ -25,6 +25,7 @@ export type TripData = {
 const resortPlace = (resort: Resort, coord: Coord): PlaceInput => ({
   id: resort.id,
   name: resort.name.en,
+  nameJa: resort.name.ja,
   coord,
   kind: "resort",
 });
@@ -49,6 +50,7 @@ export function shownTrip(
     ? (placeAt(savedState, point.coord) ?? {
         id: point.id ?? pinId(point.coord), // so swapping keeps the place in the link
         name: point.name ?? "Chosen place",
+        nameJa: point.nameJa,
         coord: point.coord,
         kind: "pin",
       })
