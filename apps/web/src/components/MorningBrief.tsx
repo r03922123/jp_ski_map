@@ -208,13 +208,14 @@ export function MorningBrief({
           src={MOUNTAINS[pick ?? VALLEY]?.src}
           className="block h-72 w-full object-cover object-[50%_35%]"
         />
-        <div className="absolute top-3 left-3">
+        {/* ends 12px before Share: the Japanese "no pick" is as wide as a phone */}
+        <div className="absolute top-3 right-17 left-3">
           {picked && (
             <p className="m-0 mb-2 w-fit rounded bg-[#050c16d9] px-2.5 py-1 font-bold text-[#7fefff]">
               {old ? t.briefOld.powderPick : t.powderPick}
             </p>
           )}
-          <h2 className="m-0 w-fit rounded bg-[#ffd9a6] px-3 py-1 text-2xl font-extrabold text-[#14181f]">
+          <h2 className="m-0 w-fit rounded bg-[#ffd9a6] px-3 py-1 text-2xl font-extrabold text-balance text-[#14181f] [word-break:auto-phrase]">
             {pick ? nameOf(pick) : old ? t.briefOld.noPick : t.noPick}
           </h2>
         </div>
