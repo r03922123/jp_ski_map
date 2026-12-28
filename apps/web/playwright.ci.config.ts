@@ -12,11 +12,18 @@ import base from "./playwright.config";
 const ON_THE_TABLE = [
   "3d-toggle.spec.ts",
   "loading-and-edges.spec.ts",
+  "table-context.spec.ts",
   "table-lines.spec.ts",
   "table-slow.spec.ts",
   "whole-valley.spec.ts",
 ];
-const ON_AN_IPHONE = ["iphone.spec.ts", "share-phone.spec.ts"]; // a check of its own, to say which width is green
+const ON_AN_IPHONE = [
+  "iphone.spec.ts",
+  "live-cams-phone.spec.ts",
+  "parchment-phone.spec.ts",
+  "share-phone.spec.ts",
+  "table-phone.spec.ts",
+]; // a check of its own, to say which width is green
 const NOT_HERE = [
   "table.spec.ts", // times the camera and the frames: 5 of 16 miss their limits without a GPU
   "map-look.spec.ts", // these three compare with pictures taken on macOS

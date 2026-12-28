@@ -278,7 +278,7 @@ Success means:
 1. **One bar** while there is no destination: one rounded box with a search icon, ✕ while typing, and ★ Saved beside it.
 2. **Place card** under the bar whenever there is a start and no destination: Directions (primary), Ski, Food, Konbini, Save. A search still sets the start at once, so the rider, the resort ETAs and the link behave as before. Ski, Food and Konbini pick the destination list in the sheet. Save is the star for that place. In Bus the card has only Directions and Save, because Bus has no food or konbini list and already lists resorts. *Amended 2026-11-25 (v1.34):* Directions and Save only, in every mode.
 3. **Directions** moves the place to To and empties From. A resort becomes the selected resort; anything else a named destination.
-4. **Two bars** once there is a destination, in every mode. From and To have equal width. A rail on the left: the rider at From (the same icon the map draws at the start), dots, and the map's flag at To. ⇅ stands on the right, disabled until both ends exist; v1.10 and v1.11 otherwise stand. ✕ on To with a start set returns to one bar and the card.
+4. **Two bars** once there is a destination, in every mode. From and To have equal width. A rail on the left: the rider at From (the same icon the map draws at the start), dots, and the map's flag at To. ⇅ stands on the right, disabled until both ends exist; v1.10 and v1.11 otherwise stand. ✕ on To with a start set returns to one bar and the card, also when the two bars came from Plan route (v1.42).
 5. **Under the boxes**, a row with ⊕ "Add destination" (Drive and Walk; it replaces "Add stop" in the sheet and opens the same empty stop box), the destination's Save star, and ★ Saved. On a landscape phone (under 480 px tall) the row sits beside the boxes, since a third row would leave no map. A pin card that would reach under this taller card opens below its pin.
 6. **Bus's To box** shows the lodging or place, else the chosen bus's resort, else the resort that is selected or was sent there from Saved.
    - A place chosen there asks `/api/bus/to-place`, as a swap does.
@@ -332,13 +332,18 @@ battery) avoids putting the search bar under the notch, so no safe-area work is 
 the splash background, PNG icons 192 and 512), `app/icon.tsx` and `app/apple-icon.tsx` drawing the idle rider
 sprite on navy, and `metadata.appleWebApp` so iOS opens the home-screen icon as an app.
 
+*Amended 2026-12-28 (the owner's ask):* the icons are the Instagram picture (@hakubaskimap: mountains on a contour-map
+table), not the rider. They are PNG files: `app/apple-icon.png`, `app/icon.png` and `app/favicon.ico` for `<head>`,
+`public/icons/` for the manifest, whose maskable icon is the picture at 80% on its own navy. The names, the splash
+background and the other metadata stay.
+
 **Known limit.** iOS keeps a home-screen app's storage apart from Safari's, so saved places made in Safari
 don't appear in the home-screen app (and the reverse).
 
 **Done when.**
 - [ ] vitest: the manifest has `display: "standalone"`, `start_url: "/"` and a 192 and a 512 PNG icon whose
-  `src` the icon route serves.
-- [ ] On the dev server: `/manifest.webmanifest`, `/icon/192`, `/icon/512` and the apple icon return 200 with the
+  `src` is a file of that size.
+- [ ] On the dev server: `/manifest.webmanifest`, the icons it lists and the apple icon return 200 with the
   right content type and size; `<head>` has the manifest link, `apple-touch-icon` and
   `mobile-web-app-capable`.
 - [ ] CI checks pass and the production smoke test passes after deploy.
@@ -798,3 +803,99 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
    Japanese words on one line.
 
 **Done when** `apps/web/e2e/loading-and-edges.spec.ts` passes.
+
+## v1.40: One walk, one time and distance (2026-12-28, defect on production)
+
+**The defect.** Happo-One to Goryu read "1 h 5 min · 5.5 km", then "58 min · 4.9 km". Both were right, for two entrances:
+Escal Plaza, listed first, and Iimori, the nearest. Walk was routed to the first until the ranking answered, seconds
+later. With a ranking filter that left Goryu out, it stayed on the first.
+
+1. A walk to a resort ends at its entrance nearest on foot from the start. `/api/matrix` says which, asked for that resort
+   alone, so the ranking's filters don't decide it (this replaces v1.33 rule 2's "the ranking's nearest").
+2. Until it answers there is no route, marker or time: the panel says "Finding route…". If it fails, the walk goes to the
+   first entrance. With the start cleared, the flag stays at the entrance it was at, so the map doesn't move.
+3. The panel, the Walk tab, the map's chip and the arrival time read the same route, in Bus mode too for the tab. The
+   ranked list's walk times come from the same engine.
+
+**Done when** `apps/web/e2e/route.spec.ts` ("one walk shows one time and distance") sees one figure from the first to the
+last, with a filter and without.
+
+## v1.41: Trips with a change of bus (2026-12-28, defect on production)
+
+**The defect.** `/api/bus/journeys` had answered with changes since 27 December, and the app never asked it. Hakuba Cortina
+to Jigatake said "No more shuttles to this resort", though V2 and then V1 get there.
+
+1. With a destination in Bus mode, the app also asks `/api/bus/journeys`, with the same start, time and free-only box.
+2. **With a change of bus** lists up to three trips that change: all of them when no direct bus goes, else only those that
+   arrive before the soonest direct one. The first is open, with each line, stop, time and change.
+3. "No more shuttles" is said only once both answers are empty. While the second is on its way, or if it fails, the panel
+   says that and no more than "No direct shuttle".
+4. A walk from or to the address shows `durationS`, the same time as everywhere else. A walk between two buses shows the
+   slow end of its range, "up to", because the trip is planned on it.
+5. "≈" marks a road-time estimate, as on a direct bus.
+
+**Not in it:** drawing these trips on the map, and Start. They are read, not selected.
+
+**Done when** `apps/web/e2e/bus-changes.spec.ts` shows the trip from the live timetables, in English and Japanese.
+
+## v1.42: Whole names in the route panel (2026-12-28, audit #312, U1 and U6)
+
+**The defects.** From and To cut a long name with no sign of it ("White Resort HAKUBA SANOSAKA" needs 262 px of 180 on a
+390 px phone), and showed English names on the Japanese page. The list cut "~ 43 min walk". Remove destination, in a trip
+begun with Plan route, left two boxes.
+
+1. A search box that isn't focused shows its text on two lines when one is too short, and an ellipsis after that. While
+   it is focused it is an ordinary input. The stops, the route's "via …" and the resort list's names and walk times wrap
+   the same way.
+2. From, To, the stops and the place card name a place in the page's language when it has a Japanese name, and follow the
+   language button. A place's `name` stays as it is, since buses and links are matched by it. A place saved before this
+   version has no Japanese name and keeps the one it was saved with.
+3. Remove destination with a start set closes Plan route's two boxes, and an armed map picker with them. With no start the
+   two boxes stay. The browser's Back still undoes one step: it empties To and leaves the boxes.
+
+**Done when** `apps/web/e2e/journeys/route-panel.spec.ts` passes on a laptop and at 390×844.
+
+## v1.43: A script that doesn't arrive (2026-12-28, issue #312 R1)
+
+**The defect.** React starts only once all 14 scripts named in the HTML have run. With any one of them refused (production
+answers 403 now and then, R16), the page stayed on "Loading the mountains…" for ever, and `error.tsx` never showed.
+
+1. A small script inside the HTML (`apps/web/src/lib/boot-watchdog.ts`) needs no other file. When a script fails before
+   the app runs, it reloads the page **once**. If that fails too, it shows "The map didn't load" with a Reload button, in
+   English and Japanese at once.
+2. `sessionStorage` remembers the reload until the app has started. Without that memory, or offline, the button comes at
+   once: never a second automatic reload.
+3. A script that never answers counts as failed after 60 s in which no other script arrived; a page that has loaded
+   everything and still hasn't started, after 20 s. Only seconds with the tab visible and the page responsive count.
+   If the app starts after all, the screen goes away.
+4. It acts on the map page alone. `/parchment`, `/today` and the others are as they were.
+5. The map's own scripts load after React starts, so `error.tsx` reports those. Its "Try again" did nothing for them:
+   on the map page it now reloads.
+
+How close a healthy load came to the limits (production build, Chromium, the slower of 1280×720 and 390×844):
+
+| Load | App starts | Longest silence while loading (limit 60 s) | After the load event (limit 20 s) |
+|---|---|---|---|
+| CPU 20× slower | 9.2 s | 1 s | 3 s |
+| 400 kbps, 400 ms, CPU 6× | 8.5 s | 1 s | 0 s |
+| 100 kbps, 800 ms, CPU 6× | 30 s | 4 s | 0 s |
+| 50 kbps, 1 s, CPU 6× | 58 s | 10 s | 0 s |
+
+**Done when** `apps/web/e2e/boot-watchdog.spec.ts` passes.
+
+## v1.44: Japanese all the way, and the changelog (2026-12-28, audit issue 312, U2 and U4)
+
+1. What the app writes itself is in `en.ts` and `ja.ts`, MapLibre's button names and the credits' labels included
+   (`use-map-language.ts`). A change of language changes them on the map that is there: MapLibre takes its `locale` only
+   when a map is made, and a new map would lose the view.
+2. **English on purpose in Japanese:**
+   - `3D`, which is the Japanese word too. The looks Alpine, Relief and Sport are アルペン, 起伏 and スポーツ.
+   - Copernicus' notice, in the credits and on `/today`: its licence wants the sentence as it is. `/today` says in
+     Japanese, before it, what the terrain is made from.
+   - Names of sources, stops and places that have no Japanese name in the data, and the share cards (SPEC-share-cards).
+   - `/privacy`, and the tools' descriptions on `/connect`, which come from the MCP registry.
+3. `/changelog` is `CHANGELOG.md`, read when the page is built. Its link is on the foot of the layers panel, beside the
+   parchment map's. The Japanese is in `apps/web/src/lib/i18n/changelog-ja.ts`, by the English line it translates: a new
+   or reworded line shows in English, and the page says so, until its Japanese is added.
+
+**Done when** `apps/web/e2e/japanese.spec.ts` passes on a laptop and on a phone.

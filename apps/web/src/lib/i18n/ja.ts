@@ -22,6 +22,7 @@ export const ja: Messages = {
   searching: "検索中…",
   searchUnavailable:
     "現在検索できません。Googleマップのリンクを貼るか、地図をタップしてください。",
+  restoreSpelling: (text: string) => `「${text}」で検索し直す`,
   noMatches:
     "一致する場所がありません。住所やマップリンクを貼るか、地図をタップしてください。",
   noMatchesTouch:
@@ -61,6 +62,8 @@ export const ja: Messages = {
 
   // Map controls & layers
   mapLayers: "地図レイヤー",
+  parchmentMap: "羊皮紙の地図",
+  changelog: "更新履歴",
   layersOn: (n: number) => `${n}件のレイヤーを表示中`,
   onTheMap: "地図に表示",
   mapLook: "地図の見た目",
@@ -68,6 +71,32 @@ export const ja: Messages = {
   liftLines: "リフト・コース",
   cams: "ライブカメラ",
   view3D: "3D",
+  mapStyles: { Alpine: "アルペン", Relief: "起伏", Sport: "スポーツ" },
+  mapCredits: {
+    runs: "コース",
+    snow: "雪",
+    shuttle: "シャトル",
+    places: "場所",
+    licences: "ライセンス",
+    terrain: "地形",
+  },
+  mapLibre: {
+    "AttributionControl.ToggleAttribution": "地図の出典を表示・非表示",
+    "Map.Title": "地図",
+    "Marker.Title": "地図のマーカー",
+    "NavigationControl.ResetBearing":
+      "ドラッグで地図を回転、クリックで北を上に戻す",
+    "NavigationControl.ZoomIn": "拡大",
+    "NavigationControl.ZoomOut": "縮小",
+  },
+  riderAvatar: "ライダーのアバター",
+  yourPosition: "現在地",
+  busWord: "バス",
+  stopNamed: (n: number, name: string) => `経由地${n}: ${name}`,
+  liveCamsAt: (resort: string, n: number) =>
+    `${resort}のライブカメラ（${n}台）`,
+  routeChip: (selected: boolean, time: string) =>
+    `${selected ? "選択中の経路" : "別の経路"}、${time}`,
   viewTable: "立体",
   viewField: "平面",
   toTable: "谷全体の立体模型",
@@ -78,6 +107,7 @@ export const ja: Messages = {
   summitTemps: "山頂の気温",
   wind: "風",
   mostNewSnow: "本日の新雪の最多（スキー場報告）",
+  mostNewSnowOld: "最終報告での新雪の最多",
   mostNewSnowModel: "新雪の最多（過去24時間、モデル推定）",
   sunUp: (deg: number) => `太陽高度 ${deg}°`,
   panelsBack: "検索・今日",
@@ -165,6 +195,7 @@ export const ja: Messages = {
   chipMyHotel: "宿泊先",
   setAsHotel: "宿泊先に設定",
   todaysSnow: "本日の積雪",
+  lastSnow: "最終報告の積雪",
   topResortsBySnow: "積雪トップのスキー場",
   openNow: "営業中",
   closedNow: "クローズ",
@@ -213,10 +244,12 @@ export const ja: Messages = {
 
   // Resort details & Snow contract (T1)
   kindReported: "スキー場報告",
+  kindUpdated: "更新",
   kindModel: "モデル推定",
   kindForecast: "予報",
   olderThan90Min: "90分以上前の情報",
   newSnowToday: "本日の新雪",
+  newSnowOldDay: "新雪（以前の報告）",
   newSnow24h: "24時間の新雪",
   newSnowWord: "新雪",
   estimateNote: (label: string) =>
@@ -342,13 +375,15 @@ export const ja: Messages = {
   timeAtStop: "滞在時間",
   showOnMap: "地図",
   meetHere: "ここで集合",
+  meetLine: (when: string, name: string) =>
+    `待ち合わせ ${when}（日本時間）· ${name}`,
   meetAtPlace: (name: string) => `${name}で集合`,
   website: "公式サイト",
   addToWalkingRoute: "徒歩ルートに追加",
   connectAiAssistant: "AIアシスタントと連携",
 
   // Offline (T5)
-  offlineCachedAsOf: (hhmm: string) => `オフライン · ${hhmm}時点のデータ`,
+  offlineSnowAsOf: (when: string) => `オフライン · 積雪情報 ${when}`,
   offlineNoTimestamp: "オフライン · 保存データを表示中",
 
   // /connect page (T2)
@@ -404,18 +439,28 @@ export const ja: Messages = {
   briefTitle: "今朝の白馬",
   powderPick: "今日のパウダーピック",
   noPick: "今日のピックはありません",
+  briefOld: {
+    title: "白馬の朝のレポート",
+    powderPick: "パウダーピック",
+    noPick: "ピックなし",
+    order: "新雪の多い順、同じなら運行リフトの多い順。",
+  },
   noPickWhy: (why, n) =>
-    why === "no_new_snow"
-      ? "今日の新雪を発表したスキー場はありません"
-      : n === 0
-        ? "今日の新雪はまだ発表されていません"
-        : `今日の新雪を発表したのはまだ${n}か所だけです`,
+    why === "only_closed"
+      ? "今日の新雪を発表したのはクローズ中のスキー場だけです"
+      : why === "no_new_snow"
+        ? "今日の新雪を発表したスキー場はありません"
+        : n === 0
+          ? "今日の新雪はまだ発表されていません"
+          : `今日の新雪を発表したのはまだ${n}か所だけです`,
   briefOrder: (n, total) =>
     `${total}か所中${n}か所が今日の新雪を発表。新雪の多い順、同じなら運行リフトの多い順。`,
   briefNumbers: { newSnow: "今日の新雪", depth: "積雪", lifts: "運行リフト" },
   notReported: "発表なし",
   readingReports: "積雪情報を読み込み中…",
   briefFailed: "積雪情報を読み込めません。数分後にもう一度お試しください。",
+  runsLiftsCredit: "コース・リフト",
+  terrainCredit: "地形は Copernicus WorldDEM-30 を加工して作成しています：",
   openTheMap: "地図を開く",
   seeOnMap: (name) => `${name}を地図で見る`,
   cardFailed: "カードを作成できませんでした。接続を確認してください。",
@@ -442,6 +487,7 @@ export const ja: Messages = {
   addWord: "追加",
   doneWord: "完了",
   droppedPin: "指定した地点",
+  chosenPlace: "選択した場所",
   goHere: "ここへ行く",
   startHere: "ここから出発",
   addStop: "経由地に追加",
@@ -516,6 +562,15 @@ export const ja: Messages = {
       : "本日この時刻以降の便はありません。",
   noneToResort: (free: boolean) =>
     `この時刻以降、このスキー場への${free ? "無料" : ""}シャトルはありません。`,
+  withAChange: "乗り換えあり",
+  changesCount: (n: number) => `乗り換え${n}回`,
+  changeHere: (time: string, stop: string) => `${stop}で乗り換え: ${time}`,
+  changeOnFoot: (time: string, stop: string, walk: string) =>
+    `乗り換え: ${time}（${stop}まで徒歩で最長${walk}）`,
+  findingChanges: "乗り換えのある行き方を検索中…",
+  changesFailed: "乗り換えのある行き方を確認できませんでした。",
+  noDirectToResort: (free: boolean) =>
+    `この時刻以降、このスキー場への${free ? "無料の" : ""}直通シャトルはありません。`,
   noneToPlace: (free: boolean) =>
     `この時刻以降、この場所への${free ? "無料" : "直通"}シャトルはありません。`,
   shuttlesToResorts: "スキー場行きシャトル",
@@ -738,10 +793,36 @@ export const ja: Messages = {
     "Claude のディレクトリで jie-hong-lin の Hakuba Ski Map を探し、サインインして追加し、「Try in chat」を選びます。サーバー URL は不要です。",
   claudeTourNote:
     "2027年1月20日の場合、上の便は 8:14 発 8:19 着（日本時間）です。ご利用日の時刻表をご確認ください。",
-  liveCamsOf: (resort: string) => `${resort} · ライブカメラ`,
+  liveCamsOf: (resort: string) => `${resort} · カメラ`,
+  camLiveNow: "ライブ配信中",
+  camConnecting: "カメラに接続中…",
+  camUnavailable: "現在、映像を取得できません",
+  camUnavailableHint: "配信が止まっているか、カメラに接続できません。",
+  openCameraSource: "配信元のページを開く ↗",
   cameraFeeds: "カメラ一覧",
   openCamera: (name: string) => `${name}を開く ↗`,
   viaSource: (host: string) => `提供: ${host}`,
   startingPoint: "出発地",
+
+  // Error page
+  errorTitle: "問題が発生しました",
+  errorBody:
+    "地図が停止しました。案内中だった場合は、道路と周囲の安全を確認してから、もう一度お試しください。",
+  errorRef: (digest: string) => `エラー番号: ${digest}`,
+
+  // Changelog
+  changelogIntro: "白馬スキーマップの変更点を新しい順に掲載しています。",
+  changelogEnglish: "日本語訳がまだない項目は英語で表示しています。",
+  changelogSource: "GitHub の CHANGELOG.md（英語）",
+  changelogUnreleased: "最新",
+  changelogKinds: {
+    Added: "追加",
+    Changed: "変更",
+    Fixed: "修正",
+    Removed: "削除",
+    Deprecated: "廃止予定",
+    Security: "セキュリティ",
+    Documentation: "ドキュメント",
+  },
   pickEndpoint: "地図で地点を選ぶ",
 };

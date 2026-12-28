@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import type { components, operations } from "@/lib/api-types";
 import type { Locale } from "@/lib/i18n";
-import { recordCacheTimestamp } from "@/lib/offline";
+import { isStale } from "@/lib/snow-source";
 
 export type Resort = components["schemas"]["Resort"];
 export type Route = components["schemas"]["Route"];
@@ -28,6 +28,9 @@ export type WeatherSnapshot = components["schemas"]["WeatherSnapshot"];
 export type BusResult = components["schemas"]["BusResult"];
 export type PlaceBusResult = components["schemas"]["PlaceBusResult"];
 export type BusOption = components["schemas"]["BusOption"];
+export type JourneyResult = components["schemas"]["JourneyResult"];
+/** One trip door to door; the app shows those that change buses. */
+export type ChangeTrip = components["schemas"]["DoorJourney"];
 export type NightDeparture = components["schemas"]["NightDeparture"];
 export type NightResult = components["schemas"]["NightResult"];
 export type StopLines = components["schemas"]["StopLines"];
@@ -114,7 +117,6 @@ async function getJsonCached<T>(
         cacheKey,
         JSON.stringify([{ slot, path, data }, ...others].slice(0, slots)),
       );
-      recordCacheTimestamp();
     } catch {
       // ignore quota errors
     }
@@ -211,8 +213,24 @@ export const weatherQuery = queryOptions({
     getJsonCached<WeatherSnapshot>("/api/weather", "hakuba:cache:weather"),
   staleTime: 10 * 60 * 1000,
   refetchInterval: 10 * 60 * 1000, // while the page is in view
+  refetchOnReconnect: "always", // what was kept offline counts as just fetched
   retry: 1,
 });
+
+/**
+ * Who is open is said only from an answer of the last 90 minutes. With no network the kept
+ * answer comes back whatever its age, and would call a resort closed that has opened since.
+ */
+export const withoutOldStatus = (
+  weather: WeatherSnapshot | undefined,
+  now: Date,
+): WeatherSnapshot | undefined =>
+  weather && isStale(weather.asOf, now)
+    ? {
+        ...weather,
+        resorts: weather.resorts.map((w) => ({ ...w, isOpen: null })),
+      }
+    : weather;
 
 /** Every resort's slope, base to summit; the ground doesn't change. */
 export const elevationProfilesQuery = queryOptions({
@@ -229,7 +247,18 @@ export const skiDaysQuery = queryOptions({
   refetchInterval: 10 * 60_000,
 });
 
-export const fetchResortSnow = () => getJson<ResortSnow[]>("/api/snow/resorts");
+export async function fetchResortSnow(): Promise<ResortSnow[]> {
+  return (await fetchSnowAnswer()).items;
+}
+
+/** The snow, and whether it is the service worker's saved copy and not a new answer. */
+export async function fetchSnowAnswer() {
+  const response = await fetch("/api/snow/resorts");
+  return {
+    items: await decodeJson<ResortSnow[]>(response),
+    saved: response.headers.get("X-Hakuba-Cached") !== null,
+  };
+}
 
 export const fetchRoute = (mode: Mode, from: Coord, to: Coord) =>
   getJson<Route>(
@@ -354,6 +383,40 @@ export function fetchBusToPlace(
     `/api/bus/to-place?from=${latLng(from)}&to=${latLng(to)}&at=${jst(departAt)}${names}${freeOnly ? "&freeOnly=true" : ""}`,
   );
 }
+
+/** Trips door to door with their changes of bus, by the same rules as `fetchBusToPlace`. */
+export function fetchJourneys(
+  from: Coord,
+  to: Coord,
+  departAt: string,
+  placeName: string | null = null,
+  toName: string | null = null,
+  freeOnly = false,
+) {
+  const names = `${placeName ? `&name=${encodeURIComponent(placeName)}` : ""}${
+    toName ? `&toName=${encodeURIComponent(toName)}` : ""
+  }`;
+  return getJson<JourneyResult>(
+    `/api/bus/journeys?from=${latLng(from)}&to=${latLng(to)}&at=${jst(departAt)}${names}${freeOnly ? "&freeOnly=true" : ""}`,
+  );
+}
+
+/** How far each of a resort's entrances is on foot, by the engine that draws the route. */
+export const fetchEntranceWalks = async (
+  origin: Coord,
+  entrances: Resort["accessPoints"],
+) =>
+  decodeJson<components["schemas"]["MatrixCell"][]>(
+    await fetch("/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "walk",
+        origin,
+        targets: entrances.map(({ id, coord }) => ({ id, ...coord })),
+      }),
+    }),
+  );
 
 export const fetchNightBus = (from: Coord, departAt: string) =>
   getJson<NightResult>(

@@ -2,6 +2,7 @@
 gaps and says so, and nothing known stays null. Pages recorded 2026-12-22, in season."""
 
 import json
+import re
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -133,6 +134,83 @@ def test_todays_snowfall_is_not_todays_any_more_after_midnight() -> None:
     next_morning = datetime(2026, 12, 27, 0, 10, tzinfo=JST)
     assert parse_new_snow(page("cortina", 26), next_morning) is None
     assert parse_detail(page("cortina", 26), next_morning) is not None  # the depth still stands
+
+
+def morning_after(
+    slug: str, minute_of_day: str, now: datetime, recorded: str | None = None
+) -> ReportedSnow:
+    """The page of the storm (or `recorded`), its every stamp moved to the 27th, read through
+    `fetch_reported`."""
+    html = re.sub(
+        r"2026/12/2[26] \d{2}:\d{2}", f"2026/12/27 {minute_of_day}", recorded or page(slug, 26)
+    )
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(DETAIL_URL.format(slug=slug)).respond(text=html)
+        mock.route().respond(404)
+        got = fetch_reported(now)
+    return next(got[s.resort_id] for s in HAKUBA_SOURCES if s.hakubavalley_slug == slug)
+
+
+def test_yesterdays_snowfall_restamped_after_midnight_is_logged_and_not_todays(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    got = morning_after("goryu", "00:08", datetime(2026, 12, 27, 0, 30, tzinfo=JST))
+
+    assert got.new_snow is None  # null, not 0
+    assert got.depth is not None  # a depth stands until the next one
+    logged = [r.getMessage() for r in caplog.records if "before the cutoff" in r.getMessage()]
+    assert len(logged) == 1
+    assert "goryu 15 cm at 2026-12-27T00:08" in logged[0]
+
+
+@pytest.mark.parametrize(
+    ("slug", "stamp", "counts"),
+    [
+        # 28 December 2026: Goryu's page kept yesterday's figure until about 10:00, Norikura's
+        # until 09:32, and Tsugaike's never showed when it was updated
+        ("goryu", "06:08", False),
+        ("goryu", "09:08", False),
+        ("goryu", "10:08", True),
+        ("norikura", "09:08", False),
+        ("norikura", "10:08", True),
+        ("tsugaike", "09:59", False),
+        ("tsugaike", "10:00", True),
+        # Cortina's was new at 06:45, Jigatake's at 07:14, Sanosaka's at 07:35
+        ("cortina", "06:09", False),
+        ("cortina", "07:59", False),
+        ("cortina", "08:00", True),
+        ("jiigatake", "08:08", True),
+        ("sanosaka", "07:08", False),
+        ("sanosaka", "08:08", True),
+    ],
+)
+def test_a_restamping_resorts_snowfall_counts_from_its_cutoff(
+    slug: str, stamp: str, counts: bool
+) -> None:
+    got = morning_after(slug, stamp, datetime(2026, 12, 27, 10, 30, tzinfo=JST))
+    assert (got.new_snow is not None) == counts
+
+
+@pytest.mark.parametrize(
+    ("stamp", "counts"), [("00:08", False), ("06:08", False), ("07:59", False), ("08:00", True)]
+)
+def test_a_restamped_pages_lifts_count_from_eight(stamp: str, counts: bool) -> None:
+    """At 06:08 on 28 December 2026 Jigatake's page still listed yesterday's two lifts as open.
+    Tsugaike's own snowfall waits until 10:00; its lifts don't."""
+    recorded = (FIXTURES / "hakubavalley" / "2026-12-22-lifts_tsugaike.html").read_text()
+    got = morning_after("tsugaike", stamp, datetime(2026, 12, 27, 8, 5, tzinfo=JST), recorded)
+    assert (got.lifts is not None) == counts
+
+
+def test_an_early_zero_is_left_out_without_a_log_line(caplog: pytest.LogCaptureFixture) -> None:
+    got = morning_after("jiigatake", "00:08", datetime(2026, 12, 27, 0, 30, tzinfo=JST))
+    assert got.new_snow is None
+    assert "before the cutoff" not in caplog.text
+
+
+def test_a_resort_that_stamps_by_hand_has_no_cutoff() -> None:
+    got = morning_after("happo", "05:10", datetime(2026, 12, 27, 5, 30, tzinfo=JST))
+    assert got.new_snow is not None and got.new_snow.cm == 10
 
 
 def test_the_forecast_is_read_by_hour_not_by_position() -> None:

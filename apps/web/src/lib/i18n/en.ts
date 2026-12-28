@@ -20,6 +20,7 @@ export const en = {
   searching: "Searching…",
   searchUnavailable:
     "Search is unavailable right now — paste a Google Maps link or tap the map instead.",
+  restoreSpelling: (text: string) => `Search for “${text}” instead`,
   noMatches: "No matches. Paste an address, Google Maps link, or tap the map.",
   noMatchesTouch:
     "No matches. Paste an address, Google Maps link, or long-press the map.",
@@ -58,6 +59,8 @@ export const en = {
 
   // Map controls & layers
   mapLayers: "Map layers",
+  parchmentMap: "Parchment map",
+  changelog: "Changelog",
   layersOn: (n: number) => `${n} ${n === 1 ? "layer" : "layers"} on`,
   onTheMap: "On the map",
   mapLook: "Map look",
@@ -65,6 +68,34 @@ export const en = {
   liftLines: "Lift lines",
   cams: "Cams",
   view3D: "3D",
+  /** The looks of the ground, by the id `MapLayers.style` keeps. */
+  mapStyles: { Alpine: "Alpine", Relief: "Relief", Sport: "Sport" },
+  /** What each credit on the map is for; the names and notices after it are the sources' own. */
+  mapCredits: {
+    runs: "Runs",
+    snow: "Snow",
+    shuttle: "Shuttle",
+    places: "Places",
+    licences: "licences",
+    terrain: "Terrain",
+  },
+  /** MapLibre's own words, by its ids (its `locale` option). */
+  mapLibre: {
+    "AttributionControl.ToggleAttribution": "Toggle attribution",
+    "Map.Title": "Map",
+    "Marker.Title": "Map marker",
+    "NavigationControl.ResetBearing":
+      "Drag to rotate map, click to reset north",
+    "NavigationControl.ZoomIn": "Zoom in",
+    "NavigationControl.ZoomOut": "Zoom out",
+  },
+  riderAvatar: "Rider avatar",
+  yourPosition: "Your position",
+  busWord: "bus",
+  stopNamed: (n: number, name: string) => `Stop ${n}: ${name}`,
+  liveCamsAt: (resort: string, n: number) => `${resort} live cameras (${n})`,
+  routeChip: (selected: boolean, time: string) =>
+    `${selected ? "Selected route" : "Alternate route"}, ${time}`,
   viewTable: "Table",
   viewField: "Field",
   toTable: "3D table of the valley",
@@ -75,6 +106,7 @@ export const en = {
   summitTemps: "Summit temperatures",
   wind: "Wind",
   mostNewSnow: "Most new snow today, reported",
+  mostNewSnowOld: "Most new snow in the latest reports",
   mostNewSnowModel: "Most new snow, past 24 h, model estimate",
   sunUp: (deg: number) => `Sun ${deg}° up`,
   panelsBack: "Search · Today",
@@ -163,6 +195,8 @@ export const en = {
   chipMyHotel: "My hotel",
   setAsHotel: "Set as My hotel",
   todaysSnow: "Today's snow",
+  // no report is from today: said by its day in each row
+  lastSnow: "Last reported snow",
   topResortsBySnow: "Top resorts by snow",
   openNow: "Open",
   closedNow: "Closed",
@@ -211,10 +245,13 @@ export const en = {
 
   // What a number is, said the same way everywhere (SPEC-snow-presentation)
   kindReported: "Reported",
+  // before a report's time: resorts revise their numbers during the day
+  kindUpdated: "Updated",
   kindModel: "Model estimate",
   kindForecast: "Forecast",
   olderThan90Min: "Older than 90 minutes",
   newSnowToday: "New snow today",
+  newSnowOldDay: "New snow, earlier report",
   newSnow24h: "New snow, 24 h",
   newSnowWord: "New snow",
   estimateNote: (label: string) =>
@@ -340,13 +377,14 @@ export const en = {
   timeAtStop: "Time at the stop",
   showOnMap: "Map",
   meetHere: "Meet here",
+  meetLine: (when: string, name: string) => `Meet ${when} JST · ${name}`,
   meetAtPlace: (name: string) => `Meet at ${name}`,
   website: "Website",
   addToWalkingRoute: "Add to walking route",
   connectAiAssistant: "Connect an AI assistant",
 
   // Offline (T5)
-  offlineCachedAsOf: (hhmm: string) => `Offline · data as of ${hhmm}`,
+  offlineSnowAsOf: (when: string) => `Offline · snow as of ${when}`,
   offlineNoTimestamp: "Offline · showing saved data",
 
   // /connect page (T2)
@@ -403,12 +441,24 @@ export const en = {
   briefTitle: "Hakuba this morning",
   powderPick: "Powder Pick",
   noPick: "No pick today",
-  noPickWhy: (why: "too_few_reports" | "no_new_snow", n: number) =>
-    why === "no_new_snow"
-      ? "No resort reports new snow today"
-      : n === 0
-        ? "No resort has reported new snow yet today"
-        : `Only ${n} ${n === 1 ? "resort has" : "resorts have"} reported new snow so far today`,
+  // read on a later day, as a page kept offline is
+  briefOld: {
+    title: "Hakuba morning report",
+    powderPick: "Powder Pick",
+    noPick: "No pick",
+    order: "Most new snow first; a tie goes to more lifts open.",
+  },
+  noPickWhy: (
+    why: "too_few_reports" | "no_new_snow" | "only_closed",
+    n: number,
+  ) =>
+    why === "only_closed"
+      ? "Only closed resorts report new snow today"
+      : why === "no_new_snow"
+        ? "No resort reports new snow today"
+        : n === 0
+          ? "No resort has reported new snow yet today"
+          : `Only ${n} ${n === 1 ? "resort has" : "resorts have"} reported new snow so far today`,
   briefOrder: (n: number, total: number) =>
     `${n} of ${total} resorts have reported new snow today. Most new snow first; a tie goes to more lifts open.`,
   briefNumbers: {
@@ -420,6 +470,9 @@ export const en = {
   readingReports: "Reading the snow reports…",
   briefFailed:
     "The snow reports can't be read right now. Try again in a few minutes.",
+  runsLiftsCredit: "Runs and lifts",
+  /** Said before Copernicus' notice, which its licence wants word for word. */
+  terrainCredit: "Terrain",
   openTheMap: "Open the map",
   seeOnMap: (name: string) => `See ${name} on the map`,
   cardFailed: "The card couldn't be drawn. Check your connection.",
@@ -445,6 +498,7 @@ export const en = {
   addWord: "Add",
   doneWord: "Done",
   droppedPin: "Dropped pin",
+  chosenPlace: "Chosen place",
   goHere: "Go here",
   startHere: "Start here",
   addStop: "Add stop",
@@ -521,6 +575,15 @@ export const en = {
       : "No more departures after this time today.",
   noneToResort: (free: boolean) =>
     `No ${free ? "free" : "more"} shuttles to this resort after this time.`,
+  withAChange: "With a change of bus",
+  changesCount: (n: number) => (n === 1 ? "1 change" : `${n} changes`),
+  changeHere: (time: string, stop: string) => `Change at ${stop}: ${time}`,
+  changeOnFoot: (time: string, stop: string, walk: string) =>
+    `Change: ${time}, with up to ${walk} on foot to ${stop}`,
+  findingChanges: "Looking for trips with a change…",
+  changesFailed: "Couldn't check trips with a change.",
+  noDirectToResort: (free: boolean) =>
+    `No direct ${free ? "free " : ""}shuttle to this resort after this time.`,
   noneToPlace: (free: boolean) =>
     `No ${free ? "free" : "direct"} shuttle to this place after this time.`,
   shuttlesToResorts: "Shuttles to resorts",
@@ -668,11 +731,30 @@ export const en = {
     "Find Hakuba Ski Map by jie-hong-lin in Claude’s directory. Sign in, add it and choose Try in chat. No server URL needed.",
   claudeTourNote:
     "For January 20, 2027, the scheduled trip above runs from 8:14 to 8:19 am JST. Check the timetable for your date.",
-  liveCamsOf: (resort: string) => `${resort} · Live Cams`,
+  liveCamsOf: (resort: string) => `${resort} · Webcams`,
+  camLiveNow: "Live now",
+  camConnecting: "Connecting to the camera…",
+  camUnavailable: "Can't get the picture right now",
+  camUnavailableHint:
+    "This camera isn't streaming, or it can't be reached from here.",
+  openCameraSource: "Open the source page ↗",
   cameraFeeds: "Camera feeds",
   openCamera: (name: string) => `Open ${name} ↗`,
   viaSource: (host: string) => `via ${host}`,
   startingPoint: "Starting point",
+
+  // Error page
+  errorTitle: "Something went wrong",
+  errorBody:
+    "The map stopped. If you were navigating, check the road and your surroundings, then try again.",
+  errorRef: (digest: string) => `Ref: ${digest}`,
+
+  // Changelog
+  changelogIntro: "What changed in Hakuba Ski Map, newest first.",
+  changelogEnglish: null as string | null,
+  changelogSource: "CHANGELOG.md on GitHub",
+  changelogUnreleased: "Latest",
+  changelogKinds: {} as Record<string, string>,
   pickEndpoint: "Pick an endpoint on the map",
 };
 

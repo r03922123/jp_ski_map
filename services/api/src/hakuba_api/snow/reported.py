@@ -7,39 +7,75 @@ Weathernews' reported depth; only `snow.router` falls back to the model. New sno
 reporter, the resort's page: Weathernews publishes none, and SURF&SNOW only the change in depth.
 """
 
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time
 
 import httpx
 
 from hakuba_api.common import JST
-from hakuba_api.snow.hakubavalley import LiftReading, fetch_page
+from hakuba_api.snow.hakubavalley import LiftReading, NewSnowReading, fetch_page
 from hakuba_api.snow.weathernews import WeathernewsFcst, fetch_spot_fcst, fetch_spot_obs
+
+log = logging.getLogger(__name__)
+
+# JST, from the readings of 28 December 2026 (SPEC-api-contract, "The cutoffs")
+SNOWFALL_CUTOFF = time(10)  # unless the resort was seen to update its snowfall earlier
+EARLY_SNOWFALL_CUTOFF = time(8)
+LIFTS_CUTOFF = time(8)
 
 
 @dataclass(frozen=True)
 class ResortSourceIds:
-    """A resort's ids on Weathernews Ski, SURF&SNOW and hakubavalley.com."""
+    """A resort's ids on Weathernews Ski, SURF&SNOW and hakubavalley.com, and how its page stamps
+    its report."""
 
     resort_id: str
     weathernews_spot_id: str
     surfsnow_id: str
     hakubavalley_slug: str
     has_jsg_en: bool = False
+    # The page's update time moves by machine (SPEC-api-contract, "What asOf is"), so just after
+    # midnight it can date yesterday's snowfall and lifts today. Only a stamp from the cutoff on
+    # counts: this one for snowfall, `LIFTS_CUTOFF` for lifts.
+    restamps: bool = False
+    snowfall_cutoff: time = SNOWFALL_CUTOFF
 
 
 HAKUBA_SOURCES: tuple[ResortSourceIds, ...] = (
-    ResortSourceIds("jigatake", "34888", "r0857", "jiigatake"),
+    ResortSourceIds(
+        "jigatake",
+        "34888",
+        "r0857",
+        "jiigatake",
+        restamps=True,
+        snowfall_cutoff=EARLY_SNOWFALL_CUTOFF,
+    ),
     ResortSourceIds("kashimayari", "34851", "r0196", "kashimayari"),
-    ResortSourceIds("sanosaka", "34850", "r0326", "sanosaka"),
-    ResortSourceIds("goryu", "34811", "r0041", "goryu", has_jsg_en=True),
+    ResortSourceIds(
+        "sanosaka",
+        "34850",
+        "r0326",
+        "sanosaka",
+        restamps=True,
+        snowfall_cutoff=EARLY_SNOWFALL_CUTOFF,
+    ),
+    ResortSourceIds("goryu", "34811", "r0041", "goryu", has_jsg_en=True, restamps=True),
     ResortSourceIds("hakuba47", "34859", "r0061", "hakuba47"),
     ResortSourceIds("happo-one", "34810", "r0142", "happo", has_jsg_en=True),
     ResortSourceIds("iwatake", "34809", "r0143", "iwatake", has_jsg_en=True),
-    ResortSourceIds("tsugaike", "34808", "r0144", "tsugaike"),
-    ResortSourceIds("norikura", "34841", "r0010", "norikura"),
-    ResortSourceIds("cortina", "34846", "r0033", "cortina", has_jsg_en=True),
+    ResortSourceIds("tsugaike", "34808", "r0144", "tsugaike", restamps=True),
+    ResortSourceIds("norikura", "34841", "r0010", "norikura", restamps=True),
+    ResortSourceIds(
+        "cortina",
+        "34846",
+        "r0033",
+        "cortina",
+        has_jsg_en=True,
+        restamps=True,
+        snowfall_cutoff=EARLY_SNOWFALL_CUTOFF,
+    ),
 )
 
 
@@ -72,6 +108,31 @@ class ReportedSnow:
     fetched_at: datetime | None = None  # when we read it; without it no value is a quadruple
 
 
+def _before_cutoff(src: ResortSourceIds, as_of: datetime, cutoff: time) -> bool:
+    """Whether this stamp may be the machine's, on yesterday's figures."""
+    return src.restamps and as_of.astimezone(JST).time() < cutoff
+
+
+def _todays_lifts(src: ResortSourceIds, lifts: LiftReading | None) -> LiftReading | None:
+    return None if lifts is None or _before_cutoff(src, lifts.as_of, LIFTS_CUTOFF) else lifts
+
+
+def _todays_snowfall(src: ResortSourceIds, n: NewSnowReading | None) -> ReportedNewSnow | None:
+    if n is None:
+        return None
+    if _before_cutoff(src, n.as_of, src.snowfall_cutoff):
+        if n.new_snow_cm > 0:
+            log.warning(
+                "new snow left out, stamped before the cutoff: %s %d cm at %s, cutoff %s",
+                src.resort_id,
+                n.new_snow_cm,
+                n.as_of.isoformat(),
+                src.snowfall_cutoff,
+            )
+        return None
+    return ReportedNewSnow(n.new_snow_cm, n.as_of, RESORT_REPORT)
+
+
 def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> ReportedSnow:
     forecast = fetch_spot_fcst(src.weathernews_spot_id, client, now)
     page = fetch_page(src.hakubavalley_slug, client, now)
@@ -83,10 +144,9 @@ def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Rep
         if obs is not None and obs.snow_depth_cm is not None:
             # Weathernews gives no time for the depth: `now` is the half hour we read it in
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
-    n = page.new_snow
-    new_snow = ReportedNewSnow(n.new_snow_cm, n.as_of, RESORT_REPORT) if n else None
+    new_snow, lifts = _todays_snowfall(src, page.new_snow), _todays_lifts(src, page.lifts)
     return ReportedSnow(
-        depth, forecast, page.lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
+        depth, forecast, lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
     )
 
 

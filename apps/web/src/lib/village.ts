@@ -116,8 +116,9 @@ export function readMeeting(search: string) {
     : null;
 }
 
-/** Always round up so a few extra seconds cannot make a connection look possible. */
-export function afterVisit(start: string, walkS: number, minutes: number) {
-  const at = Date.parse(`${start}:00+09:00`);
-  return nowInHakuba(new Date(at + (Math.ceil(walkS / 60) + minutes) * 60000));
+/** Keeps the seconds of `start` and rounds up once, at the end, so a few extra seconds
+ * cannot make a connection look possible. */
+export function afterVisit(start: Date, walkS: number, minutes: number) {
+  const done = start.getTime() + walkS * 1000 + minutes * 60000;
+  return nowInHakuba(new Date(Math.ceil(done / 60000) * 60000));
 }

@@ -11,26 +11,80 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 
 | Tool | Wraps | Inputs | Output (trimmed) |
 |---|---|---|---|
-| `search_place` | `GET /api/places/suggest` (local index + optional semantic retrieval) | `query`, `limit=5` | `name, nameJa, kind, coord, detail` |
-| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank, resortId, name, sortValue, walkMin, reportedDepthCm, summitDepthCm, reportedNewSnowCm, newSnow24hCm, snowAsOf` |
-| `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
-| `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng` or a resort id); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary` |
-| `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow` | — | per resort `resortId, reportedDepthCm, reportedDepthAt, depthSource, summitDepthCm, baseDepthCm` (the last two are the model's), `reportedNewSnowCm` (today's, as the resort reports it, at `newSnowAsOf`), `newSnowPast24hCm, newSnowNext24hCm, newSnowNext72hCm` (always the model's), `newSnowSource, newSnowAsOf, temperatureSource, snowAsOf` |
-| `stop_lines` (2026-12-18, MCP clients only) | `GET /api/bus/stops/{id}/lines` | `stop_id` (e.g. `stop-hotel-hakuba`), `at?` | `stop, basis`, per line `routeId, route, toward, rule, nextTimes, lastTime, service, freeWithPass, adultJpy` |
+| `search_place` | `GET /api/places/suggest` (local index + optional semantic retrieval) | `query`, `limit=5`, `near?` (`lat,lng` to search from; default the village) | `name, nameJa, kind, coord, detail` |
+| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` (1 to 10) | `rank` (null: not reported), `resortId, name, sortValue, walkMin, depthCm, newSnowCm, modelEstimate?` ("Snow values" below) |
+| `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` (1 to 3); direct buses only, journeys with a change are on the web | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
+| `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng`, or a resort id for its nearest entrance, as in `rank_resorts`); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary`, and for a resort id `originEntrance` / `destinationEntrance` |
+| `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow`, `/api/snow/resorts` | — | per resort `resortId, depthCm` (with `measuredAt`), `newSnowCm, modelEstimate?, forecast` (\"Snow values\" below), `temperatureC, elevationM, temperatureSource` |
+| `stop_lines` (2026-12-18, MCP clients only) | `GET /api/bus/stops/{id}/lines` | `stop_id` (e.g. `stop-hotel-hakuba`), `at?` | `stop, basis`, `code` (`SERVICE_ENDED` once the day's last bus there has gone, else null), per line `routeId, route, toward, rule, nextTimes, lastTime, service, freeWithPass, adultJpy` |
 | `line_stops` (2026-12-18, MCP clients only) | `GET /api/bus/lines/{route}` | `route_id` (e.g. `e2`), `at?` | `routeId, route, basis, service, freeWithPass, adultJpy`, per direction its stops with `rule, first, last` |
 
 - Prompt `plan_ski_day(start, date)`: origin → snow → rank → bus or walk → answer with times, and say bus times are timetable estimates.
-- `snowAsOf` is the local time the snow figures are from. The API serves its last good snow report for up to 6 h when Open-Meteo is down (SPEC-snow-conditions), so both tool descriptions tell the model to say that time whenever it quotes snow figures. The rule is unconditional because the tools don't give the model the current time, so it could not tell an old report from a fresh one.
-- Errors: a 4xx/5xx becomes a `ToolError` with the API's `detail` ("Hakuba API 422 on /api/rank: from must be 'lat,lng'"); a connection failure says the API is not reachable. The model reads these and can retry.
+- Errors: see "Errors" below.
 - Base URL: env `HAKUBA_API_URL`, default `http://127.0.0.1:8010` (the dev API; set the production URL to use the deployed API).
+
+## Snow values
+Each snow figure is `{value, source, asOf, fetchedAt, stale, provenance}` (`services/mcp/src/hakuba_mcp/provenance.py`).
+
+| Field | `provenance` | Holds |
+|---|---|---|
+| `depthCm`, `newSnowCm` | `reported` | the resort's own figure, or Weathernews' observed depth |
+| `modelEstimate.{summitDepthCm, baseDepthCm, newSnowPast24hCm}` | `model` | an estimate, only for a figure the resort did not report |
+| `forecast.{newSnowNext24hCm, newSnowNext72hCm}` | `model` | what may fall |
+
+- `value: null` is "not reported": never 0, and never filled from the model. A `reported` value whose source is not one
+  of the reporters is dropped.
+- `asOf` is when the source reported it, in Japan time; null when it prints no time (Weathernews). `fetchedAt` is when we
+  read it. The API sends that only from snow format 2 ([SPEC-api-contract](SPEC-api-contract.md)), so until then it is null
+  for the resorts' figures. The tools read format 2 as soon as it comes.
+- `rank_resorts` sorted by snow refuses an answer (`UPSTREAM_UNAVAILABLE`) in which a place was earned by anything but
+  the reported figure. A resort without a report has `rank: null` and comes last.
+- The tools' text tells the model to give source and `asOf` with every figure, whatever its age. `stale` is true
+  over 90 minutes after `asOf` (or `fetchedAt` where it is null), as on the web, and null without a time.
+- Tests: `services/mcp/tests/test_snow_provenance.py`; `near` on the path production runs:
+  `services/api/tests/places/test_near_live_cascade.py`. `services/mcp/evals/check_snow_provenance.py` compares the
+  deployed figures with the official pages and wants 9 of 10 resorts reporting.
+
+## Errors
+A tool that can't answer returns a successful JSON-RPC result with `isError: true` and the text
+`<CODE>: <what happened> Next step: <what to do>`. A failure is never an empty result. The six codes are the API's
+([SPEC-api-contract](SPEC-api-contract.md)); `services/mcp/src/hakuba_mcp/errors.py` holds their policy.
+
+| Code | When | Retries by the server |
+|---|---|---|
+| `UPSTREAM_TIMEOUT` | no answer in time, or a 504 | 1 |
+| `UPSTREAM_UNAVAILABLE` | unreachable, 5xx, 429, an answer of the wrong shape, or a snow sort whose snow source is down | 1, none when told how long to wait |
+| `NOT_FOUND` | no such place, stop, line or way on foot; no resort passes the filters | 0 |
+| `NO_DATA` | no bus from there on that date, a timetable not checked yet, or no snow report at all | 0 |
+| `SERVICE_ENDED` | buses ran from there that day and the last has gone | 0 |
+| `OUT_OF_SCOPE` | a place or coordinate outside the valley and Omachi | 0 |
+
+- The API's own `code` wins, then its status. `retryAfterSeconds` (or `Retry-After`) goes into the text and the next step.
+- Refused arguments (422, or the SDK's own check) have no code: none of the six means that. The text says to correct them.
+- **Time.** A tool's calls and retries share 50 s (`TOOL_LIMIT_S`), inside the endpoint's 60 s.
+- **Circuit breaker.** After 3 failed calls in a row in a session (`BREAKER_FAILURES`), the API is not called for 30 s and
+  tools return `UPSTREAM_UNAVAILABLE` saying so. A session is one stdio process or one Ask question. The public endpoint
+  is stateless, so there it is one client address on one instance.
+- **`SERVICE_ENDED` or `NO_DATA`.** `next_buses` takes the API's `code`. Without one it asks again from 00:00 that day.
+  `line_stops` asks about the middle of the season, because the API answers 404 for an unknown line and for one that
+  doesn't run that day. `stop_lines` gives `SERVICE_ENDED` as a field: its lines are still an answer.
+- **Scope.** Coordinates are checked before any call (`services/mcp/src/hakuba_mcp/scope.py`). A search that names a
+  place outside is refused unless a result carries that name.
+- An `at` without an offset is Japan time.
+- Every tool only reads, and its `_meta` says `hakuba/risk: low`. A tool that writes needs a change to this contract first.
+- `services/mcp/tests/test_error_contract.py` injects each fault into each tool, and fails when an `except` in the MCP or
+  API code ends in an empty result that is not on its list.
 
 ## Eval
 `services/mcp/evals/trip_questions.json`: 41 trip questions in English, Chinese and Japanese (12 until v4, below; 53 until the crowd estimate went on 2026-11-26, when the 12 questions whose answer was a crowd level were dropped and one became `nodata-happo-crowd`, [ADR-0011](../adr/0011-remove-crowd-estimate.md)). Each lists `required` tools, `optional` tools that are fine to call, and `check`, the expected answer written from the production tool output; an `any_of` group counts as one required tool met by any member, for facts two tools both give (snow comes from `snow_conditions` or from `rank_resorts`). `run_eval.py` runs each through headless Claude Code (`claude -p … --mcp-config … --strict-mcp-config --tools "" --allowedTools "mcp__hakuba__*" --output-format stream-json`), reads the `tool_use` events, and prints:
-- pass = L2 passes (every required tool called, no unrecovered tool error, no call loop, at most 8 steps, tool-call precision at least 0.8 when any tool was called, no secret in the answer) and, with `--judge`, the L3 judge passes (the answer agrees with `check`, its numbers come from the question or the tools, and it is usable). No rule reads the answer's wording ([ADR-0012](../adr/0012-agent-eval-l2-l3-only.md), 2026-12-10); CI runs L2 on `evals/fixtures/ci_trajectories.jsonl`;
-- recall = required tools called / required tools (by tool name); precision = needed calls / every call (2026-12-16; until then distinct tool names, so a repeated call cost nothing). A call is needed when its tool is required, optional or in an `any_of` group and it does not repeat an earlier successful call with the same arguments; a retry after a failed call is not a repeat, and other arguments are another question. A question with precision below `--min-tool-precision` (default 0.8) fails L2 with `low_tool_precision`; one with no tool call (a rightful decline) is not gated. Most questions make 2–3 calls, so on them any bar above 2/3 means no unneeded call; 0.8 allows one stray call in five on longer ones.
+- pass = L2 passes (the run finished, leaked no secret and broke none of the five invariants `snow`, `near`, `bus_times`, `gap`, `tools`) and, with `--judge`, the L3 judge passes (the outcome: the answer agrees with `check` and is usable). [ADR-0013](../adr/0013-agent-eval-invariants.md) defines the invariants. CI runs L2 on `evals/fixtures/ci_trajectories.jsonl`, on the 9 runs of `historical_failed_runs.jsonl` (rebuilt from the 2026-12-09 report, not the saved originals), and on one synthetic violation per rule (`tests/test_invariants.py`);
+- three buckets in every report: accurate / error / abstention, with a penalised score (right 1, abstention 0, error −1). `trials.py` refuses to print pass^k without them;
+- controls: `--ablate near` or `--ablate snow` takes that ability away and passes only answers that say what they can't tell; `evals/tool_selection.json` (16 questions: explicit, implicit, contextual, negative) checks which tools are called and is reported on its own, never as pass^k;
+- case files are locked (`evals/caselock.py`): a run flips `passes` and changes nothing else;
+- recall = required tools called / required tools (by tool name); precision = needed calls / every call (2026-12-16; until then distinct tool names, so a repeated call cost nothing). A call is needed when its tool is required, optional or in an `any_of` group and it does not repeat an earlier successful call with the same arguments; a retry after a failed call is not a repeat, and other arguments are another question. Both are reported and fail nothing (ADR-0013).
 - the pass rate with its standard error (sample sd / √n, as in the search eval) and a 95% Wilson interval, which is the one to read with 12 questions: at 12 of 12 the standard error is 0, but the interval is 0.76–1.00; the cost per question in USD as the CLI reports it (`total_cost_usd`: what the API would have charged; the subscription is not billed per run), averaged over the runs that reported one, because a timed-out or crashed run reports none; and the median seconds per question.
 - The CLI automatically logs the run to a local MLflow store (`services/mcp/mlflow.db`, gitignored; `MLFLOW_TRACKING_URI` overrides it, with explicit `--mlflow` required outside SQLite), experiment `mcp-agent-eval`: params (model, API, question ids, git sha), the summary numbers as metrics, the report, a per-question table, and one trace per question. A trace is the question as the root span with one child `TOOL` span per call (input, result, error status, timed by the CLI's event timestamps), plus a `passed` assessment with the missing tools as its rationale. So a change to a tool is measured as two runs side by side, and a failure is read in its trace, not guessed from the score. MLflow is in the `eval` dependency group (`uv sync --group eval`), which CI installs and Vercel omits; its logging lives in `evals/mlflow_scorers.py` under `# pyright: basic`, because without MLflow installed every MLflow type is unknown.
-- The CLI grades the logged traces with MLflow GenAI evaluation (`mlflow.genai.evaluate`, `evals/mlflow_scorers.py`): L2 is a `@scorer` code scorer that reads the trajectory off the trace's `TOOL` spans and runs `graders.grade_l2`, with its reasons as the rationale; with `--judge`, L3 is MLflow's built-in `ExpectationsGuidelines` judge named `correctness`, given each question's whole `check` as its guideline (old R1), and a `Guidelines` judge named `useful` (old R3), on `--mlflow-judge-model` (`provider:/model`). Old R2 (every figure grounded in tool output) has no built-in equivalent without retriever spans; an opt-in `grounded` Guidelines judge over the tool output runs with `--mlflow-judges grounded`. `--mlflow-judges` picks judges by name (checked before the run starts) and `--mlflow-reuse-run RUN_ID` takes the skipped judges' verdicts from an earlier run by the `question_id` trace tag; a verdict missing there is no verdict. The run gets `mlflow_l2_pass_rate`, `mlflow_l3_pass_rate`, `mlflow_pass_rate` and the ablation metrics, and `grader_comparison.md` lines the old grader and the MLflow scorers up per question. The report and CI gate use MLflow decisions. Missing judge feedback stops the final report.
+- The CLI grades the logged traces with MLflow GenAI evaluation (`mlflow.genai.evaluate`, `evals/mlflow_scorers.py`): L2 is a `@scorer` code scorer that reads the trajectory off the trace's `TOOL` spans and runs `graders.grade_l2`, with its reasons as the rationale, and each invariant is a scorer of its own (`invariant_<name>`); with `--judge`, L3 is MLflow's built-in `ExpectationsGuidelines` judge named `correctness`, given each question's whole `check` as its guideline (old R1), and a `Guidelines` judge named `useful` (old R3), on `--mlflow-judge-model` (`provider:/model`). Old R2 (every figure grounded in tool output) has no built-in equivalent without retriever spans; an opt-in `grounded` Guidelines judge over the tool output runs with `--mlflow-judges grounded`. `--mlflow-judges` picks judges by name (checked before the run starts) and `--mlflow-reuse-run RUN_ID` takes the skipped judges' verdicts from an earlier run by the `question_id` trace tag; a verdict missing there is no verdict. The run gets `mlflow_l2_pass_rate`, `mlflow_l3_pass_rate`, `mlflow_pass_rate` and the ablation metrics, and `grader_comparison.md` lines the old grader and the MLflow scorers up per question. The report and CI gate use MLflow decisions. Missing judge feedback stops the final report.
 - `timetable_times_grounded` checks clock times in pipe-prefixed table rows against the question and successful tool outputs. It skips approximations prefixed with ~ or ≈. It checks presence only. A real time assigned to the wrong route can still pass.
 - The report names a deployed API as "deployed API (HAKUBA_API_URL)", never its URL: `last_run.md` is committed and the repo is public.
 
@@ -124,6 +178,11 @@ The one failure was a false pass: `ho-no-drive-time` said it had no drive times,
 **Rotation (2026-12-18).** The 35 held-out questions had been used to tighten patterns and labels, so by the rule above they are dev data now. `trip_questions.json` is **100 dev** questions: the 41 above, the 35 retired held-out questions, and 24 new ones. `trip_questions_heldout.json` is **100 new test** questions, never run: bus 35 (first bus, own stop, untimed, arrive by, no service that day), `rank_resorts` 18 (ranking, arithmetic on its figures, filters, comparison), `route` 6, `snow_conditions` 6, whole-day plans 9, and 26 that must be declined (26%). Labels come from the timetable data in process; every label that depends on a walk time was replayed against the production tools on 2026-12-18 (walk ±1 minute). `check_heldout.py` passes with no problems, and no new dev question is a near-copy of an old one. The baseline above was on the retired set and is not a score for the new one.
 
 **Fixed sizes and language mix (2026-12-18, later the same day).** Both sets now have a fixed size, dev 100 and test 200, in the same language mix as the place-search test v5: English 40%, Japanese 25%, Traditional Chinese 17.5%, Simplified Chinese 17.5%. `lang` is `en`, `ja`, `zh-TW` or `zh-CN` (it was `zh`, all Traditional). The 100-question test of the morning may already have been scored, so it counts as used: it is kept as `trip_questions_heldout_v1.json` for comparison with runs made on it, and none of its questions is in the new test. Dev is the 100 above rebalanced: one English and five Japanese questions dropped, six Chinese questions from the retired test added, 17 Chinese questions rewritten in Simplified Chinese; every dev question now has a `capability`. Dev: en 40, ja 25, zh-TW 18, zh-CN 17. Test: **200 new questions, never run**, en 80, ja 50, zh-TW 35, zh-CN 35: bus 70 (first bus 44, arrive by 12, untimed 6, no service 8), `rank_resorts` 36 (ranking 12, filters 16, arithmetic 5, comparison 3), `route` 12, `snow_conditions` 12, whole-day plans 18, and 52 that must be declined (26%). Labels come from the timetable data in process, checked to hold across walk speeds; walk times and walk rankings were replayed against the production tools on 2026-12-18, and a sample of bus labels too. No new test question is a near-copy of a dev question or of a v1 test question, or repeats one's scenario or bus origin and date. `run_eval.py` reports passes by language and by capability under the table: report each language as well as the total.
+
+**Sealed sets (2026-12-27).** `evals/blind/agent_35_v2.json` holds 35 of those 200, in the mix of the original 35, and both
+files are sealed: `run_eval.py` refuses them without `--open-blind <candidate version>`, which is recorded and can't be
+undone ([SPEC-model-registry](SPEC-model-registry.md)). The original 35 are kept as `evals/blind/agent_35.json`. 33 of them are dev
+questions, so they measure consistency (pass^3) and nothing else.
 
 ## Remote access on Vercel (v2, 2026-11-13)
 **Goal:** the owner and friends use the same six tools from Claude chat in the desktop and phone apps, with the Mac off. Done when the owner adds the URL as a custom connector on claude.ai and a trip question is answered with the tools from the phone app.

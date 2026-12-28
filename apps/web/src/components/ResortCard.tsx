@@ -165,7 +165,7 @@ export function ResortCard({
                 fresh ? (fresh.reported ? "reported" : "model") : "none"
               }
               size="second"
-              label={fresh ? newSnowName(snow) : t.newSnowWord}
+              label={fresh ? newSnowName(snow, now) : t.newSnowWord}
               value={
                 fresh &&
                 (fresh.reported

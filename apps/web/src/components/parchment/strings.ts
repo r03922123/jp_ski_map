@@ -1,0 +1,98 @@
+import type { Locale } from "@/lib/i18n";
+
+/** This page's own words. What a number is, and its states, come from the app's dictionary. */
+const en = {
+  title: "Hakuba Valley",
+  oath: "By frost and by ink: show me fresh powder.",
+  oathHint: "A map is hidden in this parchment.",
+  farewell: "Tracks covered. The mountain keeps our secret.",
+  unfold: "Unfold the map",
+  skip: "Skip reveal",
+  fold: "Fold the map",
+  mapLabel: "Illustrated map of the Hakuba Valley ski resorts",
+  levels: { valley: "Whole valley", area: "Area", resort: "Resort" },
+  level: "How close",
+  closer: "Zoom in",
+  further: "Zoom out",
+  moveMap:
+    "Drag to move, pinch or scroll to zoom. Arrow keys, + and − work too.",
+  key: "Key",
+  inkKey: "New snow reported today: the darker, the more",
+  ghostKey:
+    "Pale and broken: no new snow reported yet, which doesn't mean no snow",
+  liftKey: "Lift",
+  runKey: "Run",
+  stopKey: "Shuttle stop",
+  linkKey: "Two resorts' runs meet",
+  walkKey: "Walk between bases",
+  trailKey: "Summer trail",
+  onFoot: (m: number) => `${m} m on foot`,
+  blind: "What this map can't tell you",
+  blindSpots: [
+    "Which lifts and runs are open now. A resort's card has only how many lifts are running.",
+    "Whether you can ski between two resorts today, or which pass you need. It shows only where their runs meet on OpenStreetMap.",
+    "Winter routes. Trails and huts come from the summer map; it knows nothing of avalanches or closed huts.",
+    "Anything OpenStreetMap doesn't have. A blank spot is a place nobody has mapped, not an empty one.",
+  ],
+  tapResort: "Choose a resort for its snow report.",
+  resortsFailed: "Couldn't load the resorts.",
+  resortSnow: "Snow report",
+  lines: "Shuttle lines",
+  direction: "Direction",
+  footprints: "Footprints are illustrative. They don't track a bus.",
+  noServiceToday: "This line has no service today.",
+  stopsInOrder: "Stops, in order",
+  openMain: "Open the 3D map",
+  seeOnMain: "See it on the 3D map",
+  unofficial:
+    "An unofficial, fan-inspired page. Not affiliated with or endorsed by any resort, bus operator, author, studio or publisher.",
+};
+
+const ja: typeof en = {
+  title: "白馬バレー",
+  oath: "霜とインクにかけて、新雪のありかを示せ。",
+  oathHint: "この羊皮紙には地図が隠れています。",
+  farewell: "シュプールは消えた。秘密は山だけが知っている。",
+  unfold: "地図を広げる",
+  skip: "演出をスキップ",
+  fold: "地図をたたむ",
+  mapLabel: "白馬バレーのスキー場のイラストマップ",
+  levels: { valley: "全体", area: "エリア", resort: "スキー場" },
+  level: "表示範囲",
+  closer: "拡大",
+  further: "縮小",
+  moveMap:
+    "ドラッグで移動、ピンチやスクロールで拡大・縮小。矢印キーと＋−も使えます。",
+  key: "凡例",
+  inkKey: "本日発表の新雪：濃いほど多い",
+  ghostKey:
+    "薄い破線：新雪の発表がまだない（雪がないという意味ではありません）",
+  liftKey: "リフト",
+  runKey: "コース",
+  stopKey: "シャトルバス停",
+  linkKey: "隣のスキー場とコースが接する所",
+  walkKey: "ベース間の徒歩",
+  trailKey: "夏の登山道",
+  onFoot: (m: number) => `徒歩${m} m`,
+  blind: "この地図ではわからないこと",
+  blindSpots: [
+    "どのリフトやコースが今動いているか。カードにあるのは運行中のリフトの数だけです。",
+    "今日、隣のスキー場へ滑って行けるか、どの券が必要か。OpenStreetMap上でコースが接する所を示すだけです。",
+    "冬のルート。登山道と山小屋は夏の地図のもので、雪崩や小屋の休業は反映されていません。",
+    "OpenStreetMapにないもの。空白は未記載であり、何もないという意味ではありません。",
+  ],
+  tapResort: "スキー場を選ぶと積雪情報が表示されます。",
+  resortsFailed: "スキー場を読み込めませんでした。",
+  resortSnow: "積雪情報",
+  lines: "シャトルバス路線",
+  direction: "方向",
+  footprints: "足跡はイメージです。バスの現在地ではありません。",
+  noServiceToday: "この路線は本日運行がありません。",
+  stopsInOrder: "停車順",
+  openMain: "3D地図を開く",
+  seeOnMain: "3D地図で見る",
+  unofficial:
+    "ファンによる非公式ページです。スキー場、バス事業者、作家、映画会社、出版社とは一切関係ありません。",
+};
+
+export const parchmentWords = (locale: Locale) => (locale === "ja" ? ja : en);

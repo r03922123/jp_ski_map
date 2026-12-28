@@ -2,9 +2,9 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import {
   type CameraCommand,
+  type CameraMemory,
   type CameraWishes,
   decideCamera,
-  NOTHING_SERVED,
 } from "@/lib/map-camera";
 import { flatValley } from "@/lib/map-config";
 import {
@@ -45,10 +45,15 @@ const SHEET_SETTLE_MS = 250;
 export function useMapCamera(
   mapRef: RefObject<MapRef | null>,
   {
+    served,
+    unserved,
     pressed,
     pressing,
     ...wishes
   }: Omit<CameraWishes, "fingerDown" | "inView" | "skiSettled"> & {
+    /** what the camera was last moved for, and the same as it was before that move */
+    served: RefObject<CameraMemory>;
+    unserved: RefObject<CameraMemory>;
     /** a finger on the map now: set before React sees the press (see MapView) */
     pressed: RefObject<boolean>;
     /** the same as rendered, so that a release decides again */
@@ -69,7 +74,6 @@ export function useMapCamera(
     return () => clearTimeout(t);
   }, [skiKey, skiWait]);
 
-  const served = useRef(NOTHING_SERVED);
   // the entry waits for the map to load, unless something else moved it first
   const entry = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -80,6 +84,9 @@ export function useMapCamera(
       inView: (at) => map !== null && inClear(map, at),
       skiSettled: settled === skiWait,
     });
+    // due again once there is a map to move
+    if (next.command && !map) return;
+    if (next.command) unserved.current = served.current;
     served.current = next.served;
     if (!map || !next.command) return;
     if (next.command.kind === "panorama") {
@@ -101,7 +108,7 @@ export function useMapCamera(
     // under a finger it waits for the lift, as the way back to the valley
     else if (entry.current) served.current = { ...served.current, home: "" };
     entry.current = null;
-  }, [wishes.mapReady, pressed]);
+  }, [wishes.mapReady, pressed, served]);
 }
 
 /**

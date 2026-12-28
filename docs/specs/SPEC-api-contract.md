@@ -92,8 +92,34 @@ Ages count from `asOf`, the time the source reports, or from `fetchedAt` where i
 So three times are kept: `asOf` (a store's `reportedAt`), `fetchedAt` and `valueChangedAt`, when we first read this value
 rather than another. `valueChangedAt` shows what a restamp hides.
 
-**Agreed, not built:** a resort that restamps is marked so in config. Its new snow counts as today's only if stamped at or
-after that resort's cutoff, 06:00 by default. A figure above 0 stamped earlier is logged, not dropped in silence.
+**The cutoffs.** These six are marked `restamps` in `snow/reported.py`. A figure stamped before its cutoff is `null`:
+
+| Figure | Resorts | Counts as today's from (Japan) |
+|---|---|---|
+| New snow | Cortina, Jigatake, Sanosaka | 08:00 |
+| New snow | Goryu, Norikura, Tsugaike, and any resort added later | 10:00 |
+| Lifts, `status` | all six | 08:00 |
+
+New snow above 0 stamped earlier is logged with its resort, amount and time. The depth stands until the next one.
+
+**Evidence: ten readings on 28 December 2026, from 00:21 to 10:27 in Japan.** The cutoff was 06:00 until then, and too
+early: at 06:08 all six still carried yesterday's snowfall.
+
+| Resort | Yesterday's snowfall | First sign of the new day |
+|---|---|---|
+| Cortina | 10 cm | 06:45: 5 cm |
+| Jigatake | 0 cm | 07:14: the weather only |
+| Sanosaka | 0 cm | 07:35: 3 cm |
+| Norikura | 5 cm | 09:32: 0 cm |
+| Goryu | 1 cm | between 09:57 and the 10:08 stamp: 3 cm |
+| Tsugaike | 5 cm | none by 10:27 |
+
+- **The machine stamps at :08 or :09 past the hour.** Other minutes look like an update by hand, and the next hourly stamp
+  hides them.
+- **Lifts move on their own**, from "CLOSED" to "STAND BY" to "OPEN". By 08:08 five of the six showed the new day's.
+  Jigatake's never changed, so only its 07:14 update speaks for it.
+- **Limits:** this is one morning. A resort that updates late still shows yesterday's figure after its cutoff, and two days
+  with the same snowfall look like no update. `valueChangedAt` needs the snapshot store.
 
 ## Error codes
 
@@ -144,7 +170,8 @@ are control plane: when they fail, promotion stops and serving goes on.
 2. Production `/api/health` reports the expected build id and snapshot version.
 3. Two reads in a row agree.
 
-`scripts/deploy_complete.py` checks exactly this, exits 1 with the reasons if not, and writes the release record.
+`scripts/deploy_complete.py` checks exactly this, exits 1 with the reasons if not, and writes the release record. CI's
+deploy job runs it after every promotion ([SPEC-deploy](SPEC-deploy.md), "Release gate").
 
 ## Agreed, not built
 
@@ -169,5 +196,5 @@ are control plane: when they fail, promotion stops and serving goes on.
 - **C2.** The stop and line pages (`/api/bus/stops/…`, `/api/bus/lines/…`) still pick their timetables with `season.py`.
 - **C6.** The key registry with each class's limits, short negative caching (never of an upstream failure), one retry
   budget per error code, separate policies for snow and timetables and for tiles, and the codes in answers.
-- **C7.** The check in the deploy job, the upgrade-downgrade test that blocks a promotion, three SLIs in each release
+- **C7.** The upgrade-downgrade test that blocks a promotion, three SLIs in each release
   record, the cold-cache drill, the traffic classes and `retryAfterSeconds`.

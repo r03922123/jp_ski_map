@@ -1,0 +1,60 @@
+{
+  "task": "B3",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "snow-schema",
+      "check": "snow_conditions gives value, source, asOf, fetchedAt and provenance for every snow figure",
+      "verifiedBy": "services/mcp/tests/test_snow_provenance.py",
+      "passes": true
+    },
+    {
+      "id": "reported-kind",
+      "check": "A reported figure has provenance reported, its source and asOf",
+      "verifiedBy": "services/mcp/tests/test_snow_provenance.py",
+      "passes": true
+    },
+    {
+      "id": "model-never-ranks",
+      "check": "A model value injected into a snow ranking is refused; the API ranks reports only",
+      "verifiedBy": "services/mcp/tests/test_snow_provenance.py, services/api/tests/ranking/test_rank.py",
+      "passes": true
+    },
+    {
+      "id": "nine-of-ten",
+      "check": "Production shows a reported depth for at least 9 of 10 resorts, equal to the official pages",
+      "verifiedBy": "evals/check_snow_provenance.py",
+      "passes": true
+    },
+    {
+      "id": "near-passed",
+      "check": "search_place passes near to the API",
+      "verifiedBy": "services/mcp/tests/test_server.py",
+      "passes": true
+    },
+    {
+      "id": "near-cascade",
+      "check": "near orders equally good name matches in the live cascade",
+      "verifiedBy": "services/api/tests/places/test_near_live_cascade.py (strict xfail until PR 286)",
+      "passes": false
+    },
+    {
+      "id": "hotel-first",
+      "check": "ホテル gives the nearby hotel, not the Hotel Breeze lookalike",
+      "verifiedBy": "services/api/tests/places/test_near_live_cascade.py",
+      "passes": true
+    },
+    {
+      "id": "fetched-at",
+      "check": "fetchedAt is filled for the resorts' figures",
+      "verifiedBy": "needs the API to write snow format 2",
+      "passes": false
+    },
+    {
+      "id": "production",
+      "check": "The new tool shapes answer on production after deploy-complete",
+      "verifiedBy": "scripts/deploy_complete.py, then the MCP tools",
+      "passes": false
+    }
+  ]
+}

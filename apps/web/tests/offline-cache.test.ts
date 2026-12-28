@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { fetchBusOptions, fetchResorts } from "@/lib/api";
-import { readCacheTimestamp } from "@/lib/offline";
+import { fetchBusOptions } from "@/lib/api";
 
 const station = { lat: 36.69568, lng: 137.86327 };
 const hotel = { lat: 36.7016, lng: 137.8467 };
@@ -15,8 +14,8 @@ const answer = {
   resorts: [{ options: [bus("16:20"), bus("17:00")] }],
 };
 
-const reply = (body: unknown, status = 200, headers = {}) =>
-  vi.fn(async () => new Response(JSON.stringify(body), { status, headers }));
+const reply = (body: unknown, status = 200) =>
+  vi.fn(async () => new Response(JSON.stringify(body), { status }));
 const down = () =>
   vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")));
 
@@ -46,13 +45,6 @@ it("offline later that day, keeps the buses still to come and recounts the wait"
   expect(kept.resorts.flatMap((r) => r.options)).toEqual([
     { ...bus("17:00"), waitS: 29 * 60 },
   ]);
-});
-
-it("a service worker's saved copy doesn't move the 'cached as of' time", async () => {
-  localStorage.setItem("hakuba:cached-as-of", "2026-12-22T01:00:00Z");
-  vi.stubGlobal("fetch", reply([], 200, { "X-Hakuba-Cached": "1" }));
-  await fetchResorts();
-  expect(readCacheTimestamp()).toBe("2026-12-22T01:00:00Z");
 });
 
 it("offline, still has the hotel's buses after the home screen loaded the station's", async () => {

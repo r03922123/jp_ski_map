@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
@@ -28,12 +29,12 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
 
+from buckets import bucket, require_buckets, tally
 from graders import (
-    DEFAULT_MIN_TOOL_PRECISION,
     AblationRow,
     L2Result,
     L3Result,
-    Step,
+    ablated_question,
     append_progress_log,
     compare_baseline,
     detect_secret_leaks,
@@ -43,11 +44,16 @@ from graders import (
     run_ablation_summary,
     sanitized_env,
 )
+from invariants import Step
 
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent / ".venv" / "bin" / "hakuba-mcp"
 PREFIX = "mcp__hakuba__"
 TIMEOUT_S = 420
+TOOL_NAMES = frozenset(
+    ("search_place", "rank_resorts", "next_buses", "route")
+    + ("snow_conditions", "stop_lines", "line_stops")
+)
 
 
 @dataclass
@@ -137,7 +143,7 @@ def parse_steps(lines: list[str]) -> list[Step]:
 def repeated_calls(called: list[str], steps: list[Step] | None) -> list[bool]:
     """For each call, whether it repeats an earlier one: the same tool with the same arguments as
     an earlier call that succeeded. A retry after a failed or unanswered call is not a repeat, it
-    is the recovery L2 asks for. Without each call's arguments (a trajectory saved without steps,
+    is a recovery. Without each call's arguments (a trajectory saved without steps,
     or steps that don't line up with `called`), no call counts as a repeat."""
     if not steps or [s.tool for s in steps] != called:
         return [False] * len(called)
@@ -190,7 +196,7 @@ def load_questions(path: Path) -> list[dict[str, Any]]:
 
 @dataclass(frozen=True)
 class Grade:
-    """One question's verdict: L2 always, L3 only when the judge ran."""
+    """One question's verdict: L2 (the invariants) always, L3 (the outcome) when a judge ran."""
 
     l2: L2Result
     l3: L3Result | None = None
@@ -200,48 +206,15 @@ class Grade:
         return self.l2.passed and (self.l3 is None or self.l3.passed)
 
 
-def grade_trajectory(
-    q: dict[str, Any],
-    called: list[str],
-    steps: list[Step],
-    answer: str,
-    error: str,
-    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
-) -> L2Result:
-    """L2 for one question. The MLflow scorer reads the same arguments off the question's trace."""
-    s = score(q, called, steps)
-    return grade_l2(
-        steps,
-        answer=answer,
-        error=error,
-        missing=s["missing"],
-        tool_precision=s["precision"],
-        min_tool_precision=min_tool_precision,
-    )
-
-
-def grade_one(
-    q: dict[str, Any],
-    o: Outcome,
-    *,
-    run_l3: bool = False,
-    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
-) -> Grade:
-    l2 = grade_trajectory(q, o.called, o.steps, o.answer, o.error, min_tool_precision)
+def grade_one(q: dict[str, Any], o: Outcome, *, run_l3: bool = False) -> Grade:
+    l2 = grade_l2(q, o.steps, answer=o.answer, error=o.error, called=o.called)
     if not run_l3:
         return Grade(l2)
     return Grade(l2, grade_l3_judge(q["question"], o.answer, o.steps, expected=q["check"]))
 
 
-def grade_all(
-    questions: list[dict[str, Any]],
-    outcomes: list[Outcome],
-    min_tool_precision: float = DEFAULT_MIN_TOOL_PRECISION,
-) -> list[Grade]:
-    return [
-        grade_one(q, o, min_tool_precision=min_tool_precision)
-        for q, o in zip(questions, outcomes, strict=True)
-    ]
+def grade_all(questions: list[dict[str, Any]], outcomes: list[Outcome]) -> list[Grade]:
+    return [grade_one(q, o) for q, o in zip(questions, outcomes, strict=True)]
 
 
 def wilson(passed: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -513,7 +486,7 @@ def grade_outcomes(
 
 
 def save_trajectories(path: Path, outcomes: list[Outcome]) -> None:
-    """Persist outcomes to JSONL so L1/L2/L3 grading can be re-run offline with zero LLM calls."""
+    """Persist outcomes to JSONL so L2/L3 grading can be re-run offline with zero LLM calls."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as fh:
         for o in outcomes:
@@ -643,11 +616,22 @@ def report(
         f"{m['cost_reported']} of {m['n']} reported) · "
         f"median {m['median_seconds']:.0f} s · tool errors {m['tool_errors']}"
     )
+    judged = bool(grades) and all(g.l3 is not None for g in grades)
+    buckets = tally(
+        [bucket(g.passed, g.l2, o.answer) for g, o in zip(grades, outcomes, strict=True)]
+    )
+    broken = Counter(
+        f.name for g in grades for f in g.l2.findings if f.status == "violated"
+    ).most_common()
     slices = [
+        f"{buckets}{'' if judged else ' · outcome not judged: accurate = broke no invariant'}",
+        f"Invariants broken: {', '.join(f'{k} {v}' for k, v in broken) or 'none'}",
         f"Passed by language: {by_slice(questions, grades, 'lang')}",
         f"Passed by capability: {by_slice(questions, grades, 'capability')}",
     ]
-    return "\n".join([summary, "", *rows, "", *slices, "", "Answer excerpts:", "", *details, ""])
+    return require_buckets(
+        "\n".join([summary, "", *rows, "", *slices, "", "Answer excerpts:", "", *details, ""])
+    )
 
 
 def by_slice(questions: list[dict[str, Any]], grades: list[Grade], key: str) -> str:
@@ -673,6 +657,20 @@ def redact(text: str, api_url: str) -> str:
     return text.replace(base, api_label(base)) if base else text
 
 
+def open_if_sealed(questions: Path, candidate: str | None) -> None:
+    """A sealed set is asked once, for a named candidate, and is dev material from then on. The
+    rules and the record are ml/registry/blind_sets.json's (its module needs only the stdlib)."""
+    sys.path.append(str(HERE.parents[2] / "ml" / "search" / "src"))
+    from hakuba_search import blindsets
+
+    for s in blindsets.load().values():
+        if s["path"] and (blindsets.ROOT / s["path"]).resolve() == questions.resolve():
+            if candidate:
+                blindsets.open_set(s["id"], candidate, date.today().isoformat())
+            else:
+                blindsets.refuse_sealed(questions)
+
+
 def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
@@ -690,6 +688,11 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
         help="headless CLI runner (default: agy)",
     )
     parser.add_argument("--model", help="CLI model override (default: the CLI's default)")
+    parser.add_argument(
+        "--open-blind",
+        metavar="VERSION",
+        help="open a sealed question set for this candidate; it is recorded and can't be undone",
+    )
     parser.add_argument("--only", help="comma-separated question ids")
     parser.add_argument(
         "--mlflow",
@@ -700,6 +703,12 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
         "--ablation",
         action="store_true",
         help="append the L2 vs L2 + L3 comparison table",
+    )
+    parser.add_argument(
+        "--ablate",
+        choices=("near", "snow"),
+        help="control run: take search_place's `near` or the snow tools away, ask only the "
+        "questions that need them, and pass only the answers that say what they can't tell",
     )
     parser.add_argument(
         "--judge",
@@ -744,13 +753,6 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
         help="append a compact handoff summary line to eval_progress.txt",
     )
     parser.add_argument(
-        "--min-tool-precision",
-        type=float,
-        default=DEFAULT_MIN_TOOL_PRECISION,
-        help="L2 fails a question when a smaller share of its tool calls were needed "
-        f"(default {DEFAULT_MIN_TOOL_PRECISION}; 0 turns the gate off)",
-    )
-    parser.add_argument(
         "--save-trajectories",
         type=Path,
         help="save outcomes as JSONL for offline re-grading",
@@ -785,12 +787,23 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
 
 
 def run_questions(
-    questions: list[dict[str, Any]], api_url: str, runner: str, model: str | None, workers: int
+    questions: list[dict[str, Any]],
+    api_url: str,
+    runner: str,
+    model: str | None,
+    workers: int,
+    ablate: str | None = None,
 ) -> list[Outcome]:
     """Ask every question of a live agent, `workers` at a time."""
-    config = {
-        "mcpServers": {"hakuba": {"command": str(SERVER), "env": {"HAKUBA_API_URL": api_url}}}
-    }
+    env = {"HAKUBA_API_URL": api_url}
+    server: dict[str, Any] = {"command": str(SERVER), "env": env}
+    if ablate:
+        server = {
+            "command": str(SERVER.parent / "python"),
+            "args": [str(HERE / "ablated_server.py")],
+            "env": env | {"ABLATE": ablate},
+        }
+    config = {"mcpServers": {"hakuba": server}}
     runners = {"claude": run_one, "gemini": run_one_gemini, "agy": run_one_agy}
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(workers) as pool:
         mcp_config = Path(folder) / "mcp.json"
@@ -802,17 +815,22 @@ def run_questions(
 def main() -> None:
     parser, args = parse_args()
     api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
+    open_if_sealed(args.questions, args.open_blind)
 
     # 1. Questions, and what an agent did with each: a live run, or one saved earlier.
     questions = load_questions(args.questions)
     if args.only:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
+    if args.ablate:
+        questions = [a for q in questions if (a := ablated_question(q, args.ablate))]
     if args.grade_only:
         by_id = {o.id: o for o in load_trajectories(args.grade_only)}
         questions = [q for q in questions if q["id"] in by_id]
         outcomes = [by_id[q["id"]] for q in questions]
     else:
-        outcomes = run_questions(questions, api_url, args.runner, args.model, args.workers)
+        outcomes = run_questions(
+            questions, api_url, args.runner, args.model, args.workers, args.ablate
+        )
 
     # 2. Protect every sink, including saved fixtures and trace inputs, before grading.
     payload = json.dumps([questions, [asdict(o) for o in outcomes]], ensure_ascii=False)
@@ -834,6 +852,7 @@ def main() -> None:
         "runner": args.runner,
         "model": args.model or "default",
         "api": api_label(api_url),
+        "ablate": args.ablate or "-",
         "questions": ",".join(q["id"] for q in questions),
         "git_sha": subprocess.run(  # -dirty: uncommitted changes
             ["git", "describe", "--always", "--dirty"], capture_output=True, text=True
@@ -846,11 +865,10 @@ def main() -> None:
         verdicts = mlflow_scorers.grade_and_compare(
             questions,
             outcomes,
-            grade_all(questions, outcomes, args.min_tool_precision),
+            grade_all(questions, outcomes),
             trace_ids,
             judge=args.judge,
             judge_model=args.mlflow_judge_model,
-            min_tool_precision=args.min_tool_precision,
             out=args.compare_out,
             only=args.mlflow_judges,
             reuse_run=args.mlflow_reuse_run,

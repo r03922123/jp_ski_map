@@ -1,0 +1,459 @@
+/* /parchment (SPEC-parchment-map). Paper #e8d5a8–#f2e3c0, ink #3b2a18 and #4a3421. The app's
+   own components take their colours from these variables, so they turn to ink here too. A plain
+   file with a prefix: next.config.ts runs every *.css through Tailwind as a global one. */
+.pm-page {
+  --color-ink: #3b2a18;
+  --color-mute: #5a432c;
+  --color-partly: #a8651d;
+  --color-run-easy: #4d6b32;
+  --foreground: #3b2a18;
+  --card: #f2e3c0;
+  --border: #8a6f4c;
+  --muted: #e8d5a8;
+  --primary: #4a3421;
+  --primary-foreground: #f2e3c0;
+  --ring: #8c3b2a;
+  /* grain and stains, made by the browser: no picture is loaded */
+  --paper:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .0625' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .28 0 0 0 0 .12 .34 .2 0 0 -.17'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 35%, #f2e3c0 30%, #e8d5a8 100%);
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--paper);
+  background-color: #eddcb4;
+  color: #3b2a18;
+  font-family: var(--font-parchment-text), serif;
+  font-size: 17px;
+  line-height: 1.4;
+}
+/* a heading or a page part that only takes the focus so it is read out shows no ring */
+.pm-page :focus-visible:not([tabindex="-1"]) {
+  outline: 3px solid #8c3b2a;
+  outline-offset: 2px;
+}
+
+.pm-blank {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+.pm-oath {
+  max-width: 18em;
+  margin: 0;
+  font-family: var(--font-parchment-display), serif;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.pm-seal {
+  min-height: 52px;
+  margin-top: 0.75rem;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  background: #4a3421;
+  color: #f2e3c0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.pm-quiet {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pm-inking {
+  position: relative;
+}
+.pm-inking > :last-child {
+  animation: pm-ink 1.5s ease-in-out both;
+}
+.pm-skip {
+  position: fixed;
+  z-index: 40;
+  bottom: calc(1rem + var(--safe-bottom));
+  left: 50%;
+  border: 1px solid #4a3421;
+  border-radius: 999px;
+  background: #f2e3c0;
+  translate: -50%;
+}
+@keyframes pm-ink {
+  from {
+    clip-path: circle(0 at 50vw 45vh);
+    opacity: 0.15;
+  }
+  60% {
+    opacity: 0.75;
+  }
+  to {
+    clip-path: circle(110vmax at 50vw 45vh);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-inking > :last-child {
+    animation: none;
+  }
+}
+
+.pm-layout {
+  display: grid;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: calc(0.5rem + var(--safe-top)) max(0.75rem, var(--safe-right)) 1.5rem
+    max(0.75rem, var(--safe-left));
+  gap: 0.5rem 2rem;
+}
+.pm-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.pm-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-parchment-display), serif;
+  font-size: clamp(1.6rem, 7vw, 2.5rem);
+  line-height: 1.1;
+}
+.pm-map,
+.pm-side {
+  min-width: 0;
+}
+.pm-figure {
+  position: relative;
+  margin: 0;
+}
+.pm-sheet {
+  position: relative;
+  width: 100%;
+  height: clamp(420px, 68dvh, 720px);
+  overflow: hidden;
+  outline-offset: 2px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pm-sheet:active {
+  cursor: grabbing;
+}
+/* the whole valley: a finger going up or down scrolls the page */
+.pm-sheet[data-level="valley"] {
+  touch-action: pan-y;
+}
+/* twice the frame, so that there is ink beside it when it is dragged */
+.pm-ink {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+}
+/* layers of their own: a move or a footprint doesn't draw the thousands of strokes again */
+.pm-ink,
+.pm-ink [data-footprints] {
+  will-change: transform;
+}
+/* the old paper's edge */
+.pm-border {
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid #4a3421;
+  box-shadow:
+    0 0 0 3px #eddcb4 inset,
+    0 0 0 4px #4a3421b0 inset,
+    0 0 60px #6b4a2566 inset;
+  pointer-events: none;
+}
+.pm-compass {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 46px;
+  pointer-events: none;
+}
+.pm-zoom {
+  position: absolute;
+  right: 11px;
+  bottom: 70px;
+  display: grid;
+  border: 1.5px solid #4a3421;
+  border-radius: 6px;
+  background: #f6eacd;
+}
+.pm-zoom button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+}
+.pm-zoom button + button {
+  border-top: 1px solid #8a6f4c;
+}
+.pm-levels {
+  display: flex;
+  min-width: 0;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 1.5px solid #4a3421;
+  border-radius: 6px;
+  background: #f6eacd;
+  overflow: hidden;
+}
+.pm-levels button {
+  min-height: 44px;
+  flex: 1;
+  padding: 0 0.8rem;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pm-levels button + button {
+  border-left: 1px solid #8a6f4c;
+}
+.pm-levels button[aria-pressed="true"] {
+  background: #4a3421;
+  color: #f2e3c0;
+}
+.pm-key {
+  margin-top: 0.5rem;
+  font-size: 14px;
+}
+.pm-key ul {
+  display: grid;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  gap: 0.25rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  list-style: none;
+}
+.pm-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.25;
+}
+.pm-key li[data-key="ink"],
+.pm-key li[data-key="ghost"] {
+  grid-column: 1 / -1;
+}
+.pm-key svg {
+  width: 44px;
+  height: 16px;
+  flex: none;
+}
+
+/* a landmark's name, on the drawing itself: the paper round its letters keeps it readable */
+.pm-name {
+  position: absolute;
+  color: #3b2a18;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px #f2e3c0,
+    0 0 3px #f2e3c0,
+    0 0 4px #f2e3c0,
+    1px 1px 1px #f2e3c0,
+    -1px -1px 1px #f2e3c0,
+    1px -1px 1px #f2e3c0,
+    -1px 1px 1px #f2e3c0;
+}
+.pm-name small {
+  font-size: 0.86em;
+  font-weight: 400;
+}
+.pm-name[data-name="water"] {
+  color: #35494c;
+  font-style: italic;
+}
+.pm-name[data-name="run"] {
+  font-weight: 400;
+  font-style: italic;
+}
+.pm-name[data-name="stop"],
+.pm-name[data-name="link"] {
+  color: #7a2f20;
+}
+.pm-name[data-name="hut"],
+.pm-name[data-name="walk"] {
+  font-weight: 400;
+}
+/* no slanted kanji */
+.pm-name:lang(ja) {
+  font-style: normal;
+}
+.pm-alert {
+  margin: 0 0 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid #8c3b2a;
+}
+
+.pm-label {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 1px 6px;
+  border: 1px solid #4a342199;
+  border-radius: 3px;
+  background: #f6eacdeb;
+  color: #3b2a18;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+/* a finger's room, up and down no further than the neighbour's */
+.pm-label::after {
+  position: absolute;
+  inset: -4px -6px;
+  content: "";
+}
+.pm-label:hover {
+  background: #fdf5e0;
+}
+.pm-label[data-closed] {
+  border-style: dashed;
+  color: #5a432c;
+}
+.pm-label[aria-pressed="true"] {
+  z-index: 2;
+  border-color: #3b2a18;
+  background: #4a3421;
+  color: #f2e3c0;
+}
+.pm-depth {
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pm-label[aria-pressed="false"] .pm-depth[data-stale] {
+  color: #6b5236;
+  font-weight: 400;
+}
+
+.pm-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.pm-section-title,
+.pm-card-title {
+  margin: 0;
+  font-family: var(--font-parchment-display), serif;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  outline: none;
+}
+.pm-section-title {
+  margin-bottom: 0.4rem;
+}
+.pm-chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.6rem;
+  border: 1.5px solid #8a6f4c;
+  border-radius: 4px;
+  background: #f6eacd99;
+  font-weight: 700;
+}
+.pm-chip[aria-pressed="true"] {
+  border-color: #4a3421;
+  background: #4a3421;
+  color: #f2e3c0;
+}
+.pm-card {
+  padding: 0.9rem 1rem;
+  border: 2px solid #4a3421;
+  outline: 1px solid #4a342180;
+  outline-offset: 3px;
+  background: #f5e8c9;
+}
+/* who said it and when has to be read in sunlight: a little larger than on the white cards */
+.pm-card .text-\[11px\] {
+  font-size: 12.5px;
+}
+.pm-round {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+}
+.pm-round:hover {
+  background: #e8d5a8;
+}
+.pm-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pm-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #8a6f4c;
+  font-size: 14px;
+}
+
+@media (width < 48rem) {
+  /* a sheet over the lower half, so the map stays in sight */
+  .pm-card {
+    position: fixed;
+    z-index: 30;
+    right: 0.5rem;
+    bottom: calc(0.5rem + var(--safe-bottom));
+    left: 0.5rem;
+    max-height: 50dvh; /* CARD_PART in SheetMap.tsx */
+    overflow-y: auto;
+    box-shadow: 0 -4px 24px #3b2a1859;
+  }
+  /* and what the sheet covers can still be scrolled clear of it */
+  .pm-layout[data-card] {
+    padding-bottom: 55dvh;
+  }
+}
+@media (width >= 48rem) {
+  .pm-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    padding-inline: 1.5rem;
+  }
+  .pm-header,
+  .pm-footer {
+    grid-column: 1 / -1;
+  }
+  /* as wide as the sheet is when the whole valley fills the height */
+  .pm-map {
+    width: 100%;
+    max-width: calc(max(560px, 100dvh - 5.5rem) * 0.92);
+    justify-self: end;
+  }
+  .pm-sheet {
+    height: max(560px, calc(100dvh - 5.5rem));
+  }
+  .pm-compass {
+    width: 72px;
+  }
+  .pm-zoom {
+    right: 14px;
+    bottom: 100px;
+  }
+  .pm-levels {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    margin: 0;
+  }
+}

@@ -28,6 +28,9 @@ class Sent:
         return [span for t in self.traces for span in t.data.spans]
 
 
+PLACE = {"id": "x", "name": "Secret Inn", "coord": {"lat": 36.7, "lng": 137.86}}
+
+
 @pytest.fixture
 def sent(monkeypatch: pytest.MonkeyPatch) -> Iterator[Sent]:
     """Tracing on, with each finished trace caught where it would be uploaded."""
@@ -49,7 +52,7 @@ def everything(trace: Trace) -> str:
 
 @respx.mock
 def test_each_tool_call_is_one_tool_span_without_its_arguments(sent: Sent) -> None:
-    respx.get(f"{API}/api/places/suggest").respond(json=[])
+    respx.get(f"{API}/api/places/suggest").respond(json=[PLACE])
     asyncio.run(s.mcp.call_tool("search_place", {"query": "Hotel Secret", "limit": 3}))
     tracing.flush()
 
@@ -135,7 +138,7 @@ def test_without_a_tracking_uri_nothing_is_traced_and_tools_still_work(
     )
     assert not tracing.enabled()  # conftest removes the URI
     with respx.mock:
-        respx.get(f"{API}/api/places/suggest").respond(json=[])
+        respx.get(f"{API}/api/places/suggest").respond(json=[PLACE])
         asyncio.run(s.mcp.call_tool("search_place", {"query": "x"}))
     tracing.flush()  # a no-op, not an error
     assert caught == []
