@@ -12,20 +12,6 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   await fixDay(page);
-  // TEMPORARY (PR 329): when each answer comes on CI's runner; goes with the next commit
-  const start = performance.now();
-  const say = (what: string, url = "") =>
-    console.log(
-      `    ${((performance.now() - start) / 1000).toFixed(1)} ${what} ${url.replace(/^.*?:3000/, "").slice(0, 60)}`,
-    );
-  for (const event of ["request", "requestfinished", "requestfailed"] as const)
-    page.on(event as "request", (r) => {
-      if (/\/api\/|parchment\?/.test(r.url())) say(event, r.url());
-    });
-  page.on("console", (m) =>
-    say(`console ${m.type()} ${m.text()}`.slice(0, 160)),
-  );
-  page.on("load", () => say("load"));
 });
 
 test("the whole valley: every lift, the three lakes, and ink only for a report", async ({
@@ -147,9 +133,6 @@ test("a trip's wait can be read and lies on no resort's name", async ({
       .locator("main")
       .evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
-  // TEMPORARY (PR 329): the step that failed on CI, on the page that already had this trip
-  await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
-  await expect(wait).toBeInViewport({ ratio: 1, timeout: 40_000 });
   expect(errors).toEqual([]);
 });
 
@@ -180,3 +163,93 @@ test("a trip or a resort's card: opening the one closes the other", async ({
   await expect(wait).toBeInViewport({ ratio: 1 });
   expect(errors).toEqual([]);
 });
+
+// TEMPORARY (PR 329): what CI's runner does in the order of steps that failed; goes with the next commit
+for (const round of [1, 2, 3])
+  test(`TEMPORARY the order that failed, ${round}`, async ({ page }) => {
+    const start = performance.now();
+    const say = (what: string) =>
+      console.log(
+        `    ${((performance.now() - start) / 1000).toFixed(1)} ${what}`,
+      );
+    page.on("console", (m) => m.text().startsWith("beat") && say(m.text()));
+    page.on("requestfinished", (r) => {
+      if (/journeys|bus.lines/.test(r.url())) say(r.url().slice(21, 45));
+    });
+    // each half second: how late the script's own timer is, the frames drawn since, the status line
+    await page.addInitScript(() => {
+      let last = performance.now();
+      let frames = 0;
+      const frame = () => {
+        frames++;
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+      setInterval(() => {
+        const now = performance.now();
+        const status =
+          document.querySelector("[data-trip-status]")?.textContent;
+        const drawn = document.querySelectorAll("[data-trip-ride]").length;
+        const named = document.querySelectorAll("[data-name='wait']").length;
+        console.log(
+          `beat ${Math.round(now)} late ${Math.round(now - last - 500)} frames ${frames} rides ${drawn} wait ${named} ${status}`,
+        );
+        last = now;
+        frames = 0;
+      }, 500);
+    });
+    await page.clock.setFixedTime(new Date("2026-12-29T09:40:00+09:00"));
+    await page.goto("/parchment?open=1");
+    await at(page, "valley");
+    await page.locator("[data-trip-end='from']").selectOption("cortina");
+    await page.locator("[data-trip-end='to']").selectOption("jigatake");
+    const wait = page.locator("[data-name='wait']");
+    await expect(wait).toHaveText("Wait 30 min");
+    await expect(sheet(page)).toHaveAttribute("data-settled", "true");
+    await expect(wait).toBeInViewport({ ratio: 1 });
+    const size = await wait.evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).fontSize),
+    );
+    expect(size).toBeGreaterThanOrEqual(14);
+    const box = await wait.boundingBox();
+    if (!box) throw new Error("no wait");
+    // both ends of the trip are in the frame with it
+    for (const end of ["cortina", "jigatake"])
+      await expect(
+        labels(page).and(page.locator(`[data-parchment-resort='${end}']`)),
+      ).toBeInViewport({ ratio: 1 });
+    for (const label of await labels(page).all()) {
+      const b = await label.boundingBox();
+      if (!b) continue; // out of the frame
+      const apart =
+        b.x + b.width <= box.x + 1 ||
+        box.x + box.width <= b.x + 1 ||
+        b.y + b.height <= box.y + 1 ||
+        box.y + box.height <= b.y + 1;
+      expect(apart, `${await label.textContent()} under the wait`).toBe(true);
+    }
+    expect(
+      await page
+        .locator("main")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    // a resort's card takes the trip's place, and the trip the card's
+    const card = page.locator("[data-ink-card='happo-one']");
+    await labels(page)
+      .and(page.locator("[data-parchment-resort='happo-one']"))
+      .tap();
+    await expect(card).toBeVisible();
+    await expect(page.locator("[data-trip-ride]")).toHaveCount(0);
+    await expect(page).toHaveURL(/\?open=1&resort=happo-one$/);
+    await page.locator("[data-trip-end='from']").selectOption("cortina");
+    await page.locator("[data-trip-end='to']").selectOption("jigatake");
+    await expect(card).toHaveCount(0);
+    await expect(wait).toBeInViewport({ ratio: 1 });
+    // an address with both shows the trip
+    say("the address with both");
+    await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
+    await expect(wait).toBeInViewport({ ratio: 1, timeout: 60_000 });
+    say("the wait is there");
+    await expect(page.locator("[data-ink-card]")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
