@@ -313,8 +313,8 @@ export function MapControls({
               >
                 {t.closeWord}
               </button>
-              {/* side by side on the sheet; the pop-up has room for one beside the languages */}
-              <div className="flex flex-col max-md:[@media(min-height:480px)]:flex-row max-md:[@media(min-height:480px)]:gap-4">
+              {/* side by side on the sheet, where they fit; the pop-up has room for one beside the languages */}
+              <div className="flex flex-col max-md:[@media(min-height:480px)]:flex-row max-md:[@media(min-height:480px)]:flex-wrap max-md:[@media(min-height:480px)]:gap-x-4">
                 {/* a whole page load: that page keeps no map or trip of this one */}
                 <a
                   href="/parchment"

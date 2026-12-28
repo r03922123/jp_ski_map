@@ -51,13 +51,19 @@ const footFaults = (page: Page) =>
       ...(panel.lastElementChild?.querySelectorAll("a, button") ?? []),
     ].filter((el) => el.getBoundingClientRect().width > 0);
     const faults: string[] = [];
+    if (edge.left < 0 || edge.right > innerWidth)
+      faults.push(`the panel is ${edge.width} px wide`);
     for (const [i, el] of els.entries()) {
       const a = el.getBoundingClientRect();
       const text = document.createRange();
       text.selectNodeContents(el);
       if (text.getClientRects().length !== 1)
         faults.push(`${el.textContent}: two lines`);
-      if (a.left < edge.left || a.right > edge.right || a.bottom > edge.bottom)
+      if (
+        a.left < edge.left ||
+        a.right > Math.min(edge.right, innerWidth) ||
+        a.bottom > edge.bottom
+      )
         faults.push(`${el.textContent}: cut off`);
       for (const other of els.slice(i + 1)) {
         const b = other.getBoundingClientRect();
@@ -75,6 +81,7 @@ const footFaults = (page: Page) =>
 
 for (const [width, height] of [
   [320, 568],
+  [320, 667],
   [740, 360],
   [844, 390],
   [1024, 700],
@@ -90,6 +97,17 @@ for (const [width, height] of [
         .click();
       expect(await footFaults(page)).toEqual([]);
     });
+
+// the system's font is wider on some phones, and on CI, than on others
+test("the panel's foot is whole at 320 px in a wide font", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  await openIn(page, "en");
+  await page.addStyleTag({
+    content: "[data-layers-panel] * { letter-spacing: 0.05em !important }",
+  });
+  await page.getByRole("button", { name: "Map layers" }).click();
+  expect(await footFaults(page)).toEqual([]);
+});
 
 for (const [name, viewport, touch] of [
   ["laptop 1280x800", { width: 1280, height: 800 }, false],
