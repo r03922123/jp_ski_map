@@ -14,7 +14,7 @@
   holds nothing that changes with the day.
 - **The home page's words.** The card uses its components (`HeroStat`, `LiftStatusBar`, `ResortStatus`, `SourceLabel`);
   `apps/web/tests/parchment.test.tsx` compares the two cards.
-- **Footprints are a drawing**, and the page says so: they never stand for a bus's position. They stop in a hidden tab and
+- **Footprints are a drawing** of a bear's paws, after the app's bear, and the page says so: they never stand for a bus's position. They stop in a hidden tab and
   aren't drawn with `prefers-reduced-motion`, on a day the line doesn't run, or while its stops are unknown.
 - **Original or openly licensed only.** The page is fan-inspired and says it is unofficial. It uses no name, quote, logo,
   lettering or picture from any book or film. Fonts are in [DATA-LICENSES.md](../../DATA-LICENSES.md); everything else is
