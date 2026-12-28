@@ -1,0 +1,150 @@
+/**
+ * CHANGELOG.md in Japanese, by the English text of each line (src/lib/changelog.ts). A line that
+ * isn't here, or whose English has changed since, shows in English.
+ */
+export const changelogJa: Record<string, string> = {
+  "**The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).":
+    "**MCP ツールが、答えられない理由を伝えます**：空の結果ではなく、6 種類のコードのどれかと次にできることを返します。最終バスが出た後と、バスの運行がない日を区別します。長野からの移動は、経路を作らずにお断りします（[SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)）。",
+  "**One API contract** ([SPEC-api-contract](docs/specs/SPEC-api-contract.md)): `/api/health` names the build, `/api/contract` lists the error codes and what may be shown after its day, and the API can read the coming snow format, which it does not write yet.":
+    "**API の契約を一つに**（[SPEC-api-contract](docs/specs/SPEC-api-contract.md)）：`/api/health` がビルド名を返し、`/api/contract` がエラーコードと、翌日以降も表示してよい情報を一覧にします。API は次の積雪データ形式を読めますが、まだ書き出しません。",
+  "**Share a snow card**: a picture of a resort's or the valley's reported snow, for a post (4:5) or a story (9:16), with the source and time of every number ([SPEC-share-cards](docs/specs/SPEC-share-cards.md)).":
+    "**積雪カードを共有**：スキー場または白馬バレー全体の発表積雪を、投稿（4:5）やストーリー（9:16）用の画像にします。すべての数字に出典と時刻が付きます（[SPEC-share-cards](docs/specs/SPEC-share-cards.md)）。",
+  "**A link to a resort shows its snow card** in LINE, Instagram, Threads and X. Any other link shows the valley's.":
+    "**スキー場へのリンクに積雪カードを表示**：LINE、Instagram、Threads、X が対象です。ほかのリンクには白馬バレー全体のカードが出ます。",
+  "**The morning brief** at `/today`: all ten resorts by the new snow they reported today, with the day's Powder Pick on top. No pick until half of them have reported.":
+    "**今朝のまとめ** `/today`：全 10 スキー場を今日発表された新雪の順に並べ、一番上にその日のパウダーピックを表示します。半数が発表するまでピックは出ません。",
+  "**This changelog in the app**: at `/changelog`, in English and Japanese, linked from the foot of the layers panel.":
+    "**更新履歴をアプリ内に掲載**：`/changelog` で、英語と日本語で読めます。地図レイヤーのパネルの下部から開けます。",
+  '**The MCP tools keep reports and estimates apart**: every snow figure has its value, source, times and whether it is reported or a model\'s. An estimate appears only where a report is missing, in a field of its own. `search_place` takes `near`, so "closest to my hotel" starts from the hotel ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).':
+    "**MCP ツールが発表値と推定値を分けて返します**：積雪の数字ごとに、値、出典、時刻と、発表値かモデル推定かを示します。推定値は発表がない場合にだけ、専用の項目に入ります。`search_place` に `near` を追加し、「ホテルに一番近い」はホテルから探します（[SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)）。",
+  '**`/today` says which resorts are closed**, never makes one the Powder Pick, and marks reports over 90 minutes old. Report times now read "Updated", as resorts revise their numbers during the day.':
+    "**`/today` にクローズ中のスキー場を表示**：クローズ中のスキー場はパウダーピックに選ばず、90 分を過ぎた発表には印を付けます。スキー場は日中に数字を改めるため、発表時刻の表記を「更新」にしました。",
+  "**No made-up routes from outside the valley.** From Nagano Station the app used to route from the edge of the map; now it says there is no route.":
+    "**エリア外からの架空の経路を廃止。** 長野駅からの経路は、これまで地図の端から計算していました。今は経路がないと表示します。",
+  "**Nearest means the shortest walk.** Place search used to order by the straight line, which ignores the river and the few bridges.":
+    "**「一番近い」は歩く距離が最短の場所です。** 場所の検索はこれまで直線距離の順で、川と数少ない橋を考慮していませんでした。",
+  "**No bus times on a day without a published timetable.** The bus search used to show last season's times as \"Expected\". It now says there is no service and names the nearest service day. After the last bus the API names the next day's first one.":
+    "**時刻表が公開されていない日は、バスの時刻を表示しません。** これまでは昨シーズンの時刻を「予想」として表示していました。今は運行がないことと、最も近い運行日を伝えます。最終バスの後は、API が翌日の始発を返します。",
+  "**Resorts rank by what they report.** A resort that hasn't reported its new snow or depth no longer gets a place from a model's estimate: it comes after the others, unranked. The API's `fresh_snow` sort, which mixed in a forecast, is removed.":
+    "**スキー場の順位は発表値で決まります。** 新雪や積雪をまだ発表していないスキー場に、モデル推定で順位を付けることをやめました。順位なしで後ろに並びます。予報が混ざっていた API の並び順 `fresh_snow` は削除しました。",
+  "**English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.":
+    "**日本語表示に残っていた英語を修正**：地図の見た目、出典、ボタンの名前、`/today` の日付、待ち合わせの表示、エラー画面も日本語になりました。",
+  "Fix round from physical tests": "実地テストを受けた修正",
+  '**New snow is what the resort reports** ([#261](https://github.com/r03922123/jp_ski_map/pull/261)). The model\'s figure stands in only when there is no report, muted and marked "est.". A resort has one report time on its map label, in the lists and on its card. Lifts running and lifts in the catalogue no longer share a label.':
+    "**新雪はスキー場の発表値です**（[#261](https://github.com/r03922123/jp_ski_map/pull/261)）。発表がない場合にだけモデルの値を薄い色で「推定」と付けて表示します。スキー場の発表時刻は、地図のラベル、一覧、カードで同じになりました。運行中のリフト数と全リフト数に、同じ名前を使わなくなりました。",
+  '**Back to the whole valley** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): the Table button and "Remove destination" fly back to it.':
+    "**谷全体へ戻る**（[#263](https://github.com/r03922123/jp_ski_map/pull/263)）：「立体」ボタンと「目的地を削除」で、谷全体の表示に戻ります。",
+  '**A start for every trip** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): any place or resort card can set My hotel, and without one "Use my location" is offered under the empty box.':
+    "**どの経路にも出発地を**（[#263](https://github.com/r03922123/jp_ski_map/pull/263)）：場所やスキー場のカードから宿泊先を設定できます。未設定なら、空の入力欄の下に「現在地を使用」が出ます。",
+  '**Place search** ([#264](https://github.com/r03922123/jp_ski_map/pull/264)): "coffee near Happo" lists only cafés, nearest first. The search box shows the start of a long text.':
+    "**場所の検索**（[#264](https://github.com/r03922123/jp_ski_map/pull/264)）：「coffee near Happo」はカフェだけを近い順に表示します。長い文字列は先頭から見えます。",
+  '**Loading** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): resort labels appear with the terrain under them and with their numbers. A value on its way is a grey bar; "—" means nobody reports it.':
+    "**読み込み中の表示**（[#265](https://github.com/r03922123/jp_ski_map/pull/265)）：スキー場のラベルは、地形と数字がそろってから出ます。読み込み中の値は灰色の棒で、「—」はどこも発表していないという意味です。",
+  "**Clipping** ([#265](https://github.com/r03922123/jp_ski_map/pull/265)): on the flat map Jigatake's label stands clear of the credits, and the language buttons stay in sight with the layers menu open.":
+    "**表示の切れを修正**（[#265](https://github.com/r03922123/jp_ski_map/pull/265)）：平面の地図で爺ガ岳のラベルが出典に重ならず、レイヤーのメニューを開いても言語ボタンが見えます。",
+  "**Hotels in the village first**: with the whole valley on a laptop's flat map, a search ranks from Hakuba village again, not from the map's middle.":
+    "**村内のホテルを優先**：ノートパソコンの平面の地図で谷全体を表示しているとき、検索は再び地図の中央ではなく白馬村を基準に並べます。",
+  '**"ホテル" lists the nearest hotels**: the live site\'s search engine ignored where the map looks, so a hotel 1.9 km away came first. Hotels now come before the bus stops named after them.':
+    "**「ホテル」で近いホテルを表示**：本番サイトの検索エンジンが地図の表示位置を無視し、1.9 km 離れたホテルが先頭に出ていました。ホテルは、その名が付いたバス停より先に並びます。",
+  "**Typing the next place**: the name of the place picked before no longer replaces it.":
+    "**次の場所の入力**：前に選んだ場所の名前が、入力中の文字を置き換えることはなくなりました。",
+  '**A search that failed says so**: when the map service behind "coffee near Happo" is slow or down, the box says that search is unavailable. It said "No matches found".':
+    "**検索の失敗を伝えます**：「coffee near Happo」などに使う地図サービスが遅い、または止まっているときは、検索を利用できないと表示します。これまでは「一致する場所がありません」と表示していました。",
+  "**Loading, with saved places**: a saved place's star no longer stands on the loading text.":
+    "**保存した場所がある場合の読み込み**：保存した場所の星が、読み込み中の文字に重ならなくなりました。",
+  "**The map layers open as a sheet on a phone** ([#266](https://github.com/r03922123/jp_ski_map/pull/266)), with the model in view above it. Close and the language stay on its foot, and the button counts the layers that are on.":
+    "**スマートフォンでは地図レイヤーが下から開きます**（[#266](https://github.com/r03922123/jp_ski_map/pull/266)）。上に立体模型が見えたままです。「閉じる」と言語は下部に固定し、ボタンには表示中のレイヤー数が出ます。",
+  "**The e2e suite runs in CI** on every pull request, and a deploy waits for it ([SPEC-e2e-ci](docs/specs/SPEC-e2e-ci.md)).":
+    "**e2e テストを CI で実行**：すべてのプルリクエストで実行し、デプロイはその結果を待ちます（[SPEC-e2e-ci](docs/specs/SPEC-e2e-ci.md)）。",
+  "[DATA-LICENSES.md](DATA-LICENSES.md) names hakubavalley.com, Weathernews and SURF&SNOW and what each is used for.":
+    "[DATA-LICENSES.md](DATA-LICENSES.md) に hakubavalley.com、ウェザーニュース、SURF&SNOW と、それぞれの用途を記載しました。",
+  "The 3D table comes first": "立体模型を最初の画面に",
+  "**The valley this hour on the table** ([#254](https://github.com/r03922123/jp_ski_map/pull/254)): the sun where it stands, this hour's snow and wind, and one line of numbers that open their source.":
+    "**この1時間の谷を立体模型に**（[#254](https://github.com/r03922123/jp_ski_map/pull/254)）：今の太陽の位置、この1時間の雪と風、そして出典を開ける 1 行の数字を表示します。",
+  "**The table as a hologram of the valley's data** ([#255](https://github.com/r03922123/jp_ski_map/pull/255)): scan lines, a compass ring, the sun's path, and a column for each reported depth.":
+    "**谷のデータをホログラムのように**（[#255](https://github.com/r03922123/jp_ski_map/pull/255)）：走査線、方位の輪、太陽の軌道と、発表された積雪ごとの柱を加えました。",
+  '**The site opens on the 3D table alone** ([#256](https://github.com/r03922123/jp_ski_map/pull/256)), with a "Search · Today" panel when asked for. The table fills every shape of window, phones on their side included ([#257](https://github.com/r03922123/jp_ski_map/pull/257)).':
+    "**サイトは立体模型だけで開きます**（[#256](https://github.com/r03922123/jp_ski_map/pull/256)）。必要なときに「検索・今日」のパネルを開けます。横向きのスマートフォンを含め、どの形の画面でも模型が全体に広がります（[#257](https://github.com/r03922123/jp_ski_map/pull/257)）。",
+  "**More map on a phone** ([#253](https://github.com/r03922123/jp_ski_map/pull/253)): the map's buttons are one strip, and the categories fold into search.":
+    "**スマートフォンで地図を広く**（[#253](https://github.com/r03922123/jp_ski_map/pull/253)）：地図のボタンを一列にまとめ、カテゴリーは検索の中に収めました。",
+  "**The resort card leads with the depth its map label shows** ([#252](https://github.com/r03922123/jp_ski_map/pull/252)).":
+    "**スキー場カードの先頭は、地図のラベルと同じ積雪です**（[#252](https://github.com/r03922123/jp_ski_map/pull/252)）。",
+  "**One set of rules for every coding agent** ([#258](https://github.com/r03922123/jp_ski_map/pull/258)): `AGENTS.md`, which `CLAUDE.md` imports.":
+    "**すべてのコーディングエージェントに同じ規則を**（[#258](https://github.com/r03922123/jp_ski_map/pull/258)）：`AGENTS.md` にまとめ、`CLAUDE.md` はそれを読み込みます。",
+  "A tap opens the resort whose label is under it ([#251](https://github.com/r03922123/jp_ski_map/pull/251)), and the run or lift nearest to it, or asks which one ([#259](https://github.com/r03922123/jp_ski_map/pull/259)).":
+    "タップすると、その位置にラベルがあるスキー場が開きます（[#251](https://github.com/r03922123/jp_ski_map/pull/251)）。コースやリフトは一番近いものが開くか、どれかを尋ねます（[#259](https://github.com/r03922123/jp_ski_map/pull/259)）。",
+  "A device judged too slow for the table gets another try after one day, not seven ([#260](https://github.com/r03922123/jp_ski_map/pull/260)).":
+    "立体模型には遅すぎると判定された端末は、7 日後ではなく 1 日後にもう一度試します（[#260](https://github.com/r03922123/jp_ski_map/pull/260)）。",
+  "The terrain is saved for offline only when its PMTiles file is whole. Devices that hold a cut-off file repair themselves ([#249](https://github.com/r03922123/jp_ski_map/pull/249)).":
+    "地形は、PMTiles ファイルが完全な場合にだけオフライン用に保存します。途中で切れたファイルを持つ端末は自動で修復されます（[#249](https://github.com/r03922123/jp_ski_map/pull/249)）。",
+  "Updated `transformers` to 5.25.0 ([#242](https://github.com/r03922123/jp_ski_map/pull/242), [#248](https://github.com/r03922123/jp_ski_map/pull/248)) and `postcss-selector-parser` to 7.2.1 ([#250](https://github.com/r03922123/jp_ski_map/pull/250)).":
+    "`transformers` を 5.25.0（[#242](https://github.com/r03922123/jp_ski_map/pull/242)、[#248](https://github.com/r03922123/jp_ski_map/pull/248)）に、`postcss-selector-parser` を 7.2.1（[#250](https://github.com/r03922123/jp_ski_map/pull/250)）に更新しました。",
+  "Reported snow first, and the Hakuba table":
+    "発表積雪を優先、そして白馬の立体模型",
+  "**Phase 3, the Hakuba table** ([#246](https://github.com/r03922123/jp_ski_map/pull/246)): the valley as one 3D terrain model from Copernicus GLO-30, with projections of snow, lifts, shuttles and sunlight. The valley, then a resort's region, then the flat map once a route is asked for.":
+    "**フェーズ 3、白馬の立体模型**（[#246](https://github.com/r03922123/jp_ski_map/pull/246)）：Copernicus GLO-30 から作った谷全体の 3D 地形に、雪、リフト、シャトル、日当たりを投影します。谷全体、スキー場の周辺、そして経路を調べると平面の地図へと移ります。",
+  "**Light and atmosphere on the table** ([#247](https://github.com/r03922123/jp_ski_map/pull/247)): mountain shadows, haze, and a lamp that follows the pointer.":
+    "**立体模型の光と空気感**（[#247](https://github.com/r03922123/jp_ski_map/pull/247)）：山の影、かすみ、ポインターを追う明かりを加えました。",
+  "**Phase 2, slopes-style data** ([#245](https://github.com/r03922123/jp_ski_map/pull/245)): an elevation profile and ski-day strip, lift counts and snow surface, our own winter map style, and resort cards that lead with the snow":
+    "**フェーズ 2、slopes 風のデータ表示**（[#245](https://github.com/r03922123/jp_ski_map/pull/245)）：標高の断面図とスキー日の予報、リフト数と雪質、独自の冬の地図、雪の情報を先頭に置くスキー場カードを加えました。",
+  "Snow depth is what a resort reports, ahead of the model ([#243](https://github.com/r03922123/jp_ski_map/pull/243)).":
+    "積雪は、モデルよりスキー場の発表を優先します（[#243](https://github.com/r03922123/jp_ski_map/pull/243)）。",
+  "Six defects found in production after that release ([#244](https://github.com/r03922123/jp_ski_map/pull/244)).":
+    "このリリースの後に本番で見つかった 6 件の不具合を修正しました（[#244](https://github.com/r03922123/jp_ski_map/pull/244)）。",
+  "Hakuba trip planner enters Maintenance Mode":
+    "白馬の旅程プランナーがメンテナンスモードへ",
+  "Multilingual place lookup with Meilisearch on Cloud Run, BGE-M3 on Workers AI and a lexical fallback. [Frozen comparison](docs/EXPERIMENT_SUMMARY.md).":
+    "多言語の場所検索：Cloud Run 上の Meilisearch、Workers AI の BGE-M3 と、語句一致による予備の検索を使います。[比較結果（固定版）](docs/EXPERIMENT_SUMMARY.md)。",
+  "Colour-coded shuttle routes and stop cards with service dates, boarding rules and source attribution. The GTFS feed covers all 374 trips with estimates marked.":
+    "シャトルの路線を色分けし、バス停カードに運行日、乗車の決まり、出典を表示します。GTFS フィードは全 374 便を収録し、推定時刻には印を付けています。",
+  "Stop and line lookups in MCP. The seven tools share the trip planner's API.":
+    "MCP でバス停と路線を調べられます。7 つのツールは旅程プランナーと同じ API を使います。",
+  "MLflow now decides the agent report and the offline regression gate. Tool precision counts repeated calls. A table-time scorer rejects unsupported departures. MLflow instrumentation replaces Langfuse. Production collection remains disabled.":
+    "エージェントの評価レポートとオフラインの回帰判定に MLflow を使います。ツールの適合率は、繰り返しの呼び出しも数えます。時刻表の採点は、根拠のない発車時刻を不合格にします。計測は Langfuse から MLflow に替えました。本番での収集は無効のままです。",
+  "[Acceptance and maintenance](docs/HANDOFF.md) replace the active development plan.":
+    "進行中の開発計画に代えて、[受け入れと保守](docs/HANDOFF.md)の文書を置きました。",
+  "Updated dependency overrides for three alerts. Evaluation subprocesses drop legacy tracking credentials and remote evaluation exports require explicit opt-in.":
+    "3 件の警告に対応して依存関係の上書きを更新しました。評価用の子プロセスは古い追跡用の認証情報を引き継がず、評価結果の外部送信には明示的な許可が必要です。",
+  "The shuttle watch distinguishes unreadable pages from changed timetables. The current unversioned page requires manual review before hash checks resume.":
+    "シャトル時刻表の監視が、読めないページと変更された時刻表を区別します。版の表示がない現在のページは、ハッシュによる確認を再開する前に人による確認が必要です。",
+  "2026–27 Shuttle Season & 2-VLM Timetable Pipeline":
+    "2026–27 シーズンのシャトルと、2 つの VLM による時刻表の読み取り",
+  "**Complete 2026–27 shuttle timetables & Valhalla estimates** ([#184](https://github.com/r03922123/jp_ski_map/pull/184), [#186](https://github.com/r03922123/jp_ski_map/pull/186)):":
+    "**2026–27 シーズンの全シャトル時刻表と Valhalla による推定**（[#184](https://github.com/r03922123/jp_ski_map/pull/184)、[#186](https://github.com/r03922123/jp_ski_map/pull/186)）：",
+  "Transcribed and validated all 37 active routes from `26-27-New-Timetable_v2.pdf` across Lines `E`, `F`, `G`, `H`, `I`, `L`, `N`, `O`, `R`, `T`, `V` (including `V2` early/peak/late/spring seasonal variants), `Konayuki` night shuttle, and `Gurutto` (`Line-GO`), intentionally excluding `Line-HAS`.":
+    "`26-27-New-Timetable_v2.pdf` から、運行する全 37 路線を書き起こして検証しました。対象は `E`、`F`、`G`、`H`、`I`、`L`、`N`、`O`、`R`、`T`、`V` の各ライン（`V2` の初期・ピーク・後期・春の時期別を含む）、ナイトシャトル `Konayuki`、`Gurutto`（`Line-GO`）です。`Line-HAS` は意図的に除きました。",
+  "Generated deterministic Valhalla monotonic road-time offset artifacts in `data/bus/estimates/2026-27/` for all `blankTimesAreServed` routes (`G1`–`G9`, `F1`–`F6`, `E4`, `I2`, `N1`).":
+    "`blankTimesAreServed` の全路線（`G1`–`G9`、`F1`–`F6`、`E4`、`I2`、`N1`）について、Valhalla の道路所要時間から、常に同じ結果になり時刻が逆戻りしない推定データを `data/bus/estimates/2026-27/` に作りました。",
+  "**2026–27 hotel bus stops & open-licence provenance** ([#184](https://github.com/r03922123/jp_ski_map/pull/184)):":
+    "**2026–27 シーズンのホテルのバス停と、オープンライセンスの出典**（[#184](https://github.com/r03922123/jp_ski_map/pull/184)）：",
+  "Added `Hakuba Amber Resort by Jade Villa` and `Jade Chalet` with Overture Maps Places (`CDLA-Permissive-2.0`) coordinates, and registered `High Village Hakuba` and `Rakuten STAY VILLA Hakuba` as `not located yet` per [ADR-0004](docs/adr/0004-open-coordinate-sources.md) and [DATA-LICENSES.md](DATA-LICENSES.md).":
+    "`Hakuba Amber Resort by Jade Villa` と `Jade Chalet` を Overture Maps Places（`CDLA-Permissive-2.0`）の座標で追加しました。`High Village Hakuba` と `Rakuten STAY VILLA Hakuba` は [ADR-0004](docs/adr/0004-open-coordinate-sources.md) と [DATA-LICENSES.md](DATA-LICENSES.md) に従い、`not located yet`（位置未確認）として登録しました。",
+  "Updated 2026–27 stop aliases (`Traumerei`, `Hotel La Vigne Hakuba`, `Omachi Onsenkyo Ent.(Cafe Hinoki)`, `JR Hakuba Sta.`, `JR Kamishiro Sta.`, `JR Minami Otari Sta.`, etc.).":
+    "2026–27 シーズンのバス停の別名を更新しました（`Traumerei`、`Hotel La Vigne Hakuba`、`Omachi Onsenkyo Ent.(Cafe Hinoki)`、`JR Hakuba Sta.`、`JR Kamishiro Sta.`、`JR Minami Otari Sta.` など）。",
+  "**Local 2-VLM consensus & Valhalla timetable pipeline** ([#183](https://github.com/r03922123/jp_ski_map/pull/183)):":
+    "**手元の 2 つの VLM の一致と Valhalla による時刻表の処理**（[#183](https://github.com/r03922123/jp_ski_map/pull/183)）：",
+  "Added vector-text-aware PyMuPDF route cropping (`ml/timetable_vlm/src/timetable_vlm/pdf_crop.py`) with dynamic bottom-bound detection (`G9`, markerless `KN`) and `Line-HAS` exclusion.":
+    "文字データを利用する PyMuPDF の路線切り出し（`ml/timetable_vlm/src/timetable_vlm/pdf_crop.py`）を追加しました。下端を自動で検出し（`G9`、目印のない `KN`）、`Line-HAS` を除きます。",
+  "Added sequential MLX extraction (`PaddleOCR-VL-4bit` + `Qwen3-VL-4B-Instruct-4bit`, optional `Qwen3-VL-8B` tiebreaker), tri-state canonical IR (`HH:MM`, blank served vs explicit `-` skip), `validate_bus` consensus gating, and self-contained HTML diff/estimation reports.":
+    "MLX による順次の読み取り（`PaddleOCR-VL-4bit` と `Qwen3-VL-4B-Instruct-4bit`、必要なら判定用に `Qwen3-VL-8B`）、3 状態の中間形式（`HH:MM`、空欄でも停車、`-` は通過）、`validate_bus` による一致の確認、単体で開ける HTML の差分・推定レポートを追加しました。",
+  "Registered the `timetables` stage (`--offline` replay support) in `pipeline/` and documented it in [SPEC-pipeline.md](docs/specs/SPEC-pipeline.md) and [SPEC-bus-schedules.md](docs/specs/SPEC-bus-schedules.md).":
+    "`pipeline/` に `timetables` の工程を登録し（`--offline` で再実行可）、[SPEC-pipeline.md](docs/specs/SPEC-pipeline.md) と [SPEC-bus-schedules.md](docs/specs/SPEC-bus-schedules.md) に記載しました。",
+  '**Source manifest**: Updated `data/bus/sources.json` to `"season": "2026-27"` pointing to `26-27-New-Timetable_v2.pdf` and `26-27-New-Route-Map_v2.pdf`, with explicit `"season": "2025-26"` tags on legacy assets ([#186](https://github.com/r03922123/jp_ski_map/pull/186)).':
+    '**出典の一覧**：`data/bus/sources.json` を `"season": "2026-27"` に更新し、`26-27-New-Timetable_v2.pdf` と `26-27-New-Route-Map_v2.pdf` を参照します。以前の資料には `"season": "2025-26"` を明記しました（[#186](https://github.com/r03922123/jp_ski_map/pull/186)）。',
+  "**Source scraper**: Widened `_NEW_SEASON` regex in `services/api/src/hakuba_api/bus/check_sources.py` to match `_v2.pdf` operator uploads ([#183](https://github.com/r03922123/jp_ski_map/pull/183)).":
+    "**出典の取得**：`services/api/src/hakuba_api/bus/check_sources.py` の正規表現 `_NEW_SEASON` を広げ、運行会社の `_v2.pdf` にも対応しました（[#183](https://github.com/r03922123/jp_ski_map/pull/183)）。",
+  "**Security**: Updated `cross-spawn` to `7.1.2` in `apps/web` ([#185](https://github.com/r03922123/jp_ski_map/pull/185)).":
+    "**セキュリティ**：`apps/web` の `cross-spawn` を `7.1.2` に更新しました（[#185](https://github.com/r03922123/jp_ski_map/pull/185)）。",
+  "Bus Journey UX & Route Links": "バスの行程表示と路線リンク",
+  "**Route numbers & official timetable links**: Displayed the shuttle route code on bus options and linked each option directly to the official timetable PDF/image from its matching season ([#182](https://github.com/r03922123/jp_ski_map/pull/182)).":
+    "**路線番号と公式時刻表へのリンク**：バスの候補にシャトルの路線番号を表示し、該当シーズンの公式時刻表（PDF・画像）へ直接リンクしました（[#182](https://github.com/r03922123/jp_ski_map/pull/182)）。",
+  "**Bus sorting & total duration**: Added arrival-time vs. walk-time sorting in the bus panel and displayed combined walk + bus travel time while keeping untimed trips in departure order ([#181](https://github.com/r03922123/jp_ski_map/pull/181)).":
+    "**バスの並び替えと合計時間**：到着が早い順と徒歩が短い順を選べるようにし、徒歩とバスの合計時間を表示します。時刻のない便は発車順のままです（[#181](https://github.com/r03922123/jp_ski_map/pull/181)）。",
+  "Web Architecture Cleanup & CI Hardening": "Web の構成の整理と CI の強化",
+  "**CI runtime**: Migrated GitHub Actions `pyvalhalla` job to `setup-uv` v7 and Node 24 actions ([#173](https://github.com/r03922123/jp_ski_map/pull/173)).":
+    "**CI の実行環境**：GitHub Actions の `pyvalhalla` ジョブを `setup-uv` v7 と Node 24 のアクションに移しました（[#173](https://github.com/r03922123/jp_ski_map/pull/173)）。",
+  "**Frontend state & map shell refactoring**: Consolidated map card handling ([#180](https://github.com/r03922123/jp_ski_map/pull/180)), trip destination state ([#179](https://github.com/r03922123/jp_ski_map/pull/179)), map camera controls ([#178](https://github.com/r03922123/jp_ski_map/pull/178)), and trip reducer ([#177](https://github.com/r03922123/jp_ski_map/pull/177)); removed unused crowd-v2 code ([#176](https://github.com/r03922123/jp_ski_map/pull/176)).":
+    "**画面の状態と地図の構成の整理**：地図カードの処理（[#180](https://github.com/r03922123/jp_ski_map/pull/180)）、目的地の状態（[#179](https://github.com/r03922123/jp_ski_map/pull/179)）、地図のカメラ操作（[#178](https://github.com/r03922123/jp_ski_map/pull/178)）、旅程の状態管理（[#177](https://github.com/r03922123/jp_ski_map/pull/177)）をまとめ、使われていない crowd-v2 のコードを削除しました（[#176](https://github.com/r03922123/jp_ski_map/pull/176)）。",
+  "**Docs**: Updated [SPEC-agent-tools.md](docs/specs/SPEC-agent-tools.md) for drive/MCP tool behaviour ([#174](https://github.com/r03922123/jp_ski_map/pull/174)).":
+    "**ドキュメント**：自動車経路と MCP ツールの動作について [SPEC-agent-tools.md](docs/specs/SPEC-agent-tools.md) を更新しました（[#174](https://github.com/r03922123/jp_ski_map/pull/174)）。",
+};

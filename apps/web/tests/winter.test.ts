@@ -37,5 +37,14 @@ it("shares only a public id and JST time", () => {
 import { afterVisit } from "@/lib/village";
 
 it("computes the onward departure after a walk and fitting, across midnight", () => {
-  expect(afterVisit("2026-12-31T23:20", 601, 30)).toBe("2027-01-01T00:01");
+  expect(afterVisit(new Date("2026-12-31T23:20:00+09:00"), 601, 30)).toBe(
+    "2027-01-01T00:01",
+  );
+});
+it("keeps the seconds of the start, and rounds up only at the end", () => {
+  const leave = (time: string, walkS: number) =>
+    afterVisit(new Date(`2027-01-12T${time}+09:00`), walkS, 0);
+  expect(leave("10:00:59", 300)).toBe("2027-01-12T10:06");
+  expect(leave("10:00:00", 300)).toBe("2027-01-12T10:05");
+  expect(leave("10:00:30", 270)).toBe("2027-01-12T10:05");
 });

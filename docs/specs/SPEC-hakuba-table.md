@@ -62,7 +62,14 @@ approval under Survey Act article 30 and is not used; no file made from it enter
   owner chose both on 2026-12-22.
 - The light around the frame and the block is made of rings in solid colours, not blurred lines or faint layers: a
   blurred line stops where its map tile ends, and layers under about 1% opacity round to nothing.
-- Ten resort labels don't fit on a phone's half map at their places: their beams grow and they slide apart.
+- Ten resort labels don't fit on a phone's half map at their places: their beams grow and they slide apart, up to the
+  trip's bar and beside the guide's button. A label left without room is hidden, not laid over another; the list has
+  all ten. At 390 × 844 all ten show ([issue 312](https://github.com/r03922123/jp_ski_map/issues/312), R12).
+- **Lost graphics** (issue 312, U5): when the system takes the map's WebGL context away and gives it back, `MapView`
+  makes a new map where the old one stood. MapLibre 6.16 restores its style by itself, but its terrain goes on with
+  textures of the lost context: smeared ground until a reload. Each loss and return is counted on the device
+  (`hakuba:context-losses` in localStorage, and a console warning); nothing is sent, so a rate over all visitors is
+  not known. More `lost` than `restored` is a map that stayed black.
 - The home panel steps back for the table: its low state on a phone, a small card with "Show all of today" from 768 px.
 - **3D or not**: `hakuba:table-look` in localStorage. `full` and `flat` are the person's choice (the layers panel's
   "3D"); `slow` is the frame guard's, and lasts one day. The guard times the frames of each camera move: a typical
@@ -113,6 +120,9 @@ Picked in the layers panel, on the table only. The number on each resort's label
 
 - `apps/web/e2e/table.spec.ts` (behaviour, on the Mac's GPU), `apps/web/e2e/table-slow.spec.ts` (the guard, with WebGL
   drawn on the CPU) and `apps/web/e2e/table-look.spec.ts` (baselines).
+- `apps/web/e2e/table-context.spec.ts` and `apps/web/e2e/table-phone.spec.ts` lose the context with
+  `WEBGL_lose_context`, on a desktop and an emulated iPhone, and compare the ground before and after. They run in CI,
+  drawn on the CPU: a real GPU's reset and Safari are not covered.
 - The rest of the suite runs on the flat map, which is what the field map is. `E2E_TABLE=1` runs it on the 3D table.
 
 ## T6: the light
@@ -271,7 +281,7 @@ and wide, such as 1600 × 500, may show the table at its left.)
   indicator. A Safari tab cannot draw under Safari's own bars (measured on iOS 27.3), so there they are the room's black.
 - **The light comes back.** Loading, or turning the phone, makes any device late for a moment, and the light then left
   for good. Now frames in the 0.6 s after a turn don't count, and when the light has given way it looks up to three
-  times, 4 s apart, whether frames are on time again. If they are it returns, once. A slow device stays without it.
+  times, 4 s apart, whether frames are on time again. If they are it returns once per projection. Changing the projection starts a fresh bounded check when the light has given way. A slow device stays without it.
 - **Labels** no longer fade behind a ridge: a name half gone reads as a fault. A small upright phone keeps more sky
   for them.
 

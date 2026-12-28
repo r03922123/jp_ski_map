@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SnowToday } from "@/components/SnowToday";
 import type { Resort } from "@/lib/api";
@@ -90,7 +96,7 @@ it("puts the deepest first, and where nobody can ski last", async () => {
 it("shows the label's depth, new snow, lifts and the ride", async () => {
   const rows = await show();
   expect(rows[0]).toHaveTextContent(
-    /New snow today 12 cm.*115 cm.*3\/9.*23 min/,
+    /New snow, earlier report 12 cm.*115 cm.*3\/9.*23 min/,
   );
   expect(rows[2].querySelector("[data-depth]")).toHaveTextContent("—");
 });
@@ -111,6 +117,55 @@ it("gives each resort the time of its own report", async () => {
     "2026-01-12T06:05:00+09:00",
   );
   expect(rows[1].querySelector("time")).toHaveAttribute("datetime", now);
+});
+
+it("marks a whole row over 90 minutes old, with a clock at its time", async () => {
+  const [old, fresh] = await show();
+  const marked = (row: HTMLElement) =>
+    ["[data-cell=new-snow]", "[data-depth]", "[data-cell=lifts]"].map((c) =>
+      row.querySelector(c)?.hasAttribute("data-stale"),
+    );
+  expect(marked(old)).toEqual([true, true, true]);
+  expect(marked(fresh)).toEqual([false, false, false]);
+  expect(within(old).getByLabelText("Older than 90 minutes")).toBeVisible();
+  expect(within(fresh).queryByLabelText("Older than 90 minutes")).toBeNull();
+});
+
+it("gives each reported row its source", async () => {
+  const rows = await show();
+  const source = (i: number) =>
+    rows[i].querySelector("[data-row-source]")?.textContent;
+  expect(source(0)).toBe("hakubavalley.com");
+  expect(source(2)).toBeUndefined(); // no report
+});
+
+// 2026-12-28: Norikura read "Closed" from an answer kept since before it opened
+it("does not call a resort closed from a weather answer over 90 minutes old", async () => {
+  const weather = ANSWERS["/api/weather"] as { asOf: string };
+  const at = weather.asOf;
+  weather.asOf = new Date(Date.now() - 91 * 60_000).toISOString();
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SnowToday
+          resorts={["deep", "deep-closed"].map(resort)}
+          rides={new Map()}
+          onSelect={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("300");
+    await waitFor(() =>
+      expect(
+        document
+          .querySelector("[data-snow-row]")
+          ?.getAttribute("data-snow-row"),
+      ).toBe("deep-closed"),
+    );
+    expect(screen.queryByText("Closed")).toBeNull();
+  } finally {
+    weather.asOf = at;
+  }
 });
 
 it("dims a depth over 90 minutes old, and opens the tapped resort", async () => {

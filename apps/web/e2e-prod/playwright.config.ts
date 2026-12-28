@@ -3,7 +3,7 @@ import { tableSeen } from "../e2e/table-state";
 
 // Smoke suite for a deployed site (SPEC-deploy item 10). No local servers, no dev hooks.
 // Run from apps/web: PROD_URL=https://<url> pnpm exec playwright test -c e2e-prod/playwright.config.ts
-// A protected preview also needs VERCEL_AUTOMATION_BYPASS_SECRET (sent by smoke.spec.ts).
+// A protected preview also needs VERCEL_AUTOMATION_BYPASS_SECRET (sent by deployed.ts).
 const PROD_URL = process.env.PROD_URL;
 if (!PROD_URL) {
   throw new Error(

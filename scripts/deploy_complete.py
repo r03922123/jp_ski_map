@@ -66,9 +66,16 @@ def _inspect(target: str) -> Json:
         return {"readyState": f"unknown ({e})"}
 
 
+def bypass() -> dict[str, str]:
+    """Vercel's own header for a project's automation, so its bot protection lets these reads by."""
+    secret = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET")
+    return {"x-vercel-protection-bypass": secret} if secret else {}
+
+
 def _health(origin: str) -> Json:
     try:
-        with urllib.request.urlopen(f"{origin.rstrip('/')}/api/health", timeout=30) as answer:
+        request = urllib.request.Request(f"{origin.rstrip('/')}/api/health", headers=bypass())
+        with urllib.request.urlopen(request, timeout=30) as answer:
             return json.load(answer)
     except (OSError, ValueError) as e:
         return {"error": str(e)}
