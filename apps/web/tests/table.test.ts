@@ -6,6 +6,7 @@ import {
   firstVisit,
   moveTooSlow,
   panorama,
+  placeFieldLabels,
   placeLabels,
   resetTableLookForTests,
   setTableLook,
@@ -205,5 +206,40 @@ describe("placeLabels", () => {
       lift: 0,
       slide: 0,
     });
+  });
+});
+
+describe("flat map resort labels", () => {
+  const viewport = { left: 0, right: 390, top: 0, bottom: 844 };
+  const at = (id: string, y: number, picked = false) => ({
+    id,
+    y,
+    x: 185,
+    w: 140,
+    h: 32,
+    picked,
+  });
+
+  it("separates Norikura and Cortina, then restores their anchors after zooming in", () => {
+    const near = placeFieldLabels(
+      [at("norikura", 420), at("cortina", 410)],
+      viewport,
+    );
+    expect(near.get("norikura")?.lift).toBe(0);
+    expect(near.get("cortina")?.lift).toBeGreaterThan(22);
+    const far = placeFieldLabels(
+      [at("norikura", 480), at("cortina", 410)],
+      viewport,
+    );
+    expect(far.get("cortina")?.lift).toBe(0);
+  });
+
+  it("leaves the selected marker fixed and hides a neighbour with no room", () => {
+    const positions = placeFieldLabels(
+      [at("a", 33), at("b", 35, true)],
+      viewport,
+    );
+    expect(positions.get("b")).toBeUndefined();
+    expect(positions.get("a")?.covered).toBe(true);
   });
 });

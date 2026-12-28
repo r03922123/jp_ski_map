@@ -431,6 +431,41 @@ type Label = { id: string; x: number; y: number; w: number; h: number };
 /** `covered`: there was no room, and on its point it lies over another label. */
 type Place = { lift: number; slide: number; covered?: true };
 
+/** The field has no sky. Stay directly over the point and keep a picked card's
+ * anchor fixed, even when a nearby label must give way until the next zoom. */
+export function placeFieldLabels(
+  labels: (Label & { picked: boolean })[],
+  viewport: Box,
+): Map<string, Place> {
+  const positions = new Map<string, Place>();
+  const taken: Box[] = [];
+  const order = [...labels].sort(
+    (a, b) => Number(b.picked) - Number(a.picked) || b.y - a.y,
+  );
+  for (const label of order) {
+    const place: Place = { lift: 0, slide: 0 };
+    let box = boxOf(label, place);
+    if (!overlaps(box, viewport)) continue;
+    if (!label.picked) {
+      positions.set(label.id, place);
+      // Always move above the whole collision. A short leader keeps the
+      // connection clear without moving the apparent location sideways.
+      for (;;) {
+        const hit = taken.find((other) => overlaps(box, other));
+        if (!hit) break;
+        place.lift += Math.ceil(box.bottom - hit.top);
+        box = boxOf(label, place);
+        if (box.top < viewport.top || place.lift > 2 * label.h) {
+          place.covered = true;
+          break;
+        }
+      }
+    }
+    if (!place.covered) taken.push(boxOf(label, place, LABEL_GAP_PX));
+  }
+  return positions;
+}
+
 /**
  * How far to raise each label above its point, and slide it along its leader line, so that
  * none covers another or a map button. The nearest stand lowest: the far ones have the sky
