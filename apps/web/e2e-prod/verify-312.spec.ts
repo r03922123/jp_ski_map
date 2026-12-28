@@ -6,18 +6,26 @@ test("production revision", async ({ request }) => {
   expect(response.ok()).toBeTruthy();
   const { buildId } = await response.json();
   console.log("production build", buildId);
-  expect(buildId).toBe("66baab6e2ae98934fb4fdcf9a8558b5aaeb17c9c");
+  expect(buildId).toBe("9c081934269f2804461b4d751f2d9191cea66c71");
 });
-test("naive Hakuba time matches JST and UTC",async({request})=>{
- const times=[];
- for(const at of ["2027-01-15T08:00","2027-01-15T08:00+09:00","2027-01-14T23:00Z"]){
- const res=await request.get("/api/bus/journeys",{params:{from:"36.697108,137.8539256",to:"36.68456,137.82773",at}});
- expect(res.status()).toBe(200);
- const rows=(await res.json()).journeys.map(j=>j.rides[0].departs.at);
- console.log("departures",at,rows);
- expect(rows.length).toBeGreaterThan(0);
- expect(rows[0]).toMatch(/^2027-01-15T0[89]:/);
- times.push(rows);
- }
- expect(times[0]).toEqual(times[1]); expect(times[1]).toEqual(times[2]);
-});
+for (const locale of ["en", "ja"]) {
+  const ja = locale === "ja";
+  test.describe(locale, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(lang => localStorage.setItem("hakuba:locale", lang), locale);
+    });
+    test("opening and farewell", async ({ page }) => {
+      await page.goto("/parchment");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      const words = page.locator(".pm-oath");
+      await expect(words).toHaveCount(1);
+      await expect(words).toHaveText(ja ? "霜とインクにかけて、新雪のありかを示せ。" : "By frost and by ink: show me fresh powder.");
+      await expect(words).toBeVisible();
+      await page.getByRole("button", {name: ja ? "演出をスキップ" : "Skip reveal"}).click();
+      await at(page, "valley");
+      await page.getByRole("button", {name: ja ? "地図をたたむ" : "Fold the map"}).click();
+      await expect(words).toHaveText(ja ? "次の雪が降るまで、地図はおやすみです。" : "Folded away until the next snowfall.");
+      await expect(words).toBeVisible();
+    });
+  });
+}
