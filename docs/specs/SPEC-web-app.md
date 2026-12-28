@@ -854,3 +854,31 @@ begun with Plan route, left two boxes.
    two boxes stay. The browser's Back still undoes one step: it empties To and leaves the boxes.
 
 **Done when** `apps/web/e2e/journeys/route-panel.spec.ts` passes on a laptop and at 390×844.
+
+## v1.43: A script that doesn't arrive (2026-12-28, issue #312 R1)
+
+**The defect.** React starts only once all 14 scripts named in the HTML have run. With any one of them refused (production
+answers 403 now and then, R16), the page stayed on "Loading the mountains…" for ever, and `error.tsx` never showed.
+
+1. A small script inside the HTML (`apps/web/src/lib/boot-watchdog.ts`) needs no other file. When a script fails before
+   the app runs, it reloads the page **once**. If that fails too, it shows "The map didn't load" with a Reload button, in
+   English and Japanese at once.
+2. `sessionStorage` remembers the reload until the app has started. Without that memory, or offline, the button comes at
+   once: never a second automatic reload.
+3. A script that never answers counts as failed after 60 s in which no other script arrived; a page that has loaded
+   everything and still hasn't started, after 20 s. Only seconds with the tab visible and the page responsive count.
+   If the app starts after all, the screen goes away.
+4. It acts on the map page alone. `/parchment`, `/today` and the others are as they were.
+5. The map's own scripts load after React starts, so `error.tsx` reports those. Its "Try again" did nothing for them:
+   on the map page it now reloads.
+
+How close a healthy load came to the limits (production build, Chromium, the slower of 1280×720 and 390×844):
+
+| Load | App starts | Longest silence while loading (limit 60 s) | After the load event (limit 20 s) |
+|---|---|---|---|
+| CPU 20× slower | 9.2 s | 1 s | 3 s |
+| 400 kbps, 400 ms, CPU 6× | 8.5 s | 1 s | 0 s |
+| 100 kbps, 800 ms, CPU 6× | 30 s | 4 s | 0 s |
+| 50 kbps, 1 s, CPU 6× | 58 s | 10 s | 0 s |
+
+**Done when** `apps/web/e2e/boot-watchdog.spec.ts` passes.

@@ -58,6 +58,7 @@ import {
   weatherQuery,
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
+import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
@@ -106,6 +107,7 @@ const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
 export function MapShell() {
   const { locale, t } = useI18n();
+  useEffect(markStarted, []);
   const [loaded, setLoaded] = useState(false);
   const [tiles, setTiles] = useState(false);
   const [routeSetup, setRouteSetup] = useState(false);
