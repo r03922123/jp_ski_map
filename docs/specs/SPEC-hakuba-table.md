@@ -313,3 +313,20 @@ language button below its own fold: at 390 × 664 none of it showed.
 Not done: moving the button strip itself to the lower right while the panels are folded. It is a separate decision.
 
 Tests: `apps/web/e2e/layers-sheet.spec.ts`.
+
+## T12: the snow to come, and one press between layers
+
+Reviewed on the owner's iPhone, 2026-12-29: the table showed only the past 24 hours, ten labels had to be compared by
+eye, and one layer had to be closed to open another.
+
+- **Layer tabs** on the legend card: a press changes the layer, and the card stays. Close is beside them.
+- **Coming days** for new snow: the past 24 hours, or one of up to three ski days whose daytime isn't over. A day is its
+  night and its daytime added **within one forecast**; the lowest and highest forecast are then the range
+  (`apps/web/src/lib/snow-ahead.ts`). Labels show the range, never a single number, and the colour is its middle.
+- **The same forecasts for every resort.** Only sources that cover all resorts are used; if none does, the one that covers
+  most. A resort with one forecast fewer would otherwise rank by who forecast it.
+- **The three with the most**, each a press from its card. The past 24 hours rank reports alone once there is one, so an
+  estimate never beats a report. Coming days rank by the middle of the range. Under 1 cm nothing is ranked.
+
+Tests: `apps/web/tests/snow-ahead.test.ts`, `apps/web/tests/ProjectionLegend.test.tsx`,
+`apps/web/e2e/four-maps-phone.spec.ts`.

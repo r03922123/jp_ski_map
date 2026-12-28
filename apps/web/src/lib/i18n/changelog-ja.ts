@@ -3,6 +3,16 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Coming snow on the 3D table**: the snow layer now has the next ski days beside the past 24 hours. Each resort shows the lowest and highest forecast, and the three with the most are one tap away.":
+    "**3D テーブルにこれからの雪**：新雪の表示で、過去 24 時間のほかに、これからのスキー日を選べます。各スキー場に予報の最小と最大を示し、最も多い 3 か所はワンタップで開けます。",
+  "**Buses on the parchment map**: a dot for each bus where the timetable puts it now, with its line's name from closer up. It is not GPS.":
+    "**羊皮紙の地図にバス**：時刻表から見て今いるはずの場所に、各バスを点で示します。拡大すると路線名も出ます。GPS ではありません。",
+  "**The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.":
+    "**移動を開くと次のバスがすぐ見えます**：スマートフォンでは、オプションが横にスワイプできる 1 行になりました。",
+  "**Change layers on the 3D table with one tap**, without closing the one that is open.":
+    "**3D テーブルの表示をワンタップで切り替え**：開いている表示を閉じる必要がなくなりました。",
+  "**The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.":
+    "**羊皮紙の地図に数字の説明**：拡大・縮小ボタンも、スキー場のカードに隠れなくなりました。",
   "**Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.":
     "**3D テーブルのシャトル**：シャトルの表示で、時刻表から見て今いるはずの場所に、路線名つきで各バスを示します。走っている便がなければ次の発車時刻を示します。GPS ではないため、遅れているバスの実際の位置とは異なります。",
   "**A tap from a long walk to the buses**: when a walk takes over 45 minutes, a **See buses** button opens the buses for the same trip.":

@@ -1,6 +1,6 @@
 # Spec: parchment-map
 
-> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (v1.3, 2026-12-28).
+> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (v1.4, 2026-12-29).
 
 `/parchment`: the valley as a 2D ink map on old paper, with the same live snow as the home page.
 
@@ -16,6 +16,11 @@
   `apps/web/tests/parchment.test.tsx` compares the two cards.
 - **Footprints are a drawing**, and the page says so: they never stand for a bus's position. They stop in a hidden tab and
   aren't drawn with `prefers-reduced-motion`, on a day the line doesn't run, or while its stops are unknown.
+- **A dot is a bus, by the timetable** (v1.4). Each bus on the road is a dot where the timetable puts it, as on the 3D
+  table; the line above the map says so, and says when the next one sets out while none is. It is not tracked. The line's name
+  is on it from the area level, or while a line is chosen: over the whole valley, 21 names at 08:30 hid the map.
+- **The numbers are explained above the map** (v1.4): what they are, and what a pale one is. A tooltip needs a mouse, and
+  on the map itself a key hid Lake Nakatsuna's name.
 - **Original or openly licensed only.** The page is fan-inspired and says it is unofficial. It uses no name, quote, logo,
   lettering or picture from any book or film. Fonts are in [DATA-LICENSES.md](../../DATA-LICENSES.md); everything else is
   drawn in code.

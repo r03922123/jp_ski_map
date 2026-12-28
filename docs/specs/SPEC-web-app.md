@@ -899,3 +899,11 @@ How close a healthy load came to the limits (production build, Chromium, the slo
    or reworded line shows in English, and the page says so, until its Japanese is added.
 
 **Done when** `apps/web/e2e/japanese.spec.ts` passes on a laptop and on a phone.
+
+## v1.46: the next bus in sight (2026-12-29)
+
+On the owner's iPhone (390 × 675 of page) a bus trip opened with its options on four rows, and the first departure was
+below the fold. Under 768 px they are one row that scrolls sideways, as in Google Maps: Leave after, Plan return, Night
+bus, Free shuttles only, Sort. Each is at least 44 px high. A wider window wraps them as before.
+
+**Done when** `apps/web/e2e/four-maps-phone.spec.ts` finds the first departure on the screen with nothing scrolled.
