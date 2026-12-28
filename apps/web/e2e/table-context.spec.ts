@@ -5,7 +5,8 @@ import { GPU, tableSeen } from "./table-state";
 
 test.use({
   ...GPU,
-  viewport: { width: 1000, height: 640 },
+  // still a desktop's layout, with few pixels to draw on the CPU
+  viewport: { width: 800, height: 500 },
   contextOptions: { reducedMotion: "reduce" },
   storageState: ({ baseURL }, use) =>
     use(tableSeen(new URL(baseURL ?? "").origin, "full")),
