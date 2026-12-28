@@ -151,6 +151,12 @@ def test_names_are_told_apart_by_script():
     assert p.both_names(None) == {}
 
 
+def test_a_lake_has_its_own_english_name_and_its_station_keeps_its_own(osm: Json):
+    assert {x["id"]: x["en"] for x in osm["lakes"]}["way/62133531"] == "Hakuba Oike Pond"
+    assert p.lake_names({"name": "白馬大池"}) == {"ja": "白馬大池", "en": "Hakuba Oike Pond"}
+    assert '"ja":"白馬大池","en":"Hakubaōike"' in p.text(osm)
+
+
 def test_paths_come_back_as_drawn():
     line = [(1.04, 2.0), (3.0, 1.5), (3.0, -4.25)]
     assert p.path_of(line) == "M1 2l2-0.5 0-5.7"

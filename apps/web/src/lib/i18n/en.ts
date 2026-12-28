@@ -223,6 +223,7 @@ export const en = {
   previewNavAria: "Preview route",
   findingRoute: "Finding route…",
   longWalkNote: "That's a long walk — consider the bus.",
+  seeBuses: "See buses",
   winterSpeedNote:
     "Typical road speeds, no live traffic or snow. Expect longer in winter.",
   routeOptions: "Route options",

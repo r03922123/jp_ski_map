@@ -5,6 +5,12 @@
 export const changelogJa: Record<string, string> = {
   "**Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.":
     "**3D テーブルのシャトル**：シャトルの表示で、時刻表から見て今いるはずの場所に、路線名つきで各バスを示します。走っている便がなければ次の発車時刻を示します。GPS ではないため、遅れているバスの実際の位置とは異なります。",
+  "**A tap from a long walk to the buses**: when a walk takes over 45 minutes, a **See buses** button opens the buses for the same trip.":
+    "**長い徒歩からバスへワンタップ**：徒歩が 45 分を超えるとき、「バスを見る」ボタンで同じ行き先のバスを開けます。",
+  "**A resort found by search** opens on the 3D table like one picked from the list, with the panel out of the way.":
+    "**検索で選んだスキー場**：一覧から選んだときと同じように 3D テーブル上で開き、パネルは閉じます。",
+  "**The lake above Tsugaike** has its English name, Hakuba Oike Pond, on the parchment map.":
+    "**栂池の上の白馬大池**：羊皮紙の地図の英語表示で、英語名（Hakuba Oike Pond）になりました。",
   "**Shuttle trips on the parchment map**: pick From and To and see the trip in ink, with each ride, the change stop and the wait. The words beside it give the times, the fare of each ride and the source.":
     "**羊皮紙の地図でシャトルバスの移動を表示**：出発と到着を選ぶと、乗る便、乗り換えの停留所、待ち時間をインクで描きます。時刻、1乗車ごとの運賃、出典は文章でも確認できます。",
   '**Snow forecasts as a range**: when two forecasts differ, a resort\'s page shows both ends, such as "13–30 cm", and what each one says. The three bars in the resort list now all come from one forecast.':

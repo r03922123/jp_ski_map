@@ -222,6 +222,7 @@ export const ja: Messages = {
   previewNavAria: "ルートをプレビュー",
   findingRoute: "経路を検索中…",
   longWalkNote: "徒歩では距離があります。シャトルバスもご検討ください。",
+  seeBuses: "バスを見る",
   winterSpeedNote:
     "通常の道路速度による目安です。積雪時は余裕を持ってお出かけください。",
   routeOptions: "経路候補",
