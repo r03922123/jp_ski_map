@@ -1,0 +1,49 @@
+{
+  "rule": "A model may be promoted only on data whose state is clean: every check it needs has passed on exactly this hash.",
+  "datasets": [
+    {
+      "id": "e5-hakuba-pairs-v1",
+      "for": "place-search",
+      "rows": null,
+      "sha256": null,
+      "timeBased": false,
+      "checks": {
+        "content": "exact matches only",
+        "negatives": "random (in-batch)"
+      },
+      "state": "invalid",
+      "note": "About 3,600 pairs, on the owner's Mac. Near-copies of eval queries were not removed and the negatives were random, so every score earned with it is invalid. Check the file with hakuba_search.leakage."
+    },
+    {
+      "id": "reranker-train-v1",
+      "for": "place-search",
+      "rows": null,
+      "sha256": null,
+      "timeBased": false,
+      "checks": {},
+      "state": "invalid",
+      "note": "On the owner's Mac, never checked. Invalid until hakuba_search.leakage passes on it."
+    },
+    {
+      "id": "timetable-vlm-2026-27",
+      "for": "timetable-vlm",
+      "rows": 37,
+      "sha256": "0808cdb1726cc82171d9420f2b43389927bd59fe28457c3e88e996333cf09cae",
+      "timeBased": true,
+      "split": {
+        "train": [
+          "2026-12-12"
+        ],
+        "test": [
+          "2026-12-12"
+        ]
+      },
+      "checks": {
+        "time": "train and test are one season",
+        "content": "25 of 38 test stop names are also in training"
+      },
+      "state": "invalid",
+      "note": "Split by line within one PDF. No model trained on it is in use. A valid test is a later season or another layout."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Spec: model-registry
 
-> Status: in progress (blind sets and gate built; no model has gone through the gate yet).
+> Status: in progress (blind sets, gate and training-data checks built; no model has gone through the gate yet).
 > Module of [SPEC.md](SPEC.md). Depends on: place-search, agent-tools. Consumed by: whoever wants to change a model.
 
 ## Objective
@@ -48,6 +48,37 @@ search. This module makes that check a step that can't be skipped.
 ```bash
 cd ml/search
 uv run python -m hakuba_search.gate --set place-v6 --version e5-hakuba-v2 --candidate http://127.0.0.1:8030 --production "$HAKUBA_API_URL"
+```
+
+## Clean training data
+`ml/registry/datasets.json` lists each training set with its hash, the checks it passed and its state. A model may be
+promoted only on a `clean` one. `python -m hakuba_search.leakage pairs.jsonl --write <id>` checks a file and records it.
+
+| Check | Passes when |
+|---|---|
+| Content | no training query equals or nearly copies (trigram Jaccard ≥ 0.5, after normalising) a query of any hand-written eval set |
+| Time, for timetables and snow | all of training is strictly earlier than all of the test |
+| Negatives, for place search | at least 90% of the pairs carry a hard one, and none is the right place |
+
+- A hard negative is the most alike other place of the same kind within 3 km. The same hotel listed twice (OSM and
+  Overture) is never a wrong answer.
+- Until 2026-12-27 the generator dropped only equal queries: 518 of its 4,170 training queries were near-copies of eval
+  queries. It now drops both and makes 3,652.
+- `finetune.py` checks its data before it trains and stops on a leak.
+- The data behind the December fine-tune and reranker is `invalid`: near-copies were left in and its negatives were
+  random. No score earned with it counts.
+- The timetable set is `invalid` too: its train and test lines come from one season's PDF.
+- A place's own name stays in training, because every place in the index is there. A blind query is a new wording of a
+  known place, not a new place.
+
+**Before and after, on the owner's Mac.** Train on clean data, then let the gate score it, and report the result even if
+it is lower than December's.
+
+```bash
+cd ml/search
+uv run python -m hakuba_search.leakage <old pairs file> --write e5-hakuba-pairs-v1
+uv run python -m hakuba_search.finetune --out models/e5-hakuba-v2
+uv run python -m hakuba_search.calibrate --model models/e5-hakuba-v2
 ```
 
 ## Limits
