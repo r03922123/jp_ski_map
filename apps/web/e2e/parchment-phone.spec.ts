@@ -12,6 +12,20 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   await fixDay(page);
+  // TEMPORARY (PR 329): when each answer comes on CI's runner; goes with the next commit
+  const start = performance.now();
+  const say = (what: string, url = "") =>
+    console.log(
+      `    ${((performance.now() - start) / 1000).toFixed(1)} ${what} ${url.replace(/^.*?:3000/, "").slice(0, 60)}`,
+    );
+  for (const event of ["request", "requestfinished", "requestfailed"] as const)
+    page.on(event as "request", (r) => {
+      if (/\/api\/|parchment\?/.test(r.url())) say(event, r.url());
+    });
+  page.on("console", (m) =>
+    say(`console ${m.type()} ${m.text()}`.slice(0, 160)),
+  );
+  page.on("load", () => say("load"));
 });
 
 test("the whole valley: every lift, the three lakes, and ink only for a report", async ({
@@ -133,21 +147,36 @@ test("a trip's wait can be read and lies on no resort's name", async ({
       .locator("main")
       .evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
-  // a resort's card takes the trip's place, and the trip the card's
-  const card = page.locator("[data-ink-card='happo-one']");
+  // TEMPORARY (PR 329): the step that failed on CI, on the page that already had this trip
+  await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
+  await expect(wait).toBeInViewport({ ratio: 1, timeout: 40_000 });
+  expect(errors).toEqual([]);
+});
+
+test("a trip or a resort's card: opening the one closes the other", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-29T09:40:00+09:00"));
+  const trip = page.locator("[data-trip-status]");
+  const card = page.locator("[data-ink-card]");
+  const wait = page.locator("[data-name='wait']");
+  // an address with both shows the trip. CI's runner draws slowly: each stage has its own limit
+  await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
+  await expect(labels(page)).toHaveCount(10);
+  await expect(trip).toContainText("10:10 → 12:28");
+  await expect(wait).toBeInViewport({ ratio: 1 });
+  await expect(card).toHaveCount(0);
+  await expect(sheet(page)).toHaveAttribute("data-settled", "true");
   await labels(page)
     .and(page.locator("[data-parchment-resort='happo-one']"))
     .tap();
-  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute("data-ink-card", "happo-one");
   await expect(page.locator("[data-trip-ride]")).toHaveCount(0);
   await expect(page).toHaveURL(/\?open=1&resort=happo-one$/);
   await page.locator("[data-trip-end='from']").selectOption("cortina");
   await page.locator("[data-trip-end='to']").selectOption("jigatake");
   await expect(card).toHaveCount(0);
+  await expect(trip).toContainText("10:10 → 12:28");
   await expect(wait).toBeInViewport({ ratio: 1 });
-  // an address with both shows the trip
-  await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
-  await expect(wait).toBeInViewport({ ratio: 1 });
-  await expect(page.locator("[data-ink-card]")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
