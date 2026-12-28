@@ -47,7 +47,7 @@ const dayTotals = (days: ResortSkiDays | undefined) =>
   });
 
 /**
- * The resorts side by side: the same four cells in every 64 px row (new snow, three ski
+ * The resorts side by side: the same four cells in every row, 64 px or a little more (new snow, three ski
  * days, lifts, bus), so a column reads straight down. What the list is sorted by, when it
  * has no cell of its own, is under the name.
  */
@@ -174,7 +174,7 @@ export function ResortList({
           return (
             <li
               key={r.resortId}
-              className="flex h-16 items-stretch"
+              className="flex min-h-16 items-stretch"
               data-ranked-resort={r.resortId}
             >
               <button
@@ -188,14 +188,14 @@ export function ResortList({
                     "bg-accent ring-1 ring-primary hover:bg-accent",
                 )}
               >
-                <span className="flex min-w-0 items-center gap-2 pl-1">
+                <span className="flex min-w-0 items-center gap-1 py-0.5">
                   <span className="w-4 shrink-0 text-right text-[13px] font-semibold text-mute">
                     {r.rank}
                   </span>
                   <span className="flex min-w-0 flex-col">
                     <span
                       id={nameId}
-                      className="truncate text-[15px] font-semibold"
+                      className="line-clamp-2 break-words text-sm leading-5 font-semibold"
                     >
                       {closed.has(r.resortId) && (
                         <>
@@ -210,7 +210,9 @@ export function ResortList({
                         ? shortResortName(names, locale)
                         : shortResortName({ en: r.name, ja: r.name }, "en")}
                     </span>
-                    <span className="truncate text-xs text-mute">{under}</span>
+                    <span className="line-clamp-2 text-xs leading-[15px] text-mute">
+                      {under}
+                    </span>
                     <ReportTime snow={snow} now={now} />
                   </span>
                 </span>

@@ -278,7 +278,7 @@ Success means:
 1. **One bar** while there is no destination: one rounded box with a search icon, ✕ while typing, and ★ Saved beside it.
 2. **Place card** under the bar whenever there is a start and no destination: Directions (primary), Ski, Food, Konbini, Save. A search still sets the start at once, so the rider, the resort ETAs and the link behave as before. Ski, Food and Konbini pick the destination list in the sheet. Save is the star for that place. In Bus the card has only Directions and Save, because Bus has no food or konbini list and already lists resorts. *Amended 2026-11-25 (v1.34):* Directions and Save only, in every mode.
 3. **Directions** moves the place to To and empties From. A resort becomes the selected resort; anything else a named destination.
-4. **Two bars** once there is a destination, in every mode. From and To have equal width. A rail on the left: the rider at From (the same icon the map draws at the start), dots, and the map's flag at To. ⇅ stands on the right, disabled until both ends exist; v1.10 and v1.11 otherwise stand. ✕ on To with a start set returns to one bar and the card.
+4. **Two bars** once there is a destination, in every mode. From and To have equal width. A rail on the left: the rider at From (the same icon the map draws at the start), dots, and the map's flag at To. ⇅ stands on the right, disabled until both ends exist; v1.10 and v1.11 otherwise stand. ✕ on To with a start set returns to one bar and the card, also when the two bars came from Plan route (v1.42).
 5. **Under the boxes**, a row with ⊕ "Add destination" (Drive and Walk; it replaces "Add stop" in the sheet and opens the same empty stop box), the destination's Save star, and ★ Saved. On a landscape phone (under 480 px tall) the row sits beside the boxes, since a third row would leave no map. A pin card that would reach under this taller card opens below its pin.
 6. **Bus's To box** shows the lodging or place, else the chosen bus's resort, else the resort that is selected or was sent there from Saved.
    - A place chosen there asks `/api/bus/to-place`, as a swap does.
@@ -837,3 +837,20 @@ to Jigatake said "No more shuttles to this resort", though V2 and then V1 get th
 **Not in it:** drawing these trips on the map, and Start. They are read, not selected.
 
 **Done when** `apps/web/e2e/bus-changes.spec.ts` shows the trip from the live timetables, in English and Japanese.
+
+## v1.42: Whole names in the route panel (2026-12-28, audit #312, U1 and U6)
+
+**The defects.** From and To cut a long name with no sign of it ("White Resort HAKUBA SANOSAKA" needs 262 px of 180 on a
+390 px phone), and showed English names on the Japanese page. The list cut "~ 43 min walk". Remove destination, in a trip
+begun with Plan route, left two boxes.
+
+1. A search box that isn't focused shows its text on two lines when one is too short, and an ellipsis after that. While
+   it is focused it is an ordinary input. The stops, the route's "via …" and the resort list's names and walk times wrap
+   the same way.
+2. From, To, the stops and the place card name a place in the page's language when it has a Japanese name, and follow the
+   language button. A place's `name` stays as it is, since buses and links are matched by it. A place saved before this
+   version has no Japanese name and keeps the one it was saved with.
+3. Remove destination with a start set closes Plan route's two boxes, and an armed map picker with them. With no start the
+   two boxes stay. The browser's Back still undoes one step: it empties To and leaves the boxes.
+
+**Done when** `apps/web/e2e/journeys/route-panel.spec.ts` passes on a laptop and at 390×844.

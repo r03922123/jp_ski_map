@@ -108,8 +108,11 @@ test("starting first leaves To available and swap changes both endpoint roles", 
   await expect(from).toHaveValue(/Happo-One/);
   await expect(to).toHaveValue("Hakuba Tokyu Hotel");
   await page.getByRole("button", { name: "Remove destination" }).click();
-  await expect(from).toHaveValue(/Happo-One/);
-  await expect(to).toHaveValue("");
+  // a start and no destination: one bar and its card (SPEC-web-app v1.13 rule 4)
+  await expect(to).toHaveCount(0);
+  await expect(
+    page.getByRole("combobox", { name: "Search hotel or place" }),
+  ).toHaveValue(/Happo-One/);
 });
 
 test("Back closes empty route setup and restores focus to Plan route", async ({

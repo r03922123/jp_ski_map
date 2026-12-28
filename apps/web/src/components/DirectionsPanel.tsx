@@ -160,7 +160,7 @@ export function DirectionsPanel({
                   )}
                   onClick={() => toggle(i)}
                 >
-                  <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="flex shrink-0 flex-wrap items-center gap-1.5">
                     <span
                       className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${MODE_COLORS.walk.bg}`}
                     >
@@ -174,7 +174,7 @@ export function DirectionsPanel({
                     </span>
                   </span>
                   {r.summary && (
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span className="line-clamp-2 min-w-0 break-words text-right text-xs text-muted-foreground">
                       {r.summary}
                     </span>
                   )}

@@ -17,7 +17,7 @@ The API does every sum and every rule; the web only draws what it is given.
 | Ski day | Overnight and daytime snow, two segments with widths in proportion | Flags: strong wind, night freeze, day thaw | On each segment | "—" |
 | Hour by hour | Temperature | Snow, wind | Above the strip | The strip is left out |
 | Map pin | Name and one number, the reported depth (never a model's) | A grey dot when closed | On the resort page | "—" |
-| Ranking row (64px) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Each resort's own time under its name; sources under the list | "—" |
+| Ranking row (64px, taller when a name or walk time takes two lines) | New snow | Next three ski days as bars, lifts n/m, ride time of the next bus | Each resort's own time under its name; sources under the list | "—" |
 | Home row (48px) | Snow depth, the number on its map pin | New snow, lifts n/m, ride time of the next bus; "Closed" in words | Each resort's own time under its name; sources under the list | "—" |
 | Departure row (56px) | Minutes until it leaves | Line, where to, clock time | – | A bus that has left fades to 40% |
 | Chosen trip | Whole time (32px) | One bar, a coloured piece a leg | – | A leg with no time gets an even share |
