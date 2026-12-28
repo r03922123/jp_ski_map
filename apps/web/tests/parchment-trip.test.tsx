@@ -286,6 +286,10 @@ describe("a trip with a change", () => {
     open();
     await words();
     await waitFor(() => expect(one("[data-footprints='trip']")).not.toBeNull());
+    // a bear walks it: four toes to each print
+    for (const print of document.querySelectorAll("[data-footprint]")) {
+      expect(print.querySelectorAll("[data-toe]")).toHaveLength(4);
+    }
     const step = one("[data-footprints] animateMotion");
     expect(step?.getAttribute("repeatCount")).toBe("2");
     expect(step?.getAttribute("path")?.match(/M/g)).toHaveLength(2);
