@@ -21,7 +21,7 @@ for (let i = 0, calm = 0; i < 48 && calm < 3; i++) {
 };
 await quiet();
 for (let i = 0; i < 6; i++)
-  try { sh(`xcrun simctl openurl ${phone.udid} "http://127.0.0.1:3001/parchment?open=1"`); console.log("Safari opened"); break; }
+  try { sh(`xcrun simctl openurl ${phone.udid} "https://jp-ski-map.vercel.app/parchment?open=1"`); console.log("Safari opened"); break; }
   catch { console.log("Safari not ready"); await sleep(20000); }
 await quiet();
 spawn("safaridriver", ["-p", "4444"], { stdio: "inherit" });
@@ -64,7 +64,7 @@ const shot = async (n) => {
   writeFileSync(`shots/${n}-page.png`, Buffer.from(await call("GET", "/screenshot"), "base64"));
   sh(`xcrun simctl io ${phone.udid} screenshot shots/${n}.png 2>/dev/null`);
 };
-const go = (q) => call("POST", "/url", { url: `http://127.0.0.1:3001/parchment${q}` });
+const go = (q) => call("POST", "/url", { url: `https://jp-ski-map.vercel.app/parchment${q}` });
 let bad = 0;
 const step = async (name, f) => {
   try { const v = await f(); console.log("PASS", name, v === undefined ? "" : JSON.stringify(v)); }
@@ -75,26 +75,9 @@ const drawn = "() => document.querySelectorAll('[data-trip-ride]').length === 2"
 const card = "() => document.querySelector('[data-ink-card]')?.dataset.inkCard ?? null";
 const noCard = "() => !document.querySelector('[data-ink-card]')";
 const listen = async () => { await js(`() => { window.__heard = []; for (const t of ["pointerdown", "pointerup", "pointercancel", "touchstart", "touchend", "click"]) document.addEventListener(t, (e) => window.__heard.push([t, Math.round(e.clientX ?? e.changedTouches?.[0].clientX), Math.round(e.clientY ?? e.changedTouches?.[0].clientY), e.target.closest?.("[data-parchment-resort]")?.dataset.parchmentResort ?? e.target.tagName]), true); const b = document.querySelector("[data-parchment-resort='happo-one']").getBoundingClientRect(); window.__heard.push(["label", b.x, b.y, b.width, b.height, scrollY]); }`); };
-// a finger the driver lifts somewhere else than it pressed made a drag, not a tap: tap again, and say so
-const tapResort = async (css) => {
-  for (let i = 0; i < 4; i++) {
-    await listen(); await tap(css); await sleep(1000);
-    const heard = await js("() => window.__heard");
-    const down = heard.find((h) => h[0] === "pointerdown"), up = heard.find((h) => h[0] === "pointerup");
-    if (down && up && Math.hypot(down[1] - up[1], down[2] - up[2]) < 5) return;
-    console.log("the driver's tap was a drag, once more:", JSON.stringify(heard));
-  }
-};
+const tapResort = async (css) => { await listen(); await tap(css); };
 const search = () => js("() => location.search");
 const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} is not ${JSON.stringify(b)}`); return a; };
-// does Safari report a choice made again after the page emptied the box?
-await call("POST", "/url", { url: "http://127.0.0.1:3001/parchment" });
-await js(`() => { document.body.innerHTML = "<select id=s><option value=''>none<option value=a>a<option value=b>b</select>"; window.__n = []; document.querySelector("#s").addEventListener("change", (e) => window.__n.push(e.target.value)); }`);
-const opt = async (v) => call("POST", `/element/${await el(`#s option[value='${v}']`)}/click`, {});
-await opt("a"); await js("() => { document.querySelector('#s').value = ''; }"); await opt("a"); await sleep(500);
-console.log("same option again after the page emptied the box, heard:", JSON.stringify(await js("() => window.__n")));
-await opt("b"); await sleep(500);
-console.log("then another option, heard:", JSON.stringify(await js("() => window.__n")));
 for (const [lang, wait, stop] of [["en", "Wait 30 min", "Happo"], ["ja", "待ち時間 30分", "八方"]]) {
   await go("?open=1"); await js("(l) => localStorage.setItem('hakuba:locale', l)", lang); await go("?open=1");
   await step(`${lang} page is there`, async () => { await until("ten resorts", "() => document.querySelectorAll('[data-parchment-resort]').length >= 10"); return js("() => [innerWidth, innerHeight, devicePixelRatio, new Date().toString(), navigator.userAgent]"); });
