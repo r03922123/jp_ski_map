@@ -26,14 +26,16 @@ import { TripForm, TripWords } from "./TripWords";
 import { changesOf, legOf, type Shape, shapeOf } from "./trip";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
-const useReducedMotion = () =>
+/** Where the card lies over the map's lower half (parchment.css). */
+const PHONE = "(width < 48rem)";
+const useMedia = (media: string) =>
   useSyncExternalStore(
     (changed) => {
-      const query = window.matchMedia(REDUCED);
+      const query = window.matchMedia(media);
       query.addEventListener("change", changed);
       return () => query.removeEventListener("change", changed);
     },
-    () => window.matchMedia(REDUCED).matches,
+    () => window.matchMedia(media).matches,
     () => false,
   );
 
@@ -90,7 +92,8 @@ export function ParchmentMap({
 }) {
   const { locale, t } = useI18n();
   const words = parchmentWords(locale);
-  const still = useReducedMotion();
+  const still = useMedia(REDUCED);
+  const phone = useMedia(PHONE);
   const resorts = useLiveResorts();
   const snow = useLiveSnow();
   const weather = useLiveWeather();
@@ -113,7 +116,9 @@ export function ParchmentMap({
       else params.delete(name);
     mirrorUrl(params.size ? `?${params}` : "");
   };
+  // on a phone a card would cover the trip, so there it is one or the other
   const select = (id: string | null) => {
+    if (id && tripFirst) chooseTrip(null, null);
     setSelectedId(id);
     mirror({ resort: id });
   };
@@ -124,6 +129,10 @@ export function ParchmentMap({
     setAsOpened(false);
     if (from && to) setRouteId(null);
     mirror({ from, to });
+    if (phone && ((from && to) || tripFirst)) {
+      setSelectedId(null);
+      mirror({ resort: null });
+    }
   };
   const chooseLine = (id: string | null) => {
     setDirectionId(null);
@@ -157,8 +166,10 @@ export function ParchmentMap({
   const known = (id: string | null) =>
     resorts.data?.find((r) => r.id === id) ?? null;
   const from = known(chosenEnds.from);
-  const openedOnResort = known(initialResort) !== null;
   const to = chosenEnds.to === from?.id ? null : known(chosenEnds.to);
+  // an address can hold a trip and a resort: on a phone the trip is shown
+  const tripFirst = phone && from !== null && to !== null;
+  const openedOnResort = known(initialResort) !== null && !tripFirst;
   const [start, end] = [from && pointOf(from), to && pointOf(to)];
   const trip = useLiveTrip(start && end ? { from: start, to: end } : null, day);
   const rides = trip.data?.result.journeys[0]?.rides;
@@ -216,7 +227,7 @@ export function ParchmentMap({
     return (locale === "ja" ? known?.nameJa : known?.name) ?? s.name;
   };
 
-  const selected = resorts.data?.find((r) => r.id === selectedId);
+  const selected = tripFirst ? null : known(selectedId);
   const again = (retry: () => void) => (
     <button type="button" className="pm-quiet" onClick={retry}>
       {t.tryAgain}

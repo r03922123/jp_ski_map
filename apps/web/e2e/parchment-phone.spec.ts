@@ -133,5 +133,21 @@ test("a trip's wait can be read and lies on no resort's name", async ({
       .locator("main")
       .evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
+  // a resort's card takes the trip's place, and the trip the card's
+  const card = page.locator("[data-ink-card='happo-one']");
+  await labels(page)
+    .and(page.locator("[data-parchment-resort='happo-one']"))
+    .tap();
+  await expect(card).toBeVisible();
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(0);
+  await expect(page).toHaveURL(/\?open=1&resort=happo-one$/);
+  await page.locator("[data-trip-end='from']").selectOption("cortina");
+  await page.locator("[data-trip-end='to']").selectOption("jigatake");
+  await expect(card).toHaveCount(0);
+  await expect(wait).toBeInViewport({ ratio: 1 });
+  // an address with both shows the trip
+  await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
+  await expect(wait).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("[data-ink-card]")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

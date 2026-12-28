@@ -62,6 +62,8 @@ the first journey: each ride, the change stop and the wait. Choosing a trip puts
 - **No trip says why**: an error (also without a network), a timetable awaiting review, no service that day, none left, or none
   between the two. With none left the next service day is
   one press away, from 08:00. The old trip goes as soon as another is asked for. A first bus that has left is said so.
+- **On a phone it is a trip or a resort's card**, since the card would cover the trip: opening the one closes the other. An
+  address with both shows the trip, which takes two choices to get back and the card one tap. On a wide screen both stay.
 - **Footprints** walk the whole trip twice with a longer pause at a change, then are gone. If a ride can't be drawn there are none.
 
 A road that leaves the sheet, as V1's does south of Jigatake, is cut at the sheet's edge.
@@ -75,7 +77,8 @@ work. On a phone the valley fills the frame, and a tap on a resort goes to it, a
 ## Links
 
 - `?open=1` skips the unfolding. `?resort=<id>` opens that resort's card. `?from=<id>&to=<id>` shows the trip
-  between two resorts. They combine, and an unknown id is ignored. A page opened on a resort and a trip shows the resort first.
+  between two resorts. They combine, and an unknown id is ignored. A page opened on a resort and a trip
+  shows the resort first, on a phone only the trip.
 - The buttons that open the map are a plain form to `?open=1` until the page's script is there, so an early press isn't lost.
 - The way in is "Parchment map" on the foot of the layers panel. It is a whole page load, so no map or trip state crosses.
 

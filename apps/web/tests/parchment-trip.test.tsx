@@ -143,12 +143,14 @@ const buses = (...roads: ReturnType<typeof road>[]) => ({
 
 let answers: Record<string, unknown>;
 let reduced: boolean;
+let phone: boolean;
 let asked: string[];
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-29T00:40:00Z") });
   window.localStorage.clear();
   window.history.replaceState(null, "", "/parchment");
   reduced = false;
+  phone = false;
   asked = [];
   answers = {
     "/api/resorts": RESORTS,
@@ -170,8 +172,8 @@ beforeEach(() => {
       status: body ? 200 : 502,
     });
   });
-  vi.stubGlobal("matchMedia", () => ({
-    matches: reduced,
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("reduced-motion") ? reduced : phone,
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
@@ -502,6 +504,36 @@ it("keeps the trip of the address beside a resort, folded or not", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(window.location.search).toBe("?from=cortina&to=jigatake");
   expect(one("[data-trip]")).not.toBeNull();
+});
+
+it("is a trip or a card on a phone: opening the one closes the other", async () => {
+  phone = true;
+  const search = "?resort=goryu&from=cortina&to=jigatake";
+  window.history.replaceState(null, "", search);
+  // an address with both shows the trip
+  open({ ...BOTH, initialResort: "goryu" });
+  await words();
+  expect(one("[data-ink-card]")).toBeNull();
+  // putting the trip away doesn't bring the hidden card up
+  choose("to", "");
+  expect(one("[data-ink-card]")).toBeNull();
+  expect(window.location.search).toBe("?from=cortina");
+  choose("to", "jigatake");
+  await words();
+  const goryu = () =>
+    one("[data-parchment-resort='goryu']") as HTMLButtonElement;
+  fireEvent.click(goryu());
+  expect(one("[data-ink-card='goryu']")).not.toBeNull();
+  expect(one("[data-trip]")).toBeNull();
+  expect(one("[data-trip-ride]")).toBeNull();
+  expect(window.location.search).toBe("?resort=goryu");
+  // half a choice covers nothing yet; the whole trip closes the card
+  choose("from", "cortina");
+  expect(one("[data-ink-card='goryu']")).not.toBeNull();
+  choose("to", "jigatake");
+  expect(one("[data-ink-card]")).toBeNull();
+  await words();
+  expect(window.location.search).toBe("?from=cortina&to=jigatake");
 });
 
 describe("a ride's road", () => {
