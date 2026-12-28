@@ -6,25 +6,25 @@
       "id": "content",
       "check": "CI fails when a training query equals or nearly copies an eval query",
       "verifiedBy": "ml/search/tests/test_leakage.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "time",
       "check": "A dataset with dates is clean only if training ends before the test begins",
       "verifiedBy": "ml/search/tests/test_leakage.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "hard-negatives",
       "check": "Negatives are lookalikes of the same kind in the same area; random ones are refused",
       "verifiedBy": "ml/search/tests/test_leakage.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "invalid-scores",
       "check": "Data with random negatives or unchecked leaks is marked invalid",
       "verifiedBy": "ml/registry/datasets.json",
-      "passes": true
+      "passes": false
     },
     {
       "id": "old-pairs",

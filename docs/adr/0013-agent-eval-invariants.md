@@ -19,6 +19,8 @@ runs 9 failed and 8 of those were right ([report](../experiments/2026-12-09-agen
 
 ## Decision
 
+(Since 2026-12-27 a sixth, `route`, checks runs from a server that routes: SPEC-agent-tools, "Intent routing".)
+
 A run passes when its outcome is right (L3, against `check`) and it breaks none of five invariants
 (L2, `services/mcp/evals/invariants.py`):
 

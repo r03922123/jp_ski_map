@@ -7,12 +7,18 @@ arguments the agent passed and, on failure, a summary of the error. Argument val
 and error messages stay out, because they are friends' hotels and coordinates (an argument
 error quotes them all). Production needs only the `mlflow-tracing` SDK; the eval group has
 full MLflow.
+
+An Ask question is a session: its traces carry a random id and their position in it (0 is the
+route, 1 the first tool call), so evals/session.py can fetch calls 2 to 4 and not the whole run.
+A connector's calls have no session: the only name for one is the caller's address, which stays out.
 """
 
 import os
 import re
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
+from contextvars import ContextVar
+from itertools import count
 
 from pydantic import ValidationError
 
@@ -20,11 +26,19 @@ from hakuba_mcp.errors import code_of
 
 ERROR_ATTRIBUTE = "error"
 _destination_set = False
+SESSION = "mlflow.trace.session"  # MLflow's own key for grouping traces
+POSITION = "position"
+_session: ContextVar[tuple[str, "count[int]"] | None] = ContextVar("trace_session", default=None)
 
 
 def enabled() -> bool:
     """Tracing is on only with a tracking server named."""
     return bool(os.environ.get("MLFLOW_TRACKING_URI"))
+
+
+def experiment() -> str:
+    """The MLflow experiment the traces go to, and are read back from."""
+    return os.environ.get("MLFLOW_EXPERIMENT_ID", "0")
 
 
 def error_summary(e: Exception) -> str:
@@ -42,6 +56,48 @@ def error_summary(e: Exception) -> str:
 
 
 @contextmanager
+def in_session(name: str) -> Generator[None]:
+    """`name` must be random: it leaves the server with the trace."""
+    token = _session.set((name, count()))
+    try:
+        yield
+    finally:
+        _session.reset(token)
+
+
+def _name_destination() -> None:
+    global _destination_set
+    if not _destination_set:
+        # the tracing-only SDK can't look an experiment up by itself: name it
+        from mlflow.entities.trace_location import MlflowExperimentLocation
+        from mlflow.tracing import set_destination
+
+        set_destination(MlflowExperimentLocation(experiment_id=experiment()))
+        _destination_set = True
+
+
+def _place_in_session() -> None:
+    """Give the trace being written its session and position."""
+    if current := _session.get():
+        import mlflow
+
+        name, positions = current
+        mlflow.update_current_trace(metadata={SESSION: name, POSITION: str(next(positions))})
+
+
+def route(intent: str, path: Sequence[str], enforced: bool) -> None:
+    """One trace for how a question was routed. Never the question."""
+    if not enabled():
+        return
+    import mlflow
+
+    _name_destination()
+    with mlflow.start_span(name="route", span_type="CHAIN") as span:
+        _place_in_session()
+        span.set_attributes({"intent": intent, "path": list(path), "enforced": enforced})
+
+
+@contextmanager
 def tool_span(name: str, arg_names: list[str]) -> Generator[None]:
     if not enabled():
         yield
@@ -50,19 +106,12 @@ def tool_span(name: str, arg_names: list[str]) -> Generator[None]:
     import mlflow
     from mlflow.entities import SpanStatusCode, SpanType
 
-    global _destination_set
-    if not _destination_set:
-        # the tracing-only SDK can't look an experiment up by itself: name it
-        from mlflow.entities.trace_location import MlflowExperimentLocation
-        from mlflow.tracing import set_destination
-
-        experiment = os.environ.get("MLFLOW_EXPERIMENT_ID", "0")
-        set_destination(MlflowExperimentLocation(experiment_id=experiment))
-        _destination_set = True
+    _name_destination()
     failure: Exception | None = None
     # MLflow keeps its own context, so the MCP SDK's span (and the request's _meta trace id)
     # never becomes this span's parent: each call is a trace of its own
     with mlflow.start_span(name=name, span_type=SpanType.TOOL) as span:
+        _place_in_session()
         span.set_attribute("args", arg_names)
         try:
             yield

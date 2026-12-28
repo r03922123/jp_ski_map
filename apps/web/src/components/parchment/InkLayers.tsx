@@ -7,7 +7,7 @@ import {
   type Strokes,
 } from "./ink-data";
 import type { Point } from "./project";
-import { NO_INK, type SnowInk } from "./snow-ink";
+import { GHOST_OPACITY, NO_INK, type SnowInk } from "./snow-ink";
 import type { Level } from "./view";
 
 const INK = "#3b2a18";
@@ -164,7 +164,7 @@ const InkResort = memo(function InkResort({
           ))}
         </g>
       )}
-      <g opacity={ghost ? 0.5 : 0.75 + 0.25 * ink.tone}>
+      <g opacity={ghost ? GHOST_OPACITY : 0.75 + 0.25 * ink.tone}>
         <path
           d={runs}
           stroke={INK}

@@ -18,6 +18,7 @@ from hakuba_api.routing.walk_cost import load_footpaths
 HAPPO, GORYU = "36.7015,137.8456", "36.6646,137.8330"
 GONDOLA, SANOSAKA = "36.70179,137.83683", "36.6282,137.84181"  # two changes, one on foot
 CORTINA, JIGATAKE = "36.77721,137.88832", "36.55807,137.80286"  # no direct bus
+JR_HAKUBA = "36.6956821,137.8632682"
 MORNING = "2026-12-28T09:00:00+09:00"
 
 
@@ -126,6 +127,19 @@ def test_a_trip_leaves_as_late_as_it_can_for_the_same_arrival(api: TestClient) -
     trip = next(j for j in journeys if [r["routeId"] for r in j["rides"]] == ["v2", "v1"])
     times = [(r["departs"]["at"][11:16], r["arrives"]["at"][11:16]) for r in trip["rides"]]
     assert times == [("10:10", "10:50"), ("11:20", "12:28")]
+
+
+def test_a_ride_names_its_direction(api: TestClient) -> None:
+    # V2 goes south two ways, and a trip's number repeats between directions
+    def directions(at: str) -> list[list[tuple[str, str]]]:
+        found = ask(api, CORTINA, JIGATAKE, at)["journeys"]
+        return [[(r["routeId"], r["directionId"]) for r in j["rides"]] for j in found]
+
+    assert directions("2026-12-29T09:40:00+09:00") == [[("v2", "south"), ("v1", "south")]]
+
+    early = ask(api, JR_HAKUBA, GORYU, "2026-12-29T07:00:00+09:00")["journeys"]
+    first = {(j["rides"][0]["routeId"], j["rides"][0]["directionId"]) for j in early}
+    assert ("v2", "south-via-jr") in first
 
 
 def test_leaving_late_never_arrives_later_or_changes_more(

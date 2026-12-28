@@ -6,5 +6,7 @@
   "progress/B5-clean-training-data.json": "c92f188af45a5d01a6fca973dc5b8a8979c6adcb0b447b914815cf2720365429",
   "progress/B6-registry-and-artefact.json": "44f29bd18a9a3de75412debbc2fce97311af98f9a84acaecc320dd8a82d6c399",
   "progress/B7-calibration.json": "ea5884e355932e0a8b8412d63be821ffa3ac9d59e43ee14b006f25b93752b005",
+  "progress/B8-routing-and-scorecard.json": "aef8264169f6e2b180399e2238ae50c36efc332809a85a1954b580e22911d911",
+  "routing_cases.json": "be3a16bbdb4813a4489a69f91222dca60d7bd68bdcfc3bf8729eff72a26f0f9f",
   "tool_selection.json": "4505fd726c6d3243449ab86c3f48a1375614668cf13930bb86963573f6c26b4e"
 }

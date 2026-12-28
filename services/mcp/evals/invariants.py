@@ -9,6 +9,7 @@ correct answers. Each invariant reads the question, the tool calls and the answe
 3. bus_times a time in the answer is one a tool returned for the service date it is given for
 4. gap       when a tool gave nothing, the answer says so and names nothing no tool returned
 5. tools     the tools called are all allowed for the question and include the necessary ones
+6. route     a run that was routed kept the path the router names for its question
 
 The rules read figures, never wording. Where wording must be read ("estimate", "no data"), English,
 Japanese and Chinese are covered. ADR-0013 says why these came back after ADR-0012 dropped the
@@ -26,6 +27,8 @@ from datetime import date, datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any, Literal, cast
+
+from hakuba_mcp.routing import classify
 
 DATA = Path(__file__).resolve().parents[3] / "data"
 SNOW_TOOLS = frozenset({"snow_conditions", "rank_resorts"})
@@ -68,6 +71,7 @@ class Case:
     steps: list[Step]
     answer: str
     called: list[str] = field(default_factory=list[str])
+    route: dict[str, Any] | None = None  # {"intent", "path"}, from a server that routes
 
     @property
     def text(self) -> str:
@@ -628,13 +632,47 @@ def tool_set(c: Case) -> Finding:
     return Finding("tools", "ok", f"called {', '.join(sorted(c.tools)) or 'no tool'}")
 
 
-INVARIANTS = (snow, near, bus_times, gap, tool_set)
-NAMES = ("snow", "near", "bus_times", "gap", "tools")
+# --- 6. route --------------------------------------------------------------------------------
+
+
+def route(c: Case) -> Finding:
+    """The recorded route is the one the router gives this question, and a fixed path was walked in
+    order with nothing after it. Once a step failed the agent may do as it sees fit."""
+    if c.route is None:
+        return Finding("route", "n/a", "the run was not routed")
+    expected = classify(str(c.question.get("question", "")))
+    if c.route["intent"] != expected.intent:
+        return Finding(
+            "route", "violated", f"routed as {c.route['intent']}, the rule says {expected.intent}"
+        )
+    path = list(c.route["path"])
+    if not path:
+        return Finding("route", "ok", f"{expected.intent}: left to the agent")
+    if path != list(expected.path):
+        return Finding("route", "violated", f"path {path}, the rule says {list(expected.path)}")
+    walked: list[str] = []
+    for s in c.steps:
+        walked.append(s.tool)
+        if not s.ok:
+            if walked == path[: len(walked)]:
+                return Finding("route", "ok", f"left the path when {s.tool} failed")
+            break
+    if walked != path:
+        return Finding("route", "violated", f"called {walked}, the path is {path}")
+    return Finding("route", "ok", " → ".join(path))
+
+
+INVARIANTS = (snow, near, bus_times, gap, tool_set, route)
+NAMES = ("snow", "near", "bus_times", "gap", "tools", "route")
 
 
 def check(
-    question: dict[str, Any], steps: list[Step], answer: str, called: list[str] | None = None
+    question: dict[str, Any],
+    steps: list[Step],
+    answer: str,
+    called: list[str] | None = None,
+    route: dict[str, Any] | None = None,
 ) -> list[Finding]:
-    """All five findings for one run, in order."""
-    case = Case(question, steps, answer, called or [])
+    """All the findings for one run, in order."""
+    case = Case(question, steps, answer, called or [], route)
     return [rule(case) for rule in INVARIANTS]

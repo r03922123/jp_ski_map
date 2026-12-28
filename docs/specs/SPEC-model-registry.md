@@ -131,6 +131,24 @@ uv run python -m hakuba_search.artefact parity models/reranker-v2 --cases eval_t
 - Under 100 answers nothing is decided. The limits 0.10, 90% and 100 are choices, not measured.
 - Every report gives hit / wrong-hit / abstain and the penalised score.
 
+## The snow model's scorecard
+`services/mcp/evals/snow_scorecard.py` compares Open-Meteo with the resorts' own reports: 20 targets (10 resorts, depth and
+new snow), fixed before the first score. **Governance only: these figures are never a product claim.**
+
+- Each report counts once and falls in one bucket. A depth is right within 20 cm or 25% of the report, new snow within
+  5 cm or 50%. Reports often don't say how high they were measured, so any depth between the base's and the summit's
+  estimate fits. That is lenient where the two are far apart.
+- Over the last 100 reports, and with at least 30, a field with more than half of its answers wrong is `hidden`. A test then
+  fails until `HIDDEN_ESTIMATES` in `provenance.py` names it, and the tools stop giving that estimate. The API and the
+  page have their own fallback, which this does not reach.
+- First snapshot, 2026-12-27: right / error / abstain is 8 / 2 / 0 for depth and 5 / 5 / 0 for new snow. Too few reports to
+  decide anything.
+- Nothing runs it on a schedule yet. After each snapshot:
+
+```bash
+cd services/mcp && HAKUBA_API_URL=<deployed API> uv run python evals/snow_scorecard.py --write
+```
+
 ## Limits
 - Drift can only be measured on answers somebody labelled: real queries are user data and are not logged. No reranker
   is in production, so nothing is measured yet.
