@@ -206,6 +206,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     ),
     // the way back to a place (SPEC-web-app v1.11): the tests read only what it was asked
     fetchBusToPlace: vi.fn(() => new Promise(() => {})),
+    fetchEntranceWalks: vi.fn(async () => []),
     fetchLodging: vi.fn(async () => []),
     skiLinesQuery: {
       queryKey: ["ski-lines"],
@@ -420,33 +421,61 @@ describe("MapShell mode", () => {
     expect(api.fetchRoutes).toHaveBeenCalledTimes(1);
   });
 
-  // review of #106: Walk goes to the ranking's nearest entrance, so until the ranking
-  // answers, a two-entrance resort's route is to the first one and its time may be wrong
-  it("a two-entrance resort shows no time on the Walk tab until the ranking answers", async () => {
-    const second = { ...happo.accessPoints[0], id: "happo-one-second" };
-    happo.accessPoints.push(second);
-    vi.mocked(api.fetchRank).mockReturnValue(new Promise(() => {}));
-    try {
-      renderShell("?from=36.69736,137.85393&mode=walk&resort=happo-one");
-      await waitFor(() => expect(map().routes).toEqual([walk]));
-      expect(screen.getByRole("tab", { name: "Walk" })).toBeInTheDocument();
-    } finally {
+  describe("a resort with two entrances", () => {
+    const [first] = happo.accessPoints;
+    const second = {
+      ...first,
+      id: "happo-one-second",
+      coord: { lat: 36.69, lng: 137.84 },
+    };
+    const walks = (toFirst: number, toSecond: number) => [
+      { id: first.id, durationS: toFirst, distanceM: toFirst },
+      { id: second.id, durationS: toSecond, distanceM: toSecond },
+    ];
+    const ends = () => vi.mocked(api.fetchRoutes).mock.calls.map((c) => c[2]);
+    beforeEach(() => {
+      happo.accessPoints.push(second);
+      vi.mocked(api.fetchEntranceWalks).mockResolvedValue(walks(900, 600));
+    });
+    afterEach(() => {
       happo.accessPoints.pop();
-    }
-  });
+    });
 
-  // re-review of #106: the ranking keeps the old start's answer as placeholder data
-  it("a two-entrance resort hides the Walk time again when the start moves", async () => {
-    const second = { ...happo.accessPoints[0], id: "happo-one-second" };
-    happo.accessPoints.push(second);
-    try {
+    // 2026-12-28: Goryu read "1 h 5 min · 5.5 km", then "58 min · 4.9 km" for the same walk
+    it("is never routed to the farther one: no figure until the nearest is known", async () => {
+      let answer: (w: ReturnType<typeof walks>) => void = () => {};
+      vi.mocked(api.fetchEntranceWalks).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
       renderShell("?from=36.69736,137.85393&mode=walk&resort=happo-one");
-      // the ranking for this start has loaded: the Walk route goes to its entrance
+      await waitFor(() => expect(api.fetchEntranceWalks).toHaveBeenCalled());
+      expect(await screen.findByText("Finding route…")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Walk" })).toBeInTheDocument();
+      expect(ends()).toEqual([]);
+
+      await act(async () => answer(walks(900, 600)));
+      await waitFor(() => expect(map().destination).toEqual(second.coord));
       expect(
         await screen.findByRole("tab", { name: /Walk 11 min/ }),
       ).toBeInTheDocument();
-      // the new start's ranking hasn't answered yet
-      vi.mocked(api.fetchRank).mockReturnValue(new Promise(() => {}));
+      expect(ends()).toEqual([second.coord]);
+    });
+
+    it("keeps its nearest entrance when the ranking's filters leave it out", async () => {
+      vi.mocked(api.fetchRank).mockResolvedValue([]);
+      renderShell(
+        "?from=36.69736,137.85393&mode=walk&resort=happo-one&maxWalk=5",
+      );
+      await waitFor(() => expect(map().routes).toEqual([walk]));
+      expect(ends()).toEqual([second.coord]);
+    });
+
+    it("asks again from a new start, and shows no time meanwhile", async () => {
+      renderShell("?from=36.69736,137.85393&mode=walk&resort=happo-one");
+      await screen.findByRole("tab", { name: /Walk 11 min/ });
+      vi.mocked(api.fetchEntranceWalks).mockReturnValue(new Promise(() => {}));
       fireEvent.click(
         screen.getByRole("button", { name: "Clear starting point" }),
       );
@@ -456,17 +485,17 @@ describe("MapShell mode", () => {
         expect(map().origin).toEqual({ lat: 36.69, lng: 137.86 }),
       );
       await waitFor(() =>
-        expect(
-          vi
-            .mocked(api.fetchRoutes)
-            .mock.calls.some((c) => c[1].lat === 36.69 && c[0] === "walk"),
-        ).toBe(true),
+        expect(screen.getByRole("tab", { name: "Walk" })).toBeInTheDocument(),
       );
-      await new Promise((r) => setTimeout(r, 50));
-      expect(screen.getByRole("tab", { name: "Walk" })).toBeInTheDocument();
-    } finally {
-      happo.accessPoints.pop();
-    }
+      expect(ends()).toEqual([second.coord]);
+    });
+
+    it("goes to the first one when the question fails", async () => {
+      vi.mocked(api.fetchEntranceWalks).mockRejectedValue(new Error("down"));
+      renderShell("?from=36.69736,137.85393&mode=walk&resort=happo-one");
+      await waitFor(() => expect(map().routes).toEqual([walk]));
+      expect(ends()).toEqual([first.coord]);
+    });
   });
 
   it("switching to Bus drops the walk route target: the map gets no destination", async () => {
@@ -1598,32 +1627,6 @@ describe("MapShell destination as shown", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name }));
     fireEvent.click(screen.getByRole("tab", { name }));
   };
-
-  it("Walk goes to the entrance the ranking found nearest", async () => {
-    const second = {
-      ...happo.accessPoints[0],
-      id: "happo-one-second",
-      coord: { lat: 36.69, lng: 137.84 },
-    };
-    happo.accessPoints.push(second);
-    vi.mocked(api.fetchRank).mockResolvedValue([
-      { ...ranked, accessPointId: second.id },
-    ]);
-    try {
-      renderShell(`?from=${from}&mode=walk&resort=happo-one`);
-      await waitFor(() => expect(map().destination).toEqual(second.coord));
-      await waitFor(() =>
-        expect(api.fetchRoutes).toHaveBeenCalledWith(
-          "walk",
-          fromCoord,
-          second.coord,
-          "en",
-        ),
-      );
-    } finally {
-      happo.accessPoints.pop();
-    }
-  });
 
   it("Bus with a place as the destination marks the place and asks the way back to it", async () => {
     const place = { lat: 36.68, lng: 137.86 };

@@ -355,6 +355,23 @@ export function fetchBusToPlace(
   );
 }
 
+/** How far each of a resort's entrances is on foot, by the engine that draws the route. */
+export const fetchEntranceWalks = async (
+  origin: Coord,
+  entrances: Resort["accessPoints"],
+) =>
+  decodeJson<components["schemas"]["MatrixCell"][]>(
+    await fetch("/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "walk",
+        origin,
+        targets: entrances.map(({ id, coord }) => ({ id, ...coord })),
+      }),
+    }),
+  );
+
 export const fetchNightBus = (from: Coord, departAt: string) =>
   getJson<NightResult>(
     `/api/bus/night?from=${latLng(from)}&at=${jst(departAt)}`,

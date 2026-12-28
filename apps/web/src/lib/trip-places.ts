@@ -1,5 +1,5 @@
 import type { TripStop } from "@/components/TripPanel";
-import type { Coord, RankedResort, Resort } from "@/lib/api";
+import type { Coord, Resort } from "@/lib/api";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
 import { busChoiceFor } from "@/lib/nav/bus-place";
 import {
@@ -9,13 +9,14 @@ import {
   type SavedState,
 } from "@/lib/saved-places";
 import { MAX_STOPS } from "@/lib/url-state";
+import type { NearestEntrance } from "@/lib/use-routes";
 import { selectedResortOf, stopsKeyOf, type TripState } from "@/lib/use-trip";
 
 /** What the shown trip reads besides the trip itself. */
 export type TripData = {
   resorts: { data: Resort[] | undefined; isLoading: boolean };
-  /** the ranking for the trip's start; a placeholder is the previous start's */
-  ranking: { data: RankedResort[] | undefined; isPlaceholderData: boolean };
+  /** the chosen resort's nearest entrance from the trip's start */
+  nearest: NearestEntrance;
   savedState: SavedState;
   /** Bus lists the night buses, which draw no trip */
   showNight: boolean;
@@ -37,7 +38,7 @@ const resortPlace = (resort: Resort, coord: Coord): PlaceInput => ({
  */
 export function shownTrip(
   trip: TripState,
-  { resorts, ranking, savedState, showNight }: TripData,
+  { resorts, nearest, savedState, showNight }: TripData,
 ) {
   const { mode, origin, point, stops } = trip;
   const selectedResortId = selectedResortOf(trip);
@@ -55,15 +56,14 @@ export function shownTrip(
   // a saved resort comes back as a point, but it is still that resort
   const pointResortId =
     pointPlace?.kind === "resort" ? known(pointPlace.id) : null;
-  // Walk to the access point the ranking found nearest; otherwise the first one.
+  // Walk to the nearest entrance. Until it is known there is no route: one to the first
+  // entrance would show another time and distance, then swap them.
   const resort = resorts.data?.find((r) => r.id === selectedResortId);
-  const nearestId = ranking.data?.find(
-    (r) => r.resortId === selectedResortId,
-  )?.accessPointId;
-  const entrance = (
-    resort?.accessPoints.find((a) => a.id === nearestId) ??
-    resort?.accessPoints[0]
-  )?.coord;
+  const firstEntrance = resort?.accessPoints[0]?.coord;
+  const entrance = nearest.waiting
+    ? undefined
+    : (resort?.accessPoints.find((a) => a.id === nearest.id)?.coord ??
+      firstEntrance);
   const walkTarget = point?.coord ?? entrance;
 
   // Bus mode with a destination that isn't a resort: the way back (SPEC-web-app v1.11)
@@ -107,10 +107,12 @@ export function shownTrip(
           target: walkTarget,
           to:
             pointPlace ??
-            (resort && entrance ? resortPlace(resort, entrance) : null),
+            (resort && firstEntrance
+              ? resortPlace(resort, entrance ?? firstEntrance)
+              : null),
           marker: walkTarget ?? null,
           resortId: point ? pointResortId : selectedResortId,
-          set: walkTarget !== undefined,
+          set: point !== null || firstEntrance !== undefined,
         };
   const routeMode = mode === "bus" ? "walk" : mode;
   const toPlace = end.to;
@@ -147,16 +149,10 @@ export function shownTrip(
     routeMode,
     /** where the route on screen goes */
     target: end.target,
-    /**
-     * Where every mode's tab time goes. Walk heads for the ranking's nearest entrance, so a
-     * resort with several waits for this start's ranking (null meanwhile).
-     */
-    sharedTarget:
-      point !== null ||
-      (resort?.accessPoints.length ?? 0) <= 1 ||
-      (ranking.data !== undefined && !ranking.isPlaceholderData)
-        ? walkTarget
-        : null,
+    /** Where the Walk tab's time goes, in Bus too: the same end as the walk's route */
+    sharedTarget: walkTarget,
+    /** the route's end is on its way */
+    targetWaiting: mode !== "bus" && point === null && nearest.waiting,
     /** MapView's destination marker; in bus mode, only a place has one (v1.11 rule 6) */
     destinationMarker: end.marker,
     busPlace,
