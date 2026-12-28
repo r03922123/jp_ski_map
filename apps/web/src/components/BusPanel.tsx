@@ -236,7 +236,7 @@ function TripTotal({
   option: BusOption;
   lineColor?: string;
 }) {
-  const { locale, t } = useI18n();
+  const { locale } = useI18n();
   const total = elapsedSeconds(option);
   const legs: Leg[] = [
     {
