@@ -1,26 +1,11 @@
-import { devices, expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Resort, ResortSnow } from "@/lib/api";
 import { fmtCm } from "@/lib/snow-contract";
 import { fixDay } from "./fixed-day";
+import { at, labels, scale, sheet, state } from "./parchment";
 
 // SPEC-parchment-map. The catalogue and the buses are the API's own; the snow is fixDay's,
 // as CI's API has no way out to the resorts' pages.
-const labels = (page: Page) => page.locator("[data-parchment-resort]");
-const state = (page: Page, is: string) =>
-  expect(page.locator("[data-parchment]")).toHaveAttribute(
-    "data-parchment",
-    is,
-  );
-
-const sheet = (page: Page) => page.locator(".pm-sheet");
-/** The map rests at a level and its ink is drawn for it. */
-const at = async (page: Page, level: string) => {
-  await expect(sheet(page)).toHaveAttribute("data-level", level);
-  await expect(sheet(page)).toHaveAttribute("data-settled", "true");
-};
-const scale = async (page: Page) =>
-  Number(await sheet(page).getAttribute("data-scale"));
-
 let errors: string[];
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -337,66 +322,4 @@ test("wheel, drag, buttons and keys move the map, and the wheel gives the page b
   await at(page, "valley");
   await expect.poll(() => scale(page)).toBeCloseTo(first, 2);
   expect(errors).toEqual([]);
-});
-
-const { defaultBrowserType: _, ...iphone } = devices["iPhone 13"];
-test.describe("on a phone", () => {
-  test.use({ ...iphone, viewport: { width: 390, height: 844 } });
-
-  test("a tap on a resort brings it above its card, and the valley is one tap away", async ({
-    page,
-  }) => {
-    await page.goto("/parchment?open=1");
-    await at(page, "valley");
-    const first = await scale(page);
-    await labels(page)
-      .and(page.locator("[data-parchment-resort='goryu']"))
-      .tap();
-    await at(page, "resort");
-    expect(await scale(page)).toBeGreaterThan(first * 3);
-    const card = await page.locator("[data-ink-card='goryu']").boundingBox();
-    // the resort's lifts are in the part of the map the card leaves free
-    const lifts = await page
-      .locator("[data-ink-resort='goryu'] [data-ink-lift]")
-      .evaluateAll((all) => all.map((g) => g.getBoundingClientRect().toJSON()));
-    expect(lifts.length).toBe(11);
-    for (const b of lifts) {
-      expect(b.top).toBeGreaterThanOrEqual(0);
-      expect(b.bottom).toBeLessThanOrEqual((card?.y ?? 0) + 2);
-      expect(b.left).toBeGreaterThanOrEqual(0);
-      expect(b.right).toBeLessThanOrEqual(390);
-    }
-    await page.getByRole("button", { name: "Close" }).tap();
-    await expect(page.locator("[data-ink-card]")).toHaveCount(0);
-    await at(page, "resort"); // still there, now to look at
-    await page.locator("[data-go-level='valley']").tap();
-    await at(page, "valley");
-    expect(errors).toEqual([]);
-  });
-
-  test("two fingers zoom the map, not the page", async ({ page }) => {
-    await page.goto("/parchment?open=1");
-    await at(page, "valley");
-    const first = await scale(page);
-    const box = await sheet(page).boundingBox();
-    if (!box) throw new Error("no sheet");
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", d: number) =>
-      cdp.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints:
-          type === "touchEnd"
-            ? []
-            : [
-                { x: x - d, y, id: 1 },
-                { x: x + d, y, id: 2 },
-              ],
-      });
-    await touch("touchStart", 30);
-    for (let d = 40; d <= 120; d += 10) await touch("touchMove", d);
-    await touch("touchEnd", 0);
-    await expect.poll(() => scale(page)).toBeGreaterThan(first * 2.5);
-    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
-  });
 });

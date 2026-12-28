@@ -64,4 +64,5 @@ ground was drawn. The finer hachures (45 KB) come only with the area level.
 
 ## Checks
 
-`apps/web/tests/parchment.test.tsx`, `apps/web/e2e/parchment.spec.ts` and `pipeline/tests/test_parchment.py`.
+`apps/web/tests/parchment.test.tsx`, `apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an
+emulated iPhone, 390 × 844, in CI's own iPhone check) and `pipeline/tests/test_parchment.py`.
