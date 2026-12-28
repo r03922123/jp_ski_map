@@ -62,7 +62,7 @@ test("a link to a resort opens its card, also after a reload", async ({
     const card = page.locator("[data-ink-card='goryu']");
     await expect(card.locator("[data-snow-depth]")).toContainText("110cm");
     await expect(card.locator("[data-snow-depth]")).toContainText(
-      "Reported · hakubavalley.com · 07:31",
+      "Updated · hakubavalley.com · 07:31",
     );
     await expect(card.locator("[data-lift-status]")).toContainText("8 / 12");
   }

@@ -212,6 +212,8 @@ export const en = {
 
   // What a number is, said the same way everywhere (SPEC-snow-presentation)
   kindReported: "Reported",
+  // before a report's time: resorts revise their numbers during the day
+  kindUpdated: "Updated",
   kindModel: "Model estimate",
   kindForecast: "Forecast",
   olderThan90Min: "Older than 90 minutes",
@@ -404,12 +406,17 @@ export const en = {
   briefTitle: "Hakuba this morning",
   powderPick: "Powder Pick",
   noPick: "No pick today",
-  noPickWhy: (why: "too_few_reports" | "no_new_snow", n: number) =>
-    why === "no_new_snow"
-      ? "No resort reports new snow today"
-      : n === 0
-        ? "No resort has reported new snow yet today"
-        : `Only ${n} ${n === 1 ? "resort has" : "resorts have"} reported new snow so far today`,
+  noPickWhy: (
+    why: "too_few_reports" | "no_new_snow" | "only_closed",
+    n: number,
+  ) =>
+    why === "only_closed"
+      ? "Only closed resorts report new snow today"
+      : why === "no_new_snow"
+        ? "No resort reports new snow today"
+        : n === 0
+          ? "No resort has reported new snow yet today"
+          : `Only ${n} ${n === 1 ? "resort has" : "resorts have"} reported new snow so far today`,
   briefOrder: (n: number, total: number) =>
     `${n} of ${total} resorts have reported new snow today. Most new snow first; a tie goes to more lifts open.`,
   briefNumbers: {

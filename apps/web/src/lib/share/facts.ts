@@ -1,7 +1,7 @@
-import type { Brief, Resort, ResortSnow } from "@/lib/api";
+import type { Brief, Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
 import { en } from "@/lib/i18n/en";
 import { shortResortName } from "@/lib/resort-name";
-import { readSource, timesBySource } from "@/lib/snow-source";
+import { isStale, readSource, timesBySource } from "@/lib/snow-source";
 
 /**
  * What a share card says (SPEC-share-cards). Only reported values: a card travels without the
@@ -21,6 +21,10 @@ export type Fact = {
   where: string | null;
   /** "hakubavalley.com · 26 Dec 21:08 JST", or that there is no report */
   source: string;
+  /** the oldest report behind it; null without one */
+  at: string | null;
+  /** older than 90 minutes when the card was drawn */
+  stale?: boolean;
 };
 
 export type CardFacts = {
@@ -67,6 +71,10 @@ function sourceLine(reports: Report[]): string {
   return lines.join(", ") || NOT_REPORTED;
 }
 
+const oldest = (reports: Report[]): string | null =>
+  reports.map((r) => r.at).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ??
+  null;
+
 const isReport = (source: string | null | undefined): source is string =>
   readSource(source)?.kind === "reported";
 
@@ -96,6 +104,7 @@ function most(label: string, readings: Reading[], named: boolean): Fact {
           ? `${names.length} resorts`
           : names.join(" & "),
     source: sourceLine(top),
+    at: oldest(top),
   };
 }
 
@@ -105,12 +114,17 @@ export function cardFacts(
   resorts: Resort[],
   snow: ResortSnow[],
   now: Date,
+  /** resorts to call closed where the card names them */
+  closed: ReadonlySet<string> = new Set(),
 ): CardFacts | null {
   const valley = area === VALLEY;
   const resort = resorts.find((r) => r.id === area);
   if (!valley && !resort) return null;
   const nameOf = new Map(
-    resorts.map((r) => [r.id, shortResortName(r.name, "en")]),
+    resorts.map((r) => {
+      const name = shortResortName(r.name, "en");
+      return [r.id, closed.has(r.id) ? `${name} (${en.closedNow})` : name];
+    }),
   );
   const shown = snow.filter(
     (s) => nameOf.has(s.resortId) && (valley || s.resortId === area),
@@ -120,6 +134,7 @@ export function cardFacts(
   const lifts = shown.flatMap((s) =>
     s.lifts && s.lifts.total > 0 && isReport(s.lifts.source) ? [s.lifts] : [],
   );
+  const liftReports = lifts.map((l) => ({ source: l.source, at: l.asOf }));
   const sum = (of: "open" | "total") => lifts.reduce((n, l) => n + l[of], 0);
   return {
     area,
@@ -144,20 +159,60 @@ export function cardFacts(
         valley && lifts.length
           ? `${lifts.length} of ${resorts.length} resorts`
           : null,
-      source: sourceLine(lifts.map((l) => ({ source: l.source, at: l.asOf }))),
+      source: sourceLine(liftReports),
+      at: oldest(liftReports),
     },
   };
 }
 
-/** The brief's card. The API picked (ranking.py): nothing is ranked here. */
-export function briefFacts(brief: Brief, resorts: Resort[]): CardFacts {
+/** Closed today, as the home page has it: `/api/weather` says not open. Unknown is not closed. */
+export const closedResorts = (
+  weather: WeatherSnapshot | undefined,
+): ReadonlySet<string> =>
+  new Set(
+    weather?.resorts.filter((w) => w.isOpen === false).map((w) => w.resortId),
+  );
+
+/** The API's pick (ranking.py), or the next in its order when that resort is closed. */
+export function openPick(
+  brief: Brief,
+  closed: ReadonlySet<string>,
+): { pick: string | null; noPick: Brief["noPick"] | "only_closed" } {
+  if (!brief.pick || !closed.has(brief.pick)) return brief;
+  const next = brief.resorts.find(
+    (s) => s.newSnowCm && !closed.has(s.resortId),
+  );
+  return next
+    ? { pick: next.resortId, noPick: null }
+    : { pick: null, noPick: "only_closed" };
+}
+
+/** The brief's card: the same pick as the page, with what is old marked. */
+export function briefFacts(
+  brief: Brief,
+  resorts: Resort[],
+  weather: WeatherSnapshot,
+  now: Date,
+): CardFacts {
   const noon = new Date(`${brief.day}T12:00:00+09:00`);
-  const of = (area: string) => cardFacts(area, resorts, brief.resorts, noon);
-  const picked = brief.pick && of(brief.pick);
+  const closed = closedResorts(weather);
+  const { pick, noPick } = openPick(brief, closed);
+  const of = (area: string) => {
+    const facts = cardFacts(area, resorts, brief.resorts, noon, closed);
+    if (!facts) return null;
+    const aged = (f: Fact): Fact => ({ ...f, stale: isStale(f.at, now) });
+    return {
+      ...facts,
+      newSnow: aged(facts.newSnow),
+      depth: aged(facts.depth),
+      lifts: aged(facts.lifts),
+    };
+  };
+  const picked = pick && of(pick);
   if (picked) return { ...picked, kicker: en.powderPick };
   return {
     ...(of(VALLEY) as CardFacts),
     title: en.noPick,
-    subtitle: en.noPickWhy(brief.noPick ?? "too_few_reports", brief.reporting),
+    subtitle: en.noPickWhy(noPick ?? "too_few_reports", brief.reporting),
   };
 }

@@ -214,6 +214,7 @@ export const ja: Messages = {
 
   // Resort details & Snow contract (T1)
   kindReported: "スキー場報告",
+  kindUpdated: "更新",
   kindModel: "モデル推定",
   kindForecast: "予報",
   olderThan90Min: "90分以上前の情報",
@@ -406,11 +407,13 @@ export const ja: Messages = {
   powderPick: "今日のパウダーピック",
   noPick: "今日のピックはありません",
   noPickWhy: (why, n) =>
-    why === "no_new_snow"
-      ? "今日の新雪を発表したスキー場はありません"
-      : n === 0
-        ? "今日の新雪はまだ発表されていません"
-        : `今日の新雪を発表したのはまだ${n}か所だけです`,
+    why === "only_closed"
+      ? "今日の新雪を発表したのはクローズ中のスキー場だけです"
+      : why === "no_new_snow"
+        ? "今日の新雪を発表したスキー場はありません"
+        : n === 0
+          ? "今日の新雪はまだ発表されていません"
+          : `今日の新雪を発表したのはまだ${n}か所だけです`,
   briefOrder: (n, total) =>
     `${total}か所中${n}か所が今日の新雪を発表。新雪の多い順、同じなら運行リフトの多い順。`,
   briefNumbers: { newSnow: "今日の新雪", depth: "積雪", lifts: "運行リフト" },
