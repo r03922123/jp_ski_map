@@ -5,6 +5,7 @@ so every test skips without MLflow (CI installs the eval group)."""
 
 # pyright: basic
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -85,6 +86,36 @@ def test_l2_scorer_matches_the_old_l2_on_every_reason(run: Any) -> None:
     assert metrics["mlflow_l2_pass_rate"] == sum(g.l2.passed for g in old) / len(old)
     assert metrics["l2_trajectory/mean"] == metrics["mlflow_l2_pass_rate"]
     assert "mlflow_l3_pass_rate" not in metrics  # no judge ran
+
+
+def test_a_tracking_servers_parsed_list_is_read_like_the_local_text(
+    run: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An MLflow server gives `called` back as a list, not as the text log_trace wrote."""
+    trace = mlflow.get_trace(ms.log_trace(Q, outcome("x", GOOD, "08:13", "")), flush=True)
+    local = ms.replay_trace(trace)
+    root = next(s for s in trace.data.spans if s.parent_id is None)
+    read = type(root).get_attribute
+    monkeypatch.setattr(
+        type(root),
+        "get_attribute",
+        lambda self, k: (
+            json.loads(read(self, k)) if k == "called" and read(self, k) else read(self, k)
+        ),
+    )
+    assert ms.replay_trace(trace) == local
+
+
+def test_a_crash_of_the_grader_stops_the_run_and_is_no_wrong_answer(
+    run: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any) -> Any:
+        raise TypeError("cannot read")
+
+    monkeypatch.setattr(ms, "replay_trace", broken)
+    qs, outcomes = [Q | {"id": "x"}], [outcome("x", GOOD, "08:13", "")]
+    with pytest.raises(RuntimeError, match="scorer crashed on x"):
+        ms.evaluate(qs, outcomes, ms.log_traces(qs, outcomes))
 
 
 def test_judges_count_toward_pass_and_an_erroring_judge_gives_no_verdict(run: Any) -> None:
