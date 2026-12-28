@@ -56,12 +56,15 @@ import {
   type Suggestion,
   skiDaysQuery,
   weatherQuery,
+  withoutOldStatus,
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
+import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
+import { shownName, startName } from "@/lib/place-name";
 import { firstSunnyHour, type Projection } from "@/lib/projection";
 import { useRegion } from "@/lib/region";
 import {
@@ -105,6 +108,7 @@ const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
 export function MapShell() {
   const { locale, t } = useI18n();
+  useEffect(markStarted, []);
   const [loaded, setLoaded] = useState(false);
   const [tiles, setTiles] = useState(false);
   const [routeSetup, setRouteSetup] = useState(false);
@@ -234,6 +238,14 @@ export function MapShell() {
   });
 
   const weather = useQuery(weatherQuery);
+  const now = useNow(60_000);
+  const weatherAt = weather.data?.asOf ?? null;
+  const weatherOld = isStale(weatherAt, now);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again when it grows old, not each minute
+  const weatherShown = useMemo(
+    () => withoutOldStatus(weather.data, now),
+    [weather.data, weatherOld],
+  );
   const { byResort: snowByResort, waiting: snowWaiting } = useResortSnow();
   const lodgingPins = useLodging(view);
   const { ranking, rankingState } = useRanking(mode, origin, rankOptions);
@@ -409,6 +421,15 @@ export function MapShell() {
     }
   };
   // nowhere to go is the whole valley on the table again, also with a start
+  const removeDestination = () => {
+    clearTo();
+    // From alone is one bar and its card again (SPEC-web-app v1.13 rule 4), also when the two
+    // boxes came from Plan route. With no start the trip is still being planned
+    if (!origin) return;
+    setRouteSetup(false);
+    setMapEndpoint(null);
+    focusTripHeader();
+  };
   const clearTo = () => {
     edit({ type: "destinationCleared" });
     card.close();
@@ -462,7 +483,7 @@ export function MapShell() {
   useBackToClose(piloting, session.exitPilot);
   const card = useMapCard({
     resorts: resorts.data,
-    weather: weather.data,
+    weather: weatherShown,
     snowByResort,
     piloting,
     onResortDirections: (id) => {
@@ -491,7 +512,12 @@ export function MapShell() {
           type: "startSet",
           start: {
             by: "pin",
-            pin: { coord: stop.coord, name: stop.name, id: stop.stopId },
+            pin: {
+              coord: stop.coord,
+              name: stop.name,
+              nameJa: stop.nameJa,
+              id: stop.stopId,
+            },
           },
         });
       else
@@ -502,6 +528,7 @@ export function MapShell() {
             kind: "stop",
             coord: stop.coord,
             name: stop.name,
+            nameJa: stop.nameJa,
           },
         });
     },
@@ -566,7 +593,7 @@ export function MapShell() {
       resort,
       snow: (resort && snowByResort.get(resort.id)) ?? null,
       isOpen:
-        weather.data?.resorts.findLast((w) => w.resortId === resort?.id)
+        weatherShown?.resorts.findLast((w) => w.resortId === resort?.id)
           ?.isOpen ?? null,
       onDetails: () => resort && openFromLine(resort.id),
     };
@@ -580,11 +607,17 @@ export function MapShell() {
   const homeStart = homeGeo
     ? { coord: homeGeo, name: t.yourLocation }
     : hotel
-      ? { id: hotel.id, coord: hotel.coord, name: hotel.name }
+      ? {
+          id: hotel.id,
+          coord: hotel.coord,
+          name: hotel.name,
+          nameJa: hotel.nameJa,
+        }
       : {
           id: HAKUBA_STATION.id,
           coord: HAKUBA_STATION.coord,
-          name: locale === "ja" ? HAKUBA_STATION.nameJa : HAKUBA_STATION.name,
+          name: HAKUBA_STATION.name,
+          nameJa: HAKUBA_STATION.nameJa,
         };
   const busFromHome = () => {
     edit({ type: "startSet", start: { by: "pin", pin: homeStart } });
@@ -657,14 +690,11 @@ export function MapShell() {
 
   // this hour on the table (T7): where the sun is, and the weather unless it is old
   const skiDays = useQuery({ ...skiDaysQuery, enabled: in3D });
-  const now = useNow(in3D ? 60_000 : null);
   const forecast =
     skiDays.data?.find((d) => d.resortId === SUN_RESORT) ?? skiDays.data?.[0];
   // an answer kept offline from before the API sent the sun has none
   const hours = (forecast?.hours ?? []).filter((h) => h.sun);
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
-  const weatherAt = weather.data?.asOf ?? null;
-  const weatherOld = isStale(weatherAt, now);
   const airNow = useMemo(
     () => (weatherOld ? [] : (weather.data?.resorts ?? [])),
     [weatherOld, weather.data],
@@ -860,7 +890,9 @@ export function MapShell() {
                   onCategoryChange={setSearchCategory}
                   // the top card reads From → To (BC-L1): never blank while there is a start
                   label={
-                    explorePlace?.name ?? searchLabel ?? fromPlace?.name ?? null
+                    explorePlace
+                      ? shownName(explorePlace, locale, t)
+                      : startName(searchLabel, fromPlace, locale, t)
                   }
                   labelId={explorePlace?.id}
                   onSelect={(place) => {
@@ -892,7 +924,7 @@ export function MapShell() {
                     setMapEndpoint(null);
                     edit({ type: "destinationChosen", place });
                   }}
-                  onClear={clearTo}
+                  onClear={removeDestination}
                 />
               }
               onClose={() => closeRouteSetup("cancel")}
@@ -907,7 +939,9 @@ export function MapShell() {
                 origin === null && (
                   <StartOffers
                     hotel={
-                      hotel && hotel.id !== toPlace?.id ? hotel.name : null
+                      hotel && hotel.id !== toPlace?.id
+                        ? shownName(hotel, locale, t)
+                        : null
                     }
                     onHotel={() => {
                       if (hotel)
@@ -1018,6 +1052,7 @@ export function MapShell() {
                   point: {
                     coord: place.coord,
                     name: place.name,
+                    nameJa: place.nameJa,
                     id: place.kind === "pin" ? null : place.id,
                   },
                 });
@@ -1135,9 +1170,9 @@ export function MapShell() {
                   onlyResortId={onlyResortId}
                   place={
                     busPlace && {
-                      name: busPlace.name,
+                      name: shownName(busPlace, locale, t),
                       result: busResults.toPlace,
-                      onClear: clearTo,
+                      onClear: removeDestination,
                     }
                   }
                   journeys={busResults.journeys}
@@ -1196,7 +1231,7 @@ export function MapShell() {
         onTiles={() => setTiles(true)}
         terrainStyle={layers.style}
         slimSheet={slimSheet}
-        weather={weather.data ?? null}
+        weather={weatherShown ?? null}
         snowByResort={snowByResort}
         snowWaiting={snowWaiting}
         resorts={resorts.data ?? []}

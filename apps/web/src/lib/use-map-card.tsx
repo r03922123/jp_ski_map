@@ -125,6 +125,7 @@ const asPlace = (resort: Resort): PlaceInput => ({
   id: resort.id,
   kind: "resort",
   name: resort.name.en,
+  nameJa: resort.name.ja,
   coord: resort.accessPoints[0].coord,
 });
 

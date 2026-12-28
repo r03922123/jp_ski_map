@@ -15,6 +15,7 @@ import type { ViewState } from "@/lib/url-state";
 export type TripPoint = {
   coord: Coord;
   name: string | null;
+  nameJa?: string | null;
   id?: string | null;
 };
 
@@ -79,7 +80,9 @@ export type TripEvent =
   // the To box (SPEC-web-app v1.8, BC-T1)
   | {
       type: "destinationChosen";
-      place: Pick<Suggestion, "id" | "name" | "coord" | "kind">;
+      place: Pick<Suggestion, "id" | "name" | "coord" | "kind"> & {
+        nameJa?: string | null;
+      };
     }
   | { type: "destinationCleared" }
   | { type: "tripCancelled" }
@@ -130,6 +133,7 @@ const NEW_TRIP: TripState = {
 export const pinPlace = (pin: TripPoint): PlaceInput => ({
   id: pin.id ?? pinId(pin.coord), // a hotel's or stop's pin is that place
   name: pin.name ?? "Dropped pin",
+  nameJa: pin.nameJa,
   coord: pin.coord,
   kind: "pin",
 });
@@ -181,6 +185,7 @@ function startAt(last: TripState, from: StartFrom | null): TripState {
         originSource: {
           id: place.id,
           name: place.name,
+          nameJa: place.nameJa,
           coord: place.coord,
           kind: kindFromSuggestion(place.kind),
         },
@@ -266,7 +271,7 @@ const selectResort = (trip: TripState, id: string): TripState => ({
  */
 function destinationAt(
   trip: TripState,
-  place: Pick<PlaceInput, "id" | "name" | "coord"> & {
+  place: Pick<PlaceInput, "id" | "name" | "nameJa" | "coord"> & {
     kind: PlaceInput["kind"] | Suggestion["kind"];
   },
   resorts: Resort[] | undefined,
@@ -278,7 +283,12 @@ function destinationAt(
       {
         ...next,
         chosenResortId: null,
-        point: { coord: place.coord, name: place.name, id: place.id },
+        point: {
+          coord: place.coord,
+          name: place.name,
+          nameJa: place.nameJa,
+          id: place.id,
+        },
       };
 }
 
@@ -463,6 +473,7 @@ function applyEdit(
           trip: fillOpenStop(trip, {
             id: r.id,
             name: r.name.en,
+            nameJa: r.name.ja,
             coord: at,
             kind: "resort",
           }),
@@ -539,7 +550,9 @@ export function originIdOf(trip: TripState): string | null {
 export function nameFromLink(
   trip: TripState,
   view: Pick<ViewState, "origin" | "originId" | "point" | "pointId">,
-  places: Pick<Suggestion, "id" | "name" | "kind">[],
+  places: (Pick<Suggestion, "id" | "name" | "kind"> & {
+    nameJa?: string | null;
+  })[],
 ): TripState {
   const find = (id: string | null) =>
     id ? places.find((p) => p.id === id) : undefined;
@@ -554,6 +567,7 @@ export function nameFromLink(
       originSource: {
         id: start.id,
         name: start.name,
+        nameJa: start.nameJa,
         coord,
         kind: kindFromSuggestion(start.kind),
       },
@@ -567,7 +581,10 @@ export function nameFromLink(
     trip.point.id === end.id &&
     sameCoord(trip.point.coord, view.point)
   ) {
-    next = { ...next, point: { ...trip.point, name: end.name } };
+    next = {
+      ...next,
+      point: { ...trip.point, name: end.name, nameJa: end.nameJa },
+    };
   }
   return next;
 }

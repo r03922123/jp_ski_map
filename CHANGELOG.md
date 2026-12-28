@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **Offline snow says its own day.** The strip gives the resorts' report times, with the date once the day has passed, not the time of the last download. An old report is no longer called today's snow.
+- **"Closed" only from a recent answer.** After a failed request the home page could call a resort closed from a copy hours old. A status over 90 minutes old is no longer shown.
+- **An old report is marked across its row**: new snow, depth and lifts turn grey together and the time gets a clock. Rows name their source. The MCP tools' snow figures have `stale`.
+- **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
+
 ### Added
 - **The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).
 - **One API contract** ([SPEC-api-contract](docs/specs/SPEC-api-contract.md)): `/api/health` names the build, `/api/contract` lists the error codes and what may be shown after its day, and the API can read the coming snow format, which it does not write yet.
@@ -24,6 +30,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [2026-12-26] — Fix round from physical tests
 
 ### Fixed
+- **Whole names in the route panel**: a long From or To takes two lines instead of being cut, and so do the walk times in the resort list. The Japanese page shows Japanese names there.
+- **Remove destination** goes back to one search bar and the place's card, also in a trip begun with Plan route.
 - **New snow is what the resort reports** ([#261](https://github.com/r03922123/jp_ski_map/pull/261)). The model's figure stands in only when there is no report, muted and marked "est.". A resort has one report time on its map label, in the lists and on its card. Lifts running and lifts in the catalogue no longer share a label.
 - **Back to the whole valley** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): the Table button and "Remove destination" fly back to it.
 - **A start for every trip** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): any place or resort card can set My hotel, and without one "Use my location" is offered under the empty box.

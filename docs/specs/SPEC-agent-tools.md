@@ -24,7 +24,7 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 - Base URL: env `HAKUBA_API_URL`, default `http://127.0.0.1:8010` (the dev API; set the production URL to use the deployed API).
 
 ## Snow values
-Each snow figure is `{value, source, asOf, fetchedAt, provenance}` (`services/mcp/src/hakuba_mcp/provenance.py`).
+Each snow figure is `{value, source, asOf, fetchedAt, stale, provenance}` (`services/mcp/src/hakuba_mcp/provenance.py`).
 
 | Field | `provenance` | Holds |
 |---|---|---|
@@ -39,8 +39,8 @@ Each snow figure is `{value, source, asOf, fetchedAt, provenance}` (`services/mc
   for the resorts' figures. The tools read format 2 as soon as it comes.
 - `rank_resorts` sorted by snow refuses an answer (`UPSTREAM_UNAVAILABLE`) in which a place was earned by anything but
   the reported figure. A resort without a report has `rank: null` and comes last.
-- The tools' text tells the model to give source and `asOf` with every figure, whatever its age: they don't say what time
-  it is now, so the model can't tell an old report from a fresh one.
+- The tools' text tells the model to give source and `asOf` with every figure, whatever its age. `stale` is true
+  over 90 minutes after `asOf` (or `fetchedAt` where it is null), as on the web, and null without a time.
 - Tests: `services/mcp/tests/test_snow_provenance.py`; `near` on the path production runs:
   `services/api/tests/places/test_near_live_cascade.py`. `services/mcp/evals/check_snow_provenance.py` compares the
   deployed figures with the official pages and wants 9 of 10 resorts reporting.

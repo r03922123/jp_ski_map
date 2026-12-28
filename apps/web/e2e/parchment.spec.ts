@@ -216,10 +216,21 @@ test("the layers panel has the way in, and the page the way back", async ({
   page,
 }) => {
   await page.goto("/");
+  // the map's buttons are in the server's page: a click before the script is there is lost
+  await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
+    timeout: 30_000,
+  });
   await page.getByRole("button", { name: "Map layers" }).click();
   await page.getByRole("link", { name: "Parchment map" }).click();
   await expect(page).toHaveURL(/\/parchment$/);
-  await page.getByRole("button", { name: "Skip reveal" }).click();
+  // so are this page's, and nothing there says when the script is
+  const skip = page.getByRole("button", { name: "Skip reveal" });
+  await expect(async () => {
+    if (await skip.isVisible()) await skip.click();
+    await expect(page.locator("[data-parchment='open']")).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 20_000 });
   await expect(page.locator("[data-unofficial]")).toContainText(
     "Not affiliated",
   );
