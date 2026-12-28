@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **The parchment map in detail** (`/parchment`): every lift, run, station, hut and shuttle stop is drawn, with the peaks, lakes and rivers, hachures from the real terrain, and the paths the map data can prove. It zooms from the valley to one resort. The ink is darkest where most new snow was reported today, and stays pale where nothing was reported ([SPEC-parchment-map](docs/specs/SPEC-parchment-map.md)).
 - **The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).
 - **One API contract** ([SPEC-api-contract](docs/specs/SPEC-api-contract.md)): `/api/health` names the build, `/api/contract` lists the error codes and what may be shown after its day, and the API can read the coming snow format, which it does not write yet.
 - **Share a snow card**: a picture of a resort's or the valley's reported snow, for a post (4:5) or a story (9:16), with the source and time of every number ([SPEC-share-cards](docs/specs/SPEC-share-cards.md)).

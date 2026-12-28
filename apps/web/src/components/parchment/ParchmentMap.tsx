@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { mirrorUrl } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
-import { FootprintRouteLayer, type RoutePath } from "./FootprintRouteLayer";
+import type { RoutePath } from "./BusInk";
 import { display, text } from "./fonts";
 import { InkDetailCard } from "./InkDetailCard";
 import {
@@ -17,9 +17,9 @@ import {
 } from "./live";
 import "./parchment.css";
 import { ParchmentReveal } from "./ParchmentReveal";
-import { type Point, pointOf, projector, thin } from "./project";
+import { thin, toSheet } from "./project";
+import { SheetMap, type Stop } from "./SheetMap";
 import { parchmentWords } from "./strings";
-import { ValleySvgMap } from "./ValleySvgMap";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const useReducedMotion = () =>
@@ -39,14 +39,13 @@ const labelOf = (resortId: string | null) =>
   );
 
 type Shape = RoutePath & { shapeId: string };
+const NO_STOPS: Stop[] = [];
+const NO_ROUTES: RoutePath[] = [];
 
 /** The bus map's lines and stops on the sheet. */
-function drawBuses(
-  features: BusFeature[],
-  toSheet: (c: { lat: number; lng: number }) => Point,
-) {
+function drawBuses(features: BusFeature[]) {
   const shapes: Shape[] = [];
-  const stops = new Map<string, { at: Point; name: string; nameJa: string }>();
+  const stops = new Map<string, Stop>();
   for (const { geometry, properties: p } of features) {
     if (geometry.type === "LineString" && p.routeId && p.shapeId)
       shapes.push({
@@ -60,6 +59,7 @@ function drawBuses(
       const [lng, lat] = geometry.coordinates;
       const name = p.name ?? p.stopId;
       stops.set(p.stopId, {
+        id: p.stopId,
         at: toSheet({ lat, lng }),
         name,
         nameJa: p.nameJa || name,
@@ -106,14 +106,13 @@ export function ParchmentMap({
     requestAnimationFrame(() => labelOf(id)?.focus({ preventScroll: true }));
   };
 
-  const toSheet = useMemo(() => {
-    const coords = resorts.data?.flatMap((r) => pointOf(r) ?? []) ?? [];
-    return coords.length ? projector(coords) : null;
-  }, [resorts.data]);
   const drawn = useMemo(
-    () =>
-      toSheet && buses.data ? drawBuses(buses.data.features, toSheet) : null,
-    [buses.data, toSheet],
+    () => (buses.data ? drawBuses(buses.data.features) : null),
+    [buses.data],
+  );
+  const stopMarks = useMemo(
+    () => (drawn ? [...drawn.stops.values()] : NO_STOPS),
+    [drawn],
   );
   const snowByResort = useMemo(
     () => new Map(snow.data?.map((s) => [s.resortId, s])),
@@ -150,12 +149,6 @@ export function ParchmentMap({
   };
 
   const selected = resorts.data?.find((r) => r.id === selectedId);
-  const shownId = selected?.id ?? null;
-  // on a phone the card covers the lower half: the resort it is about stays above it
-  useEffect(() => {
-    // braces: a new Chrome's scrollIntoView returns a promise, which React would call as a cleanup
-    labelOf(shownId)?.scrollIntoView({ block: "nearest" });
-  }, [shownId]);
   const again = (retry: () => void) => (
     <button type="button" className="pm-quiet" onClick={retry}>
       {t.tryAgain}
@@ -178,25 +171,20 @@ export function ParchmentMap({
                   {t.briefFailed} {again(snow.refetch)}
                 </div>
               )}
-              {resorts.data && toSheet ? (
-                <ValleySvgMap
+              {resorts.data ? (
+                <SheetMap
                   resorts={resorts.data}
-                  toSheet={toSheet}
                   snowByResort={snowByResort}
                   snowWaiting={snow.isPending}
                   weatherByResort={weatherByResort}
                   selectedId={selected?.id ?? null}
                   onSelect={select}
-                >
-                  {drawn && (
-                    <FootprintRouteLayer
-                      routes={drawn.routes}
-                      chosen={chosen}
-                      stops={chosenStops}
-                      still={still}
-                    />
-                  )}
-                </ValleySvgMap>
+                  routes={drawn?.routes ?? NO_ROUTES}
+                  chosen={chosen}
+                  chosenStops={chosenStops}
+                  stops={stopMarks}
+                  still={still}
+                />
               ) : (
                 <div className="pm-sheet">
                   <div className="absolute inset-0 grid place-content-center p-8 text-center">
@@ -310,6 +298,16 @@ export function ParchmentMap({
                   </div>
                 )}
               </section>
+              <section aria-labelledby="parchment-blind">
+                <h2 id="parchment-blind" className="pm-section-title">
+                  {words.blind}
+                </h2>
+                <ul data-blind-spots className="m-0 list-disc pl-5 text-[15px]">
+                  {words.blindSpots.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </section>
             </div>
             <footer className="pm-footer">
               {/* a whole page load: the two pages share no state */}
@@ -323,6 +321,22 @@ export function ParchmentMap({
                 Snow: hakubavalley.com, Weathernews · Weather data by
                 Open-Meteo.com · Places and roads © OpenStreetMap contributors,
                 Overture Maps Foundation, © Foursquare Labs, Inc.
+              </p>
+              <p data-ink-credits className="m-0">
+                Runs and lifts:{" "}
+                <a href="https://openskimap.org">OpenSkiMap.org</a> /
+                OpenSkiData. Peaks, water, huts, trails and runs:{" "}
+                <a href="https://www.openstreetmap.org/copyright">
+                  © OpenStreetMap contributors (ODbL)
+                </a>
+                . Slopes: produced using Copernicus WorldDEM-30 © DLR e.V.
+                2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
+                under COPERNICUS by the European Union and ESA; all rights
+                reserved (
+                <a href="https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md#terrain">
+                  licences
+                </a>
+                ).
               </p>
             </footer>
           </div>
