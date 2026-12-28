@@ -17,7 +17,14 @@ const run = (
   shapeId: `line-v-${routeId}`,
   toward: "Cortina",
   towardJa: null,
-  stops: stops.map(([atS, along]) => ({ atS, along, printed: true })),
+  start: "Hakuba Station",
+  startJa: null,
+  stops: stops.map(([atS, along]) => ({
+    stopId: "x",
+    atS,
+    along,
+    printed: true,
+  })),
 });
 const V2 = run("v2", [1000, 0], [1100, 0.5], [1100, 0.6], [1300, 1]);
 

@@ -141,11 +141,11 @@ export const en = {
   busPulseNote:
     "The moving lights show the roads the shuttles use, not where a bus is now.",
   busesOnRoad: (n: number) => `${n} on the table now`,
-  nextBusOut: (time: string, line: string) =>
-    `None on the table now. Next out: ${line} at ${time}`,
+  nextBusOut: (time: string, line: string, stop: string) =>
+    `None on the table now. Next: ${line} from ${stop} at ${time}`,
   noMoreBuses: "No more timed shuttles today",
   busTimetableNote:
-    "Placed by the timetable, not by GPS: a late bus is not where its light is. Lines without stop times may be missing.",
+    "Placed by the timetable, not by GPS: a late bus is not where its light is. Some stop times are our estimates, and a few buses are missing.",
   sunHour: "Hour",
   sunAt: (deg: number, from: string) => `Sun ${deg}° up in the ${from}`,
   sunDown: "Sun below the horizon",

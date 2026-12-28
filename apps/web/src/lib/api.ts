@@ -194,7 +194,6 @@ export const skiLinesQuery = queryOptions({
   retry: 1,
 });
 
-/** The bus layer's GeoJSON (SPEC-bus-schedules v1.5): the URL MapLibre fetched, so cached. */
 /** Every bus run of a day in Hakuba, "2026-12-29", with its place on the road at each stop. */
 export const busRunsQuery = (day: string) =>
   queryOptions({
@@ -206,6 +205,7 @@ export const busRunsQuery = (day: string) =>
     staleTime: Number.POSITIVE_INFINITY, // a day's timetable changes with a deploy
   });
 
+/** The bus layer's GeoJSON (SPEC-bus-schedules v1.5): the URL MapLibre fetched, so cached. */
 export const busMapQuery = queryOptions({
   queryKey: ["bus-map"],
   queryFn: () =>

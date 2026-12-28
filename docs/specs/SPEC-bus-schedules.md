@@ -306,7 +306,8 @@ only drew the one ride of a planned trip.
   `stop_has_too_many_matches_for_shape` (2), where a loop passes the same stop twice.
 - `GET /api/bus/runs?at=` returns the day's runs of the services the trip planner uses, each with its shape in
   `/api/bus/map` and, for every timed stop, the second of the day and the place along that shape (0 to 1). `printed` is
-  false for an estimated time. A run is cut where its road would need more than 80 km/h: the shape goes by every stop of
+  false for an estimated time. `start` names the stop of the first time: not the line's first stop when that one has no
+  coordinates, so a reader must say it with the time. A run is cut where its road would need more than 80 km/h: the shape goes by every stop of
   the line, and a run that leaves one out takes a road that is not drawn. The 3D table reads it (SPEC-hakuba-table T3).
 - `GET /api/bus/map` returns those lines plus every located stop the season's reviewed timetables
   serve, as one FeatureCollection, cached for an hour. `deploy-vercel.sh` ships `data/bus/shapes`.

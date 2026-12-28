@@ -1473,6 +1473,27 @@ describe("MapShell trip rules", () => {
     expect(close).toHaveAccessibleName(/Close/);
     fireEvent.click(close);
     expect(screen.getByRole("button", { name: "Whole valley" })).toHaveFocus();
+    // the pick is done with: its name is no draft left in the box
+    fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search · Today" }));
+    expect(fromBox()).toHaveValue("");
+  });
+
+  it("on the table, one base of a resort is a place, not the resort's page", async () => {
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      {
+        ...station,
+        id: `${happo.id}:nakiyama`,
+        kind: "resort",
+        name: "Happo-One · Nakiyama",
+      },
+    ]);
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    await search(/Nakiyama/);
+    expect(
+      screen.getByRole("button", { name: /Close selected place/ }),
+    ).toBeInTheDocument();
   });
 
   it("a start in the link wins over My hotel", async () => {

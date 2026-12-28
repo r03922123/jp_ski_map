@@ -113,6 +113,7 @@ export function MapShell() {
   const [loaded, setLoaded] = useState(false);
   const [tiles, setTiles] = useState(false);
   const [routeSetup, setRouteSetup] = useState(false);
+  const [tablePicks, setTablePicks] = useState(0);
   const [explorePlace, setExplorePlace] = useState<Suggestion | null>(null);
   const [searchCategory, setSearchCategory] = useState<SearchCategory | null>(
     null,
@@ -901,7 +902,8 @@ export function MapShell() {
                       ? shownName(explorePlace, locale, t)
                       : startName(searchLabel, fromPlace, locale, t)
                   }
-                  labelId={explorePlace?.id}
+                  // a resort opened on the table leaves the box as it was, without its name
+                  labelId={explorePlace?.id ?? `table-pick-${tablePicks}`}
                   onSelect={(place) => {
                     setMapEndpoint(null);
                     if (routeSetup || showToBox || destinationLoading) {
@@ -909,8 +911,9 @@ export function MapShell() {
                         type: "startSet",
                         start: { by: "search", place },
                       });
-                    } else if (mayFold && place.kind === "resort") {
+                    } else if (mayFold && known(place.id)) {
                       openOnTable(place.id);
+                      setTablePicks((n) => n + 1);
                       return;
                     } else {
                       setExplorePlace(place);

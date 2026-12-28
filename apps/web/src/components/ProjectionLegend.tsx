@@ -261,7 +261,7 @@ const fmtClock = (iso: string) => clock.format(new Date(iso));
 
 /** How many buses the timetable has on the table now, or when the next sets out. */
 function BusesNow() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { day, s } = hakubaClock(useNow(10_000).getTime());
   const { data } = useQuery({
     ...busRunsQuery(day),
@@ -281,6 +281,7 @@ function BusesNow() {
             ? t.nextBusOut(
                 clockOf(next.stops[0].atS),
                 next.routeId.toUpperCase(),
+                (locale === "ja" && next.startJa) || next.start,
               )
             : t.noMoreBuses}
       </p>

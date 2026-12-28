@@ -38,7 +38,7 @@ def test_no_stops_or_no_road_is_no_place() -> None:
 
 def test_a_run_is_cut_where_no_bus_could_drive_the_road_in_time() -> None:
     def stop(minute: int, along: float) -> RunStop:
-        return RunStop(at_s=minute * 60, along=along, printed=True)
+        return RunStop(stop_id="x", at_s=minute * 60, along=along, printed=True)
 
     # 10 km of road: 2 km in 5 minutes, 6 km in 1 (it left a stop out), 2 km in 5
     run = [stop(0, 0), stop(5, 0.2), stop(6, 0.8), stop(11, 1)]
@@ -79,6 +79,15 @@ def test_a_v2_run_has_the_printed_times(peak: BusRuns) -> None:
     v2 = [r for r in peak.runs if r.route_id == "v2"]
     assert len(v2) > 50
     assert all(s.printed for r in v2 for s in r.stops)
+
+
+def test_a_run_names_the_stop_its_first_time_is_for() -> None:
+    """Minami-Otari has no coordinates: 20:46 is Cortina's time, 16 minutes after it left there."""
+    day = date(2026, 12, 29)
+    runs = bus_runs(day, load_timetables(), load_exceptions(), stops_by_id(), stop_alias_map()).runs
+    at = (20 * 60 + 46) * 60
+    (run,) = [r for r in runs if r.route_id == "konayuki" and r.stops[0].at_s == at]
+    assert "Cortina" in run.start
 
 
 def test_no_buses_out_of_season() -> None:

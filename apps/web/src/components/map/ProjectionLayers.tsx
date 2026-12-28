@@ -344,17 +344,20 @@ function BusPulses({
       }
       raf = requestAnimationFrame(frame);
     };
+    // one frame at a time, however many moves ask for it
+    const redraw = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    };
     const moved = () => {
       stale = true;
-      if (still) requestAnimationFrame(draw);
+      if (still) redraw();
     };
     map.on("move", moved);
     map.on("idle", moved);
     map.on("resize", moved);
     raf = requestAnimationFrame(still ? draw : frame);
-    const steps = timetable
-      ? setInterval(() => requestAnimationFrame(draw), BUS_STEP_MS)
-      : undefined;
+    const steps = timetable ? setInterval(redraw, BUS_STEP_MS) : undefined;
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(steps);

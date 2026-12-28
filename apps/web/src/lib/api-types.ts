@@ -694,6 +694,10 @@ export interface components {
             toward: string;
             /** Towardja */
             towardJa: string | null;
+            /** Start */
+            start: string;
+            /** Startja */
+            startJa: string | null;
             /** Stops */
             stops: components["schemas"]["RunStop"][];
         };
@@ -1619,6 +1623,8 @@ export interface components {
         };
         /** RunStop */
         RunStop: {
+            /** Stopid */
+            stopId: string;
             /** Ats */
             atS: number;
             /** Along */

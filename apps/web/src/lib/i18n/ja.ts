@@ -141,11 +141,11 @@ export const ja: Messages = {
   busPulseNote:
     "動く光はシャトルが通る道を示すもので、バスの現在地ではありません。",
   busesOnRoad: (n: number) => `現在、テーブル上に ${n} 台`,
-  nextBusOut: (time: string, line: string) =>
-    `現在、テーブル上に便はありません。次の発車は ${line}、${time}発`,
+  nextBusOut: (time: string, line: string, stop: string) =>
+    `現在、テーブル上に便はありません。次は ${stop} ${time}発の ${line}`,
   noMoreBuses: "時刻のわかる便は本日終了しました",
   busTimetableNote:
-    "GPS ではなく時刻表から求めた位置です。遅れているバスは光の場所にいません。停留所ごとの時刻がない路線は表示されないことがあります。",
+    "GPS ではなく時刻表から求めた位置です。遅れているバスは光の場所にいません。一部の停留所は推定時刻で、表示されない便もあります。",
   sunHour: "時刻",
   sunAt: (deg: number, from: string) => `太陽は${from}、高度${deg}°`,
   sunDown: "太陽は地平線の下",

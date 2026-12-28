@@ -24,6 +24,7 @@ ROUNDED_S = 60  # printed times are whole minutes: two stops can share one
 
 
 class RunStop(ApiModel):
+    stop_id: str
     at_s: int  # seconds of the day, in Hakuba
     along: float  # 0 at the start of the shape, 1 at its end
     printed: bool  # False: worked out from the road, not in the timetable
@@ -35,6 +36,8 @@ class BusRun(ApiModel):
     shape_id: str  # a line of /api/bus/map
     toward: str
     toward_ja: str | None
+    start: str  # the stop of the first time below: not the line's first, if that isn't located
+    start_ja: str | None
     stops: list[RunStop]  # two or more, in time order
 
 
@@ -124,7 +127,7 @@ def _parts(run: Run, stops: dict[str, BusStop]) -> list[BusRun]:
         return []
     along = {i: place for (i, _), place in zip(located, places, strict=True)}
     timed = [
-        RunStop(at_s=at, along=along[i], printed=trip.times[i] is not None)
+        RunStop(stop_id=ids[i], at_s=at, along=along[i], printed=trip.times[i] is not None)
         for i, at in enumerate(times_of(trip, offsets))
         if at is not None and i in along
     ]
@@ -138,6 +141,8 @@ def _parts(run: Run, stops: dict[str, BusStop]) -> list[BusRun]:
             shape_id=road[0],
             toward=end.en,
             toward_ja=end.ja,
+            start=stops[part[0].stop_id].name.en,
+            start_ja=stops[part[0].stop_id].name.ja,
             stops=part,
         )
         for part in drivable(timed, _length(road[1]))

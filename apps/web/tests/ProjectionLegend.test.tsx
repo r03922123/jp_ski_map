@@ -57,9 +57,11 @@ const queries = () => {
         shapeId: "v2-north",
         toward: "Happo",
         towardJa: null,
+        start: "Hakuba Station",
+        startJa: "白馬駅",
         stops: [
-          { atS: 8 * 3600, along: 0, printed: true },
-          { atS: 8 * 3600 + 1200, along: 1, printed: true },
+          { stopId: "x", atS: 8 * 3600, along: 0, printed: true },
+          { stopId: "x", atS: 8 * 3600 + 1200, along: 1, printed: true },
         ],
       },
     ],
@@ -129,7 +131,7 @@ describe("the table's legend (SPEC-hakuba-table T3)", () => {
 
     it("says when the next one sets out", () => {
       expect(at("2026-12-23T07:00:00+09:00")).toHaveTextContent(
-        "Next out: V2 at 08:00",
+        "Next: V2 from Hakuba Station at 08:00",
       );
     });
 
