@@ -80,8 +80,9 @@ export const changesOf = (rides: Ride[]): Change[] =>
   });
 
 /** Why there is no trip to show, by the API's own account. */
-export type NoTrip = "noService" | "noneLeft" | "noTrip";
+export type NoTrip = "awaiting" | "noService" | "noneLeft" | "noTrip";
 export function whyNone({ status, code }: LiveTrip["result"]): NoTrip {
+  if (status === "awaiting_review") return "awaiting";
   if (status !== "ok") return "noService";
   return code === "SERVICE_ENDED" ? "noneLeft" : "noTrip";
 }

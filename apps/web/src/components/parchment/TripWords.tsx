@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import type { Resort } from "@/lib/api";
 import { formatArrival, formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -53,9 +53,19 @@ export function TripForm({
   const words = parchmentWords(locale);
   const now = useNow(60_000);
   const { data } = trip;
+  const status = useRef<HTMLOutputElement>(null);
+  // the pressed button goes away: the keyboard's place is then what came of it
+  const press = (act: () => void) => () => {
+    act();
+    status.current?.focus();
+  };
   const rides = data?.result.journeys[0]?.rides;
+  const none = data && !rides ? whyNone(data.result) : null;
   const left = rides && Date.parse(rides[0].departs.at) < now.getTime();
   const next = data?.result.nextServiceDate;
+
+  const moment = ({ at, source }: Ride["departs"]) =>
+    source === "road-estimate" ? `${clock(at)} ${words.estimate}` : clock(at);
 
   const pick = (
     label: string,
@@ -89,30 +99,34 @@ export function TripForm({
         {pick(words.to, to, from, (id) => onChoose(from, id), "to")}
       </div>
       {/* always there, so that a screen reader hears it change */}
-      <output data-trip-status className="block">
+      <output ref={status} tabIndex={-1} data-trip-status className="block">
         {trip.isPending && t.loadingWord}
         {data &&
           (rides ? (
             <>
               <b>
-                {clock(rides[0].departs.at)} →{" "}
-                {clock(rides[rides.length - 1].arrives.at)}
+                {moment(rides[0].departs)} →{" "}
+                {moment(rides[rides.length - 1].arrives)}
               </b>
               {" · "}
               {dayOf(data.at, locale)} · {words.changes(rides.length - 1)}
               {left && ` · ${words.hasLeft}`}
             </>
           ) : (
-            words[whyNone(data.result)](
-              dayOf(data.at, locale),
-              data.at.slice(11),
-            )
+            none &&
+            (none === "awaiting"
+              ? t.awaitingReview
+              : words[none](dayOf(data.at, locale), data.at.slice(11)))
           ))}
       </output>
       {trip.isError && (
         <div role="alert">
           {words.tripFailed}{" "}
-          <button type="button" className="pm-quiet" onClick={trip.refetch}>
+          <button
+            type="button"
+            className="pm-quiet"
+            onClick={press(trip.refetch)}
+          >
             {t.tryAgain}
           </button>
         </div>
@@ -121,7 +135,7 @@ export function TripForm({
         <button
           type="button"
           className="pm-quiet"
-          onClick={() => (day ? onDay(null) : trip.refetch())}
+          onClick={press(() => (day ? onDay(null) : trip.refetch()))}
         >
           {words.fromNow}
         </button>
@@ -131,7 +145,7 @@ export function TripForm({
           type="button"
           data-next-day={next}
           className="pm-quiet"
-          onClick={() => onDay(next)}
+          onClick={press(() => onDay(next))}
         >
           {words.nextDay(dayOf(next, locale))}
         </button>

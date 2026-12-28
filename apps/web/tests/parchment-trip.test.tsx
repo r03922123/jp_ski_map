@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LineStops } from "@/components/parchment/live";
@@ -12,6 +16,7 @@ import {
 } from "@/components/parchment/trip";
 import type { Resort } from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
+import { en } from "@/lib/i18n/en";
 
 // SPEC-parchment-map, "A shuttle trip". Every answer of the API is fixed here.
 vi.mock("@/components/parchment/fonts", () => ({
@@ -173,6 +178,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
 });
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -180,7 +186,8 @@ afterEach(() => {
 const BOTH = { initialFrom: "cortina", initialTo: "jigatake" };
 function open(props: Partial<Parameters<typeof ParchmentMap>[0]> = BOTH) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retryDelay: 0 } },
+    // the app's own network mode (Providers.tsx)
+    defaultOptions: { queries: { retryDelay: 0, networkMode: "offlineFirst" } },
   });
   return render(
     <QueryClientProvider client={client}>
@@ -321,6 +328,7 @@ it("shows a direct trip, with an estimate and a free ride called so", async () =
   open();
   const trip = await words();
   expect(status()).toHaveTextContent("no change");
+  expect(status()).toHaveTextContent("10:10 → 10:50 (estimate)");
   expect(one("[data-trip-wait]")).toBeNull();
   expect(one("[data-name='wait']")).toBeNull();
   expect(trip).toHaveTextContent("10:50 (estimate) Happo Terminal");
@@ -369,12 +377,14 @@ it("offers the next service day from 08:00 once the last bus has gone", async ()
   answers["/api/bus/journeys"] = answer([V2, V1]);
   fireEvent.click(next);
   expect(status()).not.toHaveTextContent("No shuttle trip left");
+  expect(status()).toHaveFocus();
   await words();
   expect(journeys().at(-1)?.get("at")).toBe("2026-12-30T08:00:00+09:00");
 });
 
 it.each([
   [{ status: "no_service", code: "NO_DATA" }, "No shuttle service on Tue 29"],
+  [{ status: "awaiting_review", code: "NO_DATA" }, en.awaitingReview],
   [{}, "No shuttle trip between these two on Tue 29 Dec."],
 ])("says which it is when there is no trip: %o", async (over, said) => {
   answers["/api/bus/journeys"] = answer([], over);
@@ -400,6 +410,41 @@ it("takes the old trip away when the next answer fails, and can ask again", asyn
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await words();
   expect(screen.queryByText(/Couldn't load the shuttle trip/)).toBeNull();
+});
+
+it("says so when there is no network, and asks again once there is", async () => {
+  open();
+  await words();
+  const online = answers["/api/bus/journeys"];
+  delete answers["/api/bus/journeys"];
+  onlineManager.setOnline(false);
+  choose("to", "goryu");
+  expect(
+    await screen.findByText(/Couldn't load the shuttle trip/),
+  ).toBeVisible();
+  expect(one("[data-trip]")).toBeNull();
+  answers["/api/bus/journeys"] = online;
+  onlineManager.setOnline(true);
+  await words();
+});
+
+it("keeps no old trip when looking again without a network", async () => {
+  answers["/api/bus/journeys"] = answer([
+    ride("v2", ["cortina", "09:30"], ["happo", "10:10"]),
+  ]);
+  open();
+  const again = await screen.findByRole("button", {
+    name: "Look again from now",
+  });
+  delete answers["/api/bus/journeys"];
+  onlineManager.setOnline(false);
+  fireEvent.click(again);
+  expect(status()).toHaveFocus();
+  expect(
+    await screen.findByText(/Couldn't load the shuttle trip/),
+  ).toBeVisible();
+  expect(one("[data-trip]")).toBeNull();
+  expect(one("[data-trip-ride]")).toBeNull();
 });
 
 it("says that the first bus has left, and looks again from now", async () => {

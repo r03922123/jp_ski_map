@@ -122,6 +122,10 @@ export function useLiveTrip(
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     retry: 1,
+    // the app's own mode pauses the retry offline: neither an error nor on its way
+    networkMode: "always",
+    refetchOnReconnect: (query) =>
+      query.state.status === "error" ? "always" : false,
   });
   // no old trip while a new one is on its way, or after it failed
   const settled = !isFetching && !isError;

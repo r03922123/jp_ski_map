@@ -410,3 +410,31 @@ test("after the last bus the next day's trip is one press away", async ({
   await expect(page.locator("[data-trip-ride]")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test("a trip chosen on the page is framed, whatever resort the address had", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(TRIP_DAY));
+  const ends = "from=cortina&to=jigatake";
+  const wait = page.locator("[data-name='wait']");
+  await page.goto(`/parchment?open=1&${ends}`);
+  await expect(wait).toBeVisible();
+  await expect(sheet(page)).toHaveAttribute("data-settled", "true");
+  const whole = await scale(page);
+  // an id the API doesn't know is no resort: a short trip is still brought near
+  await page.goto("/parchment?open=1&resort=niseko&from=cortina&to=norikura");
+  await expect(page.locator("[data-trip-status]")).toContainText("→");
+  await expect.poll(() => scale(page)).toBeGreaterThan(whole * 1.05);
+  await page.goto(`/parchment?open=1&resort=goryu&${ends}`);
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(2);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  const to = page.getByLabel("To", { exact: true });
+  await to.selectOption("norikura");
+  await expect(page.locator("[data-trip-status]")).toContainText("→");
+  await expect.poll(() => scale(page)).toBeGreaterThan(whole * 1.05);
+  await to.selectOption("jigatake");
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(2);
+  await expect.poll(() => scale(page)).toBeCloseTo(whole, 2);
+  await expect(wait).toBeVisible();
+  expect(errors).toEqual([]);
+});

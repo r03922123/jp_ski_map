@@ -102,6 +102,8 @@ export function ParchmentMap({
 
   const [chosenEnds, setEnds] = useState({ from: initialFrom, to: initialTo });
   const [day, setDay] = useState<string | null>(null);
+  // still the trip of the address, or one that was asked for on the page
+  const [asOpened, setAsOpened] = useState(true);
 
   // the address is the view, to send or to reload
   const mirror = (values: Record<string, string | null>) => {
@@ -119,6 +121,7 @@ export function ParchmentMap({
   const chooseTrip = (from: string | null, to: string | null) => {
     setEnds({ from, to });
     setDay(null);
+    setAsOpened(false);
     if (from && to) setRouteId(null);
     mirror({ from, to });
   };
@@ -154,6 +157,7 @@ export function ParchmentMap({
   const known = (id: string | null) =>
     resorts.data?.find((r) => r.id === id) ?? null;
   const from = known(chosenEnds.from);
+  const openedOnResort = known(initialResort) !== null;
   const to = chosenEnds.to === from?.id ? null : known(chosenEnds.to);
   const [start, end] = [from && pointOf(from), to && pointOf(to)];
   const trip = useLiveTrip(start && end ? { from: start, to: end } : null, day);
@@ -163,10 +167,7 @@ export function ParchmentMap({
     const { lines } = trip.data;
     return {
       key: rides.map((r) => `${r.routeId} ${r.departs.at}`).join(),
-      behindResort:
-        initialResort !== null &&
-        chosenEnds.from === initialFrom &&
-        chosenEnds.to === initialTo,
+      behindResort: asOpened && openedOnResort,
       rides: rides.map((r) => ({
         line: r.routeId.toUpperCase(),
         leg: legOf(
@@ -182,16 +183,7 @@ export function ParchmentMap({
           : [],
       ),
     };
-  }, [
-    rides,
-    trip.data,
-    drawn,
-    words,
-    chosenEnds,
-    initialResort,
-    initialFrom,
-    initialTo,
-  ]);
+  }, [rides, trip.data, drawn, words, asOpened, openedOnResort]);
   const tripLegs = useMemo(
     () =>
       drawnTrip?.rides.map((r) => r.leg) ??
@@ -256,7 +248,10 @@ export function ParchmentMap({
               onChoose={chooseTrip}
               trip={trip}
               day={day}
-              onDay={setDay}
+              onDay={(next) => {
+                setDay(next);
+                setAsOpened(false);
+              }}
             />
             <div className="pm-map">
               {snow.isError && (

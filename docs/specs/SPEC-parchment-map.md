@@ -59,7 +59,8 @@ the first journey: each ride, the change stop and the wait. Choosing a trip puts
   timetable times, and a `road-estimate` an estimate. A walk between stops is a range, so its slow end is taken: the shorter wait.
 - **Fares are per ride, never a sum.** The operator allows a change within an hour of payment, for fares paid online only, and
   "free with a pass" has conditions. The words say both and link to the operator's page.
-- **No trip says why**: an error, no service that day, none left, or none between the two. With none left the next service day is
+- **No trip says why**: an error (also without a network), a timetable awaiting review, no service that day, none left, or none
+  between the two. With none left the next service day is
   one press away, from 08:00. The old trip goes as soon as another is asked for. A first bus that has left is said so.
 - **Footprints** walk the whole trip twice with a longer pause at a change, then are gone. If a ride can't be drawn there are none.
 
