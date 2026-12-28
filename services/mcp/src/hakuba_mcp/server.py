@@ -277,9 +277,10 @@ def public_tool(title: str):
 
 @public_tool("Find a place in Hakuba")
 def search_place(query: str, limit: int = 5) -> list[dict[str, Any]]:
-    """Find a hotel, station or any place in Hakuba by name (English or Japanese) or a
-    Google Maps link. A category query such as 'coffee near Happo' or 'onsen' returns
-    only places of that category, nearest first.
+    """Find a place in Hakuba by name (English or Japanese), category or Google Maps link.
+
+    A category query such as 'coffee near Happo' or 'onsen' returns only places of that
+    category, nearest first.
 
     Returns places with `coord` as a 'lat,lng' string, a stable `id`, and `category`
     (resorts, stops, food, stays, onsen, or null). No match is the error NOT_FOUND, a place
