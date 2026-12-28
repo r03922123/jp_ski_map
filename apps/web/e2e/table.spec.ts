@@ -372,47 +372,66 @@ test.describe("on a device that keeps up", () => {
     await open(page);
     await page.getByRole("button", { name: "Map layers" }).click();
     await page.locator("button[data-projection=buses]").click();
-    /** What is drawn at rest, in a move of the map's own or of a hand, and after: 0 is nothing. */
-    const drawn = (byHand: boolean) =>
+    /** Whether the layer shows at rest, in the middle of a move and after it; and how often it
+     * was drawn while the map moved, beside how often the map moved. */
+    const turn = (byHand: boolean) =>
       page.evaluate(async (byHand) => {
-        type Flying = {
+        type Turning = {
           getBearing(): number;
           easeTo(to: object, by?: object): void;
+          on(event: "move", heard: () => void): void;
+          off(event: "move", heard: () => void): void;
+          once(event: "moveend", heard: () => void): void;
         };
-        const map = (window as unknown as { __hakubaMap: Flying }).__hakubaMap;
+        const map = (window as unknown as { __hakubaMap: Turning }).__hakubaMap;
         const canvas = document.querySelector<HTMLCanvasElement>(
           "canvas[data-bus-pulses]",
         );
-        const inked = () => {
-          if (!canvas?.width) return 0;
-          const { width, height } = canvas;
-          const px = canvas.getContext("2d")?.getImageData(0, 0, width, height);
-          // where the ink is, so that a picture left standing is told from one that follows
-          let sum = 0;
-          for (let i = 3; i < (px?.data.length ?? 0); i += 4)
-            if (px?.data[i]) sum += i;
-          return sum;
-        };
+        const ctx = canvas?.getContext("2d");
+        if (!canvas?.width || !ctx) return null;
+        const shows = () =>
+          ctx
+            .getImageData(0, 0, canvas.width, canvas.height)
+            .data.some((v) => v > 0);
         const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-        const seen = [inked()];
+        const before = shows();
+        let moves = 0;
+        let draws = 0;
+        const moved = () => {
+          moves++;
+        };
+        // every drawing starts by wiping the canvas
+        const wipe = ctx.clearRect;
+        ctx.clearRect = (...box) => {
+          draws++;
+          wipe.apply(ctx, box);
+        };
+        map.on("move", moved);
+        const ended = new Promise<void>((r) => map.once("moveend", r));
         map.easeTo(
           { bearing: map.getBearing() + 20, duration: 1500 },
           byHand ? { originalEvent: new Event("wheel") } : undefined,
         );
         await wait(800);
-        seen.push(inked());
-        await wait(2500);
-        return [...seen, inked()];
+        const during = shows();
+        await ended;
+        map.off("move", moved);
+        ctx.clearRect = wipe;
+        await wait(1000);
+        return { before, during, after: shows(), moves, draws };
       }, byHand);
     await expect(async () => {
-      expect((await drawn(false))[0]).toBeGreaterThan(0);
+      expect((await turn(false))?.before).toBe(true);
     }).toPass({ timeout: 20_000 });
-    const [, flying, arrived] = await drawn(false);
-    expect(flying).toBe(0);
-    expect(arrived).toBeGreaterThan(0);
-    const [before, dragged, after] = await drawn(true);
-    expect(dragged).toBeGreaterThan(0);
-    expect(new Set([before, dragged, after]).size).toBe(3);
+    expect(await turn(false)).toMatchObject({
+      before: true,
+      during: false,
+      after: true,
+    });
+    const hand = await turn(true);
+    expect(hand).toMatchObject({ before: true, during: true, after: true });
+    // about every second move; the buses' own steps, two a second, are far fewer
+    expect(hand?.draws).toBeGreaterThan((hand?.moves ?? 0) / 4);
   });
 
   test("one projection at a time, with its source in a card", async ({
