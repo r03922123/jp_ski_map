@@ -23,6 +23,8 @@
 - **Ink means a report.** Lifts and runs are darkest where most new snow was reported today. A resort without a report, with
   only a model's estimate, or whose answer failed, stays pale and broken, and the key says that this doesn't mean no snow.
   `snow-ink.ts` asks the same `headlineNewSnow` as the card, and every number stays in plain type with its source and time.
+- **Dark enough to read.** Shuttle lines, and the runs of a resort without a report, keep at least 3:1 against all three paper
+  colours. Only the other lines, while one is chosen, go below it. `apps/web/tests/parchment-ink.test.tsx` measures it.
 - **What it can't tell, it says**: which lifts are open, whether one may ski between two resorts today, winter routes, and
   whatever OpenStreetMap lacks.
 
@@ -93,6 +95,6 @@ are chosen.
 
 ## Checks
 
-`apps/web/tests/parchment.test.tsx`, `apps/web/tests/parchment-trip.test.tsx` (the trip, with fixed API answers),
-`apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an emulated iPhone, 390 × 844, in CI's own
-iPhone check) and `pipeline/tests/test_parchment.py`.
+`apps/web/tests/parchment.test.tsx`, `apps/web/tests/parchment-ink.test.tsx`, `apps/web/tests/parchment-trip.test.tsx` (the
+trip, with fixed API answers), `apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an emulated
+iPhone, 390 × 844, in CI's own iPhone check) and `pipeline/tests/test_parchment.py`.

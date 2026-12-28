@@ -456,6 +456,14 @@ it("draws a resort without a report as a ghost, and all of them when the snow fa
     );
   await waitFor(() => expect(ink()[SNOW[0].resortId]).toBe("1.00"));
   expect(Object.values(ink()).filter((v) => v === "none")).toHaveLength(9);
+  // the key shows the ghost as the map draws it
+  expect(
+    document.querySelector("[data-key='ghost'] path")?.getAttribute("opacity"),
+  ).toBe(
+    document
+      .querySelector("[data-snow-ink='none'] > g")
+      ?.getAttribute("opacity"),
+  );
   unmount();
   delete answers["/api/snow/resorts"];
   open();

@@ -34,10 +34,10 @@ export const BusLines = memo(function BusLines({
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <g
-        stroke="#9a5a43"
+        stroke="#8c3b2a"
         strokeWidth={1.5 * px}
         strokeDasharray={`${5 * px} ${5 * px}`}
-        opacity={chosen || back ? 0.3 : 0.6}
+        opacity={chosen || back ? 0.3 : 0.75}
       >
         {faded.map((r) => (
           <path key={r.id} data-parchment-line={r.id} d={r.d} />
