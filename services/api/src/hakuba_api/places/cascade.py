@@ -16,6 +16,8 @@ import logging
 import os
 import sys
 import time
+from collections.abc import Callable
+from itertools import groupby
 from typing import Any
 
 import httpx
@@ -136,15 +138,28 @@ def _bge_ids(query: str) -> list[str]:
     return [i for i, s in hits if s >= BGE_MIN]
 
 
-def cascade_page(query: str, limit: int) -> list[str] | None:
-    """Entry ids for the page, best first; None when Meilisearch can't answer."""
+def cascade_page(
+    query: str, limit: int, nearest_first: Callable[[list[str]], list[str]] | None = None
+) -> list[str] | None:
+    """Entry ids for the page, best first; None when Meilisearch can't answer.
+
+    `nearest_first` orders places that Meilisearch scored the same, which is all it may do: the
+    page holds the same places as the frozen config's, and better matches stay in front."""
     hits = meili_hits(query, DEPTH)
     if hits is None:
         return None
     page = [i for i, s in hits if s >= MEILI_MIN]
     if not (hits and hits[0][1] >= MEILI_SURE and page):
         page = list(dict.fromkeys(page + _bge_ids(query)))
-    return page[:limit]
+    page = page[:limit]
+    if nearest_first is None:
+        return page
+    score = dict(hits)  # a place only BGE-M3 found has none, and keeps its place
+    out: list[str] = []
+    for _, tied in groupby(page, key=lambda i: score.get(i, i)):
+        same = list(tied)
+        out += nearest_first(same) if len(same) > 1 else same
+    return out
 
 
 def _call(method: str, path: str, body: Any = None) -> Any:

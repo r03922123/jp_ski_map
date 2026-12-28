@@ -97,3 +97,47 @@ def test_shade_darkens_the_side_away_from_the_light_and_a_valley():
     ao = t.openness(valley.astype(float), metres=z)
     assert ao[60, 60] < ao[60, 10]
     assert t.openness(np.zeros((60, 60)), metres=z)[30, 30] == pytest.approx(1)
+
+
+MAP = Path(__file__).parents[2] / "apps/web/public/map"
+
+
+def test_the_committed_terrain_is_whole_and_matches_its_fingerprint():
+    assert t.compare(MAP, t.FINGERPRINT) == []
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -50.5, 3200.5, -32767.0])
+def test_a_missing_or_impossible_height_stops_the_build(bad: float):
+    heights = np.full((4, 4), 700.0)
+    t.check_heights(heights, "ok")
+    heights[2, 1] = bad
+    with pytest.raises(ValueError, match="1 heights missing or outside"):
+        t.check_heights(heights, "x")
+
+
+def test_a_hole_in_the_source_is_found_before_it_becomes_sea_level(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    holed = t.Grid(SLOPE.heights.copy(), SLOPE.west, SLOPE.north, SLOPE.step)
+    holed.heights[180, 180] = -32767  # 36.7 N, 137.8 E
+    monkeypatch.setattr(t, "load", lambda _: (holed, {}))  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    with pytest.raises(ValueError, match="source under the block"):
+        t.build([], tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_lost_tile_or_one_changed_height_is_named(tmp_path: Path):
+    dem, shade = "hakuba-dem-v1.pmtiles", "hakuba-shade-v1.pmtiles"
+    (tmp_path / shade).write_bytes((MAP / shade).read_bytes())
+    header, about, tiles = t.read_pmtiles(MAP / dem)
+    zxy = (12, 3615, 1600)
+    body = tiles.pop(zxy)
+    t.write_pmtiles(tmp_path / dem, tiles, header["bounds"], about)
+    with pytest.raises(ValueError, match="tile 12/3615/1600 is missing"):
+        t.fingerprint(tmp_path)
+    with Image.open(io.BytesIO(body)) as im:
+        pixels = np.asarray(im.convert("RGB")).copy()
+    pixels[5, 5, 2] ^= 64  # a quarter of a metre
+    tiles[zxy] = t.webp(pixels, lossless=True, quality=100)
+    t.write_pmtiles(tmp_path / dem, tiles, header["bounds"], about)
+    assert t.compare(tmp_path, t.FINGERPRINT) == ["files", "heights"]
