@@ -5,9 +5,9 @@ Research only, 2026-12-28. No product code changes with this document. It adds t
 
 ## In short
 
-- **Neither app could be installed in the Simulator.** Both were then used on the owner's real iPhone, for about 13 minutes. 44 of the
+- **Neither app could be installed in the Simulator.** Both were then used on the owner's real iPhone, for about 16 minutes. 54 of the
   rows rest on that at least in part; the others come from store pages, help centres and websites. Each row says which.
-- **80 features: 2 Adopt, 15 Adapt, 63 Skip.** 17 of the skips are things we already have in whole or part; 7 rows are known traps.
+- **87 features: 2 Adopt, 15 Adapt, 70 Skip.** 18 of the skips are things we already have in whole or part; 8 rows are known traps.
 - **Our reported snow is the advantage.** On 28 December OpenSnow marked its 24-hour figure "Estimated" for all nine
   Hakuba resorts we found there. We had a report from all ten. For Goryu it showed about 5 cm; the resort said 30 cm.
 - **OpenSnow cannot alert on reported snow at Hakuba47.** Its alert screen there says it receives no reports. We do.
@@ -39,13 +39,14 @@ Simulator. That is general knowledge, not something tested here. Full output: [i
 
 ### The iPhone pass
 
-On 28 December 2026, 18:01 to 18:14 JST, another Claude session used both apps on the owner's iPhone through iPhone
+On 28 December 2026, between 18:01 and 18:28 JST, another Claude session used both apps on the owner's iPhone through iPhone
 Mirroring, at the owner's request, and sent its notes here. **I have the notes, not the screens.** Its screenshots show personal
 content, so they are not in this public repo and a reader cannot check them here.
 
 - Both apps had been opened before, so first launch was not seen. OpenSnow was on a trial, so its free plan's locks were not seen.
 - Only taps, scrolling and single keys worked: no pinch or two-finger gesture. No download, alert, purchase or setting was completed.
-- A second visit, 18:12 to 18:14, added Outmap's run card, route profile, settings and navigation instruments.
+- A second visit, 18:12 to 18:14, added Outmap's run card, route profile, settings and navigation instruments. A third, 18:24 to 18:28, added its forecast,
+  weather layers, plus menu, download setup and search.
 - A row marked `hands-on` was seen there. Where only part of it was, the evidence column says which part.
 
 ### The other sources
@@ -70,18 +71,20 @@ content, so they are not in this public repo and a reader cannot check them here
 | First launch | OpenSnow's help recommends location "Always", and says the trial needs no card. Outmap showed a full-screen price page once, seconds after opening | Order of the permission questions; when an account or a price first appears |
 | Map gestures | The 3D buttons tilt the map in both apps; two-finger tilt is documented | Pinch and two-finger feel, speed, Fly Over and Orbit in motion |
 | GPS at Hakuba Station and Happo-One | Nothing at those places: the iPhone was not in Hakuba | All of it: `simctl location` had no app to act on |
-| Offline | Both offline screens were seen, empty; steps and example sizes are documented | Real sizes for Hakuba, and what breaks without a signal |
+| Offline | Both offline screens were seen, empty. Outmap estimated 12 to 14 MB for a 1.2 × 1.2 km box | Real sizes for Hakuba, and what breaks without a signal |
 | Alerts | The alert screen for Hakuba47, and two example notifications (store shot 6) | The words of a snow alert, and its timing |
 | Widgets | Four kinds, for paying users | How they look and how often they refresh |
 | Limits of the free plan | Lists and prices below; the locks on OpenSnow's website | Where OpenSnow's app stops a free user |
-| Outmap's run card and recording | The run card was seen, with current weather and one daily row | The 36-hour forecast, the foot of the Details tab, and all of recording |
+| Outmap's recording | The activity chooser, which lists resort skiing apart from backcountry skiing | Recording itself |
+| Outmap's locks | Pro badges on layers and models; plotting two route points met no price page | Where saving, downloading or sharing stops a free user |
 
 ## 2. Hakuba in both apps
 
 ### OpenSnow
 
 Its [Hakuba region][os-w-region] lists eight resorts. [Tsugaike][os-w-tsugaike] has a page but is not in that list. We found
-no page for Jigatake in the region list or by web search, and the app's own search finds Goryu but not Jigatake.
+no page for Jigatake in the region list or by web search, and the app's own search finds Goryu but not Jigatake. Outmap's search gives
+the same result. Only the romanised spelling was tried.
 
 | Resort | OpenSnow, last 24 h | OpenSnow, base depth | Resort's report, new snow | Resort's report, depth |
 |---|---|---|---|---|
@@ -123,7 +126,8 @@ Hakuba **is** covered. On the iPhone:
 
 Its public pages add:
 
-- An avalanche region for [Hakuba][om-avy], with approximate outlines. Out of our scope.
+- An avalanche region for [Hakuba][om-avy], with approximate outlines. In the app, one point near Hakuba said there was no coverage;
+  one point does not settle it. Out of our scope.
 - [Winter imagery][om-skiapp] that covers Japan, for paying users.
 - [Japan's route pages][om-japan] list seven prefectures. Nagano is not one of them.
 
@@ -131,7 +135,7 @@ Nothing found in the app or on its pages suggests reported snow, lift status or 
 
 ## 3. Feature inventory
 
-"Have it" means we already do this. Hands-on: 22 Outmap rows and 22 OpenSnow rows, 44 of 80.
+"Have it" means we already do this. Hands-on: 32 Outmap rows and 22 OpenSnow rows, 54 of 87.
 
 ### Outmap
 
@@ -146,17 +150,17 @@ Nothing found in the app or on its pages suggests reported snow, lift status or 
 | OM7 | Outmap | Keep the screen awake | A switch, with a warning about the battery | [iPhone pass](#the-iphone-pass), [settings][om-settings] | hands-on, web | already-in-web-study (M9) | None | Yes | **Skip.** *Have it* while navigating |
 | OM8 | Outmap | Check and resume a saved map | Each saved map can be validated, and an interrupted download resumed | [offline guide][om-offline] | web | app-deeper (O4, O6) | None | Yes | **Adapt.** One valley pack: show what is saved, its date, and a "Save again" button |
 | OM9 | Outmap | Airplane-mode self-test | The guide tells people to load the map in airplane mode before leaving | [offline guide][om-offline] | web | app-only | None | Yes | **Adopt.** One sentence on the offline page; it catches a failed save at the hotel, not on the lift |
-| OM10 | Outmap | Layers chosen before saving | A terrain layer works offline only if ticked when the area was saved | [help 64][om-h64] | help | app-deeper (O3) | None | No | **Skip.** An avoidable trap: our pack always holds everything |
+| OM10 | Outmap | Layers chosen before saving | A terrain layer works offline only if ticked when the area was saved | [iPhone pass](#the-iphone-pass) (the terrain-layers option only), [help 64][om-h64] | hands-on, help | app-deeper (O3) | None | No | **Skip.** An avoidable trap: our pack always holds everything |
 | OM11 | Outmap | Download needs the app open | Closing the app can break a download | [help 57][om-h57] | help | app-only | None | Partly | **Skip.** A limit, not a feature. Ours must survive it, which the check-and-resume row covers |
-| OM12 | Outmap | Rain and snow totals under the cursor | Recent and forecast totals as a layer; the pointer reads the value at one spot | [iPhone pass](#the-iphone-pass) (the layer's name only), [release notes][om-store] | hands-on, store | app-deeper (W3) | Gridded model | No | **Skip.** A model value for any spot, shown like a fact; breaks reported-first |
-| OM13 | Outmap | Freezing level on the map | The weather layer shows where the freezing level sits | [iPhone pass](#the-iphone-pass) (the layer's name only), [release notes][om-store] | hands-on, store | app-deeper (W2) | Freezing height from Open-Meteo, not requested today | Yes | **Adapt.** A 0 °C line on the resort's height profile, labelled as a forecast: rain below, snow above |
+| OM12 | Outmap | Rain and snow totals under the cursor | Recent and forecast totals as a layer; the pointer reads the value at one spot | [iPhone pass](#the-iphone-pass), [release notes][om-store] | hands-on, store | app-deeper (W3) | Gridded model | No | **Skip.** A model value for any spot, shown like a fact; breaks reported-first |
+| OM13 | Outmap | Freezing level on the map | The weather layer shows where the freezing level sits | [iPhone pass](#the-iphone-pass), [release notes][om-store] | hands-on, store | app-deeper (W2) | Freezing height from Open-Meteo, not requested today | Yes | **Adapt.** A 0 °C line on the resort's height profile, labelled as a forecast: rain below, snow above. Outmap's chart draws a dashed line at the spot's own height, which makes rain or snow there readable at a glance |
 | OM14 | Outmap | Nearby places with previews | Recent and nearby places with photos and small maps, and a weather shortcut | [release notes][om-store] | store | app-deeper (E3) | None | Yes | **Skip.** *Have it*: village categories and nearby buses, without photos we have no rights to |
 | OM15 | Outmap | Guidebook preview before buying | Chapters, routes and photos can be browsed while locked | [release notes][om-store] | store | app-deeper (E7) | Guidebooks | No | **Skip.** Touring content, and we sell nothing |
 | OM16 | Outmap | Condition reports filtered by date | People pin a dated report; the map filters by the day it was observed | [iPhone pass](#the-iphone-pass) (a run's empty list and the Add button), [blog][om-community] | hands-on, web | app-deeper (E5) | Accounts, moderation | No | **Skip.** The resort's report is our source |
-| OM17 | Outmap | Forecast for the exact run | Tapping a run or route gives 36 hours for that point | [iPhone pass](#the-iphone-pass) (current weather and the first daily row, not the 36 hours), [ski layer][om-ski] | hands-on, web | app-deeper (W1) | Model per point | Partly | **Skip.** *Have it* per resort; run by run would claim a precision the model lacks |
+| OM17 | Outmap | Forecast for the exact run | Tapping a run gives a forecast for that point. The guide says 36 hours; the app showed a five-day table and a choice of 24 hours to 16 days | [iPhone pass](#the-iphone-pass), [ski layer][om-ski] | hands-on, web | app-deeper (W1) | Model per point | Partly | **Skip.** *Have it* per resort; run by run would claim a precision the model lacks |
 | OM18 | Outmap | Fly Over and Orbit | The camera follows or circles a route | [listing][om-store] | store | already-in-web-study (C4, C5) | None | Partly | **Skip.** Answers nothing the profile does not. The web study said Adapt for Fly Over; its motion is still unseen |
-| OM19 | Outmap | Winter imagery of Japan | Snow-season pictures, in beta, for paying users | [ski app page][om-skiapp] | web | already-in-web-study (T11) | Paid imagery | Partly | **Skip.** Terrain and sources are settled; needs a paid licence |
-| OM20 | Outmap | Avalanche bulletin for Hakuba | The Japan Avalanche Network's region, with approximate outlines | [avalanche map][om-avy] | web | already-in-web-study (W4) | Bulletin and permission | No | **Skip.** **Trap:** backcountry and liability |
+| OM19 | Outmap | Winter imagery of Japan | Snow-season pictures, in beta, for paying users | [iPhone pass](#the-iphone-pass) (its Pro badge only), [ski app page][om-skiapp] | hands-on, web | already-in-web-study (T11) | Paid imagery | Partly | **Skip.** Terrain and sources are settled; needs a paid licence |
+| OM20 | Outmap | Avalanche bulletin for Hakuba | The Japan Avalanche Network's region, with approximate outlines | [iPhone pass](#the-iphone-pass) (one point near Hakuba, which said no coverage), [avalanche map][om-avy] | hands-on, web | already-in-web-study (W4) | Bulletin and permission | No | **Skip.** **Trap:** backcountry and liability |
 | OM21 | Outmap | Webcams on the map | New this season; not described further | [listing][om-store] | store | already-in-web-study (E4) | Camera positions | Yes | **Skip.** Same idea as OpenSnow's camera map below, which is documented; counted there |
 | OM22 | Outmap | Plan managed in the app | Change or cancel in settings; Pro has a 7-day trial | [iPhone pass](#the-iphone-pass) (the trial offer only), [help 105][om-h105], [ski app page][om-skiapp] | hands-on, help, web | app-only | Accounts | No | **Skip.** We have no plans to sell |
 | OM23 | Outmap | Resort card on the map | Name, type, height, climb, distance and bearing to you; Save, Share, Create Route | [iPhone pass](#the-iphone-pass) | hands-on | app-deeper (M5, P2) | None | Yes | **Skip.** *Have it*, and ours says more: theirs showed no snow, lifts or weather for Goryu and Hakuba47 |
@@ -170,6 +174,13 @@ Nothing found in the app or on its pages suggests reported snow, lift status or 
 | OM31 | Outmap | Route aspect diagram | A small compass showing which way the route's slopes face | [iPhone pass](#the-iphone-pass) | hands-on | already-in-web-study (R4) | None | Partly | **Skip.** The web study's phrase, "faces north-east", says it in less room |
 | OM32 | Outmap | Pace learnt from your recordings | Your own Munter pace after three hikes in 90 days, beside totals of distance, climb and time | [iPhone pass](#the-iphone-pass) | hands-on | app-only | Recorded tracks | No | **Skip.** Decided: we never record a track |
 | OM33 | Outmap | Feels-like temperature | A setting that shows how cold it feels | [iPhone pass](#the-iphone-pass) (the setting only) | hands-on | app-only | Model | Partly | **Skip.** One more model value; temperature and wind are already on our card |
+| OM34 | Outmap | Forecast charts with a window | Feels-like, rain and snow, wind and freezing level as charts, with a window to drag over 24 hours, 3, 7 or 16 days | [iPhone pass](#the-iphone-pass) | hands-on | app-deeper (W1) | Long-range models | Partly | **Skip.** **Trap** past a few days, as with OpenSnow's 15. Its freezing-level chart is worth taking, in the freezing level row |
+| OM35 | Outmap | Forecast model picker | A blend by default, or one model by name with its grid size; most are Pro | [iPhone pass](#the-iphone-pass) | hands-on | app-only | Many models | No | **Skip.** As OpenSnow's model comparison: a skier needs one labelled forecast |
+| OM36 | Outmap | Plus button | Waypoint, photo, map download, recording, area and route from one button | [iPhone pass](#the-iphone-pass) | hands-on | already-in-web-study (M8) | None | No | **Skip.** We have nothing to create but a pin |
+| OM37 | Outmap | Route drawing | Snap or straight, with undo and a live profile. Away from trails, Snap still drew a straight line | [iPhone pass](#the-iphone-pass) | hands-on | already-in-web-study (R1) | None | No | **Skip.** Touring. Our routes follow real roads and paths |
+| OM38 | Outmap | Waypoint named from its surroundings | A new pin takes the name of the nearest place | [iPhone pass](#the-iphone-pass) | hands-on | app-deeper (R9) | None | Partly | **Skip.** *Have it* as saved places; the automatic name alone is not worth a build |
+| OM39 | Outmap | Size shown per download choice | A frame with its size in km, and an estimated file size beside each map type | [iPhone pass](#the-iphone-pass) | hands-on | already-in-web-study (O3) | None | Partly | **Skip.** We save one pack with nothing to choose; its size is in the offline rows above |
+| OM40 | Outmap | Search with type chips | Results can be narrowed by type; Goryu came up twice as a winter sports place | [iPhone pass](#the-iphone-pass) | hands-on | app-only | None | Partly | **Skip.** Ten resorts and one valley need no filter |
 
 ### OpenSnow
 
@@ -227,9 +238,9 @@ Nothing found in the app or on its pages suggests reported snow, lift status or 
 
 | | Adopt | Adapt | Skip | Rows |
 |---|---|---|---|---|
-| Outmap | 1 | 4 | 28 | 33 |
+| Outmap | 1 | 4 | 35 | 40 |
 | OpenSnow | 1 | 11 | 35 | 47 |
-| Both | 2 | 15 | 63 | 80 |
+| Both | 2 | 15 | 70 | 87 |
 
 ## 4. Ten features I think are genuinely great
 
@@ -262,8 +273,9 @@ My judgement, from documents, pictures and the iPhone notes. Great for their use
   the compass.
 - **Make the run easy to hit.** In Outmap a tap beside a thin run picked the resort marker; only the run's difficulty marker opened its card.
   Worth testing on ours with a gloved thumb.
-- **No distance before there is a position (a fault to avoid).** Outmap first said Hakuba47 was about 14,000 km away, then a far smaller,
-  plausible distance once the map had loaded. The likely cause is a distance worked out before the first fix. Ours should show "—" until then.
+- **Never show a stored distance (a fault to avoid).** Outmap's Explore list gave Hakuba47 as about 14,000 km away even with a location fix,
+  while the map worked out a plausible distance. The number looks saved from an earlier search; the cause is inferred. Ours should be worked
+  out from the current position, or show "—".
 - **Say when an alert cannot work.** OpenSnow's alert screen states that a resort sends no reports and offers only what it can do.
 - **Don't interrupt the first look.** Outmap's full-screen price page came seconds after opening. The trigger is not proven.
 - **Lock the value, show the shape.** OpenSnow keeps the days and rows visible and puts a small lock on each number. For us: when a
@@ -280,7 +292,7 @@ My judgement, from documents, pictures and the iPhone notes. Great for their use
 
 | | Free | Paid |
 |---|---|---|
-| Outmap | 3D, topographic map, avalanche-risk layer, routes, recording, sync | **Pro**, $4.99 a month billed yearly or $7.99 monthly: offline maps, satellite and winter imagery, slope angle, aspect, sun and shade, custom terrain, GPX |
+| Outmap | 3D, topographic map, avalanche-risk layer, routes, recording, sync | **Pro**, $4.99 a month billed yearly or $7.99 monthly: offline maps, high-resolution satellite and winter imagery, slope angle, aspect, sun and shade, custom terrain, GPX |
 | OpenSnow | 15-day summary, 15 days for your own position, past weather and reports, report alerts, cameras | **Base**, $49.99 a year: 10-day detail, experts, forecast alerts, 3D and offline, AI summary, widgets. **Premium**, $99.99: days 11–15, model comparison, storm map, satellite, storm alerts |
 
 Both charge for offline use, and OpenSnow for 3D too. We give both away.
@@ -288,6 +300,7 @@ Both charge for offline use, and OpenSnow for 3D too. We give both away.
 OpenSnow's plans page in the app showed $34.99 and $69.99 a year, with a holiday code.
 
 **Settled on the iPhone:** Outmap's listing calls slope angle and aspect free and its [ski layer guide][om-ski] says Pro. The app marks both Pro.
+It has no Pro badge on low-resolution satellite, avalanche risk, flat areas, elevation bands, freezing level or snow totals.
 
 **Their own pages still disagree** here, so treat these as open:
 
@@ -298,11 +311,11 @@ OpenSnow's plans page in the app showed $34.99 and $69.99 a year, with a holiday
 
 ## 7. Limits of this study
 
-- The iPhone pass lasted about 13 minutes, and its notes reached this study second-hand. Feel, speed and first launch are unknown for both apps.
+- The iPhone pass lasted about 16 minutes, and its notes reached this study second-hand. Feel, speed and first launch are unknown for both apps.
 - One afternoon. OpenSnow may show resort reports on other days. Its alert screen was checked for Hakuba47 only.
 - "We beat them" compares what a visitor sees. It does not measure whose snow figure is right.
 - Data costs and terms for the station, the camera places and the trail map links are not checked.
-- Still worth a second pass on the iPhone: Outmap's 36-hour run forecast, both apps' gestures, and OpenSnow after its trial ends.
+- Still worth another pass on the iPhone: Outmap's recording and price page, both apps' gestures, and OpenSnow after its trial ends.
 
 [om-store]: https://apps.apple.com/us/app/outmap-backcountry-ski-maps/id1486157849
 [os-store]: https://apps.apple.com/us/app/opensnow/id780890907
