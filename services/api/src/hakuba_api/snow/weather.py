@@ -1,5 +1,6 @@
 """Live resort weather, snow quality, and radar tile endpoint (/api/weather)."""
 
+import logging
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +10,7 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, Depends
 
-from hakuba_api.common import ApiModel, TtlCache
+from hakuba_api.common import ApiModel, TtlCache, UpstreamError
 from hakuba_api.snow.models import SnowReport, Surface, surface_of
 from hakuba_api.snow.report import headline_depth_cm
 from hakuba_api.snow.reported import HAKUBA_SOURCES, RESORT_REPORT, ResortSourceIds
@@ -156,5 +157,22 @@ def _weathernews_snapshot(fetch: SnapshotFetcher, now: datetime) -> WeatherSnaps
         if (cached := _cache.get(key)) is not None:
             return cached
         snapshot = fetch(now)
+        # Check the live feeds before mixing in snow. A model temperature alone
+        # cannot make an otherwise empty snapshot good for a quarter hour.
+        if snapshot.radar is None and not any(
+            value is not None
+            for row in snapshot.resorts
+            for value in (
+                row.is_open,
+                row.status_text,
+                row.headline,
+                row.snow_quality,
+                row.wind_speed_ms,
+                row.wind_dir_deg,
+                row.weather_code,
+            )
+        ):
+            logging.getLogger(__name__).error("All weather feeds unavailable")
+            raise UpstreamError("weather", "all weather feeds unavailable")
         _cache.set(key, snapshot)
         return snapshot

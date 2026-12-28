@@ -160,6 +160,13 @@ export function MorningBrief({
         <p role="alert" className="m-0">
           {t.briefFailed}
         </p>
+        <button
+          type="button"
+          className="min-h-12 rounded-[14px] bg-[#7fefff] font-bold text-[#07090d]"
+          onClick={() => window.location.reload()}
+        >
+          {t.tryAgain}
+        </button>
         {map}
       </div>
     );

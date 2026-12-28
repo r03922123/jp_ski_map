@@ -114,7 +114,12 @@ def test_an_outage_with_nothing_to_fall_back_on_is_still_an_error(upstream: Upst
     response = TestClient(app).get("/api/snow")
 
     assert response.status_code == 502
-    assert response.json() == {"error": "upstream_unavailable", "source": "open-meteo"}
+    assert response.json() == {
+        "error": "upstream_unavailable",
+        "code": "UPSTREAM_UNAVAILABLE",
+        "message": "The data source is unavailable. Try again shortly.",
+        "source": "open-meteo",
+    }
 
 
 def test_rank_keeps_its_snow_through_an_outage() -> None:

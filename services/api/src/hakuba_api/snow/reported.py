@@ -14,7 +14,7 @@ from datetime import datetime, time
 
 import httpx
 
-from hakuba_api.common import JST
+from hakuba_api.common import JST, UpstreamError
 from hakuba_api.snow.hakubavalley import LiftReading, NewSnowReading, fetch_page
 from hakuba_api.snow.weathernews import WeathernewsFcst, fetch_spot_fcst, fetch_spot_obs
 
@@ -133,7 +133,9 @@ def todays_snowfall(src: ResortSourceIds, n: NewSnowReading | None) -> ReportedN
     return ReportedNewSnow(n.new_snow_cm, n.as_of, RESORT_REPORT)
 
 
-def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> ReportedSnow:
+def _fetch_one(
+    src: ResortSourceIds, client: httpx.Client, now: datetime
+) -> tuple[bool, ReportedSnow]:
     forecast = fetch_spot_fcst(src.weathernews_spot_id, client, now)
     page = fetch_page(src.hakubavalley_slug, client, now)
     if (d := page.depth) is not None:
@@ -145,7 +147,7 @@ def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Rep
             # Weathernews gives no time for the depth: `now` is the half hour we read it in
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
     new_snow, lifts = todays_snowfall(src, page.new_snow), todays_lifts(src, page.lifts)
-    return ReportedSnow(
+    return page.readable, ReportedSnow(
         depth, forecast, lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
     )
 
@@ -154,4 +156,8 @@ def fetch_reported(now: datetime) -> dict[str, ReportedSnow]:
     """Every resort at once; a source that fails for one resort leaves the others alone."""
     with httpx.Client() as client, ThreadPoolExecutor(max_workers=len(HAKUBA_SOURCES)) as pool:
         futures = {s.resort_id: pool.submit(_fetch_one, s, client, now) for s in HAKUBA_SOURCES}
-        return {resort_id: f.result() for resort_id, f in futures.items()}
+        results = {resort_id: f.result() for resort_id, f in futures.items()}
+    if not any(readable for readable, _ in results.values()):
+        log.error("No readable Hakuba Valley snow tables across %d resorts", len(results))
+        raise UpstreamError("hakubavalley", "all resort reports unavailable")
+    return {rid: report for rid, (_, report) in results.items()}

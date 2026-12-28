@@ -20,6 +20,11 @@ One source per quantity and resort, in this order. A value from the next source 
 
 - One path: `reported_snow` and `model_reports` feed `get_snow` (`services/api/src/hakuba_api/snow/router.py`); `/api/snow`, `/api/snow/resorts`, `/api/weather`, `/api/rank` and the agent tools all read it.
 - Reported pages are fetched at most once per half hour per API instance. The answer's `s-maxage` ends with that half hour, so the CDN gives every visitor the same one.
+- If none of the ten pages has a readable dated snow table, log the outage and return 502
+  `UPSTREAM_UNAVAILABLE` from the snow endpoints and brief, even with a working model. A readable
+  table with no current figures still allows the usual fallback. The brief offers a retry on failure.
+- If all live weather feeds including radar fail, `/api/weather` returns the same error before adding
+  snow data. Neither outage is cached or served from a previous slot.
 - Any failure on the resort page (no date, older than 72 h, over 900 cm, a changed table) returns no reading, and the next source is used.
 - Weathernews' CDN sends the forecast file without a max-age: on 2026-12-22 it still served the file of 2 December. The request carries the half hour (`?t=`), and a forecast without the current hour is dropped.
 - Open-Meteo is asked with `elevation=<m>` set, so the result isn't taken from the grid cell's average height.

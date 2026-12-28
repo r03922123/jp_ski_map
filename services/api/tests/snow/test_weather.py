@@ -211,3 +211,24 @@ def test_weather_endpoint_caches_snapshot() -> None:
     assert happo["summitTempC"] is None
     assert happo["snowQuality"] == "パウダースノー"
     assert body["radar"]["maxZoom"] == 9
+
+
+def test_no_weather_is_an_uncached_failure_until_a_feed_recovers() -> None:
+    clear_weather_cache()
+    app.dependency_overrides[get_weather_snow] = lambda: dict
+    app.dependency_overrides[get_now] = lambda: NOW
+    try:
+        with respx.mock() as mock:
+            obs = mock.get(SPOTOBS_URL.format(spot_id=HAKUBA_SOURCES[0].weathernews_spot_id))
+            obs.respond(503)
+            mock.route().mock(side_effect=httpx.ReadTimeout("down"))
+            client = TestClient(app)
+            failed = client.get("/api/weather")
+            assert failed.status_code == 502
+            assert failed.json()["code"] == "UPSTREAM_UNAVAILABLE"
+            assert failed.headers["cache-control"] == "no-store"
+            obs.respond(json={"rank_num": 4})
+            assert client.get("/api/weather").status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+        clear_weather_cache()
