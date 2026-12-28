@@ -96,6 +96,11 @@ describe("the morning brief", () => {
     expect(cortina).toHaveTextContent("–CortinaClosed");
     expect(goryu).toHaveTextContent("1GORYU");
     expect(goryu).not.toHaveTextContent("Closed");
+    // only a closed row names the label, so its id in the page means "closed"
+    expect(within(cortina).getByRole("link")).toHaveAccessibleDescription(
+      /^Closed New snow today/,
+    );
+    expect(goryu.innerHTML).not.toContain("brief-closed-");
   });
 
   it("crowns nobody when only a closed resort has new snow", () => {
