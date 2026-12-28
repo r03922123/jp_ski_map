@@ -156,7 +156,16 @@ def upstream_busy(_: Request, exc: UpstreamBusyError) -> JSONResponse:
 
 @app.exception_handler(UpstreamError)
 def upstream_unavailable(_: Request, exc: UpstreamError) -> JSONResponse:
-    return JSONResponse({"error": "upstream_unavailable", "source": exc.source}, status_code=502)
+    return JSONResponse(
+        {
+            "error": "upstream_unavailable",
+            "source": exc.source,
+            "code": ErrorCode.UPSTREAM_UNAVAILABLE,
+            "message": "The data source is unavailable. Try again shortly.",
+        },
+        status_code=502,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/api/health")

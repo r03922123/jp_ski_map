@@ -123,7 +123,12 @@ def test_snow_endpoint_reports_a_malformed_response_as_upstream_unavailable(
     response = TestClient(app).get("/api/snow")
 
     assert response.status_code == 502
-    assert response.json() == {"error": "upstream_unavailable", "source": "open-meteo"}
+    assert response.json() == {
+        "error": "upstream_unavailable",
+        "code": "UPSTREAM_UNAVAILABLE",
+        "message": "The data source is unavailable. Try again shortly.",
+        "source": "open-meteo",
+    }
 
 
 def test_rank_goes_on_without_snow_when_the_response_is_malformed(
