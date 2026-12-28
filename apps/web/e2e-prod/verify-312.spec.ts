@@ -6,43 +6,28 @@ test("production revision", async ({ request }) => {
   expect(response.ok()).toBeTruthy();
   const { buildId } = await response.json();
   console.log("production build", buildId);
-  expect(buildId).toBe("2d19172d727429dbd53f2a360c3dbb9b13716057");
+  expect(buildId).toBe("77462f05c41cbd2bf923d6147606c6def4316a2a");
 });
-test("naive Hakuba time matches JST and UTC",async({request})=>{
- const times=[];
- for(const at of ["2027-01-15T08:00","2027-01-15T08:00+09:00","2027-01-14T23:00Z"]){
- const res=await request.get("/api/bus/journeys",{params:{from:"36.697108,137.8539256",to:"36.68456,137.82773",at}});
+test("seven public tools and labelled resort snow", async ({request}) => {
+ const rpc=async (id:number,method:string,params={})=>{
+ const res=await request.post("/mcp",{headers:{Accept:"application/json, text/event-stream"},data:{jsonrpc:"2.0",id,method,params}});
  expect(res.status()).toBe(200);
- const rows=(await res.json()).journeys.map(j=>j.rides[0].departs.at);
- console.log("departures",at,rows);
- expect(rows.length).toBeGreaterThan(0);
- expect(rows[0]).toMatch(/^2027-01-15T0[89]:/);
- times.push(rows);
- }
- expect(times[0]).toEqual(times[1]); expect(times[1]).toEqual(times[2]);
-});
-test("registry consumers and snow provenance",async({request})=>{
- const get=async(path:string)=>{
- const response=await request.get("/api/"+path);
- console.log(path,response.status(),response.headers()["cache-control"]);
- expect(response.status()).toBe(200);
- return response.json();
+ const body=await res.json();
+ expect(body.error).toBeUndefined();
+ return body.result;
  };
- expect((await get("health")).snapshotVersion).toBeNull();
- const rows=await get("snow/resorts");
+ expect((await rpc(1,"initialize",{protocolVersion:"2025-06-18",capabilities:{},clientInfo:{name:"smoke",version:"1"}})).serverInfo.name).toBe("hakuba");
+ const names=(await rpc(2,"tools/list")).tools.map(t=>t.name).sort();
+ console.log("MCP names",names.join(","));
+ expect(names).toEqual(["line_stops","next_buses","rank_resorts","route","search_place","snow_conditions","stop_lines"]);
+ const snow=await rpc(3,"tools/call",{name:"snow_conditions",arguments:{}});
+ expect(snow.isError).not.toBe(true);
+ const rows=snow.structuredContent?.result ?? snow.content.map(c=>JSON.parse(c.text)).flat();
  expect(rows).toHaveLength(10);
- for(const row of rows){
- expect(row.source && row.asOf).toBeTruthy();
- if(row.reportedDepthCm!=null){
- expect(row.depthSource).toBe("reported");
- expect(row.baseDepthCm).toBeNull();expect(row.summitDepthCm).toBeNull();
+ for(const row of rows) for(const v of [row.depthCm,row.newSnowCm]){
+ expect(v.provenance).toBe("reported");
+ if(v.value!=null) expect(v.source&&(v.asOf||v.fetchedAt)).toBeTruthy();
+ expect(v).toHaveProperty("stale");
  }
- if(row.newSnowCm!=null) expect(row.newSnowSource&&row.newSnowAsOf).toBeTruthy();
- if(row.temperatureC!=null) expect(row.temperatureSource&&row.temperatureAsOf).toBeTruthy();
- }
- console.log("reported depth count",rows.filter(r=>r.reportedDepthCm!=null).length);
- expect((await get("weather")).resorts).toHaveLength(10);
- await get("brief");
- expect((await get("resorts")).length).toBe(10);
- expect((await get("places/suggest?q=Hotel%20Hakuba")).length).toBeGreaterThan(0);
+ console.log("snow rows",rows.length);
 });
