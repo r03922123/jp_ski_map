@@ -85,6 +85,9 @@ const inView = (page: Page, selector: string) =>
     .locator(selector)
     .first()
     .evaluate((el) => {
+      // the dev server's badge for errors, such as a tile server that is down: no visitor has it
+      const badge = document.querySelector<HTMLElement>("nextjs-portal");
+      if (badge) badge.style.display = "none";
       const r = el.getBoundingClientRect();
       if (r.top < 0 || r.bottom > window.innerHeight + 1 || r.height === 0)
         return false;
