@@ -1,0 +1,84 @@
+{
+  "task": "B1",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "codes",
+      "check": "The six codes equal the API's, each with a retry budget and a next step",
+      "verifiedBy": "tests/test_error_contract.py::test_the_codes_are_the_apis",
+      "passes": true
+    },
+    {
+      "id": "faults",
+      "check": "Timeout, 5xx, unreachable and malformed answers return isError and the right code, for all 7 tools",
+      "verifiedBy": "tests/test_error_contract.py::faults, for every tool",
+      "passes": true
+    },
+    {
+      "id": "retry-after",
+      "check": "The API's retryAfterSeconds reaches the model",
+      "verifiedBy": "tests/test_error_contract.py::test_the_apis_retry_after_reaches_the_model",
+      "passes": true
+    },
+    {
+      "id": "breaker",
+      "check": "The breaker opens after N failed calls in a session",
+      "verifiedBy": "tests/test_error_contract.py::circuit breaker",
+      "passes": true
+    },
+    {
+      "id": "ended-or-none",
+      "check": "SERVICE_ENDED and NO_DATA are told apart",
+      "verifiedBy": "tests/test_error_contract.py::nothing to give, by reason",
+      "passes": true
+    },
+    {
+      "id": "scope",
+      "check": "A trip from Nagano is OUT_OF_SCOPE",
+      "verifiedBy": "tests/test_error_contract.py::outside the valley",
+      "passes": true
+    },
+    {
+      "id": "guard",
+      "check": "No except ends in an empty result outside the list",
+      "verifiedBy": "tests/test_error_contract.py::test_no_failure_is_swallowed_into_an_empty_result",
+      "passes": true
+    },
+    {
+      "id": "pins-deleted",
+      "check": "No test expects an outage to read as an empty result",
+      "verifiedBy": "review of services/api/tests/places",
+      "passes": true
+    },
+    {
+      "id": "api-gaps",
+      "check": "The API reports the 4 outages it still hides",
+      "verifiedBy": "services/api/tests/test_failures_not_empty.py without xfail",
+      "passes": false
+    },
+    {
+      "id": "ci",
+      "check": "CI is green on the pull request",
+      "verifiedBy": "GitHub checks",
+      "passes": false
+    },
+    {
+      "id": "deploy-complete",
+      "check": "Production serves this commit: READY, build id and snapshot version, two reads in a row",
+      "verifiedBy": "scripts/deploy_complete.py",
+      "passes": false
+    },
+    {
+      "id": "production-e2e",
+      "check": "The changed behaviour works in production at 390x844 and desktop, in English and Japanese",
+      "verifiedBy": "Playwright against production",
+      "passes": false
+    },
+    {
+      "id": "webkit-device",
+      "check": "WebKit and a real device",
+      "verifiedBy": "pending",
+      "passes": false
+    }
+  ]
+}

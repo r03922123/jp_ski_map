@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
@@ -32,7 +33,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import Receive, Scope, Send
 
-from hakuba_mcp import tracing
+from hakuba_mcp import errors, tracing
 from hakuba_mcp.server import mcp
 
 MODEL = "claude-haiku-5-5"
@@ -340,7 +341,8 @@ async def _handle(request: Request) -> JSONResponse:
     if client is None:
         return _error(503, "Ask is not set up on this server.")
     try:
-        return JSONResponse(await answer(client, question.strip(), start or None))
+        with errors.in_session(f"ask-{uuid.uuid4()}"):
+            return JSONResponse(await answer(client, question.strip(), start or None))
     except SpendLimitError:
         return _error(503, PAUSED)
     except anthropic.APIError:

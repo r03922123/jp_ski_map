@@ -54,7 +54,7 @@ claude mcp add hakuba --scope user \
 Then ask, for example, "I'm at JR Hakuba Station on 2026-12-26, which resort and which bus?" or run the `plan_ski_day` prompt.
 
 ## Tool traces (MLflow)
-With `MLFLOW_TRACKING_URI` set (and optionally `MLFLOW_EXPERIMENT_ID`, default 0), every tool call is sent to that MLflow server as a trace with one `TOOL` span: name, duration, argument names, and on failure the error type, the invalid argument names and the API status. Argument values, results and error messages are never sent. Without the URI nothing is sent; production sets none, so it sends nothing. Details: SPEC-agent-tools v4.
+With `MLFLOW_TRACKING_URI` set (and optionally `MLFLOW_EXPERIMENT_ID`, default 0), every tool call is sent to that MLflow server as a trace with one `TOOL` span: name, duration, argument names, and on failure the error type, the invalid argument names, the error code and the API status. Argument values, results and error messages are never sent. Without the URI nothing is sent; production sets none, so it sends nothing. Details: SPEC-agent-tools v4.
 
 ## Checks
 ```bash

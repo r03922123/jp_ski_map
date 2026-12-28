@@ -272,7 +272,8 @@ def test_route_unknown_resort_id_lists_the_valid_ids() -> None:
     with pytest.raises(ToolError) as e:
         s.route("hakuba47-goryu", ORIGIN)
     assert str(e.value) == (
-        "unknown place 'hakuba47-goryu': pass 'lat,lng' or a resort id: goryu, hakuba47"
+        "NOT_FOUND: unknown place 'hakuba47-goryu'. Next step: "
+        "Pass 'lat,lng' (search_place gives it) or a resort id: goryu, hakuba47"
     )
 
 
@@ -437,5 +438,6 @@ def test_stop_lines_keeps_the_rule_and_next_times() -> None:
 @respx.mock
 def test_line_stops_reports_an_unknown_line_as_a_tool_error() -> None:
     respx.get(f"{API}/api/bus/lines/zz9").respond(404, json={"detail": "no line 'zz9'"})
-    with pytest.raises(ToolError, match="no line"):
+    respx.get(f"{API}/api/bus/season").respond(json={"start": "2026-12-12", "end": "2027-03-31"})
+    with pytest.raises(ToolError, match="NOT_FOUND: No line"):
         s.line_stops("zz9")
