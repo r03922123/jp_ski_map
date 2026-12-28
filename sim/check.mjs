@@ -34,7 +34,8 @@ for (let i = 0; i < 120 && !host; i++) {
 console.log("safaridriver at", host);
 let base = `http://${host}:4444/session`;
 const call = async (method, path, body) => {
-  const res = await fetch(base + path, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
+  const ask = () => fetch(base + path, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
+  const res = await ask().catch(async (e) => { console.log("driver dropped the line, asking again", path); await sleep(3000); return ask(); });
   const { value } = await res.json();
   if (value?.error) throw new Error(`${path}: ${value.error} ${value.message}`);
   return value;
@@ -52,6 +53,7 @@ const tap = async (css) => { // a finger, not a script's click
   const id = await el(css);
   await call("POST", "/actions", { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [
     { type: "pointerMove", duration: 0, x: 0, y: 0, origin: { "element-6066-11e4-a52e-4f735466cecf": id } }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 80 }, { type: "pointerUp", button: 0 }] }] });
+  await call("DELETE", "/actions"); // lifts the finger if the driver has not
 };
 const choose = async (end, id) => call("POST", `/element/${await el(`[data-trip-end='${end}'] option[value='${id}']`)}/click`, {});
 const shot = async (n) => {
@@ -68,11 +70,14 @@ const inView = `(css) => { const e = document.querySelector(css); if (!e) return
 const drawn = "() => document.querySelectorAll('[data-trip-ride]').length === 2";
 const card = "() => document.querySelector('[data-ink-card]')?.dataset.inkCard ?? null";
 const noCard = "() => !document.querySelector('[data-ink-card]')";
+const listen = async () => { await js(`() => { window.__heard = []; for (const t of ["pointerdown", "pointerup", "pointercancel", "touchstart", "touchend", "click"]) document.addEventListener(t, (e) => window.__heard.push([t, Math.round(e.clientX ?? e.changedTouches?.[0].clientX), Math.round(e.clientY ?? e.changedTouches?.[0].clientY), e.target.closest?.("[data-parchment-resort]")?.dataset.parchmentResort ?? e.target.tagName]), true); const b = document.querySelector("[data-parchment-resort='happo-one']").getBoundingClientRect(); window.__heard.push(["label", b.x, b.y, b.width, b.height, scrollY]); }`); };
 const search = () => js("() => location.search");
 const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} is not ${JSON.stringify(b)}`); return a; };
 for (const [lang, wait, stop] of [["en", "Wait 30 min", "Happo"], ["ja", "待ち時間 30分", "八方"]]) {
   await go("?open=1"); await js("(l) => localStorage.setItem('hakuba:locale', l)", lang); await go("?open=1");
   await step(`${lang} page is there`, async () => { await until("ten resorts", "() => document.querySelectorAll('[data-parchment-resort]').length >= 10"); return js("() => [innerWidth, innerHeight, devicePixelRatio, new Date().toString(), navigator.userAgent]"); });
+  await step(`${lang} for comparison: a resort tapped with no trip opens its card`, async () => { await listen(); await tap("[data-parchment-resort='happo-one']"); let c; try { c = await until("card", card, 15000); } catch (e) { throw new Error(`${e.message} heard: ${JSON.stringify(await js("() => window.__heard"))}`); } eq(c, "happo-one"); return js("() => window.__heard.map((h) => h[0])"); });
+  await go("?open=1"); await until("ten resorts", "() => document.querySelectorAll('[data-parchment-resort]').length >= 10");
   await step(`${lang} choosing From and To`, async () => { await choose("from", "cortina"); await choose("to", "jigatake"); await until("two rides", drawn); return eq(await search(), "?open=1&from=cortina&to=jigatake"); });
   await step(`${lang} the example's times and wait`, async () => {
     eq(await js("() => [...document.querySelectorAll('[data-trip] time')].map(t => t.textContent)"), ["10:10", "10:50", "11:20", "12:28"]);
@@ -88,7 +93,7 @@ for (const [lang, wait, stop] of [["en", "Wait 30 min", "Happo"], ["ja", "待ち
     const a = await where(); await sleep(2500); const b = await where(); if (JSON.stringify(a) === JSON.stringify(b)) throw new Error("they stand still"); return [a[0], b[0]]; });
   await shot(`${lang}-trip`);
   await step(`${lang} nothing off the side`, async () => eq(await js("() => document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth"), 0));
-  await step(`${lang} a resort tapped closes the trip`, async () => { await js(`() => { window.__heard = []; for (const t of ["pointerdown", "pointerup", "pointercancel", "touchstart", "touchend", "click"]) document.addEventListener(t, (e) => window.__heard.push([t, Math.round(e.clientX ?? e.changedTouches?.[0].clientX), Math.round(e.clientY ?? e.changedTouches?.[0].clientY), e.target.closest?.("[data-parchment-resort]")?.dataset.parchmentResort ?? e.target.tagName]), true); const b = document.querySelector("[data-parchment-resort='happo-one']").getBoundingClientRect(); window.__heard.push(["label", b.x, b.y, b.width, b.height, scrollY]); }`); await tap("[data-parchment-resort='happo-one']"); let c; try { c = await until("card", card, 15000); } catch (e) { throw new Error(`${e.message} heard: ${JSON.stringify(await js("() => window.__heard"))}`); } eq(c, "happo-one"); eq(await js("() => document.querySelectorAll('[data-trip-ride], [data-trip]').length"), 0); await sleep(1200); await shot(`${lang}-card`); return eq(await search(), "?open=1&resort=happo-one"); });
+  await step(`${lang} a resort tapped closes the trip`, async () => { await listen(); await tap("[data-parchment-resort='happo-one']"); let c; try { c = await until("card", card, 15000); } catch (e) { throw new Error(`${e.message} heard: ${JSON.stringify(await js("() => window.__heard"))}`); } eq(c, "happo-one"); eq(await js("() => document.querySelectorAll('[data-trip-ride], [data-trip]').length"), 0); await sleep(1200); await shot(`${lang}-card`); return eq(await search(), "?open=1&resort=happo-one"); });
   await step(`${lang} a trip closes the card`, async () => { await js("() => scrollTo(0, 0)"); await choose("from", "cortina"); await choose("to", "jigatake"); await until("no card", noCard); await until("two rides", drawn); return eq(await search(), "?open=1&from=cortina&to=jigatake"); });
   await step(`${lang} an address with both shows the trip`, async () => { await go("?open=1&resort=goryu&from=cortina&to=jigatake"); await until("two rides", drawn); await until("wait label", "() => document.querySelector(\"[data-name='wait']\")"); eq(await js(card), null); await sleep(1500); await shot(`${lang}-both`); });
   await step(`${lang} the trip in words`, async () => { await js("() => document.querySelector('[data-trip]').scrollIntoView()"); await sleep(600); await shot(`${lang}-words`); });
