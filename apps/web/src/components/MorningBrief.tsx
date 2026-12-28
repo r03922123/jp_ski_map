@@ -226,7 +226,7 @@ export function MorningBrief({
               <Link
                 href={`/?area=${s.resortId}`}
                 aria-label={t.seeOnMap(name)}
-                aria-describedby={`brief-closed-${s.resortId} brief-${s.resortId}`}
+                aria-describedby={`${closed.has(s.resortId) ? `brief-closed-${s.resortId} ` : ""}brief-${s.resortId}`}
                 className="flex flex-col gap-2 rounded-xl border border-[#7fefff33] bg-[#0b1018] p-3 hover:border-[#7fefff]"
               >
                 <span className="font-bold">
