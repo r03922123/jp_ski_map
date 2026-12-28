@@ -6,37 +6,37 @@
       "id": "frozen",
       "check": "Every blind set is listed with its hash and CI fails when a file changes",
       "verifiedBy": "ml/search/tests/test_blind_gate.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "refused",
       "check": "Tuning tools refuse a sealed set",
       "verifiedBy": "ml/search/tests/test_blind_gate.py, services/mcp/tests/test_blind_sets.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "tie-rejects",
       "check": "A tie or a loss rejects; the December 38/48 against 37/48 is a tie",
       "verifiedBy": "ml/search/tests/test_blind_gate.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "report",
       "check": "The report compares both sides in three buckets and CI recomputes its decision",
       "verifiedBy": "ml/search/tests/test_blind_gate.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "place-48",
       "check": "A sealed place set in the 48-question format exists",
       "verifiedBy": "ml/registry/blind_sets.json place-v6",
-      "passes": true
+      "passes": false
     },
     {
       "id": "agent-35",
       "check": "A sealed 35-task agent set exists",
       "verifiedBy": "ml/registry/blind_sets.json agent-35-v2",
-      "passes": true
+      "passes": false
     },
     {
       "id": "agent-35-unseen",

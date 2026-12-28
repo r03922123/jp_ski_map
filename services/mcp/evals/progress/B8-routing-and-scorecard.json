@@ -6,7 +6,7 @@
       "id": "classifier",
       "check": "A fixed rule names the path; no wrong path on its own cases or the dev questions",
       "verifiedBy": "services/mcp/evals/route_eval.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "path",
@@ -24,25 +24,25 @@
       "id": "invariant",
       "check": "A sixth invariant checks the route",
       "verifiedBy": "services/mcp/tests/test_routing.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "position",
       "check": "A run or a session can be read by position",
       "verifiedBy": "services/mcp/evals/session.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "scorecard",
       "check": "20 fixed targets are scored against the reports and stored in the registry",
       "verifiedBy": "ml/registry/snow_scorecard.json",
-      "passes": true
+      "passes": false
     },
     {
       "id": "hide",
       "check": "A drifted estimate must be hidden from the tools",
       "verifiedBy": "services/mcp/tests/test_snow_scorecard.py",
-      "passes": true
+      "passes": false
     },
     {
       "id": "live-routing",

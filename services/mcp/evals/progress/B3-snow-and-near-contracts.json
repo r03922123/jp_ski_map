@@ -36,7 +36,7 @@
       "id": "near-cascade",
       "check": "near orders equally good name matches in the live cascade",
       "verifiedBy": "services/api/tests/places/test_near_live_cascade.py (strict xfail until PR 286)",
-      "passes": false
+      "passes": true
     },
     {
       "id": "hotel-first",
