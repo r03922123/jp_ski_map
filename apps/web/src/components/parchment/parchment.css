@@ -105,7 +105,7 @@
 
 .pm-layout {
   display: grid;
-  max-width: 1060px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: calc(0.5rem + var(--safe-top)) max(0.75rem, var(--safe-right)) 1.5rem
     max(0.75rem, var(--safe-left));
@@ -127,17 +127,171 @@
 .pm-side {
   min-width: 0;
 }
+.pm-figure {
+  position: relative;
+  margin: 0;
+}
 .pm-sheet {
   position: relative;
   width: 100%;
-  max-width: 600px;
-  margin: 0 auto;
-  aspect-ratio: 3 / 5;
-  box-shadow: 0 0 40px #6b4a2540 inset;
+  height: clamp(420px, 68dvh, 720px);
+  overflow: hidden;
+  outline-offset: 2px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pm-sheet:active {
+  cursor: grabbing;
+}
+/* the whole valley: a finger going up or down scrolls the page */
+.pm-sheet[data-level="valley"] {
+  touch-action: pan-y;
+}
+/* twice the frame, so that there is ink beside it when it is dragged */
+.pm-ink {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+}
+/* layers of their own: a move or a footprint doesn't draw the thousands of strokes again */
+.pm-ink,
+.pm-ink [data-footprints] {
+  will-change: transform;
+}
+/* the old paper's edge */
+.pm-border {
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid #4a3421;
+  box-shadow:
+    0 0 0 3px #eddcb4 inset,
+    0 0 0 4px #4a3421b0 inset,
+    0 0 60px #6b4a2566 inset;
+  pointer-events: none;
+}
+.pm-compass {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 46px;
+  pointer-events: none;
+}
+.pm-zoom {
+  position: absolute;
+  right: 11px;
+  bottom: 70px;
+  display: grid;
+  border: 1.5px solid #4a3421;
+  border-radius: 6px;
+  background: #f6eacd;
+}
+.pm-zoom button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+}
+.pm-zoom button + button {
+  border-top: 1px solid #8a6f4c;
+}
+.pm-levels {
+  display: flex;
+  min-width: 0;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 1.5px solid #4a3421;
+  border-radius: 6px;
+  background: #f6eacd;
+  overflow: hidden;
+}
+.pm-levels button {
+  min-height: 44px;
+  flex: 1;
+  padding: 0 0.8rem;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pm-levels button + button {
+  border-left: 1px solid #8a6f4c;
+}
+.pm-levels button[aria-pressed="true"] {
+  background: #4a3421;
+  color: #f2e3c0;
+}
+.pm-key {
+  margin-top: 0.5rem;
+  font-size: 14px;
+}
+.pm-key ul {
+  display: grid;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  gap: 0.25rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  list-style: none;
+}
+.pm-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.25;
+}
+.pm-key li[data-key="ink"],
+.pm-key li[data-key="ghost"] {
+  grid-column: 1 / -1;
+}
+.pm-key svg {
+  width: 44px;
+  height: 16px;
+  flex: none;
+}
+
+/* a landmark's name, on the drawing itself: the paper round its letters keeps it readable */
+.pm-name {
+  position: absolute;
+  color: #3b2a18;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px #f2e3c0,
+    0 0 3px #f2e3c0,
+    0 0 4px #f2e3c0,
+    1px 1px 1px #f2e3c0,
+    -1px -1px 1px #f2e3c0,
+    1px -1px 1px #f2e3c0,
+    -1px 1px 1px #f2e3c0;
+}
+.pm-name small {
+  font-size: 0.86em;
+  font-weight: 400;
+}
+.pm-name[data-name="water"] {
+  color: #35494c;
+  font-style: italic;
+}
+.pm-name[data-name="run"] {
+  font-weight: 400;
+  font-style: italic;
+}
+.pm-name[data-name="stop"],
+.pm-name[data-name="link"] {
+  color: #7a2f20;
+}
+.pm-name[data-name="hut"],
+.pm-name[data-name="walk"] {
+  font-weight: 400;
+}
+/* no slanted kanji */
+.pm-name:lang(ja) {
+  font-style: normal;
 }
 .pm-alert {
-  max-width: 600px;
-  margin: 0 auto 0.5rem;
+  margin: 0 0 0.5rem;
   padding: 0.25rem 0.75rem;
   border: 2px solid #8c3b2a;
 }
@@ -156,10 +310,6 @@
   font-size: 15px;
   line-height: 1.25;
   white-space: nowrap;
-  translate: 0 -50%;
-}
-.pm-label[data-side="left"] {
-  translate: -100% -50%;
 }
 /* a finger's room, up and down no further than the neighbour's */
 .pm-label::after {
@@ -266,16 +416,13 @@
     right: 0.5rem;
     bottom: calc(0.5rem + var(--safe-bottom));
     left: 0.5rem;
-    max-height: 60dvh;
+    max-height: 50dvh; /* CARD_PART in SheetMap.tsx */
     overflow-y: auto;
     box-shadow: 0 -4px 24px #3b2a1859;
   }
   /* and what the sheet covers can still be scrolled clear of it */
   .pm-layout[data-card] {
-    padding-bottom: 65dvh;
-  }
-  .pm-layout[data-card] .pm-label {
-    scroll-margin-block: 1rem 63dvh;
+    padding-bottom: 55dvh;
   }
 }
 @media (width >= 48rem) {
@@ -287,7 +434,26 @@
   .pm-footer {
     grid-column: 1 / -1;
   }
+  /* as wide as the sheet is when the whole valley fills the height */
+  .pm-map {
+    width: 100%;
+    max-width: calc(max(560px, 100dvh - 5.5rem) * 0.92);
+    justify-self: end;
+  }
   .pm-sheet {
-    max-width: clamp(420px, calc((100dvh - 7rem) * 0.6), 600px);
+    height: max(560px, calc(100dvh - 5.5rem));
+  }
+  .pm-compass {
+    width: 72px;
+  }
+  .pm-zoom {
+    right: 14px;
+    bottom: 100px;
+  }
+  .pm-levels {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    margin: 0;
   }
 }

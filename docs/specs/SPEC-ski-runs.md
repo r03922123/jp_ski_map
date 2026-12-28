@@ -198,7 +198,7 @@ No query parameters: the whole valley is 31 KB gzipped.
 - Both phone and laptop. Shown in every mode; while navigating (pilot) the runs stay under the route line.
 - Part of the default map since Phase 2; the "Lift lines" button hides runs, lifts, names and the tap layer together
   (#197 had them hidden until pressed).
-- Credits: `MAP_ATTRIBUTION` (`apps/web/src/lib/map-config.ts`) gains `Runs: OpenSkiMap` linking to
+- Credits: `mapAttribution` (`apps/web/src/lib/map-config.ts`) gains `Runs: OpenSkiMap` linking to
   https://openskimap.org.
 
 ## Licence

@@ -1,5 +1,6 @@
 import { Marker } from "react-map-gl/maplibre";
 import type { Resort } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Merged live-camera pins per resort (one pin per resort even with multiple feeds)
@@ -18,6 +19,7 @@ export function LiveCamMarkers({
   piloting: boolean;
   onSelectCam: (resortId: string) => void;
 }) {
+  const { t, placeName } = useI18n();
   if (!visible || piloting) return null;
 
   return resorts
@@ -42,7 +44,7 @@ export function LiveCamMarkers({
         >
           <button
             type="button"
-            aria-label={`${r.name.en} live cameras (${count})`}
+            aria-label={t.liveCamsAt(placeName(r.name), count)}
             aria-pressed={selected}
             data-cam-marker={r.id}
             className={`relative flex min-h-[30px] items-center gap-1 rounded-full border border-white px-2 py-0.5 text-xs font-medium shadow-[0_1px_4px_rgb(60_64_67/0.45)] after:absolute after:-inset-2 after:content-[''] ${
