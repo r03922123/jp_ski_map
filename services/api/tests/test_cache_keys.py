@@ -37,7 +37,7 @@ def test_every_listed_cache_is_used_and_no_header_is_written_by_hand():
 
 def test_the_service_workers_caches_are_listed():
     worker = (REPO / "apps/web/public/sw.js").read_text()
-    names = set(re.findall(r'_CACHE = "([a-z-]+)-v\d+"', worker))
+    names = set(re.findall(r'_(?:CACHE|PREFIX) = "([a-z-]+?)-(?:v\d+)?"', worker))
     assert {f"browser:{n}" for n in names} == {n for n in CACHES if n.startswith("browser:")}
 
 

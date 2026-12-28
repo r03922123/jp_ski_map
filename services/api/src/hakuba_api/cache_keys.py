@@ -36,8 +36,9 @@ CACHES: dict[str, CacheRule] = {
     "http:bus": CacheRule("address", "time", HOUR, "bus", "http"),
     "http:catalog": CacheRule("address", "time", HOUR, "catalog", "http"),
     "http:elevation": CacheRule("address", "time", DAY, "terrain", "http"),
-    # the service worker's (apps/web/public/sw.js); the number after the name is the version
-    "browser:hakuba-shell": CacheRule("address", "the name", None, "web", "browser"),
+    # the service worker's (apps/web/public/sw.js); after the name comes a version, or for the
+    # shell the build
+    "browser:hakuba-shell": CacheRule("address", "the build in the name", None, "web", "browser"),
     "browser:hakuba-data": CacheRule("address", "the name", None, "web", "browser"),
     "browser:hakuba-tiles": CacheRule("address", "the name", None, "web", "browser"),
 }
