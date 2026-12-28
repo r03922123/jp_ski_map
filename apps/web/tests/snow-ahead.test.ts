@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import type { ResortSkiDays } from "@/lib/api";
+import { mostSnow, snowAhead } from "@/lib/snow-ahead";
+import type { ResortSnow } from "@/lib/snow-contract";
+
+const AT = "2026-12-29T04:00:00+09:00";
+type Cm = Record<string, number>;
+const part = (cm: Cm, end: string) => ({
+  start: AT,
+  end,
+  estimates: Object.entries(cm).map(([source, snowCm]) => ({
+    source,
+    snowCm,
+    asOf: AT,
+  })),
+});
+const resort = (resortId: string, ...days: [string, Cm, Cm][]) =>
+  ({
+    resortId,
+    days: days.map(([date, night, day]) => ({
+      date,
+      overnight: part(night, `${date}T08:00:00+09:00`),
+      daytime: part(day, `${date}T16:00:00+09:00`),
+    })),
+  }) as unknown as ResortSkiDays;
+const now = new Date("2026-12-29T17:00:00+09:00");
+
+describe("the snow of a coming ski day (SPEC-hakuba-table T12)", () => {
+  it("adds night and day of one forecast, then takes the lowest and highest", () => {
+    const [day] = snowAhead(
+      [resort("a", ["2026-12-30", { w: 40, o: 10 }, { w: 2, o: 5 }])],
+      now,
+    );
+    // not 12, the lowest night with the lowest day: no forecast says that
+    expect(day.byResort.get("a")).toEqual({ low: 15, high: 42 });
+    expect(day.from.map((f) => f.source)).toEqual(["w", "o"]);
+  });
+
+  it("compares the resorts by the forecasts that cover them all", () => {
+    const [day] = snowAhead(
+      [
+        resort("a", ["2026-12-30", { w: 40, o: 10 }, { w: 2, o: 5 }]),
+        resort("b", ["2026-12-30", { o: 20 }, { o: 5 }]),
+      ],
+      now,
+    );
+    expect(day.byResort.get("a")).toEqual({ low: 15, high: 15 });
+    expect(day.byResort.get("b")).toEqual({ low: 25, high: 25 });
+    expect(day.from.map((f) => f.source)).toEqual(["o"]);
+  });
+
+  it("without one that covers them all, takes the one that covers most", () => {
+    const [day] = snowAhead(
+      [
+        resort("a", ["2026-12-30", { w: 4 }, { w: 1 }]),
+        resort("b", ["2026-12-30", { w: 6 }, { w: 1 }]),
+        resort("c", ["2026-12-30", { o: 90 }, { o: 1 }]),
+      ],
+      now,
+    );
+    expect([...day.byResort.keys()]).toEqual(["a", "b"]);
+  });
+
+  it("never passes half a day for a whole one, and leaves out a day that is over", () => {
+    expect(
+      snowAhead(
+        [
+          resort(
+            "a",
+            ["2026-12-29", { o: 9 }, { o: 9 }],
+            ["2026-12-30", { w: 40 }, { o: 1 }],
+            ["2026-12-31", { o: 0 }, { o: 3 }],
+          ),
+        ],
+        now,
+      ).map((d) => d.date),
+    ).toEqual(["2026-12-31"]);
+  });
+});
+
+describe("where the most snow is", () => {
+  const snow = (resortId: string, newSnowCm: number | null, model = false) =>
+    ({
+      resortId,
+      newSnowCm,
+      newSnowSource: model
+        ? "Open-Meteo model estimate"
+        : "Reported by the resort (hakubavalley.com)",
+    }) as unknown as ResortSnow;
+
+  it("ranks reports only, as soon as there is one", () => {
+    expect(
+      mostSnow([snow("a", 90, true), snow("b", 5), snow("c", 12)], null),
+    ).toEqual(["c", "b"]);
+  });
+
+  it("ranks the model when nobody reports, and names three at most", () => {
+    const all = ["a", "b", "c", "d"].map((id, i) => snow(id, 5 + i, true));
+    expect(mostSnow(all, null)).toEqual(["d", "c", "b"]);
+  });
+
+  it("names nobody for less than a centimetre", () => {
+    expect(mostSnow([snow("a", 0), snow("b", 0.4)], null)).toEqual([]);
+  });
+
+  it("ranks a coming day by the middle of its range", () => {
+    const [day] = snowAhead(
+      [
+        resort("a", ["2026-12-30", { w: 40, o: 10 }, { w: 0, o: 0 }]),
+        resort("b", ["2026-12-30", { w: 30, o: 24 }, { w: 0, o: 0 }]),
+      ],
+      now,
+    );
+    expect(mostSnow([], day)).toEqual(["b", "a"]);
+  });
+});

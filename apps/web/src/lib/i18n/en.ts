@@ -130,6 +130,12 @@ export const en = {
     sun: "Sunlight by the hour",
   },
   closeProjection: "Turn this layer off",
+  last24h: "Last 24 h",
+  snowWhen: "When",
+  mostSnow: "Most snow",
+  forecastFor: (day: string) => `Snow forecast for ${day}`,
+  snowAheadNote:
+    "Night and day together, lowest to highest forecast. The colour is the middle.",
   liftLight: {
     all: "All",
     some: "Some",
@@ -242,6 +248,7 @@ export const en = {
   leaveAfter: "Leave after",
   freePassOnly: "Free shuttles only",
   nightBus: "Night bus",
+  busOptions: "Shuttle options",
   findingBuses: "Finding buses…",
   busLoadError: "Couldn't load shuttle times right now.",
   noServiceDate: "No shuttle service on this date",

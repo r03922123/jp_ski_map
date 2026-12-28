@@ -75,6 +75,7 @@ import {
   useSaved,
   visibleMarkers,
 } from "@/lib/saved-places";
+import { snowAhead } from "@/lib/snow-ahead";
 import { useResortSnow } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
 import { setTableLook, useTableLook } from "@/lib/table";
@@ -217,6 +218,7 @@ export function MapShell() {
   const tableLook = useTableLook();
   // what is thrown onto the table, one at a time (T3)
   const [projection, setProjection] = useState<Projection | null>(null);
+  const [pickedSnowDay, setSnowDay] = useState<string | null>(null);
   const [pickedHour, setPickedHour] = useState<number | null>(null);
   const resorts = useQuery(resortsQuery);
   // the resort the table is close up on (SPEC-hakuba-table T4)
@@ -697,6 +699,12 @@ export function MapShell() {
   // an answer kept offline from before the API sent the sun has none
   const hours = (forecast?.hours ?? []).filter((h) => h.sun);
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
+  const snowDays = useMemo(
+    () => (now.getTime() > 0 ? snowAhead(skiDays.data ?? [], now) : []),
+    [skiDays.data, now],
+  );
+  // a day that ends while the page is open goes, and the past 24 hours come back
+  const snowDay = snowDays.find((d) => d.date === pickedSnowDay) ?? null;
   const airNow = useMemo(
     () => (weatherOld ? [] : (weather.data?.resorts ?? [])),
     [weatherOld, weather.data],
@@ -1102,8 +1110,7 @@ export function MapShell() {
               tripFirst={tripStops.length > 0}
               endpointTools={
                 (routeSetup ||
-                  (meeting?.name === toPlace?.name && !!meeting) ||
-                  (mode === "bus" && canSwap)) && (
+                  (meeting?.name === toPlace?.name && !!meeting)) && (
                   <>
                     {meeting && meeting.name === toPlace?.name && (
                       <p className="text-sm font-semibold text-primary">
@@ -1112,18 +1119,6 @@ export function MapShell() {
                           meeting.name,
                         )}
                       </p>
-                    )}
-                    {mode === "bus" && canSwap && !showNight && (
-                      <button
-                        type="button"
-                        className="min-h-11 rounded-xl bg-sky-50 text-primary text-sm font-semibold"
-                        onClick={() => {
-                          edit({ type: "swapped" });
-                          document.getElementById("depart-at")?.focus();
-                        }}
-                      >
-                        {t.planReturn}
-                      </button>
                     )}
                     {routeSetup &&
                       (!origin || !hasDestination || mapEndpoint) && (
@@ -1201,6 +1196,14 @@ export function MapShell() {
                     setDepartAt(value);
                   }}
                   seasonSpan={seasonSpan}
+                  onPlanReturn={
+                    canSwap
+                      ? () => {
+                          edit({ type: "swapped" });
+                          document.getElementById("depart-at")?.focus();
+                        }
+                      : undefined
+                  }
                   selected={busChoice}
                   onSelect={(bus) => edit({ type: "busTapped", bus })}
                   // only once the walk to the stop is known: it is the first leg
@@ -1308,6 +1311,7 @@ export function MapShell() {
         table={in3D && linkRead}
         tableLook={tableLook}
         projection={projection}
+        snowAhead={snowDay}
         projectionNamed={legend !== null}
         sunHour={hours[hour] ?? null}
         atHome={atHome && !card.view && !explorePlace && !area}
@@ -1453,7 +1457,9 @@ export function MapShell() {
               // its card stands where the button was
               requestAnimationFrame(() =>
                 document
-                  .querySelector<HTMLElement>("[data-projection-legend] button")
+                  .querySelector<HTMLElement>(
+                    "[data-projection-legend] [aria-pressed=true]",
+                  )
                   ?.focus({ preventScroll: true }),
               );
             }}
@@ -1466,6 +1472,12 @@ export function MapShell() {
         >
           <ProjectionLegend
             shown={legend}
+            onShow={setProjection}
+            resorts={resorts.data ?? []}
+            onSelectResort={(id) => edit({ type: "resortTapped", id })}
+            snowDays={snowDays}
+            snowDay={snowDay?.date ?? null}
+            onSnowDay={setSnowDay}
             snow={[...snowByResort.values()]}
             weather={weather.data?.resorts ?? []}
             weatherAt={weatherAt}

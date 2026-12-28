@@ -22,7 +22,7 @@ export const fmtSnow = (cm: number) =>
   Number.isInteger(cm) || cm >= 10 ? `${Math.round(cm)}` : cm.toFixed(1);
 
 /** "13–30", or "13" when the forecasts say the same; "—" for nothing known. */
-function fmtRange(range: { low: number; high: number } | null): string {
+export function fmtRange(range: { low: number; high: number } | null): string {
   if (!range) return "—";
   const [low, high] = [fmtSnow(range.low), fmtSnow(range.high)];
   return `${low === high ? low : `${low}–${high}`} cm`;

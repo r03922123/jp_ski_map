@@ -1,9 +1,11 @@
 import { Marker } from "react-map-gl/maplibre";
 import { NewSnow, useNewSnowName } from "@/components/NewSnow";
+import { fmtRange } from "@/components/SkiDayStrip";
 import type { Resort, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Projection } from "@/lib/projection";
 import { shortResortName } from "@/lib/resort-name";
+import type { SnowAhead } from "@/lib/snow-ahead";
 import { fmtCm, headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
 import { isStale, readSource, sourceTime } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
@@ -24,6 +26,7 @@ export function ResortMarkers({
   snowWaiting = false,
   onTable = false,
   projection = null,
+  snowAhead = null,
   onSelectResort,
 }: {
   resorts: Resort[];
@@ -39,6 +42,8 @@ export function ResortMarkers({
   onTable?: boolean;
   /** The number on a label is what the table shows: new snow or lifts, else the depth. */
   projection?: Projection | null;
+  /** the ski day to come whose snow is projected, instead of the past 24 hours */
+  snowAhead?: SnowAhead | null;
   onSelectResort: (id: string) => void;
 }) {
   const { locale, t } = useI18n();
@@ -64,12 +69,17 @@ export function ResortMarkers({
               ? [s?.temperatureSource, s?.temperatureAsOf]
               : [s?.source, s?.asOf];
       const read = readSource(from);
+      const ahead = projection === "snow" ? snowAhead : null;
       const provenance =
-        read && at
+        read && at && !ahead
           ? `${{ reported: t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[read.kind]} · ${read.provider} · ${sourceTime(at, now, locale)}`
           : undefined;
-      const projected =
-        projection === "snow"
+      const projected = ahead
+        ? {
+            name: t.forecastFor(ahead.date),
+            value: fmtRange(ahead.byResort.get(r.id) ?? null),
+          }
+        : projection === "snow"
           ? {
               name: newSnowName(s),
               value: `${fmtCm(fresh?.cm)}${fresh?.reported === false ? ` ${t.estShort}` : ""}`,
@@ -107,7 +117,7 @@ export function ResortMarkers({
           <button
             type="button"
             title={provenance}
-            data-as-of={at}
+            data-as-of={ahead ? ahead.from[0]?.at : at}
             // all it shows, in words: a label replaces the text inside
             aria-label={[
               locale === "ja" ? r.name.ja : r.name.en,
@@ -141,9 +151,9 @@ export function ResortMarkers({
             {projected && !selected && !cardOpen && (
               <span
                 data-projected={projection}
-                className="font-bold leading-tight tabular-nums"
+                className={`leading-tight tabular-nums ${ahead ? "text-mute" : "font-bold"}`}
               >
-                {projection === "snow" ? (
+                {projection === "snow" && !ahead ? (
                   <NewSnow snow={s} unit />
                 ) : (
                   projected.value

@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectionLegend } from "@/components/ProjectionLegend";
 import {
   busMapQuery,
   busRunsQuery,
   type HourForecast,
+  type Resort,
   type ResortWeather,
 } from "@/lib/api";
 import type { ResortSnow } from "@/lib/snow-contract";
@@ -69,11 +70,45 @@ const queries = () => {
   return client;
 };
 
-function legend(shown: "air" | "snow" | "lifts" | "buses" | "sun", at = 0) {
+const onShow = vi.fn();
+const onSnowDay = vi.fn();
+const onSelectResort = vi.fn();
+const days = [
+  {
+    date: "2026-12-24",
+    byResort: new Map([["happo-one", { low: 14, high: 55 }]]),
+    from: [
+      { source: "Weathernews forecast", at: AT },
+      { source: "Open-Meteo model estimate", at: AT },
+    ],
+  },
+];
+
+function legend(
+  shown: "air" | "snow" | "lifts" | "buses" | "sun",
+  at = 0,
+  snowDay: string | null = null,
+) {
   render(
     <QueryClientProvider client={queries()}>
       <ProjectionLegend
         shown={shown}
+        onShow={onShow}
+        resorts={
+          [
+            {
+              id: "happo-one",
+              name: {
+                en: "Hakuba Happo-One Snow Resort",
+                ja: "白馬八方尾根スキー場",
+              },
+            },
+          ] as Resort[]
+        }
+        onSelectResort={onSelectResort}
+        snowDays={days}
+        snowDay={snowDay}
+        onSnowDay={onSnowDay}
         snow={snow}
         weather={[
           {
@@ -158,5 +193,34 @@ describe("the table's legend (SPEC-hakuba-table T3)", () => {
 
   it("says when the sun is down", () => {
     expect(legend("sun", 1)).toHaveTextContent("Sun below the horizon");
+  });
+
+  it("changes to another layer in one press, and marks the one shown", () => {
+    const layers = within(legend("snow")).getByRole("group", {
+      name: "On the table",
+    });
+    expect(
+      within(layers).getByRole("button", { name: "New snow" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(layers).getByRole("button", { name: "Shuttles" }));
+    expect(onShow).toHaveBeenCalledWith("buses");
+  });
+
+  it("names where the most snow is, marked as an estimate, and opens it", () => {
+    const most = within(legend("snow")).getByRole("button", {
+      name: /Happo-One/,
+    });
+    expect(most).toHaveTextContent("4 cm est.");
+    fireEvent.click(most);
+    expect(onSelectResort).toHaveBeenCalledWith("happo-one");
+  });
+
+  it("shows a coming day as a range, with each forecast behind it", () => {
+    const card = legend("snow", 0, "2026-12-24");
+    expect(card).toHaveTextContent("14–55 cm");
+    expect(card).toHaveTextContent("Weathernews");
+    expect(card).toHaveTextContent("Open-Meteo");
+    fireEvent.click(within(card).getByRole("button", { name: "Last 24 h" }));
+    expect(onSnowDay).toHaveBeenCalledWith(null);
   });
 });

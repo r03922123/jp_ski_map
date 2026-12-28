@@ -1,7 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { Pause, Play, X } from "lucide-react";
+import {
+  Bus,
+  CableCar,
+  CloudSnow,
+  type LucideIcon,
+  Pause,
+  Play,
+  Snowflake,
+  Sun,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { NewSnow } from "@/components/NewSnow";
+import { fmtRange } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
 import {
   busMapQuery,
@@ -23,15 +35,25 @@ import {
   LIFT_LIGHTS,
   type LiftLight,
   NO_DATA,
+  PROJECTIONS,
   type Projection,
   SNOW_STEPS,
 } from "@/lib/projection";
 import { shortResortName } from "@/lib/resort-name";
+import { mostSnow, type SnowAhead } from "@/lib/snow-ahead";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 import { span, valleyNow } from "@/lib/valley-now";
 import { weatherKindOf } from "@/lib/weather-ui";
+
+const LAYER_ICONS: Record<Projection, LucideIcon> = {
+  air: CloudSnow,
+  snow: Snowflake,
+  lifts: CableCar,
+  buses: Bus,
+  sun: Sun,
+};
 
 /**
  * What the projection on the table means, where its numbers come from and how old they are
@@ -39,6 +61,12 @@ import { weatherKindOf } from "@/lib/weather-ui";
  */
 export function ProjectionLegend({
   shown,
+  onShow,
+  resorts,
+  onSelectResort,
+  snowDays,
+  snowDay,
+  onSnowDay,
   snow,
   weather,
   weatherAt,
@@ -52,6 +80,14 @@ export function ProjectionLegend({
   onClose,
 }: {
   shown: Projection;
+  /** another layer, without closing this one first */
+  onShow: (projection: Projection) => void;
+  resorts: Resort[];
+  onSelectResort: (id: string) => void;
+  /** the coming ski days new snow can be shown for, and the date chosen; null is the past 24 h */
+  snowDays: SnowAhead[];
+  snowDay: string | null;
+  onSnowDay: (date: string | null) => void;
   snow: ResortSnow[];
   weather: ResortWeather[];
   weatherAt: string | null;
@@ -82,25 +118,57 @@ export function ProjectionLegend({
     return () => clearInterval(timer);
   }, [plays]);
   const { kind, windMs } = valleyNow(weather, snow);
+  const ahead = snowDays.find((d) => d.date === snowDay) ?? null;
   return (
     <section
       aria-label={t.projections[shown]}
       data-projection-legend={shown}
       className="surface pointer-events-auto w-full rounded-2xl bg-card p-3 text-xs text-ink"
     >
-      <div className="flex items-start justify-between gap-2">
-        <h2 className="text-sm font-semibold">{t.projectionTitle[shown]}</h2>
+      <div className="-mx-1.5 -mt-1.5 mb-1 flex items-center justify-between">
+        <fieldset
+          aria-label={t.projection}
+          className="m-0 flex min-w-0 border-0 p-0"
+        >
+          {PROJECTIONS.map((p) => {
+            const Icon = LAYER_ICONS[p];
+            return (
+              <button
+                key={p}
+                type="button"
+                data-layer-tab={p}
+                aria-label={t.projections[p]}
+                aria-pressed={p === shown}
+                title={t.projections[p]}
+                onClick={() => onShow(p)}
+                className="grid size-11 place-items-center rounded-full text-mute hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
+                <Icon size={18} aria-hidden />
+              </button>
+            );
+          })}
+        </fieldset>
         <button
           type="button"
           aria-label={t.closeProjection}
           onClick={onClose}
-          className="-m-2.5 grid size-11 shrink-0 place-items-center"
+          className="grid size-11 shrink-0 place-items-center"
         >
           <X size={16} aria-hidden />
         </button>
       </div>
+      <h2 className="text-sm font-semibold">{t.projectionTitle[shown]}</h2>
       {shown === "snow" && (
         <>
+          {snowDays.length > 0 && (
+            <SnowDays days={snowDays} shown={snowDay} onPick={onSnowDay} />
+          )}
+          <MostSnow
+            snow={snow}
+            ahead={ahead}
+            resorts={resorts}
+            onSelect={onSelectResort}
+          />
           <Swatches
             items={[
               ...SNOW_STEPS.map(({ from, color }, i) => ({
@@ -115,13 +183,18 @@ export function ProjectionLegend({
               { color: NO_DATA, label: "—" },
             ]}
           />
+          {ahead && <p className="text-mute">{t.snowAheadNote}</p>}
           <Sources
-            of={snow
-              .filter((s) => s.newSnowCm !== null)
-              .map((s) => ({
-                source: s.newSnowSource,
-                at: s.newSnowAsOf,
-              }))}
+            of={
+              ahead
+                ? ahead.from
+                : snow
+                    .filter((s) => s.newSnowCm !== null)
+                    .map((s) => ({
+                      source: s.newSnowSource,
+                      at: s.newSnowAsOf,
+                    }))
+            }
           />
         </>
       )}
@@ -227,6 +300,94 @@ export function ProjectionLegend({
 }
 
 const HOUR_STEP_MS = 500;
+
+/** The past 24 hours, or a ski day to come. */
+function SnowDays({
+  days,
+  shown,
+  onPick,
+}: {
+  days: SnowAhead[];
+  shown: string | null;
+  onPick: (date: string | null) => void;
+}) {
+  const { locale, t } = useI18n();
+  const name = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-GB", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+  });
+  const choices = [
+    { date: null, label: t.last24h },
+    ...days.map(({ date }) => ({
+      date,
+      label: name.format(new Date(`${date}T00:00:00Z`)),
+    })),
+  ];
+  return (
+    <fieldset
+      aria-label={t.snowWhen}
+      className="m-0 my-1 flex rounded-lg border-0 bg-muted p-0.5"
+    >
+      {choices.map(({ date, label }) => (
+        <button
+          key={label}
+          type="button"
+          data-snow-day={date ?? "past"}
+          aria-pressed={date === shown}
+          onClick={() => onPick(date)}
+          className="min-h-11 flex-auto rounded-md px-1 font-medium whitespace-nowrap aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground"
+        >
+          {label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Where the most of it is, one press from the resort. */
+function MostSnow({
+  snow,
+  ahead,
+  resorts,
+  onSelect,
+}: {
+  snow: ResortSnow[];
+  ahead: SnowAhead | null;
+  resorts: Resort[];
+  onSelect: (id: string) => void;
+}) {
+  const { locale, t } = useI18n();
+  const most = mostSnow(snow, ahead).flatMap(
+    (id) => resorts.find((r) => r.id === id) ?? [],
+  );
+  if (most.length === 0) return null;
+  return (
+    <ol aria-label={t.mostSnow} className="m-0 mt-1 flex list-none gap-1 p-0">
+      {most.map(({ id, name }, i) => (
+        <li key={id} className="min-w-0 flex-1">
+          <button
+            type="button"
+            data-most-snow={id}
+            onClick={() => onSelect(id)}
+            className="flex min-h-11 w-full flex-col justify-center rounded-lg border px-2 py-1 text-left hover:bg-muted"
+          >
+            <span className="w-full truncate font-semibold">
+              {i + 1} {shortResortName(name, locale)}
+            </span>
+            <span className="whitespace-nowrap tabular-nums">
+              {ahead ? (
+                fmtRange(ahead.byResort.get(id) ?? null)
+              ) : (
+                <NewSnow snow={snow.find((s) => s.resortId === id)} unit />
+              )}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function Swatches({ items }: { items: { color: string; label: string }[] }) {
   return (
