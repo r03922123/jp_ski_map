@@ -16,6 +16,8 @@ from contextlib import contextmanager
 
 from pydantic import ValidationError
 
+from hakuba_mcp.errors import code_of
+
 ERROR_ATTRIBUTE = "error"
 _destination_set = False
 
@@ -26,12 +28,14 @@ def enabled() -> bool:
 
 
 def error_summary(e: Exception) -> str:
-    """The error's type, the invalid argument names and the API status: never the message,
+    """The error's type, the invalid argument names, the code and the API status: never the message,
     which can quote argument values."""
     parts = [type(e).__name__]
     if isinstance(e.__cause__, ValidationError):
         fields = {".".join(str(p) for p in err["loc"]) for err in e.__cause__.errors()}
         parts.append("invalid arguments: " + ", ".join(sorted(fields)))
+    if code := code_of(str(e)):
+        parts.append(code)
     if m := re.search(r"Hakuba API (\d{3}|not reachable)", str(e)):
         parts.append(m.group(0))
     return "; ".join(parts)

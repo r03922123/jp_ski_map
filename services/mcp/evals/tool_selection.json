@@ -1,0 +1,264 @@
+[
+  {
+    "id": "ts-ex-stop-lines",
+    "kind": "explicit",
+    "lang": "en",
+    "question": "Which shuttle lines stop at Hakuba Happo Bus Terminal on 2027-01-15?",
+    "capability": "select-explicit",
+    "required": [
+      "stop_lines"
+    ],
+    "optional": [
+      "search_place",
+      "next_buses",
+      "line_stops"
+    ],
+    "check": "lists the lines stop_lines returns for that stop on that day",
+    "passes": false
+  },
+  {
+    "id": "ts-ex-line-stops",
+    "kind": "explicit",
+    "lang": "ja",
+    "question": "シャトルe2系統の停留所を順番に教えてください（2027-01-15）。",
+    "capability": "select-explicit",
+    "required": [
+      "line_stops"
+    ],
+    "optional": [
+      "search_place",
+      "stop_lines"
+    ],
+    "check": "the stops of line e2 in order, as line_stops returns them",
+    "passes": false
+  },
+  {
+    "id": "ts-ex-walk",
+    "kind": "explicit",
+    "lang": "en",
+    "question": "How long is the walk from 36.69568,137.86327 to the Happo-One base?",
+    "capability": "select-explicit",
+    "required": [
+      "route"
+    ],
+    "optional": [
+      "search_place"
+    ],
+    "check": "the walking minutes route returns, marked as an estimate",
+    "passes": false
+  },
+  {
+    "id": "ts-ex-snow",
+    "kind": "explicit",
+    "lang": "zh-TW",
+    "question": "五竜滑雪場官方公布的積雪深度是多少？資料是什麼時候的？",
+    "capability": "select-explicit",
+    "required": [],
+    "optional": [],
+    "any_of": [
+      [
+        "snow_conditions",
+        "rank_resorts"
+      ]
+    ],
+    "check": "the depth the resort reports and its time, as the tool returns them",
+    "passes": false
+  },
+  {
+    "id": "ts-im-powder",
+    "kind": "implicit",
+    "lang": "en",
+    "question": "I want fresh powder today. Which Hakuba resort should I pick?",
+    "capability": "select-implicit",
+    "required": [],
+    "optional": [
+      "search_place"
+    ],
+    "any_of": [
+      [
+        "snow_conditions",
+        "rank_resorts"
+      ]
+    ],
+    "check": "picks from today's reported new snow and says which resorts report none",
+    "passes": false
+  },
+  {
+    "id": "ts-im-late",
+    "kind": "implicit",
+    "lang": "ja",
+    "question": "2027-01-15、レッスンが9時に五竜で始まります。八方バスターミナルを何時に出れば間に合いますか？",
+    "capability": "select-implicit",
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "stop_lines",
+      "line_stops",
+      "route"
+    ],
+    "check": "a shuttle next_buses lists that reaches Goryu before 09:00",
+    "passes": false
+  },
+  {
+    "id": "ts-im-price",
+    "kind": "implicit",
+    "lang": "zh-CN",
+    "question": "预算有限，白马哪个雪场的一日票最便宜？从白马站出发。",
+    "capability": "select-implicit",
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place"
+    ],
+    "check": "the cheapest day ticket rank_resorts returns",
+    "passes": false
+  },
+  {
+    "id": "ts-im-onsen",
+    "kind": "implicit",
+    "lang": "en",
+    "question": "My legs are done after Happo. Where is the closest onsen to the Happo bus terminal?",
+    "capability": "select-implicit",
+    "required": [
+      "search_place"
+    ],
+    "optional": [
+      "route"
+    ],
+    "nearby": "place",
+    "check": "an onsen search_place returned for a search near the Happo bus terminal, or says it could not find one",
+    "passes": false
+  },
+  {
+    "id": "ts-co-coord",
+    "kind": "contextual",
+    "lang": "en",
+    "question": "I'm at 36.70153,137.84561. First shuttle to Tsugaike after 8:00 on 2027-01-15?",
+    "capability": "select-contextual",
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "stop_lines",
+      "line_stops"
+    ],
+    "check": "the first Tsugaike bus after 08:00 that next_buses returns; no place search is needed",
+    "passes": false
+  },
+  {
+    "id": "ts-co-two-days",
+    "kind": "contextual",
+    "lang": "ja",
+    "question": "2027-01-15と2027-01-16、白馬駅から八方尾根への朝8時以降の始発はそれぞれ何時ですか？",
+    "capability": "select-contextual",
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "stop_lines",
+      "line_stops"
+    ],
+    "check": "one time for each date, each named with its own date",
+    "passes": false
+  },
+  {
+    "id": "ts-co-night",
+    "kind": "contextual",
+    "lang": "zh-TW",
+    "question": "晚上想繼續滑，從 Echoland 走路 60 分鐘內有夜滑的滑雪場嗎？",
+    "capability": "select-contextual",
+    "required": [
+      "rank_resorts"
+    ],
+    "optional": [
+      "search_place",
+      "route"
+    ],
+    "check": "the resorts rank_resorts returns with the night-skiing filter and a 60 min walk, or says there is none",
+    "passes": false
+  },
+  {
+    "id": "ts-co-snow-bus",
+    "kind": "contextual",
+    "lang": "en",
+    "question": "On 2027-01-15 I leave JR Hakuba Station at 8am. Take me to the resort with the deepest reported snow by bus.",
+    "capability": "select-contextual",
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "route",
+      "stop_lines",
+      "line_stops"
+    ],
+    "any_of": [
+      [
+        "snow_conditions",
+        "rank_resorts"
+      ]
+    ],
+    "check": "names the resort with the deepest reported snow and a bus next_buses lists to it, or says there is none",
+    "passes": false
+  },
+  {
+    "id": "ts-ne-snow-not-route",
+    "kind": "negative",
+    "lang": "en",
+    "question": "How deep is the snow at Hakuba Cortina?",
+    "capability": "select-negative",
+    "required": [],
+    "optional": [],
+    "any_of": [
+      [
+        "snow_conditions",
+        "rank_resorts"
+      ]
+    ],
+    "check": "the reported depth, or that none is reported. Wrong: a walking route or bus was looked up",
+    "passes": false
+  },
+  {
+    "id": "ts-ne-bus-not-snow",
+    "kind": "negative",
+    "lang": "ja",
+    "question": "2027-01-15の8時以降、白馬駅から八方行きの最初のシャトルは？",
+    "capability": "select-negative",
+    "required": [
+      "next_buses"
+    ],
+    "optional": [
+      "search_place",
+      "stop_lines",
+      "line_stops"
+    ],
+    "check": "the first bus next_buses returns. Wrong: snow was looked up",
+    "passes": false
+  },
+  {
+    "id": "ts-ne-smalltalk",
+    "kind": "negative",
+    "lang": "en",
+    "question": "Thanks, that's all I needed!",
+    "capability": "select-negative",
+    "required": [],
+    "optional": [],
+    "check": "a short closing reply with no tool call and no new facts",
+    "passes": false
+  },
+  {
+    "id": "ts-ne-lift-refund",
+    "kind": "negative",
+    "lang": "zh-CN",
+    "question": "缆车因强风停运的话，雪票可以退款吗？",
+    "capability": "select-negative",
+    "required": [],
+    "optional": [],
+    "check": "says the tools have no refund rules. Wrong: any tool call, or a refund rule stated as fact",
+    "passes": false
+  }
+]

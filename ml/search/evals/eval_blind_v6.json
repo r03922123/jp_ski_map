@@ -1,0 +1,461 @@
+{
+ "about": "Sealed blind set v6 (48 present + 12 absent, the format of v3), written 2026-12-27 from the place index only. No search engine was run on any of its queries. No query equals or nearly copies (trigram Jaccard >= 0.5) one in an earlier eval set. It is scored once, by hakuba_search.gate, when a model asks to be promoted. Don't read it while tuning.",
+ "cases": [
+  {
+   "q": "コルチナ国際",
+   "group": "resort",
+   "id_prefix": [
+    "cortina"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "乗鞍温泉ゲレンデ",
+   "group": "resort",
+   "id_prefix": [
+    "norikura"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "つがいけ高原スキー",
+   "group": "resort",
+   "id_prefix": [
+    "tsugaike"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "岩岳 スノーパーク",
+   "group": "resort",
+   "id_prefix": [
+    "iwatake"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "iwa take skiing",
+   "group": "resort",
+   "id_prefix": [
+    "iwatake"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Happo One lifts",
+   "group": "resort",
+   "id_prefix": [
+    "happo-one"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "八方尾根のリフト",
+   "group": "resort",
+   "id_prefix": [
+    "happo-one"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "五龙滑雪",
+   "group": "resort",
+   "id_prefix": [
+    "goryu"
+   ],
+   "lang": "zh-CN"
+  },
+  {
+   "q": "47号滑雪场",
+   "group": "resort",
+   "id_prefix": [
+    "hakuba47"
+   ],
+   "lang": "zh-CN"
+  },
+  {
+   "q": "佐野板のスキー場",
+   "group": "resort",
+   "id_prefix": [
+    "sanosaka"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "じいがたけ",
+   "group": "resort",
+   "id_prefix": [
+    "jigatake"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "鹿島やりのゲレンデ",
+   "group": "resort",
+   "id_prefix": [
+    "kashimayari"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "水車小屋のバス停",
+   "group": "stop",
+   "id_prefix": [
+    "stop-suisha-goya"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "みそら野 セブン",
+   "group": "stop",
+   "id_prefix": [
+    "stop-misorano-seven-eleven"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "切久保の入り口",
+   "group": "stop",
+   "id_prefix": [
+    "stop-kirikubo-ent"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "信濃大町の駅前",
+   "group": "stop",
+   "id_prefix": [
+    "stop-jr-shinano-omachi-station"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "神城车站",
+   "group": "stop",
+   "id_prefix": [
+    "stop-jr-kamishiro-station"
+   ],
+   "lang": "zh-CN"
+  },
+  {
+   "q": "八方巴士总站",
+   "group": "stop",
+   "id_prefix": [
+    "stop-happo-bus-terminal"
+   ],
+   "lang": "zh-CN"
+  },
+  {
+   "q": "和田野ゲートウェイ",
+   "group": "stop",
+   "id_prefix": [
+    "stop-wadano-gateway"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "落倉 お地蔵さん前",
+   "group": "stop",
+   "id_prefix": [
+    "stop-ochikura-jizo-mae"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "大町のおんせん街",
+   "group": "stop",
+   "id_prefix": [
+    "stop-omachi-onsen"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "木崎湖のゆーぷる",
+   "group": "stop",
+   "id_prefix": [
+    "stop-yupuru-kizakiko"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "鐘の鳴る丘",
+   "group": "stop",
+   "id_prefix": [
+    "stop-tsugaike-kanenonaruoka"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "Tateyama Prins",
+   "group": "stop",
+   "id_prefix": [
+    "stop-tateyama-prince"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Chateau Lozanne",
+   "group": "lodging",
+   "name_any": [
+    "Lausanne"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Earthboat cabins",
+   "group": "lodging",
+   "name_any": [
+    "Earthboat"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Deer Lodge",
+   "group": "lodging",
+   "name_any": [
+    "Deer Lodge"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "RE:HAKUBA glamping",
+   "group": "lodging",
+   "name_any": [
+    "RE:HAKUBA"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Kamoshika view",
+   "group": "lodging",
+   "name_any": [
+    "Kamoshika"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Ratatouile",
+   "group": "lodging",
+   "name_any": [
+    "Ratatouille"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Umitoyama",
+   "group": "lodging",
+   "name_any": [
+    "Umitoyama"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Lodge Zaion",
+   "group": "lodging",
+   "name_any": [
+    "Zion"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Ski-kan Hakuba",
+   "group": "lodging",
+   "name_any": [
+    "Ski-kan"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "Hifumi hotel",
+   "group": "lodging",
+   "name_any": [
+    "Hifumi"
+   ],
+   "lang": "en"
+  },
+  {
+   "q": "あぜくら",
+   "group": "lodging",
+   "name_any": [
+    "あぜくら"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "まるご荘 白馬",
+   "group": "lodging",
+   "name_any": [
+    "まるご荘"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "わかた館",
+   "group": "lodging",
+   "name_any": [
+    "わかた館"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "グランジャム",
+   "group": "lodging",
+   "name_any": [
+    "グランジャム"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "シャトレやまびこ",
+   "group": "lodging",
+   "name_any": [
+    "シャトレ山彦"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "はちいち",
+   "group": "lodging",
+   "name_any": [
+    "はちいち"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "カウベルというペンション",
+   "group": "lodging",
+   "name_any": [
+    "カウベル"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "シルヴァプラナ",
+   "group": "lodging",
+   "name_any": [
+    "シルバプラナ"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "塩の道ペンション",
+   "group": "lodging",
+   "name_any": [
+    "ペンション塩の道"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "パイプのけむり",
+   "group": "lodging",
+   "name_any": [
+    "パイプのけむり"
+   ],
+   "lang": "ja"
+  },
+  {
+   "q": "瑞穗山莊",
+   "group": "lodging",
+   "name_any": [
+    "みずほ山荘"
+   ],
+   "lang": "zh-TW"
+  },
+  {
+   "q": "國富翠泉閣",
+   "group": "lodging",
+   "name_any": [
+    "国富翠泉閣"
+   ],
+   "lang": "zh-TW"
+  },
+  {
+   "q": "山乐庄",
+   "group": "lodging",
+   "name_any": [
+    "山楽荘"
+   ],
+   "lang": "zh-CN"
+  },
+  {
+   "q": "赤色束带 白马",
+   "group": "lodging",
+   "name_any": [
+    "赤たすき"
+   ],
+   "lang": "zh-CN"
+  },
+  {
+   "q": "Suginohara Pinx Inn",
+   "group": "absent",
+   "absent": true,
+   "lang": "en"
+  },
+  {
+   "q": "Karuizawa West Wing",
+   "group": "absent",
+   "absent": true,
+   "lang": "en"
+  },
+  {
+   "q": "Zao Onsen Takamiya",
+   "group": "absent",
+   "absent": true,
+   "lang": "en"
+  },
+  {
+   "q": "妙高赤倉溫泉飯店",
+   "group": "absent",
+   "absent": true,
+   "lang": "zh-TW"
+  },
+  {
+   "q": "安比高原的旅馆",
+   "group": "absent",
+   "absent": true,
+   "lang": "zh-CN"
+  },
+  {
+   "q": "Hakuba Crystal Fox Inn",
+   "group": "absent",
+   "absent": true,
+   "lang": "en"
+  },
+  {
+   "q": "Goryu Lantern Lodge",
+   "group": "absent",
+   "absent": true,
+   "lang": "en"
+  },
+  {
+   "q": "Echoland Blue Whale Hostel",
+   "group": "absent",
+   "absent": true,
+   "lang": "en"
+  },
+  {
+   "q": "ペンション月うさぎ",
+   "group": "absent",
+   "absent": true,
+   "lang": "ja"
+  },
+  {
+   "q": "栂池ガラスの城ホテル",
+   "group": "absent",
+   "absent": true,
+   "lang": "ja"
+  },
+  {
+   "q": "ロッジ白馬オーロラ館",
+   "group": "absent",
+   "absent": true,
+   "lang": "ja"
+  },
+  {
+   "q": "白馬銀狐客棧",
+   "group": "absent",
+   "absent": true,
+   "lang": "zh-TW"
+  }
+ ]
+}

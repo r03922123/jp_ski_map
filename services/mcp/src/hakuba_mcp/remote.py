@@ -12,12 +12,12 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.types import Message, Receive, Scope, Send
 
-from hakuba_mcp import ask, tracing
+from hakuba_mcp import ask, errors, tracing
 from hakuba_mcp.server import mcp
 
 PREFIX = "/mcp/"
 MIN_TOKEN_LEN = 32
-# Longer than a tool's API calls (at most 2, 20 s each). Some production requests never
+# Longer than a tool's API calls and retries (server.TOOL_LIMIT_S). Some production requests never
 # returned and held 2 GB until Vercel's 300 s limit, which used up the free memory allowance.
 REQUEST_LIMIT_S = 60.0
 
@@ -93,7 +93,8 @@ async def app(scope: Scope, receive: Receive, send: Send) -> None:
         started = True
         await send(message)
 
-    with anyio.move_on_after(REQUEST_LIMIT_S):
+    # stateless, so the client's address stands in for a session (errors.session)
+    with errors.in_session(ask.client_ip(request)), anyio.move_on_after(REQUEST_LIMIT_S):
         # Bound streamed bodies too. Give the SDK one complete request, then real disconnects.
         body = bytearray()
         async for chunk in request.stream():

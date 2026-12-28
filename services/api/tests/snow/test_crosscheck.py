@@ -154,13 +154,34 @@ def test_a_models_value_is_not_served_as_a_report():
     assert served_side([reported], NOW)["happo-one"]["newSnow"].value == "20"
 
 
-@pytest.mark.parametrize(("stamp", "lifts_count"), [("05:08", False), ("06:08", True)])
-def test_the_page_is_read_by_the_cutoff_production_uses(stamp: str, lifts_count: bool):
-    """Else every early check would call yesterday's restamped lifts a mismatch."""
-    recorded = Path(__file__).parents[1] / "fixtures/hakubavalley/2026-12-22-lifts_tsugaike.html"
-    html = re.sub(r"2026/12/22 \d{2}:\d{2}", f"2026/12/27 {stamp}", recorded.read_text())
-    tsugaike = next(s for s in HAKUBA_SOURCES if s.resort_id == "tsugaike")
+def restamped_page(resort_id: str, fixture: str, stamp: str) -> dict[str, Seen]:
+    recorded = Path(__file__).parents[1] / "fixtures/hakubavalley" / fixture
+    html = re.sub(r"\d{4}/\d{2}/\d{2} \d{2}:\d{2}", f"2026/12/27 {stamp}", recorded.read_text())
+    src = next(s for s in HAKUBA_SOURCES if s.resort_id == resort_id)
     with respx.mock() as mock, httpx.Client() as client:
-        mock.get(DETAIL_URL.format(slug="tsugaike")).respond(text=html)
-        side = page_side(tsugaike, client, NOW.replace(hour=6, minute=41))
+        mock.get(DETAIL_URL.format(slug=src.hakubavalley_slug)).respond(text=html)
+        return page_side(src, client, NOW)
+
+
+# The page is read by the cutoffs production uses. Else every early check would call yesterday's
+# restamped figures a mismatch.
+@pytest.mark.parametrize(("stamp", "lifts_count"), [("07:08", False), ("08:08", True)])
+def test_the_pages_lifts_count_from_productions_cutoff(stamp: str, lifts_count: bool):
+    side = restamped_page("tsugaike", "2026-12-22-lifts_tsugaike.html", stamp)
     assert (side["lifts"].value is not None) == lifts_count
+
+
+@pytest.mark.parametrize(
+    ("resort_id", "stamp", "snowfall_counts"),
+    [
+        ("cortina", "07:08", False),
+        ("cortina", "09:08", True),
+        ("goryu", "09:08", False),
+        ("goryu", "10:08", True),
+    ],
+)
+def test_the_pages_snowfall_counts_from_that_resorts_cutoff(
+    resort_id: str, stamp: str, snowfall_counts: bool
+):
+    side = restamped_page(resort_id, f"2026-12-26_{resort_id}.html", stamp)
+    assert (side["newSnow"].value is not None) == snowfall_counts

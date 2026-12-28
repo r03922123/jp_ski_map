@@ -92,13 +92,34 @@ Ages count from `asOf`, the time the source reports, or from `fetchedAt` where i
 So three times are kept: `asOf` (a store's `reportedAt`), `fetchedAt` and `valueChangedAt`, when we first read this value
 rather than another. `valueChangedAt` shows what a restamp hides.
 
-**The cutoff.** These six are marked `restamps` in `snow/reported.py`. Their new snow, lifts and `status` count as
-today's only if stamped at or after the resort's `cutoff`, 06:00 in Japan by default; before that they are `null`. New
-snow above 0 stamped earlier is logged with its resort, amount and time. The depth stands until the next one.
+**The cutoffs.** These six are marked `restamps` in `snow/reported.py`. A figure stamped before its cutoff is `null`:
 
-**Seen on 28 December 2026 at 00:21 in Japan:** all six carried 00:08 or 00:09 of the new day over yesterday's snowfall
-(Goryu 1 cm, Tsugaike 5, Norikura 5, Cortina 10), and Jigatake still listed two lifts as open. The other four kept the
-27th's morning time.
+| Figure | Resorts | Counts as today's from (Japan) |
+|---|---|---|
+| New snow | Cortina, Jigatake, Sanosaka | 08:00 |
+| New snow | Goryu, Norikura, Tsugaike, and any resort added later | 10:00 |
+| Lifts, `status` | all six | 08:00 |
+
+New snow above 0 stamped earlier is logged with its resort, amount and time. The depth stands until the next one.
+
+**Evidence: ten readings on 28 December 2026, from 00:21 to 10:27 in Japan.** The cutoff was 06:00 until then, and too
+early: at 06:08 all six still carried yesterday's snowfall.
+
+| Resort | Yesterday's snowfall | First sign of the new day |
+|---|---|---|
+| Cortina | 10 cm | 06:45: 5 cm |
+| Jigatake | 0 cm | 07:14: the weather only |
+| Sanosaka | 0 cm | 07:35: 3 cm |
+| Norikura | 5 cm | 09:32: 0 cm |
+| Goryu | 1 cm | between 09:57 and the 10:08 stamp: 3 cm |
+| Tsugaike | 5 cm | none by 10:27 |
+
+- **The machine stamps at :08 or :09 past the hour.** Other minutes look like an update by hand, and the next hourly stamp
+  hides them.
+- **Lifts move on their own**, from "CLOSED" to "STAND BY" to "OPEN". By 08:08 five of the six showed the new day's.
+  Jigatake's never changed, so only its 07:14 update speaks for it.
+- **Limits:** this is one morning. A resort that updates late still shows yesterday's figure after its cutoff, and two days
+  with the same snowfall look like no update. `valueChangedAt` needs the snapshot store.
 
 ## Error codes
 

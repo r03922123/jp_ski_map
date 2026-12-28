@@ -44,6 +44,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `ski-runs` | Runs and lifts of the 10 resorts on the map, coloured by difficulty (OpenSkiMap snapshot) *(added 2026-11-23)* | `resort-catalog` |
 | `hakuba-table` | The valley as a bounded terrain model: baked elevation, camera moves, projection layers, Table and Field modes *(in progress, 2026-12-22)* | `web-app`, `ski-runs`, `bus-schedules` (contracts only) |
 | `api-contract` | The quadruple, error codes, display rules, service map and deploy-complete that every consumer shares *(added 2026-12-27)* | — |
+| `model-registry` | Which model may serve: blind sets, the promotion gate and the record of both *(added 2026-12-27)* | `place-search`, `agent-tools` |
 | `share-cards` | A resort's or the valley's reported snow as one picture to share, drawn on the server over the table's own terrain *(added 2026-12-26)* | `hakuba-table`, `snow-conditions` |
 
 **Build order:** `resort-catalog` → `place-search`, `routing` → `web-app` (🚶 + 🚗 route) → `snow-conditions` → `resort-ranking` → `bus-schedules` + 🚌 tab

@@ -44,7 +44,7 @@ Text needs a contrast of at least 4.5:1. The last two columns are measured.
 
 - Colour never carries a state alone: the source line says it in words.
 - A reported depth names its measuring point (黒菱) and is never called base or summit depth.
-- Source line format: `Reported · Weathernews · 07:00` or `Model estimate · Open-Meteo · 06:00`.
+- Source line format: `Updated · Weathernews · 07:00` or `Model estimate · Open-Meteo · 06:00`.
 
 ## Shape and layout
 

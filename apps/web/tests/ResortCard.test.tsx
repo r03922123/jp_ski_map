@@ -181,7 +181,7 @@ describe("ResortCard", () => {
   it("leads with the depth its map label shows and the summit's temperature, each over its own source", () => {
     const root = page({ full: false, onDirections: () => {} });
     expect(text(root, "[data-snow-depth]")).toBe(
-      "Snow depth · Kurobishi70cmReported · hakubavalley.com · 06:05",
+      "Snow depth · Kurobishi70cmUpdated · hakubavalley.com · 06:05",
     );
     // nobody reported today: the model's figure, marked where it stands
     expect(text(root, "[data-snow-new=model]")).toBe(
@@ -206,7 +206,7 @@ describe("ResortCard", () => {
       }),
     });
     expect(text(root, "[data-snow-new=reported]")).toBe(
-      "New snow today10 cmReported · hakubavalley.com · 06:05",
+      "New snow today10 cmUpdated · hakubavalley.com · 06:05",
     );
     expect(text(root, "[data-ski-day] h3")).toMatch(/^Snowfall forecast, /);
     const zero = page({
