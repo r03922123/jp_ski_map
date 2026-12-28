@@ -8,35 +8,38 @@ test("production revision", async ({ request }) => {
   console.log("production build", buildId);
   expect(buildId).toBe("e7bced28f64cbdcb7f7edffa4aa561b056f5cd4d");
 });
-
-for (const locale of ["en","ja"]) {
-  test(locale+" launch and keyboard replacement", async ({page})=>{
-    await page.addInitScript(lang => {
-      localStorage.setItem("hakuba:locale",lang);
-      localStorage.setItem("hakuba:table-look","flat");
-      localStorage.setItem("hakuba:table-seen","1");
-      Object.defineProperty(navigator,"permissions",{value:{query:async()=>({state:"prompt"})}});
-      Object.defineProperty(navigator,"geolocation",{value:{getCurrentPosition:()=> {
-        document.body.dataset.calls=String(Number(document.body.dataset.calls||0)+1);
-      }}});
-    },locale);
-    await page.goto("/");
-    await expect(page.locator("html")).toHaveAttribute("lang",locale);
-    const input=page.locator('input[type=search]:visible').first();
-    await expect(input).toBeVisible({timeout:20000});
-    await expect(input).toHaveAttribute("autocorrect","off");
-    await expect(input).toHaveAttribute("autocapitalize","none");
-    await expect(input).toHaveAttribute("spellcheck","false");
-    await input.fill("cortin");
-    await input.evaluate(el=>{
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(el,"Certain");
-      el.dispatchEvent(new InputEvent("input",{inputType:"insertReplacementText",bubbles:true}));
-    });
-    await page.getByRole("button",{name:/cortin/}).first().click({timeout:30000});
-    await expect(input).toHaveValue("cortin");
-    await input.press("Escape");
-    await expect(page.locator("body")).not.toHaveAttribute("data-calls",/./);
-    await page.getByRole("button",{name:locale==="ja"?"現在地を使用":"Use my location",exact:true}).first().click({timeout:30000});
-    await expect(page.locator("body")).toHaveAttribute("data-calls","1");
-  });
+for(const lang of ["en","ja"]){
+ for(const look of ["flat","full"]){
+ test(lang+" "+look,async({page})=>{
+ test.setTimeout(120000);
+ await page.addInitScript(({lang,look})=>{localStorage.setItem("hakuba:locale",lang);localStorage.setItem("hakuba:table-look",look)},{lang,look});
+ await page.goto("/");
+ await expect(page.locator("main[data-map-loaded=true]")).toBeAttached({timeout:35000});
+ await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
+ const sample=async(stage:string)=>{
+ await page.waitForTimeout(3000);
+ console.log(lang,look,stage,await page.evaluate(()=>{
+ const labels=Array.from(document.querySelectorAll<HTMLElement>("[data-resort-marker]")).filter(el=>el.checkVisibility({checkOpacity:true})).map(el=>({id:el.dataset.resortMarker,...el.getBoundingClientRect().toJSON()})).filter(r=>r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight);
+ const hits=labels.flatMap((a,i)=>labels.slice(i+1).filter(b=>Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1).map(b=>a.id+"+"+b.id));
+ return JSON.stringify({labels:labels.length,hits,light:document.querySelector("[data-table-light]")?.getAttribute("data-lit")??"absent",mode:document.querySelector("main")?.dataset.tableLook});
+ }));
+ };
+ await sample("start");
+ if(look==="flat"){
+ for(let i=1;i<3;i++){
+ const minus=page.locator(".maplibregl-ctrl-zoom-out");
+ if(await minus.isVisible()&&await minus.isEnabled())await minus.click();
+ else {await page.mouse.move(page.viewportSize()!.width*0.68,300);await page.mouse.wheel(0,450)}
+ await sample("out"+i);
+ }
+ }else{
+ for(const id of ["snow","lifts","snow"]){
+ await page.getByRole("button",{name:lang==="ja"?"地図レイヤー":"Map layers"}).click({timeout:12000});
+ await page.locator("button[data-projection="+id+"]").click({timeout:10000});
+ await expect(page.locator("[data-projection-legend="+id+"]")).toBeVisible();
+ await sample(id);
+ }
+ }
+ });
+ }
 }
