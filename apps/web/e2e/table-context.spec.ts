@@ -12,6 +12,9 @@ test.use({
     use(tableSeen(new URL(baseURL ?? "").origin, "full")),
 });
 
+// a walk still being fetched at the end of a test would fail the run
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 test("the table comes back whole when the map's graphics were lost", async ({
   page,
 }) => {
