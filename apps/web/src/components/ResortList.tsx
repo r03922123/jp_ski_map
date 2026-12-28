@@ -15,6 +15,7 @@ import {
   type SortKey,
   skiDaysQuery,
   weatherQuery,
+  withoutOldStatus,
 } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -25,7 +26,7 @@ import {
   headlineNewSnow,
   useResortSnow,
 } from "@/lib/snow-contract";
-import { timesBySource } from "@/lib/snow-source";
+import { isStale, timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 
 /** What a row needs from the ranking; its numbers come from the shared snow answers. */
@@ -80,8 +81,8 @@ export function ResortList({
   const skiDays = useQuery(skiDaysQuery);
   const { byResort: snowByResort, waiting } = useResortSnow();
   const closed = new Set(
-    weather.data?.resorts
-      .filter((w) => w.isOpen === false)
+    withoutOldStatus(weather.data, now)
+      ?.resorts.filter((w) => w.isOpen === false)
       .map((w) => w.resortId),
   );
   const totals = new Map(
@@ -162,6 +163,8 @@ export function ResortList({
           const depth = headlineDepth(snow);
           const days = totals.get(r.resortId) ?? [];
           const ride = rides?.get(r.resortId);
+          // the row dims together, by the time under its name
+          const old = isStale(snow?.asOf, now) || undefined;
           const nameId = `ranked-${r.resortId}`;
           const under =
             sort === "snow_depth"
@@ -214,8 +217,12 @@ export function ResortList({
                     <ReportTime snow={snow} now={now} />
                   </span>
                 </span>
-                <span className="text-right" data-cell="new-snow">
-                  <span className="sr-only">{newSnowName(snow)} </span>
+                <span
+                  className="text-right data-stale:text-mute"
+                  data-cell="new-snow"
+                  data-stale={old}
+                >
+                  <span className="sr-only">{newSnowName(snow, now)} </span>
                   {waiting ? (
                     <Waiting />
                   ) : (
@@ -251,7 +258,11 @@ export function ResortList({
                     ),
                   )}
                 </span>
-                <span className="text-right text-[13px]" data-cell="lifts">
+                <span
+                  className="text-right text-[13px] data-stale:text-mute"
+                  data-cell="lifts"
+                  data-stale={old}
+                >
                   <span className="sr-only">{t.lifts} </span>
                   {waiting ? (
                     <Waiting />

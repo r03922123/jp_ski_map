@@ -1,13 +1,13 @@
 """Where a snow figure comes from, as the tools say it (SPEC-agent-tools, "Snow values").
 
-A reading is {value, source, asOf, fetchedAt, provenance}. `reported` is the resort's own figure or
-Weathernews' observed depth; `model` is an estimate and lives under `modelEstimate` or `forecast`,
-never in a reported field. The API is moving to the same split (SPEC-api-contract, format 2). Until
-it writes that, its flat fields are read and `fetchedAt` is null: a time we don't have is not
-made up.
+A reading is {value, source, asOf, fetchedAt, stale, provenance}. `reported` is the resort's own
+figure or Weathernews' observed depth; `model` is an estimate and lives under `modelEstimate` or
+`forecast`, never in a reported field. `stale` is over 90 minutes old, null without a time. The API
+is moving to the same split (SPEC-api-contract, format 2). Until it writes that, its flat fields are
+read and `fetchedAt` is null: a time we don't have is not made up.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
 
 SOURCE_NAMES = {
@@ -19,10 +19,24 @@ SOURCE_NAMES = {
 REPORTERS = frozenset(SOURCE_NAMES.values())
 NO_TIME = SOURCE_NAMES["weathernews"]  # it prints no time: the flat asOf is when we read it
 MODEL = "Open-Meteo model estimate"
+STALE = timedelta(minutes=90)  # as the web marks an old number (SPEC-snow-presentation)
+JST = timezone(timedelta(hours=9))
 
 
 def _minute(iso: str | None) -> str | None:
     return datetime.fromisoformat(iso).strftime("%Y-%m-%dT%H:%M") if iso else None
+
+
+def _now() -> datetime:
+    return datetime.now(JST)
+
+
+def _stale(iso: str | None) -> bool | None:
+    """Older than 90 minutes; None without a time."""
+    if not iso:
+        return None
+    at = datetime.fromisoformat(iso)
+    return _now() - (at if at.tzinfo else at.replace(tzinfo=JST)) > STALE
 
 
 def _dict(value: Any) -> dict[str, Any]:
@@ -36,7 +50,7 @@ def reading(
     fetched_at: str | None = None,
     kind: Literal["reported", "model"] = "reported",
 ) -> dict[str, Any]:
-    """One value with its four companions. A `reported` one whose source is not a reporter is
+    """One value with its five companions. A `reported` one whose source is not a reporter is
     refused: the value is dropped, not relabelled."""
     if value is None or (kind == "reported" and source not in REPORTERS):
         value = source = as_of = fetched_at = None
@@ -47,6 +61,7 @@ def reading(
         "source": source,
         "asOf": _minute(as_of),
         "fetchedAt": _minute(fetched_at),
+        "stale": _stale(as_of or fetched_at),
         "provenance": kind,
     }
 
