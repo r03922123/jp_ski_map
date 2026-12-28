@@ -1,0 +1,48 @@
+{
+  "task": "B7",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "disjoint",
+      "check": "Platt is fitted only on queries that training and blind sets don't have",
+      "verifiedBy": "ml/search/tests/test_artefact.py",
+      "passes": true
+    },
+    {
+      "id": "recorded",
+      "check": "The fitting set is recorded with its hash",
+      "verifiedBy": "ml/search/src/hakuba_search/artefact.py",
+      "passes": true
+    },
+    {
+      "id": "adaptive",
+      "check": "Drift is measured with bins of equal size",
+      "verifiedBy": "ml/search/tests/test_artefact.py",
+      "passes": true
+    },
+    {
+      "id": "safe-mode",
+      "check": "Drift raises the threshold, up to off, and never lowers it",
+      "verifiedBy": "ml/search/tests/test_artefact.py",
+      "passes": true
+    },
+    {
+      "id": "buckets",
+      "check": "Abstention is reported as hit / wrong-hit / abstain",
+      "verifiedBy": "ml/search/tests/test_artefact.py",
+      "passes": true
+    },
+    {
+      "id": "refit",
+      "check": "The reranker is fitted again on the disjoint set with real weights",
+      "verifiedBy": "owner: hakuba_search.artefact build",
+      "passes": false
+    },
+    {
+      "id": "in-service",
+      "check": "Drift has been measured on labelled answers from service",
+      "verifiedBy": "needs a reranker in production",
+      "passes": false
+    }
+  ]
+}

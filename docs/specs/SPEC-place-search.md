@@ -249,7 +249,7 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 ## v1.9 — Query-side OOS Guard, Cross-Encoder Reranking & Readiness Probe
 
 - **Query-side NIL/OOS guard (`places/rerank.py` `is_out_of_scope`):** queries explicitly naming non-Hakuba ski regions (e.g. Niseko, Nozawa, Naeba, Rusutsu) short-circuit to `[]` before semantic or Photon calls.
-- **Cross-Encoder + Platt Scaling (`ml/search/src/hakuba_search/reranker.py`, `server.py --reranker`):** Bi-Encoder (`e5-small`) recall followed by multilingual Cross-Encoder (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) and Platt calibration (`a=0.224, b=-2.545` fit on `eval_dev.json`, `min_prob=0.3`).
+- **Cross-Encoder + Platt Scaling (`ml/search/src/hakuba_search/reranker.py`, `server.py --reranker <id>`, since 2026-12-27 as one artefact: [SPEC-model-registry](SPEC-model-registry.md)):** Bi-Encoder (`e5-small`) recall followed by multilingual Cross-Encoder (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) and Platt calibration (`a=0.224, b=-2.545` fit on `eval_dev.json`, `min_prob=0.3`).
 - **Blind test (`eval_test_v3.json`, `56.4 ms/query`):** Lexical `0.771 ± 0.061 (37/48)` vs Hybrid `0.792 ± 0.059 (38/48)`, paired `+0.021 ± 0.021` (`1 gained, 0 lost`), `absent_ok = 11/12`; `eval_dev.json` `absent_ok = 20/20`; `booking_eval.json` `26/26` present, `4/4` absent.
 - **Demo readiness (`main.py` `/api/readyz`, `scripts/demo_preflight.py`):** deep readiness probe checking index entries, Valhalla matrix reachability, and optional semantic server status.
 

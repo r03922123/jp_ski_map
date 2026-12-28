@@ -1,6 +1,6 @@
 # Spec: model-registry
 
-> Status: in progress (blind sets, gate and training-data checks built; no model has gone through the gate yet).
+> Status: in progress (blind sets, gate, data checks, registry and reranker artefact built; no model has gone through the gate yet).
 > Module of [SPEC.md](SPEC.md). Depends on: place-search, agent-tools. Consumed by: whoever wants to change a model.
 
 ## Objective
@@ -81,7 +81,60 @@ uv run python -m hakuba_search.finetune --out models/e5-hakuba-v2
 uv run python -m hakuba_search.calibrate --model models/e5-hakuba-v2
 ```
 
+## The registry
+`ml/registry/models.json` holds every model with its version, stage, weights, training data, code commit, config and
+blind report. CI runs `python -m hakuba_search.registry`'s rules on it, and tests that it names what the code runs.
+
+| Model | Job | Stage |
+|---|---|---|
+| `bge-m3` | place embedder (Workers AI) | production |
+| `e5-hakuba` | place embedder, fine-tuned | candidate, on invalid data |
+| `reranker` | Cross-Encoder + Platt | candidate |
+| `paddleocr-vl`, `qwen3-vl` | the two timetable readers | production, run offline |
+| `open-meteo-snow` | snow estimate where a resort reports nothing | production |
+
+- **Stages:** `candidate`, `production`, `archived`. One production model per job. `hakuba_search.server` loads production
+  only; `--candidate` also allows a candidate, on this machine, so the gate can score it.
+- **To production:** a blind report that says promote, for this version, and clean training data. What served before
+  2026-12-27 has no report: it is the baseline.
+- **External LLMs:** the agent, its judge and the timetable tiebreaker, each with every version and the day it started.
+  A new version needs a gate report and a fresh look at the tool examples, the context strategy and the judge's behaviour.
+- **Judge and tiebreaker** first need a blind baseline from the strongest model there is. A cheaper one is measured
+  against that baseline, and a tie rejects. Neither baseline exists yet.
+- **The judge is not pinned:** `graders.py` runs the CLI's default model. Its scores can't be cited until a version is
+  named and calibrated on human labels.
+
+## The reranker artefact
+`python -m hakuba_search.artefact` puts the tokenizer, the weights, the Platt numbers, the threshold and the name of the
+model that finds the candidates in one folder. Its `manifest.json` has the hash of every file and of what the
+normalisation and place text produce. A folder that differs in anything is refused.
+
+The offline eval (`evaluate.py --reranker <folder>`) and the server load it with the same function and can't override a
+setting. `parity` asks both the same questions and fails on any difference in places, order or score, with no tolerance.
+
+**On the owner's Mac** (the weights are there). Put the printed hash and the path in `models.json`, stage `candidate`:
+
+```bash
+cd ml/search
+uv run python -m hakuba_search.artefact build --version v2 --fitting eval_dev.json
+uv run python -m hakuba_search.artefact parity models/reranker-v2 --cases eval_test_v3.json
+```
+
+## Calibration
+- Platt numbers are fitted on a validation set, less any query that training or a blind set also has. The manifest records
+  the set, its hash and what was dropped. `eval_dev.json` has 6 such near-copies among 98, so December's numbers were not
+  fitted on a disjoint set.
+- `python -m hakuba_search.calibrate_platt <model id> answers.jsonl` measures the error in service with ten bins of equal
+  size (ACE). Fixed-width bins can average two opposite mistakes away; a test shows it.
+- Above 0.10 the threshold goes up to the lowest one that is 90% precise, and the server reads it from the registry. If
+  there is none, the reranker is off and lexical order stands. It never goes down by itself.
+- Under 100 answers nothing is decided. The limits 0.10, 90% and 100 are choices, not measured.
+- Every report gives hit / wrong-hit / abstain and the penalised score.
+
 ## Limits
+- Drift can only be measured on answers somebody labelled: real queries are user data and are not logged. No reranker
+  is in production, so nothing is measured yet.
+- Cloudflare and Open-Meteo name no model revision, so a silent change on their side does not show in the registry.
 - 48 + 12 cases find only large differences: about 4 cases gained and none lost is the smallest win.
 - `place-v6` leans to Japanese (30 of 60 queries; English 19, Chinese 11), so its slices are too small to report alone.
 - Some labels of the 200 agent questions (12 on snow, a few on buses and prices) no longer match the tools. They are

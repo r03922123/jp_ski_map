@@ -18,16 +18,9 @@ from hakuba_api.places import cascade, eval_search
 from hakuba_api.places.index import Entry
 from hakuba_api.places.suggest import load_index, suggest
 
-from hakuba_search import blindsets
+from hakuba_search import artefact, blindsets
 from hakuba_search.cases import Place, hit_at
 from hakuba_search.embed import BASE_MODEL, Embedder
-from hakuba_search.reranker import (
-    DEFAULT_CROSS_MODEL,
-    DEFAULT_PLATT,
-    CrossEncoderWrapper,
-    HybridSearcher,
-    PlattCalibrator,
-)
 
 EVALS = Path(__file__).parents[2] / "evals"
 NEAR = Coord(lat=36.70, lng=137.86)
@@ -58,14 +51,15 @@ def changed_queries(
 
 
 def searcher(
-    mode: str, emb: Embedder | HybridSearcher | None, min_score: float
+    mode: str, emb: Embedder | artefact.Reranker | None, min_score: float
 ) -> Callable[[str], list[Place]]:
     index: dict[str, Entry] = {e.id: e for e in load_index()}
 
     def by_meaning(q: str, k: int) -> list[tuple[str, float]]:
         assert emb is not None
+        hits = emb.search(q, k, min_score) if isinstance(emb, Embedder) else emb.search(q, k)
         # one flat score, below HIGH_CONFIDENCE_SEMANTIC: every engine is measured by its order
-        return [(h.id, 0.60) for h in emb.search(q, k, min_score)]
+        return [(h.id, 0.60) for h in hits]
 
     if mode == "semantic":
         return lambda q: [index[i] for i, _ in by_meaning(q, K)]
@@ -75,7 +69,7 @@ def searcher(
 
 def run(
     mode: str,
-    emb: Embedder | HybridSearcher | None,
+    emb: Embedder | artefact.Reranker | None,
     min_score: float,
     cases_file: Path,
 ) -> dict[str, Any]:
@@ -154,40 +148,26 @@ def main() -> None:
     parser.add_argument("--model", default=BASE_MODEL)
     parser.add_argument(
         "--reranker",
-        default=DEFAULT_CROSS_MODEL,
-        help="Cross-Encoder model for stage-2 reranking (default: mmarco-mMiniLMv2)",
+        type=Path,
+        help="a folder built by hakuba_search.artefact, which brings its own bi-encoder, "
+        "calibration and threshold; without it, --model answers alone",
     )
-    parser.add_argument(
-        "--no-reranker",
-        action="store_true",
-        help="Disable stage-2 Cross-Encoder reranking and use Bi-Encoder cosine only",
-    )
-    parser.add_argument("--platt-a", type=float, default=DEFAULT_PLATT.a)
-    parser.add_argument("--platt-b", type=float, default=DEFAULT_PLATT.b)
-    # Default matches the documented v1.9 Platt min_prob (0.3) or base Bi-Encoder cosine (0.9127).
-    parser.add_argument("--min-score", type=float, default=None)
+    parser.add_argument("--min-score", type=float, default=0.9127, help="cosine, for --model")
     parser.add_argument("--modes", default="lexical,semantic,hybrid")
     parser.add_argument("--cases", default="eval_test_v3.json", help="a file in evals/")
     args = parser.parse_args()
-    use_reranker = not args.no_reranker
-    min_score = args.min_score if args.min_score is not None else (0.3 if use_reranker else 0.9127)
     cases_file = EVALS / args.cases
     blindsets.refuse_sealed(cases_file)
     entries = load_index()
-    emb = Embedder(entries, args.model)
-    ranker: Embedder | HybridSearcher = (
-        HybridSearcher(
-            entries,
-            emb,
-            CrossEncoderWrapper(args.reranker),
-            PlattCalibrator(args.platt_a, args.platt_b),
-        )
-        if use_reranker
-        else emb
-    )
+    ranker: Embedder | artefact.Reranker
+    if args.reranker:
+        ranker = artefact.load(args.reranker, entries)
+        rerank_desc, min_score = f"reranker-{ranker.version}", ranker.threshold
+    else:
+        ranker = Embedder(entries, args.model)
+        rerank_desc, min_score = "none", args.min_score
     mlflow.set_tracking_uri(f"sqlite:///{Path(__file__).parents[2] / 'mlflow.db'}")
     mlflow.set_experiment("place-search")
-    rerank_desc = args.reranker if use_reranker else "none"
     print(f"model={args.model} reranker={rerank_desc} min_score={min_score} cases={args.cases}")
     lexical: list[bool] | None = None
     # lexical first, whatever order was asked for: it is the baseline of the paired difference
