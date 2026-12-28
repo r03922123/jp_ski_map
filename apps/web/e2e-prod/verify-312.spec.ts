@@ -17,7 +17,9 @@ for (const locale of ["en", "ja"]) {
     });
     test("opening and farewell", async ({ page }) => {
       await page.goto("/parchment");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
       const words = page.locator(".pm-oath");
+      await expect(words).toHaveCount(1);
       await expect(words).toHaveText(ja ? "霜とインクにかけて、新雪のありかを示せ。" : "By frost and by ink: show me fresh powder.");
       await expect(words).toBeVisible();
       await page.getByRole("button", {name: ja ? "演出をスキップ" : "Skip reveal"}).click();
@@ -28,6 +30,8 @@ for (const locale of ["en", "ja"]) {
     });
     test("tiers and shuttle", async ({ page }) => {
       await page.goto("/parchment?open=1");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator(".pm-sheet")).toHaveCount(1);
       await at(page, "valley");
       await expect(page.locator("[data-ink-lift]")).toHaveCount(92);
       await page.locator("[data-go-level=area]").click();
