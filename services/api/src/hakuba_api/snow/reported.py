@@ -113,11 +113,11 @@ def _before_cutoff(src: ResortSourceIds, as_of: datetime, cutoff: time) -> bool:
     return src.restamps and as_of.astimezone(JST).time() < cutoff
 
 
-def _todays_lifts(src: ResortSourceIds, lifts: LiftReading | None) -> LiftReading | None:
+def todays_lifts(src: ResortSourceIds, lifts: LiftReading | None) -> LiftReading | None:
     return None if lifts is None or _before_cutoff(src, lifts.as_of, LIFTS_CUTOFF) else lifts
 
 
-def _todays_snowfall(src: ResortSourceIds, n: NewSnowReading | None) -> ReportedNewSnow | None:
+def todays_snowfall(src: ResortSourceIds, n: NewSnowReading | None) -> ReportedNewSnow | None:
     if n is None:
         return None
     if _before_cutoff(src, n.as_of, src.snowfall_cutoff):
@@ -144,7 +144,7 @@ def _fetch_one(src: ResortSourceIds, client: httpx.Client, now: datetime) -> Rep
         if obs is not None and obs.snow_depth_cm is not None:
             # Weathernews gives no time for the depth: `now` is the half hour we read it in
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
-    new_snow, lifts = _todays_snowfall(src, page.new_snow), _todays_lifts(src, page.lifts)
+    new_snow, lifts = todays_snowfall(src, page.new_snow), todays_lifts(src, page.lifts)
     return ReportedSnow(
         depth, forecast, lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
     )
