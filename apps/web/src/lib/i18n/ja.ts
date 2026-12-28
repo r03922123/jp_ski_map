@@ -61,6 +61,7 @@ export const ja: Messages = {
 
   // Map controls & layers
   mapLayers: "地図レイヤー",
+  parchmentMap: "羊皮紙の地図",
   layersOn: (n: number) => `${n}件のレイヤーを表示中`,
   onTheMap: "地図に表示",
   mapLook: "地図の見た目",
@@ -747,7 +748,12 @@ export const ja: Messages = {
     "Claude のディレクトリで jie-hong-lin の Hakuba Ski Map を探し、サインインして追加し、「Try in chat」を選びます。サーバー URL は不要です。",
   claudeTourNote:
     "2027年1月20日の場合、上の便は 8:14 発 8:19 着（日本時間）です。ご利用日の時刻表をご確認ください。",
-  liveCamsOf: (resort: string) => `${resort} · ライブカメラ`,
+  liveCamsOf: (resort: string) => `${resort} · カメラ`,
+  camLiveNow: "ライブ配信中",
+  camConnecting: "カメラに接続中…",
+  camUnavailable: "現在、映像を取得できません",
+  camUnavailableHint: "配信が止まっているか、カメラに接続できません。",
+  openCameraSource: "配信元のページを開く ↗",
   cameraFeeds: "カメラ一覧",
   openCamera: (name: string) => `${name}を開く ↗`,
   viaSource: (host: string) => `提供: ${host}`,
