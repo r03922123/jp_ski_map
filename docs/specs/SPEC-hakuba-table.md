@@ -84,7 +84,7 @@ Picked in the layers panel, on the table only. The number on each resort's label
 |---|---|---|
 | New snow | `newSnowCm` of `/api/snow/resorts`: the resort's report, else a model's estimate marked "est." | A glow over each resort's own runs, five steps, brighter with more snow; the dimmest grey when there is no number |
 | Lifts | `lifts {open, total}` of the same | Each resort's lift lines lit green, amber or out; only a running resort glows. Resorts publish how many run, not which, so all of one resort's lines share a light |
-| Shuttles | `/api/bus/map`, `/api/bus/runs` | A light with its line's name where the timetable puts each bus now. Nobody publishes real positions, and the card says these are not GPS, how many are on the table, or when the next sets out. Until the day's runs are known, lights along the roads that say only which way the lines go |
+| Shuttles | `/api/bus/map`, `/api/bus/runs` | A light with its line's name where the timetable puts each bus now. Nobody publishes real positions, and the card says these are not GPS, how many are on the table, or when the next sets out. Until the day's runs are known, lights along the roads that say only which way the lines go. Off while the map flies by itself: measuring the roads for each frame made an iPhone drop the table (2026-12-29) |
 | Sunlight | `sun` in each hour of `/api/snow/ski-days` | Slopes lit from the sun's direction, the ridges' shadows over the valley (T7), and a button that plays 24 hours. A clear sky is assumed, and a slow device draws no shadows of the ridges; the card says both |
 
 - On a phone the table turns side-on (−74°) while a projection is up, because up the valley the slopes are under the

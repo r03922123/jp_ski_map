@@ -309,9 +309,14 @@ function BusPulses({
       });
       stale = false;
     };
+    // Measuring anew for each frame of a flight made an iPhone too slow for the table, which
+    // then went flat: the roads and buses are off while the map moves itself, and back on
+    // arrival. Under a hand they stay.
+    let flying = map.isMoving();
     const draw = (now: number) => {
-      if (stale) measure();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (flying) return;
+      if (stale) measure();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       for (const path of paths) {
@@ -344,24 +349,42 @@ function BusPulses({
       }
       raf = requestAnimationFrame(frame);
     };
-    // one frame at a time, however many moves ask for it
+    // one frame at a time, however many moves ask for it. The first keeps its place: put off
+    // by each move, it would never come while the map moves
+    let asked = false;
     const redraw = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(draw);
+      if (asked) return;
+      asked = true;
+      raf = requestAnimationFrame((now) => {
+        asked = false;
+        draw(now);
+      });
     };
     const moved = () => {
       stale = true;
       if (still) redraw();
     };
+    const left = (e: { originalEvent?: unknown }) => {
+      flying = !e.originalEvent;
+    };
+    const arrived = () => {
+      flying = false;
+      moved();
+    };
+    map.on("movestart", left);
     map.on("move", moved);
+    map.on("moveend", arrived);
     map.on("idle", moved);
     map.on("resize", moved);
-    raf = requestAnimationFrame(still ? draw : frame);
+    if (still) redraw();
+    else raf = requestAnimationFrame(frame);
     const steps = timetable ? setInterval(redraw, BUS_STEP_MS) : undefined;
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(steps);
+      map.off("movestart", left);
       map.off("move", moved);
+      map.off("moveend", arrived);
       map.off("idle", moved);
       map.off("resize", moved);
     };
