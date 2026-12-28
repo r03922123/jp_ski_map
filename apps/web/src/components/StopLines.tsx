@@ -6,6 +6,7 @@ import {
   type StopLines as Lines,
   type StopLine,
 } from "@/lib/api";
+import { dayAfter, nowInHakuba } from "@/lib/depart-at";
 import { type Locale, type Messages, useI18n } from "@/lib/i18n";
 
 /** The official map shows live bus positions; we only have timetables (SPEC-bus-schedules v1.3). */
@@ -121,6 +122,36 @@ function LinesList({
   );
 }
 
+/** The lines you can get on, not only off. */
+const boardable = (lines: Lines) =>
+  lines.lines.filter((l) => l.rule !== "alight_only");
+
+/** Once a stop's last bus has gone, the next day's first one; null while buses still come. */
+function useFirstTomorrow(stopId: string, at: string, today: Loaded) {
+  const [first, setFirst] = useState<StopLine | null>(null);
+  const lines = today.status === "success" ? boardable(today.data) : [];
+  const ended =
+    lines.some((l) => l.lastTime) && lines.every((l) => !l.nextTimes.length);
+  useEffect(() => {
+    if (!ended) return;
+    let gone = false;
+    const day = dayAfter(nowInHakuba(new Date(at)).slice(0, 10));
+    fetchStopLines(stopId, `${day}T00:00:00+09:00`).then(
+      (data) => {
+        const [soonest] = boardable(data)
+          .filter((l) => l.nextTimes.length > 0)
+          .sort((a, b) => a.nextTimes[0].localeCompare(b.nextTimes[0]));
+        if (!gone) setFirst(soonest ?? null);
+      },
+      () => {}, // the card says the service has ended either way
+    );
+    return () => {
+      gone = true;
+    };
+  }, [ended, stopId, at]);
+  return first;
+}
+
 /** The lines at a stop, loaded as soon as it shows: the map's bus stop card. */
 export function StopLinesNow({
   stopId,
@@ -134,8 +165,21 @@ export function StopLinesNow({
   const { lines, load } = useStopLines(stopId, at);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per stop
   useEffect(load, [stopId]);
+  // the stop's own moment: the card passes a new `at` each time it renders
+  const [openedAt] = useState(at);
+  const first = useFirstTomorrow(stopId, openedAt, lines);
+  const { t } = useI18n();
   return (
     <div className="text-xs" data-stop-lines={stopId}>
+      {first && (
+        <p data-first-bus className="m-0 text-sm font-semibold text-ink">
+          {t.firstBusTo(
+            first.nextTimes[0],
+            first.routeId.toUpperCase(),
+            first.toward,
+          )}
+        </p>
+      )}
       <LinesList lines={lines} colors={colors} />
     </div>
   );

@@ -351,6 +351,19 @@ describe("ResortCard", () => {
     ]);
   });
 
+  it("isn't open in green after the lifts' day", () => {
+    const statusAt = (time: string) => {
+      vi.setSystemTime(new Date(`2026-01-12T${time}:00+09:00`));
+      return text(page({ snow: modelSnow() }), "[data-resort-status]");
+    };
+    expect(["05:59", "06:00", "16:59", "17:00"].map(statusAt)).toEqual([
+      "In season",
+      "Open",
+      "Open",
+      "In season",
+    ]);
+  });
+
   it("gives SURF&SNOW's word no time: its page has none that we read", () => {
     const root = page();
     const label = [...root.querySelectorAll("[data-source-kind]")].find((e) =>

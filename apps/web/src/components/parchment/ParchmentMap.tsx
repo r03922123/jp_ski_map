@@ -44,6 +44,13 @@ const labelOf = (resortId: string | null) =>
     `[data-parchment-resort="${CSS.escape(resortId ?? "")}"]`,
   );
 
+/** On a phone the lines are listed below the map: one chosen there is drawn out of sight. */
+const showMap = (still: boolean) =>
+  document.querySelector(".pm-map")?.scrollIntoView?.({
+    block: "nearest",
+    behavior: still ? "auto" : "smooth",
+  });
+
 const NO_RESORTS: Resort[] = [];
 const NO_STOPS: Stop[] = [];
 const NO_ROUTES: RoutePath[] = [];
@@ -351,9 +358,10 @@ export function ParchmentMap({
                         data-parchment-route={r.routeId}
                         aria-pressed={r.routeId === routeId}
                         className="pm-chip"
-                        onClick={() =>
-                          chooseLine(r.routeId === routeId ? null : r.routeId)
-                        }
+                        onClick={() => {
+                          chooseLine(r.routeId === routeId ? null : r.routeId);
+                          if (r.routeId !== routeId) showMap(still);
+                        }}
                       >
                         {r.routeId.toUpperCase()}
                       </button>

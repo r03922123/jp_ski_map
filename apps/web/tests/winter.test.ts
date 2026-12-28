@@ -1,18 +1,26 @@
 import { expect, it } from "vitest";
-import { elapsedSeconds } from "@/lib/bus-sort";
+import { elapsedSeconds, tightMinutes } from "@/lib/bus-sort";
 
-it("counts waiting and walking at both ends in Japan time", () => {
-  const end = { arrivesAt: "2027-01-12T12:06:00+09:00", doorArrivesAt: null };
-  expect(elapsedSeconds(end, "2027-01-12T11:25")).toBe(41 * 60);
+it("counts a trip from leaving for the bus, with the walk at both ends", () => {
+  const trip = {
+    departsAt: "2027-01-12T11:35:00+09:00",
+    walkS: 10 * 60,
+    arrivesAt: "2027-01-12T12:06:00+09:00",
+    doorArrivesAt: null,
+  };
+  expect(elapsedSeconds(trip)).toBe(41 * 60);
   expect(
-    elapsedSeconds(
-      { ...end, doorArrivesAt: "2027-01-12T12:11:00+09:00" },
-      "2027-01-12T11:25",
-    ),
+    elapsedSeconds({ ...trip, doorArrivesAt: "2027-01-12T12:11:00+09:00" }),
   ).toBe(46 * 60);
-  expect(
-    elapsedSeconds({ ...end, arrivesAt: null }, "2027-01-12T11:25"),
-  ).toBeNull();
+  expect(elapsedSeconds({ ...trip, arrivesAt: null })).toBeNull();
+});
+
+it("warns only of a walk that leaves less than three minutes", () => {
+  const bus = { timed: true, walkS: 660, waitS: 60 };
+  expect(tightMinutes(bus)).toBe(1);
+  expect(tightMinutes({ ...bus, waitS: 180 })).toBeNull();
+  expect(tightMinutes({ ...bus, walkS: 0, waitS: 0 })).toBeNull(); // already there
+  expect(tightMinutes({ ...bus, timed: false })).toBeNull();
 });
 
 import { findGuide, meetingUrl, readMeeting } from "@/lib/village";

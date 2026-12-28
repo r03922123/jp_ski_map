@@ -132,7 +132,7 @@ describe("BusPanel trips with a change", () => {
     expect(row).toHaveTextContent("V2›V1");
     expect(row).toHaveTextContent("1 change");
     expect(row).toHaveTextContent("10:10 → 12:28");
-    expect(row).toHaveTextContent("4 h 28 min total"); // from 08:00, the wait included
+    expect(row).toHaveTextContent("2 h 20 min total"); // from the 2 min walk to the 10:10
     const legs = trips.getByRole("list", { name: "Journey" });
     expect(legs).toHaveTextContent("Walk 2 min to Cortina");
     expect(legs).toHaveTextContent("Line V2 · 10:10 Cortina → 10:50 Happo");

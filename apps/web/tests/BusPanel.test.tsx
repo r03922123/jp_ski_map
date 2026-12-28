@@ -912,14 +912,57 @@ describe("BusPanel sort and total time (v1.35)", () => {
       .getAllByRole("button", { pressed: false })
       .map((b) => b.textContent?.match(/\d\d:\d\d/)?.[0]);
 
-  it("includes the wait from the requested start", () => {
+  it("counts from leaving for the bus, not from the requested start", () => {
     renderPanel();
 
     const iwatake = screen.getByRole("region", {
       name: "Hakuba Iwatake Mountain Resort",
     });
-    // Hakuba Tokyu Hotel: 08:00 to 08:25
-    expect(within(iwatake).getByText("25 min total")).toBeInTheDocument();
+    // Hakuba Tokyu Hotel: a 615 s walk, then 08:18 to 08:25
+    expect(within(iwatake).getByText("17 min total")).toBeInTheDocument();
+  });
+
+  it("tags the earliest and the least walking once each, and nothing else", () => {
+    renderPanel();
+    const tags = (name: string) =>
+      within(screen.getByRole("region", { name }))
+        .getAllByRole("button", { pressed: false })
+        .map(
+          (b) => b.textContent?.match(/Earliest|Least walking|Easiest/)?.[0],
+        );
+    // three buses from the same stop: the walk tells none of them apart
+    expect(tags("Hakuba47 Mountain Resort")).toEqual([
+      "Earliest",
+      undefined,
+      undefined,
+    ]);
+    expect(tags("Kashimayari Ski Resort Family Park")[0]).toBe("Earliest");
+  });
+
+  it("warns of a bus the walk hardly leaves time for, in the tag's place", () => {
+    const data = structuredClone(fixture) as BusResult;
+    const [first] = data.resorts[0].options;
+    Object.assign(first, { walkS: 660, waitS: 60 });
+    data.resorts = [{ ...data.resorts[0], options: [first] }];
+    renderPanel({ result: { status: "success", data } });
+    const row = screen.getByRole("button", { pressed: false });
+    expect(row).toHaveTextContent("Tight: 1 min to spare");
+    expect(row).not.toHaveTextContent("Earliest");
+  });
+
+  it("shows the whole name of the stop to get on at", () => {
+    renderPanel();
+    const boards = document.querySelectorAll("[data-board]");
+    expect(boards.length).toBeGreaterThan(0);
+    for (const board of boards) expect(board).not.toHaveClass("truncate");
+  });
+
+  it("says how to pay, with the operator's page", () => {
+    renderPanel();
+    expect(screen.getByText(/No cash on the/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Fares and passes" }),
+    ).toHaveAttribute("href", expect.stringContaining("#shuttle_pay"));
   });
 
   it("adds the walk from the stop to the place", () => {
@@ -931,8 +974,8 @@ describe("BusPanel sort and total time (v1.35)", () => {
       },
     });
 
-    // 08:00 to 15:15 including the final walk
-    expect(screen.getAllByText("7 h 15 min total").length).toBeGreaterThan(0);
+    // a 2 min walk, 14:37 to 15:15 at the door
+    expect(screen.getAllByText("40 min total").length).toBeGreaterThan(0);
   });
 
   it("sorts by earliest arrival, then by shortest walk when asked", () => {

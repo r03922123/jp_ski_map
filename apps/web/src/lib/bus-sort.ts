@@ -3,7 +3,8 @@ import type { BusOption } from "@/lib/api";
 /** Walking at both ends of the ride (v1.35). */
 const walkOf = (o: BusOption) => o.walkS + (o.walkToPlaceS ?? 0);
 
-const arrivalOf = (o: BusOption) => o.doorArrivesAt ?? o.arrivesAt;
+const arrivalOf = (o: Pick<BusOption, "arrivesAt" | "doorArrivesAt">) =>
+  o.doorArrivesAt ?? o.arrivesAt;
 
 export type BusSort = "arrival" | "walk";
 
@@ -34,14 +35,29 @@ export const sortOptions = (options: BusOption[], sort: BusSort) => {
   return options.map((o) => (arrivalOf(o) ? (timed.next().value ?? o) : o));
 };
 
-/** Wall-clock elapsed time including waiting and the final walk. */
+/**
+ * Door to door, from when you have to leave for this bus. The time before that is spent where
+ * you are, so it is no part of the trip.
+ */
 export function elapsedSeconds(
-  option: Pick<BusOption, "arrivesAt" | "doorArrivesAt">,
-  departAt: string,
+  option: Pick<
+    BusOption,
+    "arrivesAt" | "doorArrivesAt" | "departsAt" | "walkS"
+  >,
 ) {
-  const arrival = option.doorArrivesAt ?? option.arrivesAt;
+  const arrival = arrivalOf(option);
   if (!arrival) return null;
   const seconds =
-    (Date.parse(arrival) - Date.parse(`${departAt}:00+09:00`)) / 1000;
+    (Date.parse(arrival) - Date.parse(option.departsAt)) / 1000 + option.walkS;
   return seconds > 0 ? seconds : null;
+}
+
+const TIGHT_S = 3 * 60;
+
+/** Minutes to spare at the stop when a walk there leaves less than three; else null. */
+export function tightMinutes(
+  option: Pick<BusOption, "timed" | "walkS" | "waitS">,
+) {
+  const tight = option.timed && option.walkS >= 60 && option.waitS < TIGHT_S;
+  return tight ? Math.max(0, Math.floor(option.waitS / 60)) : null;
 }

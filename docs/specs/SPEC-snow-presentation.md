@@ -51,6 +51,8 @@ their day once it has passed, and countdowns become the saved clock times, marke
   newest 60 API answers are kept.
 - A page that was never opened says "This page isn't saved for offline". Only `/` falls back to the map.
 - In season with no lift running by the resort's own count, the status is "No lifts running", not "Open".
+- "Open" and "Partly open" are said from 06:00 to 17:00. Nobody gives us the lifts' hours, so outside that, night skiing
+  included, the status is "In season", in grey.
 - An untimed bus has no countdown: its known time is at another stop.
 - The words are fixed: "Reported" (回報), "Model estimate" (模型估計), "Forecast" for Weathernews' forecast.
 
