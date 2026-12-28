@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **A tap from a long walk to the buses**: when a walk takes over 45 minutes, a **See buses** button opens the buses for the same trip.
+- **A resort found by search** opens on the 3D table like one picked from the list, with the panel out of the way.
+- **The lake above Tsugaike** has its English name, Hakuba Oike Pond, on the parchment map.
 - **Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.
 - **English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.
 - **Offline snow says its own day.** The strip gives the resorts' report times, with the date once the day has passed, not the time of the last download. An old report is no longer called today's snow.

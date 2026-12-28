@@ -115,6 +115,15 @@ ENGLISH = {
 }
 
 
+# ENGLISH for a lake alone: a station or a hut has the same name, and an English one of its own
+LAKES_ENGLISH = {"白馬大池": "Hakuba Oike Pond"}
+
+
+def lake_names(tags: Json) -> Json:
+    names = _names(tags)
+    return names | {"en": LAKES_ENGLISH.get(names["ja"], names["en"])}
+
+
 def _names(tags: Json) -> Json:
     ja = tags.get("name")
     if ja in ENGLISH:
@@ -260,7 +269,7 @@ def snapshot(elements: list[Json], walks: list[Json]) -> Json:
         "liftStations": places(tagged("aerialway", "station")),
         "railStations": places(tagged("railway", "station")),
         "lakes": [
-            {"id": _key(e), **_names(e["tags"]), "rings": _rings(e)}
+            {"id": _key(e), **lake_names(e["tags"]), "rings": _rings(e)}
             for e in sorted(tagged("natural", "water"), key=_key)
         ],
         "rivers": [

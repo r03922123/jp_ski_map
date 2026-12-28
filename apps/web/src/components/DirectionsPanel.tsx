@@ -24,10 +24,31 @@ export type DirectionsPanelProps = {
   onStart?: () => void;
   /** "preview" when the phone is known to be far from the route's start */
   startKind?: "start" | "preview";
+  /** From a long walk to the buses for the same trip. */
+  onSeeBuses?: () => void;
 };
 
 const LONG_WALK_S = 45 * 60;
 const COLLAPSED_STEPS = 5;
+
+/** A walk this long has a bus in its place: said, with the way there. */
+export function LongWalkNote({ onSeeBuses }: { onSeeBuses?: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <p className="text-sm text-amber-700">{t.longWalkNote}</p>
+      {onSeeBuses && (
+        <button
+          type="button"
+          onClick={onSeeBuses}
+          className="min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium text-primary hover:bg-muted md:min-h-9"
+        >
+          {t.seeBuses}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** Google-Maps-style directions: headline, then route options that open to their steps. */
 export function DirectionsPanel({
@@ -39,6 +60,7 @@ export function DirectionsPanel({
   departAt,
   onStart,
   startKind = "start",
+  onSeeBuses,
 }: DirectionsPanelProps) {
   const { locale, t } = useI18n();
   const [showAll, setShowAll] = useState(false);
@@ -125,7 +147,7 @@ export function DirectionsPanel({
         </div>
 
         {route.mode === "walk" && route.durationS > LONG_WALK_S && (
-          <p className="text-sm text-amber-700">{t.longWalkNote}</p>
+          <LongWalkNote onSeeBuses={onSeeBuses} />
         )}
 
         <ul aria-label={t.routeOptions} className="flex flex-col gap-1">

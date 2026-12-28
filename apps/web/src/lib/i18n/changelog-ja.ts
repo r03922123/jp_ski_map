@@ -3,6 +3,12 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**A tap from a long walk to the buses**: when a walk takes over 45 minutes, a **See buses** button opens the buses for the same trip.":
+    "**長い徒歩からバスへワンタップ**：徒歩が 45 分を超えるとき、「バスを見る」ボタンで同じ行き先のバスを開けます。",
+  "**A resort found by search** opens on the 3D table like one picked from the list, with the panel out of the way.":
+    "**検索で選んだスキー場**：一覧から選んだときと同じように 3D テーブル上で開き、パネルは閉じます。",
+  "**The lake above Tsugaike** has its English name, Hakuba Oike Pond, on the parchment map.":
+    "**栂池の上の白馬大池**：羊皮紙の地図の英語表示で、英語名（Hakuba Oike Pond）になりました。",
   "**Shuttle trips on the parchment map**: pick From and To and see the trip in ink, with each ride, the change stop and the wait. The words beside it give the times, the fare of each ride and the source.":
     "**羊皮紙の地図でシャトルバスの移動を表示**：出発と到着を選ぶと、乗る便、乗り換えの停留所、待ち時間をインクで描きます。時刻、1乗車ごとの運賃、出典は文章でも確認できます。",
   "**Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.":

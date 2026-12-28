@@ -572,9 +572,9 @@ export function MapShell() {
   });
   // the search panel's resort line opens that resort's page, which takes the focus; the line
   // is not there while a phone's card is open, and has the focus back when it closes
-  const openedFromLine = useRef(false);
+  const openedFrom = useRef<"line" | "panel" | null>(null);
   const openFromLine = (id: string) => {
-    openedFromLine.current = true;
+    openedFrom.current = "line";
     card.openResort(id, true);
   };
   /** What a searched or start place that is a resort says of it, found by id or by name. */
@@ -632,10 +632,13 @@ export function MapShell() {
   // phones (v1.38): what is open below needs the room, so the top gives up what can wait
   const cardOpen = card.view !== null;
   useEffect(() => {
-    if (cardOpen || !openedFromLine.current) return;
-    openedFromLine.current = false;
+    const from = openedFrom.current;
+    if (cardOpen || !from) return;
+    openedFrom.current = null;
     document
-      .querySelector<HTMLElement>("[data-place-card-resort]")
+      .querySelector<HTMLElement>(
+        from === "line" ? "[data-place-card-resort]" : "[data-region-back]",
+      )
       ?.focus({ preventScroll: true });
   }, [cardOpen]);
   const quietTop = !atHome || cardOpen || explorePlace !== null;
@@ -735,6 +738,12 @@ export function MapShell() {
       document.activeElement?.closest("[data-sheet], [data-guide-button]") !=
       null;
     setFolded(true);
+  };
+  /** From the list or the search: looked at on the table, not under the panel. */
+  const openOnTable = (id: string) => {
+    foldAway();
+    openedFrom.current = "panel";
+    card.openResort(id, true);
   };
   const fold = () => {
     foldAway();
@@ -900,6 +909,9 @@ export function MapShell() {
                         type: "startSet",
                         start: { by: "search", place },
                       });
+                    } else if (mayFold && place.kind === "resort") {
+                      openOnTable(place.id);
+                      return;
                     } else {
                       setExplorePlace(place);
                     }
@@ -1067,11 +1079,7 @@ export function MapShell() {
                 origin={homeStart.coord}
                 from={homeGeo ? "here" : hotel ? "hotel" : "station"}
                 resorts={resorts.data ?? []}
-                onSelectResort={(id) => {
-                  // the resort is looked at on the table, not under the list
-                  foldAway();
-                  card.openResort(id, true);
-                }}
+                onSelectResort={openOnTable}
                 onOpenBus={busFromHome}
                 onPickDeparture={(opt) => {
                   busFromHome();
