@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/Providers";
+import { BOOT_WATCHDOG } from "@/lib/boot-watchdog";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,6 +35,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full min-h-dvh antialiased"
       suppressHydrationWarning
     >
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: our own constant; it has to run when no chunk does
+          dangerouslySetInnerHTML={{ __html: BOOT_WATCHDOG }}
+        />
+      </head>
       <body className="h-full min-h-dvh">
         <Providers>{children}</Providers>
       </body>

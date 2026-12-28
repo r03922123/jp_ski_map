@@ -62,8 +62,9 @@ function clearTable(map: MapLibreMap): () => void {
   map.setSky(ROOM);
   undo.push(() => map.setSky(DAY));
   return () => {
-    // the map may be gone already (the page closed)
-    if (map.style) for (const f of undo) f();
+    // the map may be gone already (the page closed), or its style be on its way back after the
+    // graphics were lost, when MapLibre throws at any change (MapView makes a new map then)
+    if (map.style?._loaded) for (const f of undo) f();
   };
 }
 
@@ -96,7 +97,7 @@ function raiseLabels(map: MapLibreMap): () => void {
       )?.offsetHeight ?? 0;
     const buttons: Box[] = Array.from(
       document.querySelectorAll(
-        "[data-map-controls] > *, .maplibregl-ctrl-group, [data-trip-header], [data-projection-legend], [data-region-back], [data-table-now], [data-panels-back]",
+        "[data-map-controls] > *, .maplibregl-ctrl-group, [data-trip-header], [data-guide-button], [data-projection-legend], [data-region-back], [data-table-now], [data-panels-back]",
       ),
       (el) => el.getBoundingClientRect(),
     ).filter((r) => r.width > 0 && r.height > 0);
@@ -105,9 +106,13 @@ function raiseLabels(map: MapLibreMap): () => void {
     const pad = map.getPadding();
     // with the panels folded away the names may stand in the sky, between the buttons
     const insets = safeInsets();
+    // and beside them, down from the trip's bar, where the camera left more room than that
+    const bar = document
+      .querySelector("[data-trip-header]")
+      ?.getBoundingClientRect().bottom;
     const top = document.querySelector("[data-immersed]")
       ? insets.top + 4
-      : (pad.top ?? 0) - 20;
+      : Math.min((pad.top ?? 0) - 20, (bar ?? Infinity) + 4);
     // the camera island ends 11 px before the inset it asks for
     const [left, right] = [(insets.left ?? 0) - 8, (insets.right ?? 0) - 8];
     const places = placeLabels(at, buttons, {
@@ -117,10 +122,11 @@ function raiseLabels(map: MapLibreMap): () => void {
       bottom: clientHeight - Math.max(pad.bottom ?? 0, credits),
     });
     for (const el of labels) {
-      const { lift, slide } = places.get(el.dataset.resortMarker as string) ?? {
-        lift: 0,
-        slide: 0,
-      };
+      const place = places.get(el.dataset.resortMarker as string);
+      const { lift, slide } = place ?? { lift: 0, slide: 0 };
+      // two names over one another are none: the list has them all. Never the picked one
+      const picked = el.getAttribute("aria-pressed") === "true";
+      el.toggleAttribute("data-covered", !picked && place?.covered === true);
       // only a real change: the observer below hears every write
       for (const [name, px] of [
         ["--lift", `${Math.round(lift + BEAM_PX)}px`],
@@ -131,10 +137,9 @@ function raiseLabels(map: MapLibreMap): () => void {
       // a beam passes behind the plates that stand lower than its own
       const marker = el.parentElement;
       const point = at.find((l) => l.id === el.dataset.resortMarker);
-      const z =
-        el.getAttribute("aria-pressed") === "true"
-          ? "10000"
-          : `${Math.max(1, Math.round((point?.y ?? 0) - lift))}`;
+      const z = picked
+        ? "10000"
+        : `${Math.max(1, Math.round((point?.y ?? 0) - lift))}`;
       if (marker && marker.style.zIndex !== z) marker.style.zIndex = z;
     }
   };
@@ -166,6 +171,7 @@ function raiseLabels(map: MapLibreMap): () => void {
     for (const el of box.querySelectorAll<HTMLElement>(
       "[data-resort-marker]",
     )) {
+      el.removeAttribute("data-covered");
       el.style.removeProperty("--lift");
       el.style.removeProperty("--slide");
       if (el.parentElement) el.parentElement.style.zIndex = "1";

@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { type Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import MapGL, {
   type MapRef,
   Marker,
@@ -52,8 +52,10 @@ import type {
   Route,
   WeatherSnapshot,
 } from "@/lib/api";
+import { watchContext } from "@/lib/context-loss";
 import { ICONS, type Pose } from "@/lib/game/sprites";
 import { useI18n } from "@/lib/i18n";
+import { type CameraMemory, NOTHING_SERVED } from "@/lib/map-camera";
 import {
   BASE_SOURCE,
   flatValley,
@@ -251,7 +253,67 @@ const sizeOf = (map: HasCanvas) => {
   return `${canvas.clientWidth}x${canvas.clientHeight}`;
 };
 
-export default function MapView({
+/** What a map hands to the one that takes its place. */
+type Handover = {
+  view: {
+    longitude: number;
+    latitude: number;
+    zoom: number;
+    pitch: number;
+    bearing: number;
+    padding: ReturnType<MapLibreMap["getPadding"]>;
+  };
+  served: CameraMemory;
+  canvasSize: string;
+};
+
+/**
+ * The map, made anew after the system took its graphics away and gave them back. MapLibre
+ * restores the style itself, but on the 3D table it goes on drawing with textures of the lost
+ * context, which left smeared ground until a reload (issue #312, U5).
+ */
+export default function MapView(props: MapViewProps) {
+  const [{ life, from }, setMap] = useState<{
+    life: number;
+    from: Handover | null;
+  }>({ life: 0, from: null });
+  return (
+    <OneMap
+      key={life}
+      {...props}
+      from={from}
+      onRestored={(next) => setMap({ life: life + 1, from: next })}
+    />
+  );
+}
+
+/** Inside the map, so that it listens from the moment there is one. */
+function ContextWatch({
+  mapRef,
+  table,
+  onRestored,
+}: {
+  mapRef: RefObject<MapRef | null>;
+  table: boolean;
+  onRestored: (map: MapLibreMap) => void;
+}) {
+  const now = useRef({ table, onRestored });
+  now.current = { table, onRestored };
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    return watchContext(
+      map,
+      () => now.current.table,
+      () => now.current.onRestored(map),
+    );
+  }, [mapRef]);
+  return null;
+}
+
+function OneMap({
+  from,
+  onRestored,
   resorts,
   shownResortIds,
   selectedResortId,
@@ -303,7 +365,10 @@ export default function MapView({
   snowByResort,
   snowWaiting = false,
   pilot = null,
-}: MapViewProps) {
+}: MapViewProps & {
+  from: Handover | null;
+  onRestored: (next: Handover) => void;
+}) {
   const { t } = useI18n();
   const navigating = showBusLines || routes.length > 0 || !!ride;
   const mapRef = useRef<MapRef>(null);
@@ -329,7 +394,7 @@ export default function MapView({
   // panel. Keyed on what is drawn, not on prop identity: a parent re-render (e.g. after
   // this map reports a pan) must never re-fit, or the user can't pan at all. The size
   // counts because a resized window or a rotated phone moves the panels.
-  const [canvasSize, setCanvasSize] = useState("");
+  const [canvasSize, setCanvasSize] = useState(from?.canvasSize ?? "");
   // the markers stand at the true points, which the route only reaches at the nearest road
   const endPoints = [origin, destination, busStop].flatMap((p) =>
     p ? [[p.lng, p.lat] as LngLat] : [],
@@ -471,7 +536,11 @@ export default function MapView({
     ? `${cam.center[0].toFixed(6)},${cam.center[1].toFixed(6)},${Math.round(cam.bearing)},${cam.pitch},${cam.zoom.toFixed(2)}`
     : "";
 
+  const served = useRef(from?.served ?? NOTHING_SERVED);
+  const unserved = useRef(NOTHING_SERVED);
   useMapCamera(mapRef, {
+    served,
+    unserved,
     mapReady,
     piloting,
     pressed,
@@ -502,7 +571,7 @@ export default function MapView({
     follow: cam && { key: camKey, camera: cam },
     table,
     home:
-      table && atHome && !region && styleReady
+      table && atHome && !region && (styleReady || from)
         ? { key: `${mapWidth}/${across}`, across }
         : null,
     valley: valleyAsked > 0 ? { key: `${valleyAsked}`, across } : null,
@@ -532,7 +601,10 @@ export default function MapView({
     <MapGL
       ref={mapRef}
       initialViewState={
-        table ? HAKUBA_VIEW : flatValley(window.innerWidth, window.innerHeight)
+        from?.view ??
+        (table
+          ? HAKUBA_VIEW
+          : flatValley(window.innerWidth, window.innerHeight))
       }
       mapStyle={MAP_STYLE_URL}
       maxPitch={75}
@@ -634,6 +706,27 @@ export default function MapView({
       onClick={gestures.click}
       onDblClick={() => gestures.cancelPick()}
     >
+      <ContextWatch
+        mapRef={mapRef}
+        table={table}
+        onRestored={(map) => {
+          const { lng, lat } = map.getCenter();
+          onRestored({
+            view: {
+              longitude: lng,
+              latitude: lat,
+              zoom: map.getZoom(),
+              pitch: map.getPitch(),
+              bearing: map.getBearing(),
+              padding: map.getPadding(),
+            },
+            // a move that was cut short is made again
+            served:
+              mapReady && !map.isMoving() ? served.current : unserved.current,
+            canvasSize,
+          });
+        }}
+      />
       <NavigationControl position="bottom-right" />
       {/* the table has its own weather, in its light */}
       {!table && (

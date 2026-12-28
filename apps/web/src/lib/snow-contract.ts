@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { fetchResortSnow, type ResortSnow } from "@/lib/api";
+import { fetchSnowAnswer, type ResortSnow } from "@/lib/api";
 import { readSource } from "@/lib/snow-source";
 
 /** The API's record (services/api snow/report.py), generated into api-types.ts. */
@@ -49,7 +49,8 @@ async function loadSnow(): Promise<ResortSnow[]> {
   const age = cached ? Date.now() - cached.savedAt : Number.POSITIVE_INFINITY;
   if (cached && age >= 0 && age < CACHE_TTL_MS) return cached.items;
   try {
-    const items = await fetchResortSnow();
+    const { items, saved } = await fetchSnowAnswer();
+    if (saved) return items; // keeping it again would make it look new for 10 minutes
     try {
       const payload: CachedSnow = { savedAt: Date.now(), items };
       window.localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
@@ -69,6 +70,7 @@ export const resortSnowQuery = {
   queryFn: loadSnow,
   staleTime: CACHE_TTL_MS,
   refetchInterval: CACHE_TTL_MS, // while the page is in view
+  refetchOnReconnect: "always" as const, // what was kept offline counts as just fetched
   gcTime: 30 * 60 * 1000,
   retry: 1,
 };

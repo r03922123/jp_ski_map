@@ -428,13 +428,15 @@ const overlaps = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 type Label = { id: string; x: number; y: number; w: number; h: number };
-type Place = { lift: number; slide: number };
+/** `covered`: there was no room, and on its point it lies over another label. */
+type Place = { lift: number; slide: number; covered?: true };
 
 /**
  * How far to raise each label above its point, and slide it along its leader line, so that
  * none covers another or a map button. The nearest stand lowest: the far ones have the sky
  * behind them. A label left without room has the first choice in another round; one that
- * still finds none, or whose point is out of sight, stays on its point.
+ * still finds none, or whose point is out of sight, stays on its point, and is `covered` if
+ * that puts it over another one that shows.
  */
 export function placeLabels(
   labels: Label[],
@@ -451,20 +453,40 @@ export function placeLabels(
     tried = placeInOrder(order, taken, clear);
     if (tried.crowded.length < best.crowded.length) best = tried;
   }
+  for (const id of best.crowded) {
+    const on = (l: Label) => boxOf(l, best.places.get(l.id) as Place);
+    const label = labels.find((l) => l.id === id) as Label;
+    const over = labels.some(
+      (l) =>
+        l !== label &&
+        !best.places.get(l.id)?.covered &&
+        overlaps(on(l), on(label)),
+    );
+    if (over)
+      best.places.set(id, { ...(best.places.get(id) as Place), covered: true });
+  }
   return best.places;
 }
+
+/** Where a label stands, and the room it keeps around it. */
+const boxOf = (
+  { x, y, w, h }: Label,
+  { lift, slide }: Place,
+  gap = 0,
+): Box => ({
+  left: x + slide - w / 2 - gap,
+  right: x + slide + w / 2 + gap,
+  top: y - lift - h - gap,
+  bottom: y - lift + gap,
+});
 
 function placeInOrder(labels: Label[], taken: Box[], clear: Box) {
   const placed = [...taken];
   const places = new Map<string, Place>();
   const crowded: string[] = [];
-  for (const { id, x, y, w, h } of labels) {
-    const boxAt = ({ lift, slide }: Place): Box => ({
-      left: x + slide - w / 2 - LABEL_GAP_PX,
-      right: x + slide + w / 2 + LABEL_GAP_PX,
-      top: y - lift - h - LABEL_GAP_PX,
-      bottom: y - lift + LABEL_GAP_PX,
-    });
+  for (const label of labels) {
+    const { id, x, y, w, h } = label;
+    const boxAt = (place: Place) => boxOf(label, place, LABEL_GAP_PX);
     const reach = Math.max(0, w / 2 - LINE_INSET_PX);
     const inSight =
       x > clear.left &&

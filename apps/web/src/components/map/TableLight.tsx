@@ -530,18 +530,12 @@ function run(
     paint(performance.now());
     drawn = true;
   };
-  // MapLibre rebuilds its style after losing its graphics or its workers, without custom layers
+  // until MapView has made a new map, and with it a new light
   const lost = () => {
     matrix = null;
     scene.clear();
   };
-  const restored = () => {
-    attach();
-    map.triggerRepaint();
-    wake();
-  };
   map.on("webglcontextlost", lost);
-  map.on("webglcontextrestored", restored);
   map.on("render", moved);
   map.on("move", wake);
   map.on("resize", wake);
@@ -635,7 +629,6 @@ function run(
     window.clearTimeout(look);
     map.off("render", moved);
     map.off("webglcontextlost", lost);
-    map.off("webglcontextrestored", restored);
     map.off("move", wake);
     map.off("resize", wake);
     if (map.style && map.getLayer(PROBE)) map.removeLayer(PROBE);

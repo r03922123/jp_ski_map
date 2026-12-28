@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import { DepartureRow } from "@/components/DepartureRow";
 import { lineColors } from "@/components/map/BusLinesLayer";
-import { SnowToday } from "@/components/SnowToday";
+import { SnowToday, useSnowTitle } from "@/components/SnowToday";
 import {
   type BusOption,
   busMapQuery,
@@ -74,6 +74,7 @@ export function RightNowHome({
   onPickDeparture?: (option: BusOption) => void;
 }) {
   const { locale, t } = useI18n();
+  const snowTitle = useSnowTitle();
   const {
     buses: busQuery,
     departAt,
@@ -271,13 +272,11 @@ export function RightNowHome({
       </section>
 
       <section
-        aria-label={t.todaysSnow}
+        aria-label={snowTitle}
         data-right-now-snow
         className="flex flex-col gap-1 max-md:group-data-[state=low]/sheet:hidden"
       >
-        <h2 className="m-0 text-[17px] leading-tight font-bold">
-          {t.todaysSnow}
-        </h2>
+        <h2 className="m-0 text-[17px] leading-tight font-bold">{snowTitle}</h2>
         <SnowToday
           resorts={resorts}
           rides={nextRides(busQuery.data, nowMs)}

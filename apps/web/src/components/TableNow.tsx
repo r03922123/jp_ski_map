@@ -19,7 +19,7 @@ import type { ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Projection } from "@/lib/projection";
 import type { ResortSnow } from "@/lib/snow-contract";
-import { isStale } from "@/lib/snow-source";
+import { isStale, isToday, readSource } from "@/lib/snow-source";
 import type { Sun } from "@/lib/table-light/now";
 import { span, valleyNow } from "@/lib/valley-now";
 import type { WeatherKind } from "@/lib/weather-ui";
@@ -67,6 +67,12 @@ export function TableNow({
   const old = (times: (string | null | undefined)[]) =>
     times.some((at) => isStale(at, now));
   const weatherOld = old([weatherAt]);
+  const reportedToday = snow.every(
+    (s) =>
+      s.newSnowCm === null ||
+      readSource(s.newSnowSource)?.kind !== "reported" ||
+      isToday(s.newSnowAsOf, now),
+  );
   // no sky is drawn that nobody reports
   const Sky =
     !v.kind || weatherOld
@@ -116,7 +122,11 @@ export function TableNow({
         {
           Icon: Snowflake,
           name:
-            v.newSnow?.reported === false ? t.mostNewSnowModel : t.mostNewSnow,
+            v.newSnow?.reported === false
+              ? t.mostNewSnowModel
+              : reportedToday
+                ? t.mostNewSnow
+                : t.mostNewSnowOld,
           value: !v.newSnow
             ? "—"
             : v.newSnow.reported

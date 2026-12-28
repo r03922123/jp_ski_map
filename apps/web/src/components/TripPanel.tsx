@@ -12,6 +12,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { SearchBox } from "@/components/SearchBox";
 import type { Coord, Suggestion } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { shownName } from "@/lib/place-name";
 import { kindFromSuggestion, type PlaceInput } from "@/lib/saved-places";
 
 /** A stop row: filled with a place, or an empty box waiting for typing or a map tap. */
@@ -118,6 +119,7 @@ export function TripPanel({
                       onFillStop(stop.key, {
                         id: s.id,
                         name: s.name,
+                        nameJa: s.nameJa,
                         coord: s.coord,
                         kind: kindFromSuggestion(s.kind),
                       });
@@ -161,15 +163,15 @@ function Row({
   /** T4: both directions, null at an end (disabled, not removed: it may hold focus) */
   move?: { up: (() => void) | null; down: (() => void) | null };
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const moveClass =
     "flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted";
   return (
     <li className="flex items-center gap-2 px-2 py-1 not-last:border-b">
       <StopBadge n={n} />
-      <span className="min-w-0 flex-1 truncate">
+      <span className="line-clamp-2 min-w-0 flex-1 break-words leading-4">
         <span className="sr-only">{label}: </span>
-        {place.name}
+        {shownName(place, locale, t)}
       </span>
       {move &&
         (
@@ -218,14 +220,15 @@ export function DestinationBox({
   onChoose: (place: Suggestion) => void;
   onClear: () => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <SearchBox
       ariaLabel={t.searchTo}
       // v1.18: fits the narrower box at 360 px ("Search a destination" needed 160 of 142)
       placeholder={t.whereTo}
       // typing is a draft: leaving without a pick puts the name back (BC-T1)
-      label={to?.name ?? null}
+      label={to && shownName(to, locale, t)}
+      labelId={to?.id}
       restoreOnBlur
       clearLabel={t.removeDestination}
       near={near}
