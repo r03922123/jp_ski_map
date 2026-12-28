@@ -130,6 +130,9 @@ describe("BusPanel trips with a change", () => {
     const trips = within(list()!);
     const row = trips.getByRole("button", { expanded: true });
     expect(row).toHaveTextContent("V2›V1");
+    expect(trips.getByText("Leave by").parentElement).toHaveTextContent(
+      "10:08",
+    );
     expect(row).toHaveTextContent("1 change");
     expect(row).toHaveTextContent("10:10 → 12:28");
     expect(row).toHaveTextContent("2 h 20 min total"); // from the 2 min walk to the 10:10
@@ -142,6 +145,22 @@ describe("BusPanel trips with a change", () => {
     fireEvent.click(row);
     expect(row).toHaveAttribute("aria-expanded", "false");
     expect(trips.queryByRole("list", { name: "Journey" })).toBeNull();
+  });
+
+  it("includes the date when the walk starts the previous evening in Hakuba", () => {
+    const night = structuredClone(viaHappo);
+    night.rides[0].departs.at = at("00:01");
+    renderPanel({ journeys: { status: "success", data: answer(night) } });
+    expect(screen.getByText("Leave by").parentElement).toHaveTextContent(
+      /Mar 19.*23:59/,
+    );
+  });
+
+  it("does not invent a walk when the time to the first stop is unknown", () => {
+    const unknown = structuredClone(viaHappo);
+    unknown.rides[0].walk.durationS = null;
+    renderPanel({ journeys: { status: "success", data: answer(unknown) } });
+    expect(screen.queryByText("Leave by")).toBeNull();
   });
 
   it("says how much of a change is on foot, at the slow end", () => {

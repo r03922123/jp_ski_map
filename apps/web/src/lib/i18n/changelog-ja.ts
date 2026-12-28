@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Leave by** shows when to start walking to the first stop on a selected bus trip.":
+    "バスの経路を選ぶと、最初のバス停に向けて歩き始める**出発の目安**が表示されます。",
   "**Bear paws on the parchment map**: the footprints that walk a shuttle line or a trip are now a bear's.":
     "**羊皮紙の地図にクマの足跡**：シャトルバスの路線や移動をたどる足跡が、クマの足跡になりました。",
   "**Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.":
