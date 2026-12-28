@@ -319,7 +319,7 @@ def resolve_place(place_id: str, at: Coord | None) -> Suggestion | None:
         found = nearby_photon(at, (), 10, radius_km=RESOLVE_RADIUS_KM)
     except UpstreamError as e:
         log.warning("photon resolve failed: %s", e)
-        return None
+        raise
     for p, value in found:
         if p.id == place_id:
             cat = _OSM_CATEGORY.get(value) or ("stays" if p.kind != "other" else None)
@@ -423,7 +423,13 @@ def _name_suggest(
     meaning = cascade.semantic_hits(query, limit) if len(hits) < limit else []
     local = [_from_hit(h) for h in hits]
     # Page order: lexical, then Photon, then Stage-2 reranked semantic hits.
-    extra = _photon_extra(query, limit, local) if use_photon else []
+    # Give any semantic matches a chance to pass the same checks as usual.
+    failure: UpstreamError | None = None
+    try:
+        extra = _photon_extra(query, limit, local) if use_photon else []
+    except UpstreamError as exc:
+        failure = exc
+        extra = []
     page = local + extra
     seen = {s.id for s in page}
 
@@ -455,6 +461,8 @@ def _name_suggest(
         for _, e in scored_semantic:
             page.append(_from_entry(e))
 
+    if not page and failure is not None:
+        raise failure
     result = page[:limit]
     # Cache local-complete or non-Photon pages; Photon queries already use photon._cache.
     if cache_key is not None and (not use_photon or len(local) >= MIN_LOCAL_HITS):
@@ -481,7 +489,7 @@ def _address_suggestions(
         gsi_hits = search_gsi(parsed, limit)
     except UpstreamError as e:
         log.warning("gsi address lookup failed: %s", e)
-        return []
+        raise
     return [
         Suggestion(
             id=f"gsi:{h.title}",
@@ -503,8 +511,10 @@ def _photon_extra(query: str, limit: int, local: list[Suggestion]) -> list[Sugge
         return []
     try:
         remote = search_photon(query, limit, timeout_s=SUGGEST_PHOTON_TIMEOUT_S)
-    except UpstreamError as e:  # Photon is optional here
+    except UpstreamError as e:
         log.warning("photon fallback failed: %s", e)
+        if not local:
+            raise
         return []
     return [
         s

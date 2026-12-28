@@ -190,6 +190,7 @@ def test_address_eval_100_cases(
         pass
 
     monkeypatch.setattr(address, "spend_upstream", _no_limit)
+    monkeypatch.setattr(photon, "spend_upstream", _no_limit)
     cases: list[dict[str, Any]] = json.loads(
         (Path(__file__).parent / "address_eval.json").read_text()
     )
