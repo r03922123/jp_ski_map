@@ -31,7 +31,11 @@ want=$(id_of "$url")
 # has been through Prepare (SPEC-api-contract, "Changing a format").
 previous=$(id_of "$domain")
 prepared=false
-if curl -fsS --max-time 30 "https://$domain/api/health" | grep -q '"contractVersion"'; then prepared=true; fi
+bypass=()
+if [[ -n ${VERCEL_AUTOMATION_BYPASS_SECRET:-} ]]; then
+  bypass=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+fi
+if curl -fsS --max-time 30 ${bypass[@]+"${bypass[@]}"} "https://$domain/api/health" | grep -q '"contractVersion"'; then prepared=true; fi
 
 vercel promote "$url" --yes
 {

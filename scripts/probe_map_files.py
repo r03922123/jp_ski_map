@@ -14,6 +14,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from deploy_complete import bypass
+from release_gate import tell_the_job_held_up
+
 FIRST_READ = 16_384
 TILES = 3
 MAP = Path(__file__).resolve().parents[1] / "apps/web/public/map"
@@ -57,12 +60,18 @@ def wrong(status: int, content_range: str | None, body: bytes, data: bytes, at: 
     return "" if body == data[at : at + n] else "other bytes than the committed file"
 
 
+class HeldUp(Exception):
+    """Vercel's firewall answered, so nothing is known about the file."""
+
+
 def ask(url: str, at: int, n: int) -> tuple[int, str | None, bytes]:
-    request = urllib.request.Request(url, headers={"Range": f"bytes={at}-{at + n - 1}"})
+    request = urllib.request.Request(url, headers=bypass() | {"Range": f"bytes={at}-{at + n - 1}"})
     try:
         with urllib.request.urlopen(request, timeout=30) as answer:
             return answer.status, answer.headers.get("Content-Range"), answer.read()
     except urllib.error.HTTPError as e:
+        if how := e.headers.get("x-vercel-mitigated"):
+            raise HeldUp(how) from e
         return e.code, None, b""
 
 
@@ -70,13 +79,21 @@ def main() -> int:
     origin = sys.argv[1].rstrip("/")
     files = sorted((Path(sys.argv[2]) if len(sys.argv) > 2 else MAP).glob("*.pmtiles"))
     bad = [] if files else ["no .pmtiles file to check"]
+    held_up = False
     for file in files:
         data = file.read_bytes()
         for at, n in [(0, FIRST_READ), *sampled(tile_ranges(data))]:
-            why = wrong(*ask(f"{origin}/map/{file.name}", at, n), data, at, n)
+            try:
+                why = wrong(*ask(f"{origin}/map/{file.name}", at, n), data, at, n)
+            except HeldUp as e:
+                held_up = True
+                print(f"{file.name} {at}+{n}: held up by Vercel's firewall ({e})")
+                continue
             print(f"{file.name} {at}+{n}: {why or 'ok'}")
             bad += [why] if why else []
-    return 1 if bad else 0
+    if held_up and not bad:
+        tell_the_job_held_up()
+    return 1 if bad or held_up else 0
 
 
 if __name__ == "__main__":
