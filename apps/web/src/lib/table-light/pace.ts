@@ -21,3 +21,23 @@ export function pacer(onLevel: (level: 1 | 2) => void): (ms: number) => void {
     onLevel(level as 1 | 2);
   };
 }
+
+/** Up to three frame samples per projection, stopping on the first recovery.
+ * A new projection changes the rendering load. Ordinary wakes do not. */
+export function recoveryBudget() {
+  const attempts = 3;
+  let left = attempts;
+  return {
+    take() {
+      if (!left) return false;
+      left--;
+      return true;
+    },
+    recovered() {
+      left = 0;
+    },
+    projectionChanged() {
+      left = attempts;
+    },
+  };
+}

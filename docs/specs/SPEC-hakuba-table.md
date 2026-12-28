@@ -281,7 +281,7 @@ and wide, such as 1600 × 500, may show the table at its left.)
   indicator. A Safari tab cannot draw under Safari's own bars (measured on iOS 27.3), so there they are the room's black.
 - **The light comes back.** Loading, or turning the phone, makes any device late for a moment, and the light then left
   for good. Now frames in the 0.6 s after a turn don't count, and when the light has given way it looks up to three
-  times, 4 s apart, whether frames are on time again. If they are it returns, once. A slow device stays without it.
+  times, 4 s apart, whether frames are on time again. If they are it returns once per projection. Changing the projection starts a fresh bounded check when the light has given way. A slow device stays without it.
 - **Labels** no longer fade behind a ridge: a name half gone reads as a fault. A small upright phone keeps more sky
   for them.
 
