@@ -6,28 +6,37 @@ test("production revision", async ({ request }) => {
   expect(response.ok()).toBeTruthy();
   const { buildId } = await response.json();
   console.log("production build", buildId);
-  expect(buildId).toBe("d88cda9e47eefa4a703d2b5626b8b5b29aee4c7c");
+  expect(buildId).toBe("e7bced28f64cbdcb7f7edffa4aa561b056f5cd4d");
 });
 
 for (const locale of ["en","ja"]) {
-  test(locale+" route error boundary",async ({page})=>{
-    const ja=locale==="ja";
-    await page.addInitScript(lang => localStorage.setItem("hakuba:locale", lang),ja?"en":"ja");
-    await page.goto("/changelog");
-    await expect(page.locator("html")).toHaveAttribute("lang",ja?"en":"ja");
-    await expect(page.locator("time").first()).toBeVisible();
-    // Simulate a formatter failure in this isolated browser only.
-    await page.evaluate(()=>{
-      Intl.DateTimeFormat=new Proxy(Intl.DateTimeFormat,{
-        construct(target,args) {
-          if(args[1]?.month==="long") throw new Error("simulated date formatter failure");
-          return Reflect.construct(target,args);
-        }
-      });
+  test(locale+" launch and keyboard replacement", async ({page})=>{
+    await page.addInitScript(lang => {
+      localStorage.setItem("hakuba:locale",lang);
+      localStorage.setItem("hakuba:table-look","flat");
+      localStorage.setItem("hakuba:table-seen","1");
+      Object.defineProperty(navigator,"permissions",{value:{query:async()=>({state:"prompt"})}});
+      Object.defineProperty(navigator,"geolocation",{value:{getCurrentPosition:()=> {
+        document.body.dataset.calls=String(Number(document.body.dataset.calls||0)+1);
+      }}});
+    },locale);
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang",locale);
+    const input=page.locator('input[type=search]:visible').first();
+    await expect(input).toBeVisible({timeout:20000});
+    await expect(input).toHaveAttribute("autocorrect","off");
+    await expect(input).toHaveAttribute("autocapitalize","none");
+    await expect(input).toHaveAttribute("spellcheck","false");
+    await input.fill("cortin");
+    await input.evaluate(el=>{
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(el,"Certain");
+      el.dispatchEvent(new InputEvent("input",{inputType:"insertReplacementText",bubbles:true}));
     });
-    await page.locator("[data-lang-toggle] button[aria-pressed=false]").click();
-    await expect(page.getByRole("heading",{name:ja?"問題が発生しました":"Something went wrong"})).toBeVisible();
-    await expect(page.getByRole("button",{name:ja?"もう一度":"Try again"})).toBeVisible();
-    console.log(await page.locator("main").innerText());
+    await page.getByRole("button",{name:/cortin/}).first().click({timeout:30000});
+    await expect(input).toHaveValue("cortin");
+    await input.press("Escape");
+    await expect(page.locator("body")).not.toHaveAttribute("data-calls",/./);
+    await page.getByRole("button",{name:locale==="ja"?"現在地を使用":"Use my location",exact:true}).first().click({timeout:30000});
+    await expect(page.locator("body")).toHaveAttribute("data-calls","1");
   });
 }
