@@ -174,20 +174,36 @@ export function SheetMap({
     [resorts, ski, whole],
   );
 
-  // the resort the page or its reader chose comes into the frame; closing its card moves nothing
+  // the resort the page or its reader chose comes into the frame; closing its card moves nothing,
+  // and a level button or key pressed before the ink arrives wins over the initial link
   const inkReady = lines !== undefined;
   const cameFrom = useRef(false);
+  const pendingResort = useRef<{ id: string | null; seen: string | null }>({
+    id: selectedId,
+    seen: selectedId,
+  });
+  if (pendingResort.current.seen !== selectedId) {
+    pendingResort.current = { id: selectedId, seen: selectedId };
+  }
   useEffect(() => {
-    if (!selectedId || !inkReady) return;
+    if (
+      !selectedId ||
+      pendingResort.current.id !== selectedId ||
+      !inkReady ||
+      !resorts.length
+    )
+      return;
+    pendingResort.current.id = null;
     if (window.innerWidth < PHONE)
       frameRef.current?.scrollIntoView({ block: "start" });
     go(resortView(selectedId, true), { jump: !cameFrom.current });
-  }, [selectedId, inkReady, go, resortView]);
+  }, [selectedId, inkReady, resorts.length, go, resortView]);
   useEffect(() => {
     cameFrom.current = true;
   }, []);
 
   const goTo = (to: Level) => {
+    pendingResort.current.id = null;
     if (to === "valley") return go(whole);
     const here = { x: view.x, y: view.y };
     const middle = resorts
@@ -221,6 +237,7 @@ export function SheetMap({
     else if (factor) nudge((v, f) => zoomAt(v, f, centreOf(f), factor));
     else if (e.key === "0") go(whole);
     else return;
+    pendingResort.current.id = null;
     e.preventDefault();
   };
 
