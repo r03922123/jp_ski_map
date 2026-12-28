@@ -62,6 +62,7 @@ import { useBackToClose } from "@/lib/back-close";
 import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
+import { quietPosition } from "@/lib/nav/proximity";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
 import { shownName, startName } from "@/lib/place-name";
@@ -132,18 +133,15 @@ export function MapShell() {
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator))
-      return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        if (isNearHakuba(at)) setHomeGeo(at); // elsewhere, the station's buses
-      },
-      () => {
-        // Denied or unavailable: RightNowHome falls back to Hakuba Station
-      },
-      { maximumAge: 120_000, timeout: 6_000 },
-    );
+    // Keep the station fallback unless permission was already granted.
+    let live = true;
+    void quietPosition().then((at) => {
+      if (live && at && isNearHakuba(at))
+        setHomeGeo((current) => current ?? at);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
   function locateMe() {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
