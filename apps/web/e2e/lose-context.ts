@@ -84,6 +84,17 @@ const apart = (page: Page, a: Buffer, b: Buffer) =>
 export async function survivesTheLoss(page: Page) {
   test.setTimeout(240_000); // two maps, each drawn on the CPU in CI
   await open(page);
+  // the map can load flat and take the table's view a second or two later: that move, coming
+  // after the picture below, would read as a camera that was lost
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          (window as unknown as DevWindow).__hakubaMap.getPitch(),
+        ),
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(0);
   // the ground alone: the light has a way back of its own, and the credits fold after 5 s
   await page.addStyleTag({
     content:
