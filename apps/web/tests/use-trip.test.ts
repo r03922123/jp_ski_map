@@ -28,6 +28,7 @@ const happo = {
 const happoPlace: PlaceInput = {
   id: happo.id,
   name: happo.name.en,
+  nameJa: happo.name.ja,
   coord: gondola,
   kind: "resort",
 };

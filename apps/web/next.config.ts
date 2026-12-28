@@ -10,7 +10,13 @@ const lanHosts = Object.values(networkInterfaces())
   .flat()
   .flatMap((i) => (i && i.family === "IPv4" && !i.internal ? [i.address] : []));
 
+// Names the service worker's app shell (public/sw.js). Kept in the environment, so the build's own
+// processes agree on it.
+process.env.HAKUBA_WEB_BUILD ??=
+  process.env.NODE_ENV === "production" ? Date.now().toString(36) : "dev";
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.HAKUBA_WEB_BUILD },
   /* config options here */
   devIndicators: false,
   allowedDevOrigins: ["127.0.0.1", ...lanHosts],

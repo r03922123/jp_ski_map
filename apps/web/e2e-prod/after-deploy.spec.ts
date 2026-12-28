@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./deployed";
 
 // Only after-deploy.config.ts runs this file: the staged build is asked by smoke.spec.ts.
 test("in Japanese, the page and a walk to a resort are Japanese", async ({

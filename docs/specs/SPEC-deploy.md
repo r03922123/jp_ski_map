@@ -637,6 +637,10 @@ What CI's `deploy` job does around a promotion. The job is also the lock: one at
    phone and a laptop, in English and Japanese.
 5. **A failure in step 4 rolls back first:** `scripts/rollback-vercel.sh` returns to the deployment noted in step 2, unless it
    never completed Prepare. The next green push to main deploys again, so fix main before it.
+   **Not when Vercel's firewall held the check up.** The checks on production send the bypass header, which keeps the bot
+   protection from challenging them, but Vercel still challenges what it takes for an attack. Such an answer carries
+   `x-vercel-mitigated`. When that explains every failed test, the job fails without a rollback: look by hand.
+   After a real rollback, set `DEPLOY_PAUSED=true` before anything else, then look for the cause.
 6. **The record.** `release-<commit>` is an artifact kept for 90 days: commit, deployment, two health reads, the time
    it completed, the deployment before, and `released`, `rolled back` or `failed`.
 

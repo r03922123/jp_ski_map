@@ -341,6 +341,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           STAGED_URL: ${{ steps.stage.outputs.url }}
         run: scripts/promote-vercel.sh "$STAGED_URL" "$PROD_DOMAIN"
       # The release gate (SPEC-deploy). Nothing below counts before `complete` passes.
@@ -350,25 +351,36 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           STAGED_URL: ${{ steps.stage.outputs.url }}
         run: >-
           python3 scripts/deploy_complete.py "https://$PROD_DOMAIN" "$STAGED_URL"
           --build "$GITHUB_SHA" --snapshot none --record "$RUNNER_TEMP/release.json"
       - name: The map's files arrive in parts, as committed
+        id: map_files
         if: steps.complete.outcome == 'success'
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: python3 scripts/probe_map_files.py "https://$PROD_DOMAIN"
       - name: Production on a phone and a laptop, in English and Japanese
+        id: browser
         if: steps.complete.outcome == 'success'
         working-directory: apps/web
         env:
           PROD_URL: https://${{ env.PROD_DOMAIN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/after-deploy.json
+        # the gate reads the report and decides, also when tests failed
         run: |
-          pnpm exec playwright test -c e2e-prod/after-deploy.config.ts --reporter=list,json
+          pnpm exec playwright test -c e2e-prod/after-deploy.config.ts --reporter=list,json || true
           python3 ../../scripts/release_gate.py after-deploy "$RUNNER_TEMP/after-deploy.json"
       - name: Roll back first when production fails after a complete deploy
         id: rollback
-        if: failure() && steps.complete.outcome == 'success'
+        # not when Vercel's firewall held the check up: that says nothing about the build
+        if: >-
+          failure() && steps.complete.outcome == 'success' && (
+          (steps.map_files.outcome == 'failure' && steps.map_files.outputs.held_up != 'true') ||
+          (steps.browser.outcome == 'failure' && steps.browser.outputs.held_up != 'true'))
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

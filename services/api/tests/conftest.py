@@ -45,7 +45,8 @@ def no_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) 
     once, instead of reaching a real service and passing or failing with that service's
     mood. An AssertionError, so no `except httpx.HTTPError` in the code swallows it. The
     name lookup is refused too: it would leave the machine, and when the name doesn't
-    resolve the code under test would handle that as an ordinary upstream failure."""
+    resolve the code under test would handle that as an ordinary upstream failure. Proxy
+    settings are dropped, so the refused address is the service's and not the proxy's."""
     if request.node.get_closest_marker("live"):
         return
 
@@ -55,5 +56,8 @@ def no_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) 
     def refuse_connect(_self: socket.socket, address: object) -> None:
         refuse(address)
 
+    for name in ("http_proxy", "https_proxy", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.upper(), raising=False)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
     monkeypatch.setattr(socket.socket, "connect", refuse_connect)

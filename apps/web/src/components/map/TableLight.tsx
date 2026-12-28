@@ -28,7 +28,7 @@ import {
   sunTowards,
   windKnown,
 } from "@/lib/table-light/now";
-import { LATE_MS, pacer } from "@/lib/table-light/pace";
+import { LATE_MS, pacer, recoveryBudget } from "@/lib/table-light/pace";
 import {
   createScene,
   seeded,
@@ -46,7 +46,6 @@ const REST_WAIT_MS = 5_000;
 const TURN_MS = 600;
 /** After giving way, the light looks this often, this many times, whether frames are on time again. */
 const LOOK_AGAIN_MS = 4_000;
-const LOOKS = 3;
 const LOOK_FRAMES = 40;
 const ALL_BUILT_M = 4_000;
 /** Left alone this long, the light comes to rest, so a map lying on a table costs nothing. */
@@ -95,6 +94,7 @@ export function TableLight({
     scene: TableScene;
     heights: Heights;
     wake(): void;
+    projectionChanged(): void;
     /** the sun has moved: only as long as the light takes to get there */
     follow(): void;
     phone: boolean;
@@ -135,6 +135,8 @@ export function TableLight({
   // it moves every minute, which is no hand on the table: the rest after one goes on
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new place of the sun
   useEffect(() => live.current?.follow(), [sun?.azimuthDeg, sun?.altitudeDeg]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new projection changes the rendering budget
+  useEffect(() => live.current?.projectionChanged(), [projection]);
   const blow = useRef<() => void>(() => {});
   blow.current = () => {
     if (!live.current) return;
@@ -315,6 +317,7 @@ function run(
   ready: (live: {
     scene: TableScene;
     wake(): void;
+    projectionChanged(): void;
     follow(): void;
     phone: boolean;
     ring(u: number, v: number): void;
@@ -371,8 +374,16 @@ function run(
   const sharp = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75);
   let ratio = sharp;
   let out = false;
-  let looks = LOOKS;
+  const budget = recoveryBudget();
+  let generation = 0;
   let look = 0;
+  const scheduleCheck = () => {
+    const current = ++generation;
+    window.clearTimeout(look);
+    look = window.setTimeout(() => {
+      if (budget.take()) lookAgain(current);
+    }, LOOK_AGAIN_MS);
+  };
   const giveWay = (level: 1 | 2) => {
     canvas.dataset.level = String(level);
     if (level === 1) {
@@ -385,16 +396,14 @@ function run(
     }
     // the frame guard judges the table as it is from here
     map.fire(LIGHT_CHANGED as "move");
-    window.clearTimeout(look);
-    if (looks > 0) look = window.setTimeout(lookAgain, LOOK_AGAIN_MS);
+    scheduleCheck();
   };
   let pace = pacer(giveWay);
   /** A page still loading made it late, not the device: back once, and for good if that holds. */
-  const lookAgain = () => {
-    looks--;
+  const lookAgain = (current: number) => {
     let [n, late, was] = [0, 0, 0];
     const watch = (now: number) => {
-      if (signal.aborted) return;
+      if (signal.aborted || generation !== current) return;
       if (was && now - was > LATE_MS) late++;
       was = now;
       if (++n < LOOK_FRAMES) {
@@ -402,10 +411,10 @@ function run(
         return;
       }
       if (late > 1) {
-        if (looks > 0) look = window.setTimeout(lookAgain, LOOK_AGAIN_MS);
+        scheduleCheck();
         return;
       }
-      looks = 0;
+      budget.recovered();
       ratio = sharp;
       out = false;
       scene.setPlain(false);
@@ -530,18 +539,12 @@ function run(
     paint(performance.now());
     drawn = true;
   };
-  // MapLibre rebuilds its style after losing its graphics or its workers, without custom layers
+  // until MapView has made a new map, and with it a new light
   const lost = () => {
     matrix = null;
     scene.clear();
   };
-  const restored = () => {
-    attach();
-    map.triggerRepaint();
-    wake();
-  };
   map.on("webglcontextlost", lost);
-  map.on("webglcontextrestored", restored);
   map.on("render", moved);
   map.on("move", wake);
   map.on("resize", wake);
@@ -620,6 +623,10 @@ function run(
     scene,
     wake,
     follow,
+    projectionChanged() {
+      budget.projectionChanged();
+      if (canvas.dataset.level) scheduleCheck();
+    },
     phone,
     ring(u, v) {
       if (still || out) return;
@@ -635,7 +642,6 @@ function run(
     window.clearTimeout(look);
     map.off("render", moved);
     map.off("webglcontextlost", lost);
-    map.off("webglcontextrestored", restored);
     map.off("move", wake);
     map.off("resize", wake);
     if (map.style && map.getLayer(PROBE)) map.removeLayer(PROBE);

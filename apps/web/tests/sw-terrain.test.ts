@@ -30,7 +30,7 @@ beforeEach(() => {
     add: async (url: string) => void saved.set(url, answers()),
   };
   const self = {
-    location: { origin: "http://h" },
+    location: { origin: "http://h", href: "http://h/sw.js" },
     addEventListener: (type: string, f: (e: object) => void) => {
       hears[type] = f;
     },
