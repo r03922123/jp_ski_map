@@ -58,6 +58,7 @@ export const en = {
 
   // Map controls & layers
   mapLayers: "Map layers",
+  parchmentMap: "Parchment map",
   layersOn: (n: number) => `${n} ${n === 1 ? "layer" : "layers"} on`,
   onTheMap: "On the map",
   mapLook: "Map look",
@@ -211,6 +212,8 @@ export const en = {
 
   // What a number is, said the same way everywhere (SPEC-snow-presentation)
   kindReported: "Reported",
+  // before a report's time: resorts revise their numbers during the day
+  kindUpdated: "Updated",
   kindModel: "Model estimate",
   kindForecast: "Forecast",
   olderThan90Min: "Older than 90 minutes",
@@ -403,12 +406,17 @@ export const en = {
   briefTitle: "Hakuba this morning",
   powderPick: "Powder Pick",
   noPick: "No pick today",
-  noPickWhy: (why: "too_few_reports" | "no_new_snow", n: number) =>
-    why === "no_new_snow"
-      ? "No resort reports new snow today"
-      : n === 0
-        ? "No resort has reported new snow yet today"
-        : `Only ${n} ${n === 1 ? "resort has" : "resorts have"} reported new snow so far today`,
+  noPickWhy: (
+    why: "too_few_reports" | "no_new_snow" | "only_closed",
+    n: number,
+  ) =>
+    why === "only_closed"
+      ? "Only closed resorts report new snow today"
+      : why === "no_new_snow"
+        ? "No resort reports new snow today"
+        : n === 0
+          ? "No resort has reported new snow yet today"
+          : `Only ${n} ${n === 1 ? "resort has" : "resorts have"} reported new snow so far today`,
   briefOrder: (n: number, total: number) =>
     `${n} of ${total} resorts have reported new snow today. Most new snow first; a tie goes to more lifts open.`,
   briefNumbers: {
@@ -521,6 +529,15 @@ export const en = {
       : "No more departures after this time today.",
   noneToResort: (free: boolean) =>
     `No ${free ? "free" : "more"} shuttles to this resort after this time.`,
+  withAChange: "With a change of bus",
+  changesCount: (n: number) => (n === 1 ? "1 change" : `${n} changes`),
+  changeHere: (time: string, stop: string) => `Change at ${stop}: ${time}`,
+  changeOnFoot: (time: string, stop: string, walk: string) =>
+    `Change: ${time}, with up to ${walk} on foot to ${stop}`,
+  findingChanges: "Looking for trips with a change…",
+  changesFailed: "Couldn't check trips with a change.",
+  noDirectToResort: (free: boolean) =>
+    `No direct ${free ? "free " : ""}shuttle to this resort after this time.`,
   noneToPlace: (free: boolean) =>
     `No ${free ? "free" : "direct"} shuttle to this place after this time.`,
   shuttlesToResorts: "Shuttles to resorts",
@@ -668,7 +685,13 @@ export const en = {
     "Find Hakuba Ski Map by jie-hong-lin in Claude’s directory. Sign in, add it and choose Try in chat. No server URL needed.",
   claudeTourNote:
     "For January 20, 2027, the scheduled trip above runs from 8:14 to 8:19 am JST. Check the timetable for your date.",
-  liveCamsOf: (resort: string) => `${resort} · Live Cams`,
+  liveCamsOf: (resort: string) => `${resort} · Webcams`,
+  camLiveNow: "Live now",
+  camConnecting: "Connecting to the camera…",
+  camUnavailable: "Can't get the picture right now",
+  camUnavailableHint:
+    "This camera isn't streaming, or it can't be reached from here.",
+  openCameraSource: "Open the source page ↗",
   cameraFeeds: "Camera feeds",
   openCamera: (name: string) => `Open ${name} ↗`,
   viaSource: (host: string) => `via ${host}`,

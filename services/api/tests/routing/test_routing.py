@@ -8,7 +8,9 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from hakuba_api.common import Coord
+from hakuba_api.bus.models import load_stops
+from hakuba_api.catalog import load_resorts
+from hakuba_api.common import Coord, in_service_area
 from hakuba_api.main import app
 from hakuba_api.routing.client import (
     NoRouteError,
@@ -134,11 +136,27 @@ def test_route_endpoint_maps_no_route_to_404(valhalla: respx.MockRouter, api: Te
 
     response = api.get(
         "/api/route",
-        params={"mode": "bus", "from": "36.7,137.8", "to": "35.68,139.76"},
+        params={"mode": "bus", "from": "36.7,137.8", "to": "36.75,137.76"},
     )
 
     assert response.status_code == 404
     assert response.json() == {"error": "no_route"}
+
+
+@pytest.mark.parametrize("place", ["36.6432,138.1887", "35.68,139.76"])  # Nagano, Tokyo stations
+@pytest.mark.parametrize("ends", [("from", "to"), ("to", "from")])
+def test_a_place_outside_the_valley_is_out_of_scope_and_never_routed(
+    valhalla: respx.MockRouter, api: TestClient, place: str, ends: tuple[str, str]
+) -> None:
+    route = valhalla.post("/route").respond(json=fixture("route_bus.json"))
+
+    outside, inside = ends
+    params = {"mode": "walk", outside: place, inside: "36.70153,137.84561"}
+    response = api.get("/api/route", params=params)
+
+    assert response.status_code == 404
+    assert (response.json()["error"], response.json()["code"]) == ("no_route", "OUT_OF_SCOPE")
+    assert not route.called
 
 
 def test_route_endpoint_maps_valhalla_down_to_503(
@@ -214,3 +232,10 @@ def test_matrix_unreachable_target_has_null_duration(
     cells = client.matrix("bus", Coord(lat=36.6987, lng=137.8617), targets)
 
     assert (cells[1].duration_s, cells[1].distance_m) == (None, None)
+
+
+def test_every_place_the_app_plans_with_is_in_scope() -> None:
+    stops = [s.coord for s in load_stops() if s.coord]
+    entrances = [p.coord for r in load_resorts() for p in r.access_points]
+
+    assert [c for c in [*stops, *entrances] if not in_service_area(c)] == []

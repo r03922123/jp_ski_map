@@ -376,7 +376,7 @@ test.describe("on a device that keeps up", () => {
     const legend = page.locator("[data-projection-legend]");
     await pick("snow");
     await expect(legend).toHaveAttribute("data-projection-legend", "snow");
-    await expect(legend).toContainText(/Reported|Model estimate/);
+    await expect(legend).toContainText(/Updated|Model estimate/);
     await expect(page.locator("[data-projected=snow]")).toHaveCount(10);
     for (const text of await page
       .locator("[data-projected=snow]")

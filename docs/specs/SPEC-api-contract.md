@@ -92,8 +92,13 @@ Ages count from `asOf`, the time the source reports, or from `fetchedAt` where i
 So three times are kept: `asOf` (a store's `reportedAt`), `fetchedAt` and `valueChangedAt`, when we first read this value
 rather than another. `valueChangedAt` shows what a restamp hides.
 
-**Agreed, not built:** a resort that restamps is marked so in config. Its new snow counts as today's only if stamped at or
-after that resort's cutoff, 06:00 by default. A figure above 0 stamped earlier is logged, not dropped in silence.
+**The cutoff.** These six are marked `restamps` in `snow/reported.py`. Their new snow, lifts and `status` count as
+today's only if stamped at or after the resort's `cutoff`, 06:00 in Japan by default; before that they are `null`. New
+snow above 0 stamped earlier is logged with its resort, amount and time. The depth stands until the next one.
+
+**Seen on 28 December 2026 at 00:21 in Japan:** all six carried 00:08 or 00:09 of the new day over yesterday's snowfall
+(Goryu 1 cm, Tsugaike 5, Norikura 5, Cortina 10), and Jigatake still listed two lifts as open. The other four kept the
+27th's morning time.
 
 ## Error codes
 

@@ -8,15 +8,21 @@ from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from hakuba_api import ratelimit
+from hakuba_api.bus.journeys import router as journeys_router
 from hakuba_api.bus.router import router as bus_router
 from hakuba_api.catalog import router as catalog_router
 from hakuba_api.common import Coord, UpstreamBusyError, UpstreamError
-from hakuba_api.contract import Contract, Health, current_contract, current_health
+from hakuba_api.contract import Contract, ErrorCode, Health, current_contract, current_health
 from hakuba_api.places.cascade import semantic_url
 from hakuba_api.places.router import router as places_router
 from hakuba_api.places.suggest import load_index
 from hakuba_api.ranking import router as ranking_router
-from hakuba_api.routing.client import NoRouteError, RoutingUnavailableError, ValhallaClient
+from hakuba_api.routing.client import (
+    NoRouteError,
+    OutOfScopeError,
+    RoutingUnavailableError,
+    ValhallaClient,
+)
 from hakuba_api.routing.router import get_valhalla
 from hakuba_api.routing.router import router as routing_router
 from hakuba_api.skiruns.router import router as skiruns_router
@@ -86,6 +92,7 @@ app.include_router(snow_router)
 app.include_router(weather_router)
 app.include_router(ranking_router)
 app.include_router(bus_router)
+app.include_router(journeys_router)
 app.include_router(skiruns_router)
 app.include_router(terrain_router)
 
@@ -128,6 +135,13 @@ def body_too_large(_: Request, __: BodyTooLargeError) -> JSONResponse:
 @app.exception_handler(NoRouteError)
 def no_route(_: Request, __: NoRouteError) -> JSONResponse:
     return JSONResponse({"error": "no_route"}, status_code=404)
+
+
+@app.exception_handler(OutOfScopeError)
+def out_of_scope(_: Request, exc: OutOfScopeError) -> JSONResponse:
+    """Still `no_route` for readers that know only that; `code` says why."""
+    body = {"error": "no_route", "code": ErrorCode.OUT_OF_SCOPE, "message": str(exc)}
+    return JSONResponse(body, status_code=404)
 
 
 @app.exception_handler(RoutingUnavailableError)

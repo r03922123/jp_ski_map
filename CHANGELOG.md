@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - **The MCP tools keep reports and estimates apart**: every snow figure has its value, source, times and whether it is reported or a model's. An estimate appears only where a report is missing, in a field of its own. `search_place` takes `near`, so "closest to my hotel" starts from the hotel ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).
+- **`/today` says which resorts are closed**, never makes one the Powder Pick, and marks reports over 90 minutes old. Report times now read "Updated", as resorts revise their numbers during the day.
+- **No made-up routes from outside the valley.** From Nagano Station the app used to route from the edge of the map; now it says there is no route.
+- **Nearest means the shortest walk.** Place search used to order by the straight line, which ignores the river and the few bridges.
 - **No bus times on a day without a published timetable.** The bus search used to show last season's times as "Expected". It now says there is no service and names the nearest service day. After the last bus the API names the next day's first one.
 - **Resorts rank by what they report.** A resort that hasn't reported its new snow or depth no longer gets a place from a model's estimate: it comes after the others, unranked. The API's `fresh_snow` sort, which mixed in a forecast, is removed.
 
