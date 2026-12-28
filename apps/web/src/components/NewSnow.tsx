@@ -51,7 +51,7 @@ export function useNewSnowName(): (
     headlineNewSnow(snow)?.reported ? t.newSnowToday : t.newSnow24h;
 }
 
-/** When a resort last reported, under its name: the time its page and its map label give too. */
+/** When a resort last updated its report, under its name: the time its page and its map label give too. */
 export function ReportTime({
   snow,
   now,
@@ -64,7 +64,7 @@ export function ReportTime({
   return (
     // in a narrow column the word gives way, never the time
     <span className="flex min-w-0 gap-1 text-[11px] leading-4 tracking-tight text-mute">
-      <span className="truncate">{t.kindReported}</span>
+      <span className="truncate">{t.kindUpdated}</span>
       <time dateTime={snow.asOf} className="shrink-0">
         {sourceTime(snow.asOf, now, locale)}
       </time>

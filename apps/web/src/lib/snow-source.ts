@@ -18,7 +18,7 @@ const SOURCES: Record<string, { kind: SourceKind; provider: string }> = {
 export const readSource = (source: string | null | undefined) =>
   (source && SOURCES[source]) || null;
 
-const STALE_MS = 90 * 60 * 1000;
+export const STALE_MS = 90 * 60 * 1000;
 
 /** Older than 90 minutes (DESIGN.md). Before the clock is read, after mount, nothing is. */
 export const isStale = (at: string | null | undefined, now: Date): boolean =>
