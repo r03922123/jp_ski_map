@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import type { Resort } from "@/lib/api";
 import { mirrorUrl } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
 import type { RoutePath } from "./BusInk";
@@ -13,13 +14,16 @@ import {
   useLiveLine,
   useLiveResorts,
   useLiveSnow,
+  useLiveTrip,
   useLiveWeather,
 } from "./live";
 import "./parchment.css";
 import { ParchmentReveal } from "./ParchmentReveal";
-import { thin, toSheet } from "./project";
-import { SheetMap, type Stop } from "./SheetMap";
+import { pointOf, thin, toSheet } from "./project";
+import { type DrawnTrip, SheetMap, type Stop } from "./SheetMap";
 import { parchmentWords } from "./strings";
+import { TripForm, TripWords } from "./TripWords";
+import { changesOf, legOf, type Shape, shapeOf } from "./trip";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const useReducedMotion = () =>
@@ -38,7 +42,7 @@ const labelOf = (resortId: string | null) =>
     `[data-parchment-resort="${CSS.escape(resortId ?? "")}"]`,
   );
 
-type Shape = RoutePath & { shapeId: string };
+const NO_RESORTS: Resort[] = [];
 const NO_STOPS: Stop[] = [];
 const NO_ROUTES: RoutePath[] = [];
 
@@ -76,9 +80,13 @@ function drawBuses(features: BusFeature[]) {
 export function ParchmentMap({
   initialOpen,
   initialResort,
+  initialFrom = null,
+  initialTo = null,
 }: {
   initialOpen: boolean;
   initialResort: string | null;
+  initialFrom?: string | null;
+  initialTo?: string | null;
 }) {
   const { locale, t } = useI18n();
   const words = parchmentWords(locale);
@@ -92,13 +100,32 @@ export function ParchmentMap({
   const [directionId, setDirectionId] = useState<string | null>(null);
   const line = useLiveLine(routeId);
 
+  const [chosenEnds, setEnds] = useState({ from: initialFrom, to: initialTo });
+  const [day, setDay] = useState<string | null>(null);
+
+  // the address is the view, to send or to reload
+  const mirror = (values: Record<string, string | null>) => {
+    const params = new URLSearchParams(window.location.search);
+    for (const [name, value] of Object.entries(values))
+      if (value) params.set(name, value);
+      else params.delete(name);
+    mirrorUrl(params.size ? `?${params}` : "");
+  };
   const select = (id: string | null) => {
     setSelectedId(id);
-    // the address is the view, to send or to reload
-    const params = new URLSearchParams(window.location.search);
-    if (id) params.set("resort", id);
-    else params.delete("resort");
-    mirrorUrl(params.size ? `?${params}` : "");
+    mirror({ resort: id });
+  };
+  // a trip or a line: choosing the one puts the other away
+  const chooseTrip = (from: string | null, to: string | null) => {
+    setEnds({ from, to });
+    setDay(null);
+    if (from && to) setRouteId(null);
+    mirror({ from, to });
+  };
+  const chooseLine = (id: string | null) => {
+    setDirectionId(null);
+    setRouteId(id);
+    if (id) chooseTrip(null, null);
   };
   const close = () => {
     const id = selectedId;
@@ -123,16 +150,65 @@ export function ParchmentMap({
     [weather.data],
   );
 
+  // an id the API doesn't know is no end of a trip
+  const known = (id: string | null) =>
+    resorts.data?.find((r) => r.id === id) ?? null;
+  const from = known(chosenEnds.from);
+  const to = chosenEnds.to === from?.id ? null : known(chosenEnds.to);
+  const [start, end] = [from && pointOf(from), to && pointOf(to)];
+  const trip = useLiveTrip(start && end ? { from: start, to: end } : null, day);
+  const rides = trip.data?.result.journeys[0]?.rides;
+  const drawnTrip = useMemo((): DrawnTrip | null => {
+    if (!rides || !drawn || !trip.data) return null;
+    const { lines } = trip.data;
+    return {
+      key: rides.map((r) => `${r.routeId} ${r.departs.at}`).join(),
+      behindResort:
+        initialResort !== null &&
+        chosenEnds.from === initialFrom &&
+        chosenEnds.to === initialTo,
+      rides: rides.map((r) => ({
+        line: r.routeId.toUpperCase(),
+        leg: legOf(
+          r,
+          lines.get(r.routeId) ?? null,
+          drawn.shapes,
+          (id) => drawn.stops.get(id)?.at,
+        ),
+      })),
+      waits: changesOf(rides).flatMap(({ ride, waitMin }) =>
+        ride.board.coord
+          ? [{ at: toSheet(ride.board.coord), text: words.wait(waitMin) }]
+          : [],
+      ),
+    };
+  }, [
+    rides,
+    trip.data,
+    drawn,
+    words,
+    chosenEnds,
+    initialResort,
+    initialFrom,
+    initialTo,
+  ]);
+  const tripLegs = useMemo(
+    () =>
+      drawnTrip?.rides.map((r) => r.leg) ??
+      // without the bus map no ride can be drawn, and the words say so
+      (buses.isError && rides ? rides.map(() => null) : null),
+    [drawnTrip, buses.isError, rides],
+  );
+
   const direction =
     line.data?.directions.find((d) => d.id === directionId) ??
     line.data?.directions[0] ??
     null;
   const chosen = useMemo(() => {
     if (!routeId || !drawn) return null;
-    const own = drawn.shapes.filter((s) => s.routeId === routeId);
     return (
-      own.find((s) => direction && s.shapeId.endsWith(`-${direction.id}`)) ??
-      own[0] ??
+      (direction && shapeOf(drawn.shapes, routeId, direction.id)) ??
+      drawn.shapes.find((s) => s.routeId === routeId) ??
       null
     );
   }, [drawn, routeId, direction]);
@@ -159,7 +235,11 @@ export function ParchmentMap({
     <main className={`pm-page ${display.variable} ${text.variable}`}>
       <ParchmentReveal
         initialOpen={initialOpen}
-        resort={initialResort}
+        keep={{
+          resort: initialResort,
+          from: initialFrom,
+          to: initialTo,
+        }}
         still={still}
       >
         {(fold) => (
@@ -169,6 +249,15 @@ export function ParchmentMap({
               <LanguageToggle compact />
               {fold}
             </header>
+            <TripForm
+              resorts={resorts.data ?? NO_RESORTS}
+              from={from?.id ?? null}
+              to={to?.id ?? null}
+              onChoose={chooseTrip}
+              trip={trip}
+              day={day}
+              onDay={setDay}
+            />
             <div className="pm-map">
               {snow.isError && (
                 <div role="alert" className="pm-alert">
@@ -186,6 +275,7 @@ export function ParchmentMap({
                   routes={drawn?.routes ?? NO_ROUTES}
                   chosen={chosen}
                   chosenStops={chosenStops}
+                  trip={drawnTrip}
                   stops={stopMarks}
                   still={still}
                 />
@@ -214,7 +304,20 @@ export function ParchmentMap({
                   onClose={close}
                 />
               ) : (
-                <p className="m-0 italic">{words.tapResort}</p>
+                !rides && <p className="m-0 italic">{words.tapResort}</p>
+              )}
+              {trip.data && rides && from && to && (
+                <>
+                  <TripWords
+                    data={trip.data}
+                    ends={[from, to]}
+                    legs={tripLegs}
+                    stopName={stopName}
+                  />
+                  {!still && tripLegs?.every((l) => l !== null) && (
+                    <p className="m-0 text-sm italic">{words.tripFootprints}</p>
+                  )}
+                </>
               )}
               <section aria-labelledby="parchment-lines">
                 <h2 id="parchment-lines" className="pm-section-title">
@@ -235,10 +338,9 @@ export function ParchmentMap({
                         data-parchment-route={r.routeId}
                         aria-pressed={r.routeId === routeId}
                         className="pm-chip"
-                        onClick={() => {
-                          setDirectionId(null);
-                          setRouteId(r.routeId === routeId ? null : r.routeId);
-                        }}
+                        onClick={() =>
+                          chooseLine(r.routeId === routeId ? null : r.routeId)
+                        }
                       >
                         {r.routeId.toUpperCase()}
                       </button>
