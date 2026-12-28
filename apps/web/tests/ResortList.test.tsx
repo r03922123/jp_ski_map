@@ -76,6 +76,16 @@ const skiDay = (night: number | null, day: number | null): SkiDay => {
     summitMaxC: null,
     source: snowCm === null ? null : "Open-Meteo model estimate",
     asOf: snowCm === null ? null : "2026-01-12T07:00:00+09:00",
+    estimates:
+      snowCm === null
+        ? []
+        : [
+            {
+              source: "Open-Meteo model estimate",
+              snowCm,
+              asOf: "2026-01-12T07:00:00+09:00",
+            },
+          ],
   });
   return {
     date: "2026-01-12",

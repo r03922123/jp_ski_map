@@ -148,7 +148,7 @@ export function MapControls({
         className="surface pointer-events-none! grid size-11 place-items-center rounded-full max-md:[@media(max-height:759px)]:hidden"
         data-rider-badge=""
       >
-        <Hero pose="idle" alt="Rider avatar" scale={1.5} />
+        <Hero pose="idle" alt={t.riderAvatar} scale={1.5} />
       </div>
       {/* v1.38: on a phone the map's buttons are one strip (globals.css) */}
       <div data-map-buttons className={cn("relative", menu.open && "z-10")}>
@@ -303,7 +303,7 @@ export function MapControls({
                     {t.view3D}
                   </button>
                   <div className="flex flex-1 rounded-xl bg-slate-100">
-                    {["Alpine", "Relief", "Sport"].map((name) => (
+                    {(["Alpine", "Relief", "Sport"] as const).map((name) => (
                       <button
                         key={name}
                         type="button"
@@ -311,7 +311,7 @@ export function MapControls({
                         onClick={() => onLayers({ style: name })}
                         className="min-h-11 flex-1 rounded-xl text-xs font-semibold aria-pressed:bg-white aria-pressed:text-primary"
                       >
-                        {name}
+                        {t.mapStyles[name]}
                       </button>
                     ))}
                   </div>
@@ -319,7 +319,7 @@ export function MapControls({
               </LayerGroup>
             </div>
             {/* the open menu would lie over the toggle under the buttons, so it takes it in */}
-            <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
+            <div className="flex shrink-0 items-center justify-between gap-2 whitespace-nowrap border-t px-3 py-1.5">
               <button
                 type="button"
                 onClick={menu.close}
@@ -327,13 +327,22 @@ export function MapControls({
               >
                 {t.closeWord}
               </button>
-              {/* a whole page load: that page keeps no map or trip of this one */}
-              <a
-                href="/parchment"
-                className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2"
-              >
-                {t.parchmentMap}
-              </a>
+              {/* side by side on the sheet, where they fit; the pop-up has room for one beside the languages */}
+              <div className="flex flex-col max-md:[@media(min-height:480px)]:flex-row max-md:[@media(min-height:480px)]:flex-wrap max-md:[@media(min-height:480px)]:gap-x-4">
+                {/* a whole page load: that page keeps no map or trip of this one */}
+                <a
+                  href="/parchment"
+                  className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2"
+                >
+                  {t.parchmentMap}
+                </a>
+                <a
+                  href="/changelog"
+                  className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2"
+                >
+                  {t.changelog}
+                </a>
+              </div>
               <LanguageToggle compact />
             </div>
           </fieldset>

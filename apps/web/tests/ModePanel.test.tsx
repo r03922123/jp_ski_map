@@ -211,6 +211,22 @@ describe("ModePanel", () => {
     expect(screen.getByText(/long walk/i)).toBeInTheDocument();
   });
 
+  it("goes from a long walk to the buses with one tap", () => {
+    const onModeChange = vi.fn();
+    renderPanel({
+      mode: "walk",
+      onModeChange,
+      busPanel: <div>Bus options</div>,
+      route: {
+        status: "success",
+        data: route({ mode: "walk", durationS: 50 * 60 }),
+      },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "See buses" }));
+    expect(onModeChange).toHaveBeenCalledWith("bus");
+  });
+
   // v1.26: the answer first, as in Google's route preview (owner's screenshot)
   const before = (a: HTMLElement, b: HTMLElement) =>
     Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

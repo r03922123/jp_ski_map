@@ -165,7 +165,7 @@ export function MorningBrief({
     );
   const noon = new Date(`${brief.day}T12:00:00+09:00`);
   const factsOf = (area: string) =>
-    cardFacts(area, resorts, brief.resorts, noon);
+    cardFacts(area, resorts, brief.resorts, noon, undefined, locale);
   const nameOf = (id: string) => {
     const resort = resorts.find((r) => r.id === id);
     return resort ? shortResortName(resort.name, locale) : id;
@@ -208,13 +208,14 @@ export function MorningBrief({
           src={MOUNTAINS[pick ?? VALLEY]?.src}
           className="block h-72 w-full object-cover object-[50%_35%]"
         />
-        <div className="absolute top-3 left-3">
+        {/* ends 12px before Share: the Japanese "no pick" is as wide as a phone */}
+        <div className="absolute top-3 right-17 left-3">
           {picked && (
             <p className="m-0 mb-2 w-fit rounded bg-[#050c16d9] px-2.5 py-1 font-bold text-[#7fefff]">
               {old ? t.briefOld.powderPick : t.powderPick}
             </p>
           )}
-          <h2 className="m-0 w-fit rounded bg-[#ffd9a6] px-3 py-1 text-2xl font-extrabold text-[#14181f]">
+          <h2 className="m-0 w-fit rounded bg-[#ffd9a6] px-3 py-1 text-2xl font-extrabold text-balance text-[#14181f] [word-break:auto-phrase]">
             {pick ? nameOf(pick) : old ? t.briefOld.noPick : t.noPick}
           </h2>
         </div>
@@ -280,10 +281,14 @@ export function MorningBrief({
       </ol>
       <div className="mt-5">{map}</div>
       <p className="mt-4 mb-0 text-[11px] text-[#a9bdd0]">
-        Runs and lifts © OpenStreetMap contributors, OpenSkiMap. Terrain
-        produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus
-        Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
-        European Union and ESA; all rights reserved.
+        {t.runsLiftsCredit} © OpenStreetMap contributors, OpenSkiMap.{" "}
+        {t.terrainCredit}{" "}
+        {/* the licence wants this sentence as it is, in every language */}
+        <span lang="en">
+          produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and ©
+          Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
+          the European Union and ESA; all rights reserved.
+        </span>
       </p>
     </article>
   );

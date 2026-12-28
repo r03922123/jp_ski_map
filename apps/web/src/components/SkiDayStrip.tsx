@@ -4,6 +4,11 @@ import { ConditionChip } from "@/components/ConditionChip";
 import { SourceLabel } from "@/components/SourceLabel";
 import type { ResortSkiDays, SkiDay, Surface } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import {
+  estimatesOf,
+  type SnowEstimate,
+  snowRange,
+} from "@/lib/snow-estimates";
 
 const clock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Tokyo",
@@ -16,6 +21,18 @@ const hhmm = (iso: string) => clock.format(new Date(iso));
 export const fmtSnow = (cm: number) =>
   Number.isInteger(cm) || cm >= 10 ? `${Math.round(cm)}` : cm.toFixed(1);
 
+/** "13–30", or "13" when the forecasts say the same; "—" for nothing known. */
+function fmtRange(range: { low: number; high: number } | null): string {
+  if (!range) return "—";
+  const [low, high] = [fmtSnow(range.low), fmtSnow(range.high)];
+  return `${low === high ? low : `${low}–${high}`} cm`;
+}
+
+const middle = (range: { low: number; high: number } | null) =>
+  range && (range.low + range.high) / 2;
+
+const sourceOf = (e: SnowEstimate) => ({ source: e.source, at: e.asOf });
+
 /** Below this a segment would be too thin to read its own number. */
 const MIN_SHARE = 0.34;
 
@@ -26,7 +43,8 @@ export function nightShare(night: number | null, day: number | null): number {
 }
 
 /**
- * One ski day in two segments, last night's snow and the day's, as wide as their snowfall;
+ * One ski day in two segments, last night's snow and the day's, as wide as their snowfall,
+ * each from the lowest forecast to the highest, with what each forecast says under them;
  * then its flags. The chip says what the surface is now, from a report.
  */
 export function SkiDayStrip({
@@ -46,14 +64,23 @@ export function SkiDayStrip({
     weekday: "short",
     day: "numeric",
   }).format(new Date(`${day.date}T00:00:00Z`));
-  const share = nightShare(day.overnight.snowCm, day.daytime.snowCm);
+  const share = nightShare(
+    middle(snowRange(day.overnight)),
+    middle(snowRange(day.daytime)),
+  );
   const segments = [
     { key: "overnight", label: t.overnight, s: day.overnight, share },
     { key: "daytime", label: t.daytime, s: day.daytime, share: 1 - share },
   ] as const;
-  const sameSource =
-    day.overnight.source === day.daytime.source &&
-    day.overnight.asOf === day.daytime.asOf;
+  const said = segments.map(({ key, label, s }) => ({
+    key,
+    label,
+    from: estimatesOf(s),
+  }));
+  // one forecast, read once, for both parts: named once
+  const only = new Set(
+    said.flatMap(({ from }) => from.map((e) => `${e.source} ${e.asOf}`)),
+  );
   return (
     <section data-ski-day={day.date}>
       <div className="flex items-center justify-between gap-2">
@@ -85,7 +112,7 @@ export function SkiDayStrip({
               {label}
             </p>
             <p className="m-0 text-2xl leading-tight font-extrabold tabular-nums">
-              {s.snowCm === null ? "—" : `${fmtSnow(s.snowCm)} cm`}
+              {fmtRange(snowRange(s))}
             </p>
             <p className="m-0 text-[13px] whitespace-nowrap tabular-nums">
               {hhmm(s.start)}–{hhmm(s.end)}
@@ -93,17 +120,23 @@ export function SkiDayStrip({
           </div>
         ))}
       </div>
-      {sameSource ? (
-        <SourceLabel source={day.overnight.source} at={day.overnight.asOf} />
+      {only.size === 1 ? (
+        <SourceLabel {...sourceOf(said.flatMap(({ from }) => from)[0])} />
       ) : (
-        segments.map(
-          ({ key, label, s }) =>
-            s.source && (
-              <div key={key} className="flex gap-1 text-[11px] text-mute">
-                <span>{label}:</span>
-                <SourceLabel source={s.source} at={s.asOf} />
-              </div>
-            ),
+        said.flatMap(({ key, label, from }) =>
+          from.map((e) => (
+            <div
+              key={`${key} ${e.source}`}
+              data-ski-day-estimate={key}
+              className="flex gap-1 text-[11px] text-mute"
+            >
+              <span className="whitespace-nowrap tabular-nums">
+                {label}
+                {from.length > 1 && ` ${fmtSnow(e.snowCm)} cm`}:
+              </span>
+              <SourceLabel {...sourceOf(e)} />
+            </div>
+          )),
         )
       )}
       {day.flags.length > 0 && (

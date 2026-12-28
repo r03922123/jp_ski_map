@@ -22,7 +22,7 @@ from hakuba_api.timing import timed
 GSI_URL = "https://msearch.gsi.go.jp/address-search/AddressSearch"
 GSI_TIMEOUT_S = 2.0
 
-_cache = TtlCache[str, list["GsiHit"]](ttl_s=24 * 3600)
+_cache = TtlCache[str, list["GsiHit"]]("places:gsi")
 
 _STRICT = ConfigDict(strict=True, allow_inf_nan=False)
 
@@ -289,8 +289,10 @@ def _gsi_queries(parsed: ParsedAddress) -> list[str]:
 
 def _fetch_gsi(query: str, timeout_s: float) -> list[GsiHit]:
     key = query.strip()
-    if (cached := _cache.get(key)) is not None:
-        return cached
+    return _cache.get_or_make(key, lambda: _ask_gsi(key, timeout_s))
+
+
+def _ask_gsi(key: str, timeout_s: float) -> list[GsiHit]:
     spend_upstream("gsi")
     try:
         with timed("gsi"):
@@ -315,9 +317,7 @@ def _fetch_gsi(query: str, timeout_s: float) -> list[GsiHit]:
         )
         for f in features
     ]
-    hits = [h for h in hits if in_hakuba(h.coord)]
-    _cache.set(key, hits)
-    return hits
+    return [h for h in hits if in_hakuba(h.coord)]
 
 
 def search_gsi(parsed: ParsedAddress, limit: int, timeout_s: float = GSI_TIMEOUT_S) -> list[GsiHit]:

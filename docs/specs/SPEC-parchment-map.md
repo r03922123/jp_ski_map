@@ -1,6 +1,6 @@
 # Spec: parchment-map
 
-> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (2026-12-27).
+> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (v1.3, 2026-12-28).
 
 `/parchment`: the valley as a 2D ink map on old paper, with the same live snow as the home page.
 
@@ -10,7 +10,8 @@
   nothing on the device, and refuses the copy the service worker hands out offline. When a refresh fails the old numbers go
   away and the page says so. The home page keeps its last answer for ten minutes, so the two can differ for that long.
 - **Nothing is written down here.** Resorts, stops, lines and their order come from `/api/resorts`, `/api/bus/map` and
-  `/api/bus/lines/{route_id}`. The label offsets are presentation only, and an unknown id gets the default one.
+  `/api/bus/lines/{route_id}`. The ink of the ground, lifts, runs and paths is open data made at build time (below), and
+  holds nothing that changes with the day.
 - **The home page's words.** The card uses its components (`HeroStat`, `LiftStatusBar`, `ResortStatus`, `SourceLabel`);
   `apps/web/tests/parchment.test.tsx` compares the two cards.
 - **Footprints are a drawing**, and the page says so: they never stand for a bus's position. They stop in a hidden tab and
@@ -19,16 +20,81 @@
   lettering or picture from any book or film. Fonts are in [DATA-LICENSES.md](../../DATA-LICENSES.md); everything else is
   drawn in code.
 
+- **Ink means a report.** Lifts and runs are darkest where most new snow was reported today. A resort without a report, with
+  only a model's estimate, or whose answer failed, stays pale and broken, and the key says that this doesn't mean no snow.
+  `snow-ink.ts` asks the same `headlineNewSnow` as the card, and every number stays in plain type with its source and time.
+- **Dark enough to read.** Shuttle lines, and the runs of a resort without a report, keep at least 3:1 against all three paper
+  colours. Only the other lines, while one is chosen, go below it. `apps/web/tests/parchment-ink.test.tsx` measures it.
+- **What it can't tell, it says**: which lifts are open, whether one may ski between two resorts today, winter routes, and
+  whatever OpenStreetMap lacks.
+
+## What is drawn
+
+`python -m hakuba_pipeline.parchment build` (in `pipeline/`) makes the files in `apps/web/src/components/parchment/ink/` from
+what is in the repo, without the network. `fetch` renews `data/parchment_osm.json`; run it only when the map data should
+change. `pipeline/tests/test_parchment.py` rebuilds the files and compares them.
+
+| Layer | From | From level |
+|---|---|---|
+| Lifts and runs, each its own line | `data/ski_lines.json` (OpenSkiMap) | valley; stations from area, names from resort |
+| Hachures: closer and heavier where steeper, always downhill | Copernicus GLO-30, the app's own terrain file | valley; a finer set near the ski areas from area |
+| Peaks, lakes, rivers, railway | OpenStreetMap | the main ones from valley, the rest from area |
+| Huts, trailheads, railway stations, summer trails with both ends named | OpenStreetMap | trails from valley, names from area |
+| Where the runs of two resorts meet | points the two resorts' runs share in `data/ski_lines.json` | area |
+| Walks between neighbouring bases, with their length | `data/bus/footpaths.json`, routed on OpenStreetMap | area; names from resort |
+| Shuttle stops and lines | the API, live | valley; names from resort |
+
+Nothing is joined up by hand. A path that can't be shown from the data is left out: the trailhead 大谷原登山口 is only a
+point, as no mapped path in the snapshot connects it.
+
+## A shuttle trip
+
+Two selects, From and To, hold the ten resorts. With both chosen the page asks `/api/bus/journeys` from now in Hakuba, and shows
+the first journey: each ride, the change stop and the wait. Choosing a trip puts a chosen line away, and the reverse.
+
+- **On the map** each ride has its own dash, ink and line name, and the change stop has the wait. `labels.ts` places both after
+  the resorts' names, so they cover none. All of it is there at once.
+- **A ride keeps to its road.** `trip.ts` takes the shape of the ride's `directionId` (`south` is not `south-via-jr`) and cuts it
+  between the two stops, by the line's own order of stops: a road passes some places twice. Without a shape or that order the
+  ride is only in words, which say so. Stops are never joined by a straight line.
+- **In words**, English and Japanese: each ride's line, stops, times, fare and source, the walks and the wait. They are called
+  timetable times, and a `road-estimate` an estimate. A walk between stops is a range, so its slow end is taken: the shorter wait.
+- **Fares are per ride, never a sum.** The operator allows a change within an hour of payment, for fares paid online only, and
+  "free with a pass" has conditions. The words say both and link to the operator's page.
+- **No trip says why**: an error (also without a network), a timetable awaiting review, no service that day, none left, or none
+  between the two. With none left the next service day is
+  one press away, from 08:00. The old trip goes as soon as another is asked for. A first bus that has left is said so.
+- **On a phone it is a trip or a resort's card**, since the card would cover the trip: opening the one closes the other. An
+  address with both shows the trip, which takes two choices to get back and the card one tap. On a wide screen both stay.
+- **Footprints** walk the whole trip twice with a longer pause at a change, then are gone. If a ride can't be drawn there are none.
+
+A road that leaves the sheet, as V1's does south of Jigatake, is cut at the sheet's edge.
+
+## Moving about
+
+The sheet is to scale with north up. Three levels (whole valley, area, resort) decide what is drawn and named; `labels.ts`
+places names so that none lies on another and leaves out what has no room. Drag, pinch, wheel, the buttons and the keys all
+work. On a phone the valley fills the frame, and a tap on a resort goes to it, above its card.
+
 ## Links
 
-- `?open=1` skips the unfolding. `?resort=<id>` opens that resort's card. They combine.
+- `?open=1` skips the unfolding. `?resort=<id>` opens that resort's card. `?from=<id>&to=<id>` shows the trip
+  between two resorts. They combine, and an unknown id is ignored. A page opened on a resort and a trip
+  shows the resort first, on a phone only the trip.
+- The buttons that open the map are a plain form to `?open=1` until the page's script is there, so an early press isn't lost.
 - The way in is "Parchment map" on the foot of the layers panel. It is a whole page load, so no map or trip state crosses.
 
 ## Weight
 
-At most 300 KB over the wire for what is this page's own: fonts (57 KB), its script and styles, and its API answers, of
-which the bus map is about 100 KB.
+At most 350 KB over the wire (gzip) for what is this page's own, on opening. Measured 2026-12-28 on a production build: about
+320 KB: the bus map 101, the hachures 82, the fonts 57, the lifts, runs and paths 33, and the rest is script, styles and the
+other API answers. The limit was 300 KB before the ground was drawn; the hachures are what goes over it. The finer ones (45 KB)
+come only with the area level.
+The shuttle trip added 5 KB of script, so about 325 KB (2026-12-28). A trip itself is some 3 KB, asked for only once both ends
+are chosen.
 
 ## Checks
 
-`apps/web/tests/parchment.test.tsx` and `apps/web/e2e/parchment.spec.ts`.
+`apps/web/tests/parchment.test.tsx`, `apps/web/tests/parchment-ink.test.tsx`, `apps/web/tests/parchment-trip.test.tsx` (the
+trip, with fixed API answers), `apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an emulated
+iPhone, 390 × 844, in CI's own iPhone check) and `pipeline/tests/test_parchment.py`.

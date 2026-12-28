@@ -1,0 +1,60 @@
+{
+  "task": "B6",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "registry",
+      "check": "Every model is in one registry that matches what the code runs",
+      "verifiedBy": "ml/search/tests/test_registry.py",
+      "passes": false
+    },
+    {
+      "id": "production-only",
+      "check": "The server loads only stage production",
+      "verifiedBy": "ml/search/tests/test_artefact.py",
+      "passes": false
+    },
+    {
+      "id": "promotion",
+      "check": "A model without a won blind report or on dirty data can't be production",
+      "verifiedBy": "ml/search/tests/test_registry.py",
+      "passes": false
+    },
+    {
+      "id": "external-llms",
+      "check": "Agent, judge and tiebreaker versions are listed, and a new one needs the gate",
+      "verifiedBy": "ml/search/tests/test_registry.py",
+      "passes": false
+    },
+    {
+      "id": "one-artefact",
+      "check": "The eval and the server load the reranker with one function that refuses any change",
+      "verifiedBy": "ml/search/tests/test_artefact.py",
+      "passes": false
+    },
+    {
+      "id": "parity-code",
+      "check": "Both paths give identical scores with stand-in weights",
+      "verifiedBy": "ml/search/tests/test_artefact.py",
+      "passes": false
+    },
+    {
+      "id": "parity-real",
+      "check": "0 questions differ on the real weights and a blind set",
+      "verifiedBy": "owner: hakuba_search.artefact parity",
+      "passes": false
+    },
+    {
+      "id": "strongest-baseline",
+      "check": "Judge and tiebreaker have a blind baseline from the strongest model",
+      "verifiedBy": "owner: paid or Mac run",
+      "passes": false
+    },
+    {
+      "id": "judge-pinned",
+      "check": "The judge model is pinned and calibrated on human labels",
+      "verifiedBy": "services/mcp/evals/graders.py",
+      "passes": false
+    }
+  ]
+}

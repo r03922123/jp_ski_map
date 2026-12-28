@@ -131,7 +131,7 @@ def main() -> None:
     blindsets.refuse_sealed(EVALS / args.cases)
     cases = json.loads((EVALS / args.cases).read_text())["cases"]
     emb: Embedder | HybridSearcher = Embedder(entries, BASE_MODEL)
-    if args.scorer == "cross":  # v1.9's Platt fit on eval_dev, as in evaluate.py
+    if args.scorer == "cross":  # December's loose parts, not an artefact
         emb = HybridSearcher(entries, emb, CrossEncoderWrapper(), DEFAULT_PLATT, recall_k=DEPTH)
     rows = candidates(cases, emb)
     lexical = score(rows, index, None)

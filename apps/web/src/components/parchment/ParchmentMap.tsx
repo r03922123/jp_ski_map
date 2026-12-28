@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import type { Resort } from "@/lib/api";
 import { mirrorUrl } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
-import { FootprintRouteLayer, type RoutePath } from "./FootprintRouteLayer";
+import type { RoutePath } from "./BusInk";
 import { display, text } from "./fonts";
 import { InkDetailCard } from "./InkDetailCard";
 import {
@@ -13,23 +14,28 @@ import {
   useLiveLine,
   useLiveResorts,
   useLiveSnow,
+  useLiveTrip,
   useLiveWeather,
 } from "./live";
 import "./parchment.css";
 import { ParchmentReveal } from "./ParchmentReveal";
-import { type Point, pointOf, projector, thin } from "./project";
+import { pointOf, thin, toSheet } from "./project";
+import { type DrawnTrip, SheetMap, type Stop } from "./SheetMap";
 import { parchmentWords } from "./strings";
-import { ValleySvgMap } from "./ValleySvgMap";
+import { TripForm, TripWords } from "./TripWords";
+import { changesOf, legOf, type Shape, shapeOf } from "./trip";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
-const useReducedMotion = () =>
+/** Where the card lies over the map's lower half (parchment.css). */
+const PHONE = "(width < 48rem)";
+const useMedia = (media: string) =>
   useSyncExternalStore(
     (changed) => {
-      const query = window.matchMedia(REDUCED);
+      const query = window.matchMedia(media);
       query.addEventListener("change", changed);
       return () => query.removeEventListener("change", changed);
     },
-    () => window.matchMedia(REDUCED).matches,
+    () => window.matchMedia(media).matches,
     () => false,
   );
 
@@ -45,15 +51,14 @@ const showMap = (still: boolean) =>
     behavior: still ? "auto" : "smooth",
   });
 
-type Shape = RoutePath & { shapeId: string };
+const NO_RESORTS: Resort[] = [];
+const NO_STOPS: Stop[] = [];
+const NO_ROUTES: RoutePath[] = [];
 
 /** The bus map's lines and stops on the sheet. */
-function drawBuses(
-  features: BusFeature[],
-  toSheet: (c: { lat: number; lng: number }) => Point,
-) {
+function drawBuses(features: BusFeature[]) {
   const shapes: Shape[] = [];
-  const stops = new Map<string, { at: Point; name: string; nameJa: string }>();
+  const stops = new Map<string, Stop>();
   for (const { geometry, properties: p } of features) {
     if (geometry.type === "LineString" && p.routeId && p.shapeId)
       shapes.push({
@@ -67,6 +72,7 @@ function drawBuses(
       const [lng, lat] = geometry.coordinates;
       const name = p.name ?? p.stopId;
       stops.set(p.stopId, {
+        id: p.stopId,
         at: toSheet({ lat, lng }),
         name,
         nameJa: p.nameJa || name,
@@ -83,13 +89,18 @@ function drawBuses(
 export function ParchmentMap({
   initialOpen,
   initialResort,
+  initialFrom = null,
+  initialTo = null,
 }: {
   initialOpen: boolean;
   initialResort: string | null;
+  initialFrom?: string | null;
+  initialTo?: string | null;
 }) {
   const { locale, t } = useI18n();
   const words = parchmentWords(locale);
-  const still = useReducedMotion();
+  const still = useMedia(REDUCED);
+  const phone = useMedia(PHONE);
   const resorts = useLiveResorts();
   const snow = useLiveSnow();
   const weather = useLiveWeather();
@@ -99,13 +110,47 @@ export function ParchmentMap({
   const [directionId, setDirectionId] = useState<string | null>(null);
   const line = useLiveLine(routeId);
 
-  const select = (id: string | null) => {
-    setSelectedId(id);
-    // the address is the view, to send or to reload
+  const [chosenEnds, setEnds] = useState({ from: initialFrom, to: initialTo });
+  // how often the page itself put the trip away: each time From and To are new boxes
+  const [cleared, setCleared] = useState(0);
+  const [day, setDay] = useState<string | null>(null);
+  // still the trip of the address, or one that was asked for on the page
+  const [asOpened, setAsOpened] = useState(true);
+
+  // the address is the view, to send or to reload
+  const mirror = (values: Record<string, string | null>) => {
     const params = new URLSearchParams(window.location.search);
-    if (id) params.set("resort", id);
-    else params.delete("resort");
+    for (const [name, value] of Object.entries(values))
+      if (value) params.set(name, value);
+      else params.delete(name);
     mirrorUrl(params.size ? `?${params}` : "");
+  };
+  // on a phone a card would cover the trip, so there it is one or the other
+  const select = (id: string | null) => {
+    if (id && tripFirst) clearTrip();
+    setSelectedId(id);
+    mirror({ resort: id });
+  };
+  // a trip or a line: choosing the one puts the other away
+  const chooseTrip = (from: string | null, to: string | null) => {
+    setEnds({ from, to });
+    setDay(null);
+    setAsOpened(false);
+    if (from && to) setRouteId(null);
+    mirror({ from, to });
+    if (phone && ((from && to) || tripFirst)) {
+      setSelectedId(null);
+      mirror({ resort: null });
+    }
+  };
+  const clearTrip = () => {
+    chooseTrip(null, null);
+    setCleared((n) => n + 1);
+  };
+  const chooseLine = (id: string | null) => {
+    setDirectionId(null);
+    setRouteId(id);
+    if (id) clearTrip();
   };
   const close = () => {
     const id = selectedId;
@@ -113,14 +158,13 @@ export function ParchmentMap({
     requestAnimationFrame(() => labelOf(id)?.focus({ preventScroll: true }));
   };
 
-  const toSheet = useMemo(() => {
-    const coords = resorts.data?.flatMap((r) => pointOf(r) ?? []) ?? [];
-    return coords.length ? projector(coords) : null;
-  }, [resorts.data]);
   const drawn = useMemo(
-    () =>
-      toSheet && buses.data ? drawBuses(buses.data.features, toSheet) : null,
-    [buses.data, toSheet],
+    () => (buses.data ? drawBuses(buses.data.features) : null),
+    [buses.data],
+  );
+  const stopMarks = useMemo(
+    () => (drawn ? [...drawn.stops.values()] : NO_STOPS),
+    [drawn],
   );
   const snowByResort = useMemo(
     () => new Map(snow.data?.map((s) => [s.resortId, s])),
@@ -131,16 +175,56 @@ export function ParchmentMap({
     [weather.data],
   );
 
+  // an id the API doesn't know is no end of a trip
+  const known = (id: string | null) =>
+    resorts.data?.find((r) => r.id === id) ?? null;
+  const from = known(chosenEnds.from);
+  const to = chosenEnds.to === from?.id ? null : known(chosenEnds.to);
+  // an address can hold a trip and a resort: on a phone the trip is shown
+  const tripFirst = phone && from !== null && to !== null;
+  const openedOnResort = known(initialResort) !== null && !tripFirst;
+  const [start, end] = [from && pointOf(from), to && pointOf(to)];
+  const trip = useLiveTrip(start && end ? { from: start, to: end } : null, day);
+  const rides = trip.data?.result.journeys[0]?.rides;
+  const drawnTrip = useMemo((): DrawnTrip | null => {
+    if (!rides || !drawn || !trip.data) return null;
+    const { lines } = trip.data;
+    return {
+      key: rides.map((r) => `${r.routeId} ${r.departs.at}`).join(),
+      behindResort: asOpened && openedOnResort,
+      rides: rides.map((r) => ({
+        line: r.routeId.toUpperCase(),
+        leg: legOf(
+          r,
+          lines.get(r.routeId) ?? null,
+          drawn.shapes,
+          (id) => drawn.stops.get(id)?.at,
+        ),
+      })),
+      waits: changesOf(rides).flatMap(({ ride, waitMin }) =>
+        ride.board.coord
+          ? [{ at: toSheet(ride.board.coord), text: words.wait(waitMin) }]
+          : [],
+      ),
+    };
+  }, [rides, trip.data, drawn, words, asOpened, openedOnResort]);
+  const tripLegs = useMemo(
+    () =>
+      drawnTrip?.rides.map((r) => r.leg) ??
+      // without the bus map no ride can be drawn, and the words say so
+      (buses.isError && rides ? rides.map(() => null) : null),
+    [drawnTrip, buses.isError, rides],
+  );
+
   const direction =
     line.data?.directions.find((d) => d.id === directionId) ??
     line.data?.directions[0] ??
     null;
   const chosen = useMemo(() => {
     if (!routeId || !drawn) return null;
-    const own = drawn.shapes.filter((s) => s.routeId === routeId);
     return (
-      own.find((s) => direction && s.shapeId.endsWith(`-${direction.id}`)) ??
-      own[0] ??
+      (direction && shapeOf(drawn.shapes, routeId, direction.id)) ??
+      drawn.shapes.find((s) => s.routeId === routeId) ??
       null
     );
   }, [drawn, routeId, direction]);
@@ -156,13 +240,7 @@ export function ParchmentMap({
     return (locale === "ja" ? known?.nameJa : known?.name) ?? s.name;
   };
 
-  const selected = resorts.data?.find((r) => r.id === selectedId);
-  const shownId = selected?.id ?? null;
-  // on a phone the card covers the lower half: the resort it is about stays above it
-  useEffect(() => {
-    // braces: a new Chrome's scrollIntoView returns a promise, which React would call as a cleanup
-    labelOf(shownId)?.scrollIntoView({ block: "nearest" });
-  }, [shownId]);
+  const selected = tripFirst ? null : known(selectedId);
   const again = (retry: () => void) => (
     <button type="button" className="pm-quiet" onClick={retry}>
       {t.tryAgain}
@@ -171,7 +249,15 @@ export function ParchmentMap({
 
   return (
     <main className={`pm-page ${display.variable} ${text.variable}`}>
-      <ParchmentReveal initialOpen={initialOpen} still={still}>
+      <ParchmentReveal
+        initialOpen={initialOpen}
+        keep={{
+          resort: initialResort,
+          from: initialFrom,
+          to: initialTo,
+        }}
+        still={still}
+      >
         {(fold) => (
           <div className="pm-layout" data-card={!!selected || undefined}>
             <header className="pm-header">
@@ -179,31 +265,40 @@ export function ParchmentMap({
               <LanguageToggle compact />
               {fold}
             </header>
+            <TripForm
+              resorts={resorts.data ?? NO_RESORTS}
+              from={from?.id ?? null}
+              to={to?.id ?? null}
+              onChoose={chooseTrip}
+              cleared={cleared}
+              trip={trip}
+              day={day}
+              onDay={(next) => {
+                setDay(next);
+                setAsOpened(false);
+              }}
+            />
             <div className="pm-map">
               {snow.isError && (
                 <div role="alert" className="pm-alert">
                   {t.briefFailed} {again(snow.refetch)}
                 </div>
               )}
-              {resorts.data && toSheet ? (
-                <ValleySvgMap
+              {resorts.data ? (
+                <SheetMap
                   resorts={resorts.data}
-                  toSheet={toSheet}
                   snowByResort={snowByResort}
                   snowWaiting={snow.isPending}
                   weatherByResort={weatherByResort}
                   selectedId={selected?.id ?? null}
                   onSelect={select}
-                >
-                  {drawn && (
-                    <FootprintRouteLayer
-                      routes={drawn.routes}
-                      chosen={chosen}
-                      stops={chosenStops}
-                      still={still}
-                    />
-                  )}
-                </ValleySvgMap>
+                  routes={drawn?.routes ?? NO_ROUTES}
+                  chosen={chosen}
+                  chosenStops={chosenStops}
+                  trip={drawnTrip}
+                  stops={stopMarks}
+                  still={still}
+                />
               ) : (
                 <div className="pm-sheet">
                   <div className="absolute inset-0 grid place-content-center p-8 text-center">
@@ -229,7 +324,20 @@ export function ParchmentMap({
                   onClose={close}
                 />
               ) : (
-                <p className="m-0 italic">{words.tapResort}</p>
+                !rides && <p className="m-0 italic">{words.tapResort}</p>
+              )}
+              {trip.data && rides && from && to && (
+                <>
+                  <TripWords
+                    data={trip.data}
+                    ends={[from, to]}
+                    legs={tripLegs}
+                    stopName={stopName}
+                  />
+                  {!still && tripLegs?.every((l) => l !== null) && (
+                    <p className="m-0 text-sm italic">{words.tripFootprints}</p>
+                  )}
+                </>
               )}
               <section aria-labelledby="parchment-lines">
                 <h2 id="parchment-lines" className="pm-section-title">
@@ -251,8 +359,7 @@ export function ParchmentMap({
                         aria-pressed={r.routeId === routeId}
                         className="pm-chip"
                         onClick={() => {
-                          setDirectionId(null);
-                          setRouteId(r.routeId === routeId ? null : r.routeId);
+                          chooseLine(r.routeId === routeId ? null : r.routeId);
                           if (r.routeId !== routeId) showMap(still);
                         }}
                       >
@@ -318,6 +425,16 @@ export function ParchmentMap({
                   </div>
                 )}
               </section>
+              <section aria-labelledby="parchment-blind">
+                <h2 id="parchment-blind" className="pm-section-title">
+                  {words.blind}
+                </h2>
+                <ul data-blind-spots className="m-0 list-disc pl-5 text-[15px]">
+                  {words.blindSpots.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </section>
             </div>
             <footer className="pm-footer">
               {/* a whole page load: the two pages share no state */}
@@ -331,6 +448,22 @@ export function ParchmentMap({
                 Snow: hakubavalley.com, Weathernews · Weather data by
                 Open-Meteo.com · Places and roads © OpenStreetMap contributors,
                 Overture Maps Foundation, © Foursquare Labs, Inc.
+              </p>
+              <p data-ink-credits className="m-0">
+                Runs and lifts:{" "}
+                <a href="https://openskimap.org">OpenSkiMap.org</a> /
+                OpenSkiData. Peaks, water, huts, trails and runs:{" "}
+                <a href="https://www.openstreetmap.org/copyright">
+                  © OpenStreetMap contributors (ODbL)
+                </a>
+                . Slopes: produced using Copernicus WorldDEM-30 © DLR e.V.
+                2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
+                under COPERNICUS by the European Union and ESA; all rights
+                reserved (
+                <a href="https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md#terrain">
+                  licences
+                </a>
+                ).
               </p>
             </footer>
           </div>

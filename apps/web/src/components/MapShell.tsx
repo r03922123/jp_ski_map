@@ -62,6 +62,7 @@ import { useBackToClose } from "@/lib/back-close";
 import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
+import { quietPosition } from "@/lib/nav/proximity";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
 import { shownName, startName } from "@/lib/place-name";
@@ -113,6 +114,7 @@ export function MapShell() {
   const [tiles, setTiles] = useState(false);
   const [noGraphics, setNoGraphics] = useState(false);
   const [routeSetup, setRouteSetup] = useState(false);
+  const [tablePicks, setTablePicks] = useState(0);
   const [explorePlace, setExplorePlace] = useState<Suggestion | null>(null);
   const [searchCategory, setSearchCategory] = useState<SearchCategory | null>(
     null,
@@ -133,18 +135,15 @@ export function MapShell() {
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator))
-      return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        if (isNearHakuba(at)) setHomeGeo(at); // elsewhere, the station's buses
-      },
-      () => {
-        // Denied or unavailable: RightNowHome falls back to Hakuba Station
-      },
-      { maximumAge: 120_000, timeout: 6_000 },
-    );
+    // Keep the station fallback unless permission was already granted.
+    let live = true;
+    void quietPosition().then((at) => {
+      if (live && at && isNearHakuba(at))
+        setHomeGeo((current) => current ?? at);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
   function locateMe() {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
@@ -576,9 +575,9 @@ export function MapShell() {
   });
   // the search panel's resort line opens that resort's page, which takes the focus; the line
   // is not there while a phone's card is open, and has the focus back when it closes
-  const openedFromLine = useRef(false);
+  const openedFrom = useRef<"line" | "panel" | null>(null);
   const openFromLine = (id: string) => {
-    openedFromLine.current = true;
+    openedFrom.current = "line";
     card.openResort(id, true);
   };
   /** What a searched or start place that is a resort says of it, found by id or by name. */
@@ -636,10 +635,13 @@ export function MapShell() {
   // phones (v1.38): what is open below needs the room, so the top gives up what can wait
   const cardOpen = card.view !== null;
   useEffect(() => {
-    if (cardOpen || !openedFromLine.current) return;
-    openedFromLine.current = false;
+    const from = openedFrom.current;
+    if (cardOpen || !from) return;
+    openedFrom.current = null;
     document
-      .querySelector<HTMLElement>("[data-place-card-resort]")
+      .querySelector<HTMLElement>(
+        from === "line" ? "[data-place-card-resort]" : "[data-region-back]",
+      )
       ?.focus({ preventScroll: true });
   }, [cardOpen]);
   const quietTop = !atHome || cardOpen || explorePlace !== null;
@@ -739,6 +741,12 @@ export function MapShell() {
       document.activeElement?.closest("[data-sheet], [data-guide-button]") !=
       null;
     setFolded(true);
+  };
+  /** From the list or the search: looked at on the table, not under the panel. */
+  const openOnTable = (id: string) => {
+    foldAway();
+    openedFrom.current = "panel";
+    card.openResort(id, true);
   };
   const fold = () => {
     foldAway();
@@ -896,7 +904,8 @@ export function MapShell() {
                       ? shownName(explorePlace, locale, t)
                       : startName(searchLabel, fromPlace, locale, t)
                   }
-                  labelId={explorePlace?.id}
+                  // a resort opened on the table leaves the box as it was, without its name
+                  labelId={explorePlace?.id ?? `table-pick-${tablePicks}`}
                   onSelect={(place) => {
                     setMapEndpoint(null);
                     if (routeSetup || showToBox || destinationLoading) {
@@ -904,6 +913,10 @@ export function MapShell() {
                         type: "startSet",
                         start: { by: "search", place },
                       });
+                    } else if (mayFold && known(place.id)) {
+                      openOnTable(place.id);
+                      setTablePicks((n) => n + 1);
+                      return;
                     } else {
                       setExplorePlace(place);
                     }
@@ -1071,11 +1084,7 @@ export function MapShell() {
                 origin={homeStart.coord}
                 from={homeGeo ? "here" : hotel ? "hotel" : "station"}
                 resorts={resorts.data ?? []}
-                onSelectResort={(id) => {
-                  // the resort is looked at on the table, not under the list
-                  foldAway();
-                  card.openResort(id, true);
-                }}
+                onSelectResort={openOnTable}
                 onOpenBus={busFromHome}
                 onPickDeparture={(opt) => {
                   busFromHome();
@@ -1100,8 +1109,10 @@ export function MapShell() {
                   <>
                     {meeting && meeting.name === toPlace?.name && (
                       <p className="text-sm font-semibold text-primary">
-                        Meet {meeting.at.replace("T", " · ")} JST ·{" "}
-                        {meeting.name}
+                        {t.meetLine(
+                          meeting.at.replace("T", " · "),
+                          meeting.name,
+                        )}
                       </p>
                     )}
                     {mode === "bus" && canSwap && !showNight && (

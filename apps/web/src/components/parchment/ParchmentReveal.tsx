@@ -11,10 +11,13 @@ type State = "blank" | "inking" | "open";
 /** The blank parchment and its oath; then the map, as ink coming through; then blank again. */
 export function ParchmentReveal({
   initialOpen,
+  keep,
   still,
   children,
 }: {
   initialOpen: boolean;
+  /** the rest of the address, to keep when the page is asked for again */
+  keep: Record<string, string | null>;
   /** no animation: the map is there at once */
   still: boolean;
   /** given the button that folds the map */
@@ -52,17 +55,38 @@ export function ParchmentReveal({
         <h1 className="sr-only">{words.title}</h1>
         <p className="pm-oath">{folded ? words.farewell : words.oath}</p>
         <p className="m-0">{words.oathHint}</p>
-        <button
-          ref={unfoldButton}
-          type="button"
-          className="pm-seal"
-          onClick={() => go(still ? "open" : "inking")}
-        >
-          {words.unfold}
-        </button>
-        <button type="button" className="pm-quiet" onClick={() => go("open")}>
-          {words.skip}
-        </button>
+        {/* The buttons are in sight before the page's script is: pressed that early, they ask
+            for the open map as a plain form does, so that no press is lost. */}
+        <form action="/parchment" className="contents">
+          <input type="hidden" name="open" value="1" />
+          {Object.entries(keep).map(
+            ([name, value]) =>
+              value && (
+                <input key={name} type="hidden" name={name} value={value} />
+              ),
+          )}
+          <button
+            ref={unfoldButton}
+            type="submit"
+            className="pm-seal"
+            onClick={(e) => {
+              e.preventDefault();
+              go(still ? "open" : "inking");
+            }}
+          >
+            {words.unfold}
+          </button>
+          <button
+            type="submit"
+            className="pm-quiet"
+            onClick={(e) => {
+              e.preventDefault();
+              go("open");
+            }}
+          >
+            {words.skip}
+          </button>
+        </form>
       </div>
     );
   return (

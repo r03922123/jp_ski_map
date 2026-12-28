@@ -1,3 +1,5 @@
+import { formatDuration } from "@/lib/format";
+
 export const en = {
   // App shell
   appTitle: "Hakuba Ski Map",
@@ -20,6 +22,7 @@ export const en = {
   searching: "Searching…",
   searchUnavailable:
     "Search is unavailable right now — paste a Google Maps link or tap the map instead.",
+  restoreSpelling: (text: string) => `Search for “${text}” instead`,
   noMatches: "No matches. Paste an address, Google Maps link, or tap the map.",
   noMatchesTouch:
     "No matches. Paste an address, Google Maps link, or long-press the map.",
@@ -59,6 +62,7 @@ export const en = {
   // Map controls & layers
   mapLayers: "Map layers",
   parchmentMap: "Parchment map",
+  changelog: "Changelog",
   layersOn: (n: number) => `${n} ${n === 1 ? "layer" : "layers"} on`,
   onTheMap: "On the map",
   mapLook: "Map look",
@@ -66,6 +70,34 @@ export const en = {
   liftLines: "Lift lines",
   cams: "Cams",
   view3D: "3D",
+  /** The looks of the ground, by the id `MapLayers.style` keeps. */
+  mapStyles: { Alpine: "Alpine", Relief: "Relief", Sport: "Sport" },
+  /** What each credit on the map is for; the names and notices after it are the sources' own. */
+  mapCredits: {
+    runs: "Runs",
+    snow: "Snow",
+    shuttle: "Shuttle",
+    places: "Places",
+    licences: "licences",
+    terrain: "Terrain",
+  },
+  /** MapLibre's own words, by its ids (its `locale` option). */
+  mapLibre: {
+    "AttributionControl.ToggleAttribution": "Toggle attribution",
+    "Map.Title": "Map",
+    "Marker.Title": "Map marker",
+    "NavigationControl.ResetBearing":
+      "Drag to rotate map, click to reset north",
+    "NavigationControl.ZoomIn": "Zoom in",
+    "NavigationControl.ZoomOut": "Zoom out",
+  },
+  riderAvatar: "Rider avatar",
+  yourPosition: "Your position",
+  busWord: "bus",
+  stopNamed: (n: number, name: string) => `Stop ${n}: ${name}`,
+  liveCamsAt: (resort: string, n: number) => `${resort} live cameras (${n})`,
+  routeChip: (selected: boolean, time: string) =>
+    `${selected ? "Selected route" : "Alternate route"}, ${time}`,
   viewTable: "Table",
   viewField: "Field",
   toTable: "3D table of the valley",
@@ -95,7 +127,7 @@ export const en = {
     air: "Weather this hour",
     snow: "New snow",
     lifts: "Lifts running now",
-    buses: "Shuttle roads",
+    buses: "Shuttles by the timetable",
     sun: "Sunlight by the hour",
   },
   closeProjection: "Turn this layer off",
@@ -109,6 +141,12 @@ export const en = {
   liftsRunning: "Lifts running",
   busPulseNote:
     "The moving lights show the roads the shuttles use, not where a bus is now.",
+  busesOnRoad: (n: number) => `${n} on the table now`,
+  nextBusOut: (time: string, line: string, stop: string) =>
+    `None on the table now. Next: ${line} from ${stop} at ${time}`,
+  noMoreBuses: "No more timed shuttles today",
+  busTimetableNote:
+    "Placed by the timetable, not by GPS: a late bus is not where its light is. Some stop times are our estimates, and a few buses are missing.",
   sunHour: "Hour",
   sunAt: (deg: number, from: string) => `Sun ${deg}° up in the ${from}`,
   sunDown: "Sun below the horizon",
@@ -167,7 +205,9 @@ export const en = {
     `First bus tomorrow: ${time}, ${line} to ${to}`,
   morningBrief: "Morning brief",
   loadingDepartures: "Loading departures…",
-  inMinutes: (m: number) => (m <= 0 ? "Now" : `in ${m} min`),
+  // from an hour on without the "in": it has to fit the time column
+  inMinutes: (m: number) =>
+    m <= 0 ? "Now" : m < 60 ? `in ${m} min` : formatDuration(m * 60),
   walkMin: (m: number) => `${m} min walk`,
   chipMyHotel: "My hotel",
   setAsHotel: "Set as My hotel",
@@ -196,6 +236,7 @@ export const en = {
   previewNavAria: "Preview route",
   findingRoute: "Finding route…",
   longWalkNote: "That's a long walk — consider the bus.",
+  seeBuses: "See buses",
   winterSpeedNote:
     "Typical road speeds, no live traffic or snow. Expect longer in winter.",
   routeOptions: "Route options",
@@ -357,6 +398,7 @@ export const en = {
   timeAtStop: "Time at the stop",
   showOnMap: "Map",
   meetHere: "Meet here",
+  meetLine: (when: string, name: string) => `Meet ${when} JST · ${name}`,
   meetAtPlace: (name: string) => `Meet at ${name}`,
   website: "Website",
   addToWalkingRoute: "Add to walking route",
@@ -449,6 +491,9 @@ export const en = {
   readingReports: "Reading the snow reports…",
   briefFailed:
     "The snow reports can't be read right now. Try again in a few minutes.",
+  runsLiftsCredit: "Runs and lifts",
+  /** Said before Copernicus' notice, which its licence wants word for word. */
+  terrainCredit: "Terrain",
   openTheMap: "Open the map",
   seeOnMap: (name: string) => `See ${name} on the map`,
   cardFailed: "The card couldn't be drawn. Check your connection.",
@@ -724,6 +769,19 @@ export const en = {
   openCamera: (name: string) => `Open ${name} ↗`,
   viaSource: (host: string) => `via ${host}`,
   startingPoint: "Starting point",
+
+  // Error page
+  errorTitle: "Something went wrong",
+  errorBody:
+    "The map stopped. If you were navigating, check the road and your surroundings, then try again.",
+  errorRef: (digest: string) => `Ref: ${digest}`,
+
+  // Changelog
+  changelogIntro: "What changed in Hakuba Ski Map, newest first.",
+  changelogEnglish: null as string | null,
+  changelogSource: "CHANGELOG.md on GitHub",
+  changelogUnreleased: "Latest",
+  changelogKinds: {} as Record<string, string>,
   pickEndpoint: "Pick an endpoint on the map",
 };
 

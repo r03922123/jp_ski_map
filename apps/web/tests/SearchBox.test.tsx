@@ -117,6 +117,23 @@ describe("SearchBox", () => {
     };
   }
 
+  it("leaves place names to the visitor and can undo a keyboard replacement", async () => {
+    vi.spyOn(api, "fetchSuggestions").mockResolvedValue([]);
+    const { input, onSelect } = renderBox();
+    expect(input).toHaveAttribute("autocorrect", "off");
+    expect(input).toHaveAttribute("autocapitalize", "none");
+    expect(input).toHaveAttribute("spellcheck", "false");
+    fireEvent.input(input, { target: { value: "cortin" } });
+    fireEvent.input(input, {
+      inputType: "insertReplacementText",
+      target: { value: "Certain" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /cortin/ }));
+    expect(input).toHaveValue("cortin");
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /cortin/ })).toBeNull();
+  });
+
   it("suggests once for a burst of typing, biased to the map centre", async () => {
     const suggest = vi
       .spyOn(api, "fetchSuggestions")

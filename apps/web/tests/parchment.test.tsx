@@ -10,8 +10,23 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { distances, stopsAlong, walk } from "@/components/parchment/footsteps";
 import { InkDetailCard } from "@/components/parchment/InkDetailCard";
+import ground from "@/components/parchment/ink/ground.json";
+import inkLines from "@/components/parchment/ink/lines.json";
+import inkPlaces from "@/components/parchment/ink/places.json";
+import type { InkLines, Place } from "@/components/parchment/ink-data";
+import { pointsOf } from "@/components/parchment/ink-data";
+import { type Name, placeNames } from "@/components/parchment/labels";
 import { ParchmentMap } from "@/components/parchment/ParchmentMap";
-import { projector } from "@/components/parchment/project";
+import { ORIGIN, SHEET, toSheet } from "@/components/parchment/project";
+import { inkOf } from "@/components/parchment/snow-ink";
+import {
+  clampView,
+  fit,
+  levelOf,
+  minK,
+  toScreen,
+  zoomAt,
+} from "@/components/parchment/view";
 import { ResortCard } from "@/components/ResortCard";
 import type { Resort, ResortSnow } from "@/lib/api";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
@@ -142,7 +157,6 @@ it("draws every resort the API answers with, and no other", async () => {
 
 it("puts the resorts north to south as they are", () => {
   const at = RESORTS.map((r) => r.accessPoints[0].coord);
-  const toSheet = projector(at);
   const byLatitude = [...at].sort((a, b) => b.lat - a.lat);
   const byY = [...at].sort((a, b) => toSheet(a).y - toSheet(b).y);
   expect(byY).toEqual(byLatitude);
@@ -319,7 +333,7 @@ it("steps forward only, waits at a stop, and leaves each print where it fell", (
   const back = [0, 50, 100, 50, 0].map((x) => ({ x, y: 0 }));
   expect(stopsAlong(back, [back[0], back[2], back[4]])).toEqual([0, 100, 200]);
 
-  const steps = walk(100, [0, 50]);
+  const steps = walk(100, [0, 50], 13);
   const times = steps?.keyTimes.split(";").map(Number) ?? [];
   expect(times[0]).toBe(0);
   expect(times).toEqual([...times].sort((a, b) => a - b));
@@ -331,5 +345,198 @@ it("steps forward only, waits at a stop, and leaves each print where it fell", (
   }
   const waits = times.slice(1).map((v, i) => v - times[i]);
   expect(Math.max(...waits)).toBeGreaterThan(3 * Math.min(...waits));
-  expect(walk(0, [])).toBeNull();
+  expect(walk(0, [], 13)).toBeNull();
+});
+
+// --- v1.2: the sheet, its ink and its zoom ---
+const LINES = inkLines as unknown as InkLines;
+const frame = { width: 366, height: 574 };
+
+it("draws the page on the sheet the ink was made for", () => {
+  expect(inkPlaces.sheet).toEqual(SHEET);
+  expect(inkPlaces.origin).toEqual(ORIGIN);
+});
+
+it("draws every run and lift of data/ski_lines.json, and no other", () => {
+  const { features } = JSON.parse(
+    readFileSync("../../data/ski_lines.json", "utf8"),
+  ) as {
+    features: {
+      properties: { id: string; kind: string; resortId: string };
+      geometry: { type: string; coordinates: unknown };
+    }[];
+  };
+  const drawn = new Map(LINES.ski.map((s) => [s.id, s]));
+  expect(drawn.size).toBe(features.length);
+  for (const { properties: p, geometry: g } of features) {
+    const own = drawn.get(p.id.slice(0, 7));
+    expect([own?.kind, own?.resort]).toEqual([p.kind, p.resortId]);
+    // each drawn point is one of the source's, to a metre
+    const source = (
+      g.type === "LineString" ? g.coordinates : (g.coordinates as unknown[])[0]
+    ) as [number, number][];
+    const at = source.map(([lng, lat]) => toSheet({ lng, lat }));
+    for (const q of pointsOf(own?.d ?? ""))
+      expect(
+        Math.min(...at.map((a) => Math.hypot(a.x - q.x, a.y - q.y))),
+      ).toBeLessThan(0.3);
+  }
+});
+
+it("holds the ways and landmarks the sources prove", () => {
+  expect(new Set(LINES.links.map((k) => k.resorts.join()))).toEqual(
+    new Set(["goryu,hakuba47", "cortina,norikura"]),
+  );
+  const lakes = LINES.lakes.map((k) => k.ja);
+  for (const lake of ["青木湖", "中綱湖", "木崎湖"])
+    expect(lakes).toContain(lake);
+  expect(LINES.rivers.map((r) => r.ja)).toContain("姫川");
+  const peaks = (inkPlaces.places as Place[]).filter((p) => p.kind === "peak");
+  expect(peaks.map((p) => p.ja)).toEqual(
+    expect.arrayContaining(["白馬岳", "五竜岳", "鹿島槍ヶ岳", "唐松岳"]),
+  );
+  for (const way of [...LINES.trails, ...LINES.walks]) {
+    expect(way.from.ja && way.to.ja).toBeTruthy();
+    expect(pointsOf(way.d).length).toBeGreaterThan(1);
+  }
+  expect(ground.away.length + ground.near.length).toBeGreaterThan(100);
+});
+
+it("gives ink to reported new snow alone, the most the darkest", () => {
+  const ink = inkOf([
+    reportedSnow({
+      resortId: "most",
+      newSnowCm: 30,
+      newSnowSource: "Reported by the resort (hakubavalley.com)",
+    }),
+    reportedSnow({
+      resortId: "some",
+      newSnowCm: 15,
+      newSnowSource: "Reported by the resort (hakubavalley.com)",
+    }),
+    reportedSnow({
+      resortId: "zero",
+      newSnowCm: 0,
+      newSnowSource: "Reported by the resort (hakubavalley.com)",
+    }),
+    modelSnow({ resortId: "model", newSnowCm: 80 }),
+    modelSnow({ resortId: "nothing", newSnowCm: null }),
+  ]);
+  expect(Object.fromEntries([...ink].map(([id, i]) => [id, i.tone]))).toEqual({
+    most: 1,
+    some: 0.5,
+    zero: 0,
+  });
+  // two centimetres are the most of a poor day, not a black map
+  const poor = inkOf([
+    reportedSnow({
+      newSnowCm: 2,
+      newSnowSource: "Reported by the resort (hakubavalley.com)",
+    }),
+  ]);
+  expect(poor.get("happo-one")?.tone).toBe(0.2);
+});
+
+it("draws a resort without a report as a ghost, and all of them when the snow fails", async () => {
+  answers["/api/snow/resorts"] = SNOW.map((s, i) =>
+    i === 0
+      ? {
+          ...s,
+          newSnowCm: 12,
+          newSnowSource: "Reported by the resort (hakubavalley.com)",
+        }
+      : modelSnow({ resortId: s.resortId, newSnowCm: 60 }),
+  );
+  const { unmount } = open();
+  const ink = () =>
+    Object.fromEntries(
+      [...document.querySelectorAll<SVGElement>("[data-ink-resort]")].map(
+        (g) => [g.dataset.inkResort, g.dataset.snowInk],
+      ),
+    );
+  await waitFor(() => expect(ink()[SNOW[0].resortId]).toBe("1.00"));
+  expect(Object.values(ink()).filter((v) => v === "none")).toHaveLength(9);
+  // the key shows the ghost as the map draws it
+  expect(
+    document.querySelector("[data-key='ghost'] path")?.getAttribute("opacity"),
+  ).toBe(
+    document
+      .querySelector("[data-snow-ink='none'] > g")
+      ?.getAttribute("opacity"),
+  );
+  unmount();
+  delete answers["/api/snow/resorts"];
+  open();
+  await screen.findByRole("alert");
+  await waitFor(() => expect(Object.keys(ink())).toHaveLength(10));
+  expect(new Set(Object.values(ink()))).toEqual(new Set(["none"]));
+});
+
+it("zooms about a point, and never shows past the sheet", () => {
+  const view = { x: 1200, y: 1500, k: 0.5 };
+  const at = { x: 100, y: 400 };
+  const near = zoomAt(view, frame, at, 2);
+  expect(near.k).toBe(1);
+  const under = (v: typeof view) => ({
+    x: v.x + (at.x - frame.width / 2) / v.k,
+    y: v.y + (at.y - frame.height / 2) / v.k,
+  });
+  expect(under(near).x).toBeCloseTo(under(view).x);
+  expect(under(near).y).toBeCloseTo(under(view).y);
+  const out = clampView({ x: -500, y: 9000, k: 0.01 }, frame);
+  expect(out.k).toBe(minK(frame));
+  expect(toScreen({ x: 0, y: 0 }, out, frame).x).toBeLessThanOrEqual(0);
+  expect(
+    toScreen({ x: 0, y: SHEET.height }, out, frame).y,
+  ).toBeGreaterThanOrEqual(frame.height - 0.001);
+  // a box goes into the part of the frame that a card leaves free
+  const box = { left: 700, right: 1000, top: 1000, bottom: 1200 };
+  const v = fit(box, frame, { left: 20, right: 20, top: 20, bottom: 300 });
+  expect(toScreen({ x: 700, y: 1000 }, v, frame).x).toBeGreaterThanOrEqual(19);
+  expect(toScreen({ x: 700, y: 1200 }, v, frame).y).toBeLessThanOrEqual(275);
+  expect([0.2, 0.5, 1].map(levelOf)).toEqual(["valley", "area", "resort"]);
+});
+
+it("lays no name on another, and drops the one there is no room for", () => {
+  const name = (key: string, x: number, over: Partial<Name> = {}): Name => ({
+    key,
+    text: "A mountain",
+    at: { x, y: 200 },
+    size: 13,
+    gap: 8,
+    sides: ["right"],
+    ...over,
+  });
+  const placed = placeNames(
+    [
+      name("a", 100),
+      name("b", 110),
+      name("c", 110, { gap: 12, sides: ["right", "below"] }),
+    ],
+    frame,
+  );
+  expect([...placed.keys()]).toEqual(["a", "c"]);
+  expect(placed.get("c")?.side).toBe("below");
+  expect(placeNames([name("off", -5)], frame).size).toBe(0);
+});
+
+it("goes through the three levels, and names more the closer it is", async () => {
+  reduced = true; // no flight: the view is there at once
+  open();
+  const sheet = () => document.querySelector<HTMLElement>(".pm-sheet");
+  const names = (kind: string) =>
+    document.querySelectorAll(`[data-name='${kind}']`).length;
+  await waitFor(() => expect(names("water")).toBeGreaterThan(0));
+  expect(sheet()?.dataset.level).toBe("valley");
+  expect([names("hut"), names("lift")]).toEqual([0, 0]);
+  fireEvent.click(screen.getByRole("button", { name: "Area" }));
+  expect(sheet()?.dataset.level).toBe("area");
+  await waitFor(() => expect(names("hut")).toBeGreaterThan(0));
+  fireEvent.click(
+    labels().find((l) => l.dataset.parchmentResort === "goryu") as HTMLElement,
+  );
+  await waitFor(() => expect(sheet()?.dataset.level).toBe("resort"));
+  await waitFor(() => expect(names("lift")).toBeGreaterThan(2));
+  fireEvent.click(screen.getByRole("button", { name: "Whole valley" }));
+  expect(sheet()?.dataset.level).toBe("valley");
 });

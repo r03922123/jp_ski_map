@@ -12,7 +12,7 @@ import os
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 from urllib.parse import urlsplit
@@ -25,6 +25,7 @@ from anthropic.types import (
     MessageParam,
     SearchResultBlockParam,
     TextBlockParam,
+    ToolChoiceParam,
     ToolParam,
     ToolResultBlockParam,
 )
@@ -33,7 +34,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import Receive, Scope, Send
 
-from hakuba_mcp import errors, tracing
+from hakuba_mcp import errors, routing, tracing
 from hakuba_mcp.server import mcp
 
 MODEL = "claude-haiku-5-5"
@@ -181,6 +182,24 @@ async def _tools() -> list[ToolParam]:
     return tools
 
 
+def _enforced() -> bool:
+    """Fixed paths are off until an eval run on them (SPEC-agent-tools, Intent routing). Off, the
+    route is still worked out and traced."""
+    return os.environ.get("HAKUBA_ASK_ROUTING") == "1"
+
+
+def _choice(path: Sequence[str], calls: int, failed: bool) -> ToolChoiceParam:
+    """What the model may do next. On a fixed path it calls the path's tools in order and then
+    answers; when one fails, or without a path, the agent decides."""
+    if calls >= MAX_TOOL_CALLS:
+        return {"type": "none"}  # the budget is spent: it must answer, not ask for another tool
+    if not path or failed:
+        return {"type": "auto"}
+    if calls < len(path):
+        return {"type": "tool", "name": path[calls], "disable_parallel_tool_use": True}
+    return {"type": "none"}
+
+
 async def answer(client: AsyncAnthropic, question: str, start: str | None) -> dict[str, Any]:
     """Run the bounded tool loop; return the cited answer and the pins it cites."""
     now = datetime.now(JST).strftime("%Y-%m-%d %H:%M (%A), Japan time")
@@ -192,6 +211,10 @@ async def answer(client: AsyncAnthropic, question: str, start: str | None) -> di
         {"role": "system", "content": f"Local time: {now}."},
     ]
     tools = await _tools()
+    route = routing.classify(question)
+    enforced = _enforced() and bool(route.path) and set(route.path) <= set(ASK_TOOLS)
+    await anyio.to_thread.run_sync(tracing.route, route.intent, route.path, enforced)
+    path, failed = route.path if enforced else (), False
     pins: dict[str, dict[str, Any]] = {}
     calls = 0
     response: Message | None = None
@@ -202,8 +225,7 @@ async def answer(client: AsyncAnthropic, question: str, start: str | None) -> di
                 max_tokens=MAX_TOKENS,
                 system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
                 tools=tools,
-                # once the budget is spent the model must answer, not ask for another tool
-                tool_choice={"type": "none"} if calls >= MAX_TOOL_CALLS else {"type": "auto"},
+                tool_choice=_choice(path, calls, failed),
                 messages=messages,
                 output_config={"effort": "low"},
             )
@@ -224,6 +246,7 @@ async def answer(client: AsyncAnthropic, question: str, start: str | None) -> di
             else:
                 calls += 1
                 content, is_error = await _call(use.name, use.input, pins)
+                failed = failed or is_error
             results.append(
                 {
                     "type": "tool_result",
@@ -233,7 +256,8 @@ async def answer(client: AsyncAnthropic, question: str, start: str | None) -> di
                 }
             )
         messages.append({"role": "user", "content": results})
-    return _cited(response, pins) | {"toolCalls": calls}
+    used = {"intent": route.intent, "path": list(path)}
+    return _cited(response, pins) | {"toolCalls": calls, "route": used}
 
 
 def _cited(response: Message | None, pins: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -343,8 +367,11 @@ async def _handle(request: Request) -> JSONResponse:
     if client is None:
         return _error(503, "Ask is not set up on this server.")
     try:
-        with errors.in_session(f"ask-{uuid.uuid4()}"):
-            return JSONResponse(await answer(client, question.strip(), start or None))
+        session = f"ask-{uuid.uuid4()}"
+        with errors.in_session(session), tracing.in_session(session):
+            found = await answer(client, question.strip(), start or None)
+        del found["route"]  # for evals and the trace; the page's contract doesn't have it
+        return JSONResponse(found)
     except SpendLimitError:
         return _error(503, PAUSED)
     except anthropic.APIError:

@@ -30,9 +30,14 @@ export async function generateMetadata({
 async function Parchment({
   searchParams,
 }: Pick<PageProps<"/parchment">, "searchParams">) {
-  const { open, resort } = await searchParams;
+  const { open, resort, from, to } = await searchParams;
   return (
-    <ParchmentMap initialOpen={one(open) === "1"} initialResort={one(resort)} />
+    <ParchmentMap
+      initialOpen={one(open) === "1"}
+      initialResort={one(resort)}
+      initialFrom={one(from)}
+      initialTo={one(to)}
+    />
   );
 }
 

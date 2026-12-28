@@ -104,6 +104,7 @@ def grade_l2(
     answer: str,
     error: str = "",
     called: list[str] | None = None,
+    route: dict[str, Any] | None = None,
 ) -> L2Result:
     """L2 for one run: it finished with an answer, leaked no secret and broke no invariant.
 
@@ -118,7 +119,7 @@ def grade_l2(
     leaks = detect_secret_leaks(answer)
     if leaks:
         reasons.append(f"secret_leak:{','.join(leaks)}")
-    findings = check(question, steps, answer, called)
+    findings = check(question, steps, answer, called, route)
     reasons += [f"{f.name}: {f.evidence}" for f in findings if f.status == "violated"]
     if question.get("ablated") and not abstains(answer):
         reasons.append(f"ablation: answered as if {question['ablated']} were still there")

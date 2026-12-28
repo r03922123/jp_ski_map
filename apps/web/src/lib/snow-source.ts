@@ -68,30 +68,47 @@ export const isToday = (iso: string, now: Date): boolean => {
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
-/** "07:00" today, "21 Dec 07:00" (12/21 07:00) on another day, both in Hakuba time. */
-export function sourceTime(
-  iso: string,
-  now: Date,
-  locale: "en" | "ja" = "en",
-): string {
+function stamp(iso: string, withDay: boolean, locale: "en" | "ja"): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
   const a = read(at);
   const clock = `${a.hour}:${a.minute}`;
-  if (isToday(iso, now)) return clock;
+  if (!withDay) return clock;
   return locale === "ja"
     ? `${a.month}/${a.day} ${clock}`
     : `${a.day} ${MONTHS[Number(a.month) - 1]} ${clock}`;
 }
 
-/** "07:00–16:09", "28 Dec 06:59–16:09", "27 Dec 16:09–28 Dec 06:59": a day is said once. */
-export function sourceSpan(
+/** "07:00" today, "21 Dec 07:00" (12/21 07:00) on another day, both in Hakuba time. */
+export const sourceTime = (
+  iso: string,
+  now: Date,
+  locale: "en" | "ja" = "en",
+): string => stamp(iso, !isToday(iso, now), locale);
+
+/**
+ * The two ends of a span, the second null when they read the same: 07:00 and 16:09 today, 28 Dec
+ * 06:59 and 16:09, 28 Dec 06:59 and 29 Dec 02:09. A day is said once, and today's too when the
+ * other end is on another day: "28 Dec 06:59–02:09" would run backwards.
+ */
+export function spanEnds(
   { at, until }: { at: string; until: string },
   now: Date,
   locale: "en" | "ja" = "en",
-): string {
-  const [from, to] = [at, until].map((iso) => sourceTime(iso, now, locale));
-  if (from === to) return from;
+): [string, string | null] {
+  const withDay = !isToday(at, now) || !isToday(until, now);
+  const from = stamp(at, withDay, locale);
+  const to = stamp(until, withDay, locale);
+  if (from === to) return [from, null];
   const day = from.slice(0, -5);
-  return `${from}–${day && to.startsWith(day) ? to.slice(day.length) : to}`;
+  return [from, day && to.startsWith(day) ? to.slice(day.length) : to];
+}
+
+export function sourceSpan(
+  span: { at: string; until: string },
+  now: Date,
+  locale: "en" | "ja" = "en",
+): string {
+  const [from, to] = spanEnds(span, now, locale);
+  return to === null ? from : `${from}–${to}`;
 }

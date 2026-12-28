@@ -390,12 +390,15 @@ test.describe("on the table, whose layers menu is the longest", () => {
 
   test("the longest layers menu stays on the page", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    // the table's menu has the projections; the header has the searched resort
+    // the table's menu has the projections; the header has the searched place (a resort itself
+    // opens on the table, with no header)
     await open(page, "/");
     await page.getByRole("button", { name: "Search · Today" }).tap();
-    await search(page).fill("goryu");
-    await page.getByRole("option", { name: /GORYU/i }).first().tap();
-    await expect(page.locator("[data-place-card-resort]")).toBeVisible();
+    await search(page).fill("iimori");
+    await page.getByRole("option", { name: /Ski resort base/ }).tap();
+    await expect(
+      page.getByRole("button", { name: "Directions here" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Map layers" }).tap();
     await expect(page.getByRole("button", { name: "Sunlight" })).toBeVisible();
     const menu = await page

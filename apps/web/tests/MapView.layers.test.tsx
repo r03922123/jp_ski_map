@@ -21,6 +21,7 @@ vi.mock("react-map-gl/maplibre", async () => {
   const json = (v: unknown) => JSON.stringify(v);
   const map = {
     getMap: () => ({
+      getContainer: () => h.container ?? document.createElement("div"),
       getLayer: () => undefined,
       on: () => {},
       off: () => {},

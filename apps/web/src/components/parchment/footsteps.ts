@@ -1,8 +1,8 @@
 import type { Point } from "./project";
 
-const STRIDE = 13; // sheet units from one print to the next
 const STEP_S = 0.3;
 const PAUSE_S = 1.4; // at a stop
+const CHANGE_S = 3.5; // where one bus is left for another
 /** Prints on the ground at once: three pairs. */
 export const PRINTS = 6;
 
@@ -43,11 +43,18 @@ export type Walk = { seconds: number; keyTimes: string; prints: Print[] };
 
 /**
  * A walk as SMIL key times. A print stays where it was set down and fades until its foot is
- * needed again, `PRINTS` steps later; at a stop the next step waits.
+ * needed again, `PRINTS` steps later; at a stop the next step waits, and longer at a change.
  */
-export function walk(length: number, stops: number[]): Walk | null {
+export function walk(
+  length: number,
+  stops: number[],
+  stride: number,
+  changes: number[] = [],
+): Walk | null {
   if (!(length > 0)) return null;
-  const inside = [...new Set(stops.filter((d) => d >= 0 && d <= length))];
+  const inside = [
+    ...new Set([...stops, ...changes].filter((d) => d >= 0 && d <= length)),
+  ];
   // whole strides, but for the last before a stop: that one ends at the stop
   const halts = [...new Set([0, ...inside, length])].sort((a, b) => a - b);
   const steps: { at: number; halt: boolean }[] = [];
@@ -55,7 +62,7 @@ export function walk(length: number, stops: number[]): Walk | null {
     const next = halts[i + 1];
     steps.push({ at: halt, halt: inside.includes(halt) || next === undefined });
     if (next === undefined) return;
-    const n = Math.max(1, Math.round((next - halt) / STRIDE));
+    const n = Math.max(1, Math.round((next - halt) / stride));
     for (let k = 1; k < n; k++)
       steps.push({ at: halt + ((next - halt) * k) / n, halt: false });
   });
@@ -63,7 +70,8 @@ export function walk(length: number, stops: number[]): Walk | null {
   let seconds = 0;
   for (const s of steps) {
     times.push(seconds);
-    seconds += STEP_S + (s.halt ? PAUSE_S : 0);
+    const pause = changes.includes(s.at) ? CHANGE_S : PAUSE_S;
+    seconds += STEP_S + (s.halt ? pause : 0);
   }
   const prints = Array.from({ length: PRINTS }, (_, foot) => {
     const ages = steps.map((_, k) => (k - foot + PRINTS) % PRINTS);

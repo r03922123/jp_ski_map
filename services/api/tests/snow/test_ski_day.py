@@ -88,6 +88,25 @@ def test_one_provider_answers_for_a_whole_segment() -> None:
     assert (tomorrow.daytime.source, tomorrow.daytime.snow_cm) == (WEATHERNEWS, 20)
 
 
+def test_a_part_gives_each_forecast_that_covers_it_apart() -> None:
+    """Two forecasts can differ by half: both are given, the preferred one first."""
+    news = hours(WEATHERNEWS, start=SEVEN, n=72, snow=2)
+    model = hours(snow=1, as_of=SEVEN - HOUR)
+    today, tomorrow, _ = build_ski_days("happo-one", [news, model], SEVEN).days
+    assert [(e.source, e.snow_cm, e.as_of) for e in tomorrow.daytime.estimates] == [
+        (WEATHERNEWS, 20, SEVEN),
+        (OPEN_METEO, 10, SEVEN - HOUR),
+    ]
+    # Weathernews starts at seven, so it has no whole daytime of today to give
+    assert [e.source for e in today.daytime.estimates] == [OPEN_METEO]
+
+
+def test_a_part_no_forecast_covers_has_no_estimates() -> None:
+    h = hours(snow=1)
+    del h.snow_cm[D + 3 * HOUR]
+    assert build_ski_days("happo-one", [h], SEVEN).days[0].overnight.estimates == []
+
+
 def test_each_part_says_when_its_own_source_was_read() -> None:
     """A model run saved hours ago, beside a fresh forecast, keeps its own time."""
     news = hours(WEATHERNEWS, start=SEVEN, n=72)

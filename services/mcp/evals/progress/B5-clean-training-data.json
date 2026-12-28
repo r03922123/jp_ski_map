@@ -1,0 +1,54 @@
+{
+  "task": "B5",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "content",
+      "check": "CI fails when a training query equals or nearly copies an eval query",
+      "verifiedBy": "ml/search/tests/test_leakage.py",
+      "passes": false
+    },
+    {
+      "id": "time",
+      "check": "A dataset with dates is clean only if training ends before the test begins",
+      "verifiedBy": "ml/search/tests/test_leakage.py",
+      "passes": false
+    },
+    {
+      "id": "hard-negatives",
+      "check": "Negatives are lookalikes of the same kind in the same area; random ones are refused",
+      "verifiedBy": "ml/search/tests/test_leakage.py",
+      "passes": false
+    },
+    {
+      "id": "invalid-scores",
+      "check": "Data with random negatives or unchecked leaks is marked invalid",
+      "verifiedBy": "ml/registry/datasets.json",
+      "passes": false
+    },
+    {
+      "id": "old-pairs",
+      "check": "The 3.6K pairs and the reranker training set on the Mac have been checked",
+      "verifiedBy": "owner: hakuba_search.leakage --write",
+      "passes": false
+    },
+    {
+      "id": "retrain",
+      "check": "The model is trained again on clean pairs",
+      "verifiedBy": "owner: hakuba_search.finetune",
+      "passes": false
+    },
+    {
+      "id": "before-after",
+      "check": "Blind scores before and after are reported, even if they drop",
+      "verifiedBy": "ml/registry/reports/",
+      "passes": false
+    },
+    {
+      "id": "vlm-time-split",
+      "check": "The timetable test set is later than its training data",
+      "verifiedBy": "needs a second season or layout",
+      "passes": false
+    }
+  ]
+}

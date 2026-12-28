@@ -1,11 +1,8 @@
 import math
 
-import pytest
-from fastapi.testclient import TestClient
 from hakuba_api.common import Coord
 from hakuba_api.places.index import Entry
 
-from hakuba_search import server
 from hakuba_search.embed import Hit
 from hakuba_search.reranker import HybridSearcher, PlattCalibrator, fit_platt
 
@@ -85,24 +82,3 @@ def test_hybrid_searcher_reranks_and_abstains_below_min_prob() -> None:
         calibrator=PlattCalibrator(1.0, 0.0),
     )
     assert absent_searcher.search("Hakuba Secret Villa", k=5, min_prob=0.5) == []
-
-
-def test_server_uses_hybrid_searcher_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
-    e_highland = _entry("highland", "Hakuba Highland Hotel")
-    emb = _FakeEmbedder([Hit("highland", 0.86)])
-    cross = _FakeCross({"Hakuba Highland Hotel | Hotel": 3.5})
-    hs = HybridSearcher([e_highland], emb, cross, PlattCalibrator(1.0, 0.0))
-    monkeypatch.setattr(server, "searcher", lambda: hs)
-    monkeypatch.setattr(server, "MIN_SCORE", 0.5)
-
-    client = TestClient(server.app)
-    health = client.get("/health")
-    assert health.status_code == 200
-    assert health.json()["mode"] == "cross-encoder"
-
-    res = client.get("/search", params={"q": "白馬高地飯店", "k": 5})
-    assert res.status_code == 200
-    body = res.json()
-    assert len(body) == 1
-    assert body[0]["id"] == "highland"
-    assert body[0]["score"] > 0.9

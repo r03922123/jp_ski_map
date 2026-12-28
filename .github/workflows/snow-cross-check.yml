@@ -1,0 +1,42 @@
+name: Snow cross-check
+
+# Does production serve what the resorts' pages say? (SPEC-api-contract, "Cross-check".)
+# A failed run emails the repo owner: a mismatch seen twice running, or a resort with no pass for 48 h.
+on:
+  schedule:
+    - cron: "41 20-23,0-11 * * *" # 05:41 to 20:41 JST: the pages restamp near :08, production reads from :30
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snow-cross-check # one at a time: each run starts from the last one's state
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/crosscheck.json
+          key: snow-cross-check-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: snow-cross-check-
+      - name: Compare
+        run: uv run --no-dev python -m hakuba_api.snow.crosscheck "$PROD_URL" "$GITHUB_WORKSPACE/crosscheck.json"
+        env:
+          PROD_URL: ${{ secrets.PROD_URL }}
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }} # an alert is remembered too, so it is sent once
+        with:
+          path: ${{ github.workspace }}/crosscheck.json
+          key: snow-cross-check-${{ github.run_id }}-${{ github.run_attempt }}

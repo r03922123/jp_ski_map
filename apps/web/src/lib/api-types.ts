@@ -402,6 +402,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bus/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bus Runs */
+        get: operations["get_bus_runs_api_bus_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bus/map": {
         parameters: {
             query?: never;
@@ -665,6 +682,35 @@ export interface components {
             nearestServiceDate?: string | null;
             nextFirstBus?: components["schemas"]["BusOption"] | null;
         };
+        /** BusRun */
+        BusRun: {
+            /** Routeid */
+            routeId: string;
+            /** Lineid */
+            lineId: string;
+            /** Shapeid */
+            shapeId: string;
+            /** Toward */
+            toward: string;
+            /** Towardja */
+            towardJa: string | null;
+            /** Start */
+            start: string;
+            /** Startja */
+            startJa: string | null;
+            /** Stops */
+            stops: components["schemas"]["RunStop"][];
+        };
+        /** BusRuns */
+        BusRuns: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Runs */
+            runs: components["schemas"]["BusRun"][];
+        };
         /** Contract */
         Contract: {
             /** Contractversion */
@@ -844,6 +890,8 @@ export interface components {
             routeId: string;
             /** Routename */
             routeName: string;
+            /** Directionid */
+            directionId: string;
             /** Trip */
             trip: number;
             walk: components["schemas"]["Walk"];
@@ -1573,6 +1621,17 @@ export interface components {
             /** Alternates */
             alternates: components["schemas"]["Route"][];
         };
+        /** RunStop */
+        RunStop: {
+            /** Stopid */
+            stopId: string;
+            /** Ats */
+            atS: number;
+            /** Along */
+            along: number;
+            /** Printed */
+            printed: boolean;
+        };
         /**
          * Scheduled
          * @description A bus's time. `road-estimate`: the timetable prints none there, so it is the last printed
@@ -1645,6 +1704,8 @@ export interface components {
             source: string | null;
             /** Asof */
             asOf: string | null;
+            /** Estimates */
+            estimates: components["schemas"]["SnowEstimate"][];
         };
         /** SkiLine */
         SkiLine: {
@@ -1727,6 +1788,21 @@ export interface components {
             provider: string;
             /** Asof */
             asOf?: string | null;
+        };
+        /**
+         * SnowEstimate
+         * @description One provider's snowfall for a whole segment.
+         */
+        SnowEstimate: {
+            /** Source */
+            source: string;
+            /** Snowcm */
+            snowCm: number;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
         };
         /** SnowReport */
         SnowReport: {
@@ -2643,6 +2719,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LineStops"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bus_runs_api_bus_runs_get: {
+        parameters: {
+            query?: {
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusRuns"];
                 };
             };
             /** @description Validation Error */

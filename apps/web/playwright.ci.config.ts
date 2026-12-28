@@ -20,6 +20,7 @@ const ON_THE_TABLE = [
 const ON_AN_IPHONE = [
   "iphone.spec.ts",
   "live-cams-phone.spec.ts",
+  "parchment-phone.spec.ts",
   "share-phone.spec.ts",
   "table-phone.spec.ts",
 ]; // a check of its own, to say which width is green

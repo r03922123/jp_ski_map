@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import type { ResortSkiDays, SkiDay } from "@/lib/api";
+import { snowRange, threeDays } from "@/lib/snow-estimates";
+
+const MODEL = "Open-Meteo model estimate";
+const NEWS = "Weathernews forecast";
+const AT = "2026-12-29T03:00:00+09:00";
+
+/** A segment from what each forecast says, the preferred one first. */
+const part = (says: [string, number][]): SkiDay["overnight"] => ({
+  start: AT,
+  end: AT,
+  snowCm: says[0]?.[1] ?? null,
+  summitMinC: null,
+  summitMaxC: null,
+  source: says[0]?.[0] ?? null,
+  asOf: says.length > 0 ? AT : null,
+  estimates: says.map(([source, snowCm]) => ({ source, snowCm, asOf: AT })),
+});
+const day = (
+  night: [string, number][],
+  daytime: [string, number][],
+): SkiDay => ({
+  date: "2026-12-29",
+  overnight: part(night),
+  daytime: part(daytime),
+  windMaxMs: null,
+  flags: [],
+});
+const resort = (...days: SkiDay[]): ResortSkiDays => ({
+  resortId: "goryu",
+  days,
+  hours: [],
+  hoursSource: null,
+  hoursAsOf: null,
+});
+
+describe("snowRange", () => {
+  it("runs from the lowest forecast to the highest, whichever comes first", () => {
+    const s = part([
+      [NEWS, 30],
+      [MODEL, 13],
+    ]);
+    expect(snowRange(s)).toEqual({ low: 13, high: 30 });
+  });
+
+  it("is null when nobody covers the time, not 0", () => {
+    expect(snowRange(part([]))).toBeNull();
+  });
+
+  it("reads an answer saved before the forecasts were given apart", () => {
+    const { estimates: _, ...saved } = part([[NEWS, 30]]);
+    expect(snowRange(saved as SkiDay["overnight"])).toEqual({
+      low: 30,
+      high: 30,
+    });
+  });
+});
+
+describe("threeDays", () => {
+  it("never adds one forecast's night to another's day", () => {
+    // the running night is the model's alone; Weathernews has the rest
+    const both = (news: number, model: number): [string, number][] => [
+      [NEWS, news],
+      [MODEL, model],
+    ];
+    const got = threeDays(
+      resort(
+        day([[MODEL, 12]], both(30, 13)),
+        day(both(38, 14), both(3, 1)),
+        day(both(0, 0), both(1, 2)),
+      ),
+    );
+    expect(got).toEqual({ source: MODEL, asOf: AT, cm: [25, 15, 2] });
+  });
+
+  it("is unknown when no one forecast has a whole day", () => {
+    const got = threeDays(resort(day([[MODEL, 12]], [[NEWS, 30]])));
+    expect(got).toEqual({ source: null, asOf: null, cm: [null, null, null] });
+  });
+
+  it("takes the preferred forecast when both cover as much", () => {
+    const says: [string, number][] = [
+      [NEWS, 4],
+      [MODEL, 2],
+    ];
+    expect(threeDays(resort(day(says, says))).source).toBe(NEWS);
+  });
+
+  it("is unknown before the answer is here", () => {
+    expect(threeDays(undefined).cm).toEqual([null, null, null]);
+  });
+});

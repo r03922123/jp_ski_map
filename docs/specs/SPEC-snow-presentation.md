@@ -86,6 +86,12 @@ their day once it has passed, and countdowns become the saved clock times, marke
   next day's ski day is the current one.
 - One provider per segment: Weathernews if its forecast covers every hour, else Open-Meteo. Weathernews starts at the
   current hour, so a segment already under way is Open-Meteo's. The two are never added together.
+- `estimates` has every provider that covers the segment, the one above first: `{source, snowCm, asOf}`. The two can
+  differ by half (on 2026-12-29 Goryu's daytime was 30 cm to one of them), and too few reports are scored to say which
+  is nearer ([scorecard](SPEC-model-registry.md)). So the resort's page gives a night or a day from the lowest to the
+  highest, "13–30 cm", with each forecast's own number under it.
+- The three bars in a list are from one forecast, the one that covers the most of the three days. Before 2026-12-29 they
+  added a night of one to a day of the other.
 - `asOf` is per segment: in an outage the last model run is served for up to six hours, under its own time.
 - `sun` is worked out, not forecast: where the sun stands over the valley at that hour, from north and from the
   horizon (`services/api/src/hakuba_api/snow/ski_day.py`). The table's sunlight reads it ([SPEC-hakuba-table](SPEC-hakuba-table.md)).
