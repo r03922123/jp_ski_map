@@ -90,4 +90,33 @@ test.describe("on an emulated iPhone", () => {
     await map.scrollIntoViewIfNeeded();
     await expect(map).toBeInViewport({ ratio: 1 });
   });
+
+  test("Share covers none of the words on the picture, in either language", async ({
+    page,
+  }) => {
+    for (const locale of ["en", "ja"]) {
+      await page.addInitScript(
+        (l) => localStorage.setItem("hakuba:locale", l),
+        locale,
+      );
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto("/today");
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        // a page still streaming in holds a second, hidden copy
+        const title = await page
+          .locator("[data-powder-pick] h2")
+          .filter({ visible: true })
+          .boundingBox();
+        const share = await page
+          .locator("[data-share-card='today']")
+          .filter({ visible: true })
+          .boundingBox();
+        expect(
+          (title?.x ?? Number.NaN) + (title?.width ?? 0),
+          `${locale} at ${width}px`,
+        ).toBeLessThanOrEqual(share?.x ?? 0);
+      }
+    }
+  });
 });
