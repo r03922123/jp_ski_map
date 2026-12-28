@@ -136,6 +136,8 @@ early: at 06:08 all six still carried yesterday's snowfall.
 3. `python -m hakuba_api.validate` stops on an orphan or duplicate service, a doubled or unknown exception, a removed
    date still active, or two services of one route on a day. A gap in a route's days is a warning.
 
+An `at` without a time zone is Hakuba's time, whatever zone the server runs in.
+
 `/api/bus/options`, `/api/bus/to-place` and `/api/bus/night` ask the map first. Only a published, reviewed timetable that
 runs on that date is used; last season's is never moved onto it. The first two also say why there is no bus:
 
