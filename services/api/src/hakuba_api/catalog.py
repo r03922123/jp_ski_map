@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Response
 from pydantic import TypeAdapter
 
+from hakuba_api.cache_keys import cache_control
 from hakuba_api.common import ApiModel, Coord, LocalizedName, data_dir
 
 
@@ -72,7 +73,7 @@ def load_resorts() -> list[Resort]:
 
 router = APIRouter(prefix="/api")
 
-STATIC_CACHE = "public, max-age=3600"
+STATIC_CACHE = cache_control("http:catalog", 3600, browser=True)
 
 
 @router.get("/resorts", response_model=list[Resort], response_model_by_alias=True)

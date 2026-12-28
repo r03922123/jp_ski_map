@@ -66,7 +66,7 @@ DEDUPE_M = 50
 # Chinese words for a hotel. Only a fallback: 白馬飯店 is a real restaurant here.
 _CHINESE_HOTEL = re.compile("飯店|饭店|酒店|旅馆")
 
-_suggest_cache = TtlCache[tuple[object, ...], list["Suggestion"]](ttl_s=300, max_size=1024)
+_suggest_cache = TtlCache[tuple[object, ...], list["Suggestion"]]("places:suggest", max_size=1024)
 
 
 def clear_cache() -> None:
