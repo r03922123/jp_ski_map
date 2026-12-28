@@ -18,7 +18,7 @@ About this file.
 
 ### Added
 - **One** thing,
-  over two lines ([SPEC](docs/a.md)).
+  over two lines ([SPEC](docs/HANDOFF.md)).
   - Under it
 
 ## [2026-12-26] — A title
@@ -35,7 +35,7 @@ it("reads releases, groups, broken lines and the lines under a line", () => {
       kind: "Added",
       items: [
         {
-          text: "**One** thing, over two lines ([SPEC](docs/a.md)).",
+          text: "**One** thing, over two lines ([SPEC](docs/HANDOFF.md)).",
           ja: null,
           depth: 0,
         },
@@ -48,7 +48,7 @@ it("reads releases, groups, broken lines and the lines under a line", () => {
 });
 
 it("sends a link to a file of the repository to GitHub", () => {
-  expect(inline("**B** `c` [d](docs/d.md) [e](https://e.org)")).toEqual([
+  expect(inline("**B** `c` [d](docs/harness.md) [e](https://e.org)")).toEqual([
     { as: "strong", text: "B" },
     { as: "text", text: " " },
     { as: "code", text: "c" },
@@ -56,7 +56,7 @@ it("sends a link to a file of the repository to GitHub", () => {
     {
       as: "link",
       text: "d",
-      href: "https://github.com/r03922123/jp_ski_map/blob/main/docs/d.md",
+      href: "https://github.com/r03922123/jp_ski_map/blob/main/docs/harness.md",
     },
     { as: "text", text: " " },
     { as: "link", text: "e", href: "https://e.org" },
