@@ -536,6 +536,35 @@ it("is a trip or a card on a phone: opening the one closes the other", async () 
   expect(window.location.search).toBe("?from=cortina&to=jigatake");
 });
 
+it("takes the same trip again after the page put it away, in Safari too", async () => {
+  // Safari says nothing of a choice equal to the last one made by hand in that box, though
+  // the page has emptied the box since
+  const last = new WeakMap<HTMLElement, string>();
+  const byHand = (end: "from" | "to", id: string) => {
+    const box = one(`[data-trip-end='${end}']`) as HTMLElement;
+    if (last.get(box) === id) return;
+    last.set(box, id);
+    choose(end, id);
+  };
+  const again = async () => {
+    byHand("from", "cortina");
+    byHand("to", "jigatake");
+    await words();
+  };
+  phone = true;
+  open({});
+  await screen.findByRole("button", { name: "V2" });
+  await again();
+  const box = one("[data-trip-end='from']");
+  fireEvent.click(one("[data-parchment-resort='goryu']") as HTMLButtonElement);
+  expect(one("[data-trip]")).toBeNull();
+  await again();
+  expect(one("[data-trip-end='from']")).not.toBe(box);
+  fireEvent.click(screen.getByRole("button", { name: "V2" }));
+  expect(one("[data-trip]")).toBeNull();
+  await again();
+});
+
 describe("a ride's road", () => {
   const p = (x: number, y = 0) => ({ x, y });
   it("is the direction's own, whatever the season's variant", () => {

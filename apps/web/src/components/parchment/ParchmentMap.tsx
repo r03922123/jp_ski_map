@@ -104,6 +104,8 @@ export function ParchmentMap({
   const line = useLiveLine(routeId);
 
   const [chosenEnds, setEnds] = useState({ from: initialFrom, to: initialTo });
+  // how often the page itself put the trip away: each time From and To are new boxes
+  const [cleared, setCleared] = useState(0);
   const [day, setDay] = useState<string | null>(null);
   // still the trip of the address, or one that was asked for on the page
   const [asOpened, setAsOpened] = useState(true);
@@ -118,7 +120,7 @@ export function ParchmentMap({
   };
   // on a phone a card would cover the trip, so there it is one or the other
   const select = (id: string | null) => {
-    if (id && tripFirst) chooseTrip(null, null);
+    if (id && tripFirst) clearTrip();
     setSelectedId(id);
     mirror({ resort: id });
   };
@@ -134,10 +136,14 @@ export function ParchmentMap({
       mirror({ resort: null });
     }
   };
+  const clearTrip = () => {
+    chooseTrip(null, null);
+    setCleared((n) => n + 1);
+  };
   const chooseLine = (id: string | null) => {
     setDirectionId(null);
     setRouteId(id);
-    if (id) chooseTrip(null, null);
+    if (id) clearTrip();
   };
   const close = () => {
     const id = selectedId;
@@ -257,6 +263,7 @@ export function ParchmentMap({
               from={from?.id ?? null}
               to={to?.id ?? null}
               onChoose={chooseTrip}
+              cleared={cleared}
               trip={trip}
               day={day}
               onDay={(next) => {
