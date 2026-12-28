@@ -369,8 +369,9 @@ function MostSnow({
   if (most.length === 0) return null;
   return (
     <ol aria-label={t.mostSnow} className="m-0 mt-1 flex list-none gap-1 p-0">
+      {/* as wide as their names: in thirds, a font wider than the iPhone's cut "1 Happo-One" */}
       {most.map(({ id, name }, i) => (
-        <li key={id} className="min-w-0 flex-1">
+        <li key={id} className="min-w-0 flex-auto">
           <button
             type="button"
             data-most-snow={id}

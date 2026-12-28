@@ -100,7 +100,10 @@ test("the table: another layer, a coming day and its snowiest resort, a press ea
   await expect(labels.filter({ hasText: "15–25 cm" })).toHaveCount(1);
 
   expect(await top("[data-snow-day]")).toBe(dayAt);
-  // a name cut short is another resort's as well
+  // a name cut short is another resort's as well, in a phone's wide font too
+  await legend.evaluate((card) => {
+    card.style.fontFamily = "Verdana, 'DejaVu Sans', sans-serif";
+  });
   expect(
     await legend
       .locator("[data-most-snow] > :first-child")
