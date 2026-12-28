@@ -3,11 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   ApiError,
+  type Coord,
+  type JourneyResult,
   type Resort,
   type ResortSnow,
   type WeatherSnapshot,
 } from "@/lib/api";
 import type { components } from "@/lib/api-types";
+import { nowInHakuba } from "@/lib/depart-at";
 
 export type LineStops = components["schemas"]["LineStops"];
 
@@ -67,22 +70,79 @@ export const useLiveWeather = () =>
 export const useLiveBusMap = () =>
   useLive<{ features: BusFeature[] }>("bus-map", "/api/bus/map", false);
 
+/** One line's stops in order on a day; null when it doesn't run then. */
+async function fetchLine(routeId: string, at: string) {
+  try {
+    return await fetchLive<LineStops>(
+      `/api/bus/lines/${encodeURIComponent(routeId)}?at=${encodeURIComponent(at)}`,
+    );
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+export type LiveTrip = {
+  /** the time asked for, "YYYY-MM-DDTHH:mm" in Hakuba */
+  at: string;
+  result: JourneyResult;
+  /** the first journey's lines, for their stops and fares; one that failed is missing */
+  lines: Map<string, LineStops>;
+};
+
+/**
+ * The trips from one resort to another, from now or from a later day's 08:00. Its lines come in the
+ * same answer, so the trip is there in one go. Asked once: a rider on the way keeps their trip.
+ */
+export function useLiveTrip(
+  ends: { from: Coord; to: Coord } | null,
+  day: string | null,
+) {
+  const { data, isError, isFetching, refetch } = useQuery({
+    queryKey: ["parchment", "trip", ends, day],
+    enabled: ends !== null,
+    queryFn: async (): Promise<LiveTrip> => {
+      if (!ends) throw new Error("no trip chosen");
+      const at = day ? `${day}T08:00` : nowInHakuba();
+      const when = `${at}:00+09:00`;
+      const place = (c: Coord) => `${c.lat},${c.lng}`;
+      const result = await fetchLive<JourneyResult>(
+        `/api/bus/journeys?from=${place(ends.from)}&to=${place(ends.to)}&at=${encodeURIComponent(when)}`,
+      );
+      const ids = new Set(result.journeys[0]?.rides.map((r) => r.routeId));
+      const lines = await Promise.all(
+        [...ids].map((id) => fetchLine(id, when).catch(() => null)),
+      );
+      return {
+        at,
+        result,
+        lines: new Map(lines.flatMap((l) => (l ? [[l.routeId, l]] : []))),
+      };
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: 1,
+    // the app's own mode pauses the retry offline: neither an error nor on its way
+    networkMode: "always",
+    refetchOnReconnect: (query) =>
+      query.state.status === "error" ? "always" : false,
+  });
+  // no old trip while a new one is on its way, or after it failed
+  const settled = !isFetching && !isError;
+  return {
+    data: settled ? data : undefined,
+    isError: isError && !isFetching,
+    isPending: ends !== null && isFetching,
+    refetch,
+  };
+}
+
 /** One line's stops in order, today; null when it doesn't run today. */
 export function useLiveLine(routeId: string | null) {
   return useQuery({
     queryKey: ["parchment", "line", routeId],
     enabled: routeId !== null,
-    queryFn: async () => {
-      const at = encodeURIComponent(new Date().toISOString());
-      try {
-        return await fetchLive<LineStops>(
-          `/api/bus/lines/${encodeURIComponent(routeId ?? "")}?at=${at}`,
-        );
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 404) return null;
-        throw e;
-      }
-    },
+    queryFn: () => fetchLine(routeId ?? "", new Date().toISOString()),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     retry: 1,

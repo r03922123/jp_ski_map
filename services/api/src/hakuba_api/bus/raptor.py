@@ -29,6 +29,7 @@ class Ride(ApiModel):
     line_id: str
     route_id: str
     route_name: str
+    direction_id: str
     trip: int
     walk_s: int  # to the boarding stop, from the start or the last bus
     board_stop_id: str
@@ -298,6 +299,7 @@ def _journey(network: Network, midnight: datetime, end: _Label) -> Journey:
                 line_id=run.table.line_id,
                 route_id=run.table.route_id,
                 route_name=run.table.name.en,
+                direction_id=run.direction.id,
                 trip=run.trip.n,
                 walk_s=hop.walk_s,
                 board_stop_id=board.id,

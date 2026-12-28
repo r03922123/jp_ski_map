@@ -36,7 +36,7 @@ def test_the_new_grader_passes_the_correct_runs(run: dict[str, Any]) -> None:
     g = grade(run)
     assert g.l2.reasons == []
     assert g.passed is (run["humanLabel"] == "correct")
-    assert len(g.l2.findings) == 5 and all(f.evidence for f in g.l2.findings)
+    assert len(g.l2.findings) == 6 and all(f.evidence for f in g.l2.findings)
 
 
 def test_the_bus_runs_were_really_read() -> None:

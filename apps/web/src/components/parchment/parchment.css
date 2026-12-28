@@ -339,6 +339,75 @@
   font-weight: 400;
 }
 
+/* From and To, over the map on a phone and beside it on a wide screen */
+.pm-trip {
+  min-width: 0;
+  font-size: 15px;
+}
+.pm-picks {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.pm-pick {
+  font-weight: 700;
+}
+.pm-pick label {
+  display: block;
+}
+/* a height and not a least one, which Safari ignores here; 16px, or an iPhone zooms the page */
+.pm-pick select {
+  width: 100%;
+  height: 44px;
+  padding: 0 0.4rem;
+  border: 1.5px solid #4a3421;
+  border-radius: 4px;
+  background: #f6eacd;
+  color: #3b2a18;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+/* its line is there before the answer: the map doesn't jump */
+.pm-trip output {
+  min-height: 1.4em;
+  margin-top: 0.3rem;
+}
+.pm-rides {
+  display: flex;
+  flex-direction: column;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  gap: 0.6rem;
+  list-style: none;
+}
+.pm-rides b,
+.pm-trip b {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pm-side a:not(.pm-link) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pm-sample {
+  width: 44px;
+  height: 12px;
+  flex: none;
+}
+/* the trip's own labels: on paper of their own, over the drawing's names */
+.pm-name[data-name="wait"],
+.pm-name[data-name="ride"] {
+  z-index: 1;
+  padding: 1px 6px;
+  border: 1.5px solid #8c3b2a;
+  border-radius: 3px;
+  background: #f6eacd;
+  text-shadow: none;
+}
+.pm-name[data-name="ride"] {
+  padding: 0 4px;
+  border-color: #3b2a18;
+}
+
 .pm-side {
   display: flex;
   flex-direction: column;
@@ -427,6 +496,7 @@
 }
 @media (width >= 48rem) {
   .pm-layout {
+    grid-template-rows: auto auto 1fr;
     grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
     padding-inline: 1.5rem;
   }
@@ -434,8 +504,18 @@
   .pm-footer {
     grid-column: 1 / -1;
   }
+  .pm-trip {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .pm-side {
+    grid-row: 3;
+    grid-column: 2;
+  }
   /* as wide as the sheet is when the whole valley fills the height */
   .pm-map {
+    grid-row: 2 / 4;
+    grid-column: 1;
     width: 100%;
     max-width: calc(max(560px, 100dvh - 5.5rem) * 0.92);
     justify-self: end;

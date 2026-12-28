@@ -48,7 +48,7 @@
       "id": "pins-deleted",
       "check": "No test expects an outage to read as an empty result",
       "verifiedBy": "review of services/api/tests/places",
-      "passes": true
+      "passes": false
     },
     {
       "id": "api-gaps",

@@ -18,10 +18,14 @@ export type Name = {
   extra?: number;
   /** a name that may also stand a little higher or lower on its side */
   slides?: boolean;
+  /** other points of the same thing, for when there is no room at the first */
+  or?: Point[];
+  /** what it had better not hide, if there is a choice */
+  spare?: Rect[];
   /** a name that is drawn even where there is no room for it */
   always?: boolean;
 };
-type Rect = [left: number, top: number, right: number, bottom: number];
+export type Rect = [left: number, top: number, right: number, bottom: number];
 export type Placed = { side: Side; dx: number; dy: number };
 
 const WIDE = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/;
@@ -53,36 +57,52 @@ export function placeNames(
   const boxes = [...taken];
   const out = new Map<string, Placed>();
   for (const n of names) {
-    if (
-      n.at.x < 0 ||
-      n.at.y < 0 ||
-      n.at.x > frame.width ||
-      n.at.y > frame.height
-    )
-      continue;
+    const points = [n.at, ...(n.or ?? [])].filter(
+      (p) => p.x >= 0 && p.y >= 0 && p.x <= frame.width && p.y <= frame.height,
+    );
     const pad = n.pad ?? 1;
     const w = widthOf(n.text, n.size) + (n.extra ?? 0) + 2 * pad;
     const h = n.size * 1.25 + 2 * Math.min(pad, 2);
-    let best: { cost: number; placed: Placed; rect: Rect } | null = null;
+    let best: {
+      cost: number;
+      hides: number;
+      placed: Placed;
+      rect: Rect;
+    } | null = null;
     const shifts = n.slides ? [0, -0.6, 0.6, -1.1, 1.1, -1.7, 1.7] : [0];
-    for (const shift of shifts)
-      for (const side of n.sides) {
-        const o = offsetOf(side, n.gap, h);
-        const [x, y] = [n.at.x + o.x, n.at.y + o.y + shift * h];
-        const left = side === "right" ? x : side === "left" ? x - w : x - w / 2;
-        const rect: Rect = [left, y - h / 2, left + w, y + h / 2];
-        const inside =
-          rect[0] >= 6 &&
-          rect[1] >= 6 &&
-          rect[2] <= frame.width - 6 &&
-          rect[3] <= frame.height - 6;
-        const cost =
-          boxes.reduce((sum, b) => sum + covers(rect, b), 0) +
-          (inside ? 0 : 1e5);
-        if (best === null || cost < best.cost)
-          best = { cost, rect, placed: { side, dx: o.x, dy: o.y + shift * h } };
-        if (cost === 0) break;
-      }
+    const tries = points.flatMap((p) =>
+      shifts.flatMap((shift) => n.sides.map((side) => ({ p, shift, side }))),
+    );
+    for (const { p, shift, side } of tries) {
+      const o = offsetOf(side, n.gap, h);
+      const [x, y] = [p.x + o.x, p.y + o.y + shift * h];
+      const left = side === "right" ? x : side === "left" ? x - w : x - w / 2;
+      const rect: Rect = [left, y - h / 2, left + w, y + h / 2];
+      const inside =
+        rect[0] >= 6 &&
+        rect[1] >= 6 &&
+        rect[2] <= frame.width - 6 &&
+        rect[3] <= frame.height - 6;
+      const cost =
+        boxes.reduce((sum, b) => sum + covers(rect, b), 0) + (inside ? 0 : 1e5);
+      const hides = (n.spare ?? []).reduce(
+        (sum, b) => sum + covers(rect, b),
+        0,
+      );
+      if (
+        best === null ||
+        cost < best.cost ||
+        (cost === best.cost && hides < best.hides)
+      )
+        best = {
+          cost,
+          hides,
+          rect,
+          // from the name's own point, whichever point it stands at
+          placed: { side, dx: x - n.at.x, dy: y - n.at.y },
+        };
+      if (cost === 0 && hides === 0) break;
+    }
     if (!best || (best.cost > 0 && !n.always)) continue;
     boxes.push(best.rect);
     out.set(n.key, best.placed);

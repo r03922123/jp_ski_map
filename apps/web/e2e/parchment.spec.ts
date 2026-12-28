@@ -347,3 +347,94 @@ test("wheel, drag, buttons and keys move the map, and the wheel gives the page b
   await expect.poll(() => scale(page)).toBeCloseTo(first, 2);
   expect(errors).toEqual([]);
 });
+
+// --- v1.3: a shuttle trip. The timetable is the API's own, on a day that has both lines ---
+const TRIP_DAY = "2026-12-29T09:40:00+09:00";
+
+test("Cortina to Jigatake by keyboard: both rides, the wait and four times", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(TRIP_DAY));
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/bus/journeys")) asked.push(r.url());
+  });
+  await page.goto("/parchment?open=1");
+  await expect(page.locator("[data-parchment-line]").first()).toBeAttached();
+  await page.getByLabel("From", { exact: true }).focus();
+  await page.keyboard.type("Hakuba Cor");
+  expect(asked).toEqual([]);
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("To", { exact: true })).toBeFocused();
+  await page.keyboard.type("Jiga");
+  await expect(page).toHaveURL(/\?open=1&from=cortina&to=jigatake$/);
+  await expect(page.locator("[data-trip-status]")).toContainText(
+    "10:10 → 12:28",
+  );
+  const trip = page.locator("[data-trip]");
+  await expect(trip.locator("time")).toHaveText([
+    "10:10",
+    "10:50",
+    "11:20",
+    "12:28",
+  ]);
+  await expect(trip.locator("[data-trip-wait]")).toHaveText(
+    "Wait 30 min at Hakuba Happo Bus Terminal",
+  );
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(2);
+  await expect(page.locator("[data-name='wait']")).toHaveText("Wait 30 min");
+  await expect(page.locator("[data-name='ride']")).toHaveText(["V2", "V1"]);
+  await expect(page.locator("[data-footprints='trip']")).toBeAttached();
+  expect(asked).toHaveLength(1);
+  // the same after a reload, and with the resort of the address
+  await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
+  await expect(page.locator("[data-ink-card='goryu']")).toBeVisible();
+  await expect(trip.locator("time")).toHaveCount(4);
+  await page.getByRole("button", { name: "日本語" }).click();
+  await expect(trip.locator("[data-trip-wait]")).toContainText("待ち時間 30分");
+  await expect(trip.locator("time")).toHaveCount(4);
+  expect(errors).toEqual([]);
+});
+
+test("after the last bus the next day's trip is one press away", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-29T21:00:00+09:00"));
+  await page.goto("/parchment?open=1&from=cortina&to=jigatake");
+  await expect(page.locator("[data-trip-status]")).toContainText(
+    "No shuttle trip left on Tue 29 Dec after 21:00",
+  );
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show Wed 30 Dec" }).click();
+  await expect(page.locator("[data-trip-status]")).toContainText("Wed 30 Dec");
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("a trip chosen on the page is framed, whatever resort the address had", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(TRIP_DAY));
+  const ends = "from=cortina&to=jigatake";
+  const wait = page.locator("[data-name='wait']");
+  await page.goto(`/parchment?open=1&${ends}`);
+  await expect(wait).toBeVisible();
+  await expect(sheet(page)).toHaveAttribute("data-settled", "true");
+  const whole = await scale(page);
+  // an id the API doesn't know is no resort: a short trip is still brought near
+  await page.goto("/parchment?open=1&resort=niseko&from=cortina&to=norikura");
+  await expect(page.locator("[data-trip-status]")).toContainText("→");
+  await expect.poll(() => scale(page)).toBeGreaterThan(whole * 1.05);
+  await page.goto(`/parchment?open=1&resort=goryu&${ends}`);
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(2);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  const to = page.getByLabel("To", { exact: true });
+  await to.selectOption("norikura");
+  await expect(page.locator("[data-trip-status]")).toContainText("→");
+  await expect.poll(() => scale(page)).toBeGreaterThan(whole * 1.05);
+  await to.selectOption("jigatake");
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(2);
+  await expect.poll(() => scale(page)).toBeCloseTo(whole, 2);
+  await expect(wait).toBeVisible();
+  expect(errors).toEqual([]);
+});

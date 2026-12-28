@@ -8,6 +8,8 @@ import { headlineNewSnow } from "@/lib/snow-contract";
 export type SnowInk = { reported: true; tone: number } | { reported: false };
 
 export const NO_INK: SnowInk = { reported: false };
+/** No report: paler than the least reported snow (0.75), and still 3:1 on the paper. */
+export const GHOST_OPACITY = 0.6;
 /** On a day with little snow anywhere the most of it is still not black. */
 const FULL_CM = 10;
 

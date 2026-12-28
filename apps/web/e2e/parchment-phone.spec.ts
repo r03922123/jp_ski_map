@@ -94,3 +94,73 @@ test("two fingers zoom the map, not the page", async ({ page }) => {
   await expect.poll(() => scale(page)).toBeGreaterThan(first * 2.5);
   expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
 });
+
+test("a trip's wait can be read and lies on no resort's name", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-29T09:40:00+09:00"));
+  await page.goto("/parchment?open=1");
+  await at(page, "valley");
+  await page.locator("[data-trip-end='from']").selectOption("cortina");
+  await page.locator("[data-trip-end='to']").selectOption("jigatake");
+  const wait = page.locator("[data-name='wait']");
+  await expect(wait).toHaveText("Wait 30 min");
+  await expect(sheet(page)).toHaveAttribute("data-settled", "true");
+  await expect(wait).toBeInViewport({ ratio: 1 });
+  const size = await wait.evaluate((el) =>
+    Number.parseFloat(getComputedStyle(el).fontSize),
+  );
+  expect(size).toBeGreaterThanOrEqual(14);
+  const box = await wait.boundingBox();
+  if (!box) throw new Error("no wait");
+  // both ends of the trip are in the frame with it
+  for (const end of ["cortina", "jigatake"])
+    await expect(
+      labels(page).and(page.locator(`[data-parchment-resort='${end}']`)),
+    ).toBeInViewport({ ratio: 1 });
+  for (const label of await labels(page).all()) {
+    const b = await label.boundingBox();
+    if (!b) continue; // out of the frame
+    const apart =
+      b.x + b.width <= box.x + 1 ||
+      box.x + box.width <= b.x + 1 ||
+      b.y + b.height <= box.y + 1 ||
+      box.y + box.height <= b.y + 1;
+    expect(apart, `${await label.textContent()} under the wait`).toBe(true);
+  }
+  expect(
+    await page
+      .locator("main")
+      .evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("a trip or a resort's card: opening the one closes the other", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-29T09:40:00+09:00"));
+  const trip = page.locator("[data-trip-status]");
+  const card = page.locator("[data-ink-card]");
+  const wait = page.locator("[data-name='wait']");
+  // an address with both shows the trip. First of all, on a fresh page: CI's runner has no GPU, and
+  // drawing this page after another one stopped it for 15 s and more
+  await page.goto("/parchment?open=1&resort=goryu&from=cortina&to=jigatake");
+  await expect(labels(page)).toHaveCount(10);
+  await expect(trip).toContainText("10:10 → 12:28");
+  await expect(wait).toBeInViewport({ ratio: 1 });
+  await expect(card).toHaveCount(0);
+  await expect(sheet(page)).toHaveAttribute("data-settled", "true");
+  await labels(page)
+    .and(page.locator("[data-parchment-resort='happo-one']"))
+    .tap();
+  await expect(card).toHaveAttribute("data-ink-card", "happo-one");
+  await expect(page.locator("[data-trip-ride]")).toHaveCount(0);
+  await expect(page).toHaveURL(/\?open=1&resort=happo-one$/);
+  await page.locator("[data-trip-end='from']").selectOption("cortina");
+  await page.locator("[data-trip-end='to']").selectOption("jigatake");
+  await expect(card).toHaveCount(0);
+  await expect(trip).toContainText("10:10 → 12:28");
+  await expect(wait).toBeInViewport({ ratio: 1 });
+  expect(errors).toEqual([]);
+});
