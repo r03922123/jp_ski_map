@@ -12,6 +12,16 @@ const row = (page: Page, id: string) => page.locator(`[data-snow-row='${id}']`);
 /** The home panel with the snow list in it; a phone's low sheet hides the list. */
 async function home(page: Page) {
   await fixDay(page);
+  // the page reads the clock once a minute (use-now.ts), as long as a whole test may take in CI.
+  // After fixDay: its clock brings a setInterval of its own
+  await page.addInitScript(() => {
+    const every = window.setInterval;
+    window.setInterval = ((
+      run: TimerHandler,
+      ms?: number,
+      ...args: unknown[]
+    ) => every(run, ms === 60_000 ? 500 : ms, ...args)) as typeof setInterval;
+  });
   await page.goto("/");
   await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
     timeout: 60_000,
@@ -42,7 +52,6 @@ for (const [name, viewport] of [
       await page.clock.setFixedTime(new Date("2026-12-26T08:30:00+09:00"));
       await expect(banner(page)).toHaveText(
         "Offline · snow as of 23 Dec 07:30–07:38",
-        { timeout: 70_000 },
       );
       await expect(list(page).locator("h2")).toHaveText("Last reported snow");
       await expect(row(page, "happo-one")).toContainText("23 Dec 07:30");
@@ -89,7 +98,7 @@ for (const [name, viewport] of [
       await page.screenshot({ path: testInfo.outputPath("fresh.png") });
 
       await page.clock.setFixedTime(new Date("2026-12-23T09:01:00+09:00"));
-      await expect(stale).toHaveCount(3, { timeout: 70_000 });
+      await expect(stale).toHaveCount(3);
       await expect(
         happo.getByRole("img", { name: "Older than 90 minutes" }),
       ).toBeVisible();
