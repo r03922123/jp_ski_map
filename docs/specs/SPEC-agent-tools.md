@@ -12,9 +12,9 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 | Tool | Wraps | Inputs | Output (trimmed) |
 |---|---|---|---|
 | `search_place` | `GET /api/places/suggest` (local index + optional semantic retrieval) | `query`, `limit=5`, `near?` (`lat,lng` to search from; default the village) | `name, nameJa, kind, coord, detail` |
-| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` | `rank` (null: not reported), `resortId, name, sortValue, walkMin, depthCm, newSnowCm, modelEstimate?` ("Snow values" below) |
-| `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
-| `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng` or a resort id); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary` |
+| `rank_resorts` | `GET /api/rank` | `origin`, `sort` (walk_time, new_snow, snow_depth, lifts_open, runs, area, run_length, vertical, price), `night_skiing?`, `hakuba_valley_pass?`, `max_walk_min?`, `top=5` (1 to 10) | `rank` (null: not reported), `resortId, name, sortValue, walkMin, depthCm, newSnowCm, modelEstimate?` ("Snow values" below) |
+| `next_buses` | `GET /api/bus/options` | `origin`, `at?` (ISO, JST), `origin_name?`, `per_resort=2` (1 to 3); direct buses only, journeys with a change are on the web | `status, nextServiceDate, basis, newerTimetablePending`, per resort `boardStop, walkMin, departs, departsFrom, arrives, rideMin, route, timed` (untimed: `departsFrom` may be an earlier stop; `arrives`, `rideMin` null) |
+| `route` | `GET /api/route` (+ `/api/resorts` to resolve an id) | `origin`, `destination` (`lat,lng`, or a resort id for its nearest entrance, as in `rank_resorts`); walking only (2026-11-25) | `mode, durationMin, distanceKm, summary`, and for a resort id `originEntrance` / `destinationEntrance` |
 | `snow_conditions` (was `crowd_and_snow` until 2026-11-26) | `GET /api/snow`, `/api/snow/resorts` | — | per resort `resortId, depthCm` (with `measuredAt`), `newSnowCm, modelEstimate?, forecast` (\"Snow values\" below), `temperatureC, elevationM, temperatureSource` |
 | `stop_lines` (2026-12-18, MCP clients only) | `GET /api/bus/stops/{id}/lines` | `stop_id` (e.g. `stop-hotel-hakuba`), `at?` | `stop, basis`, `code` (`SERVICE_ENDED` once the day's last bus there has gone, else null), per line `routeId, route, toward, rule, nextTimes, lastTime, service, freeWithPass, adultJpy` |
 | `line_stops` (2026-12-18, MCP clients only) | `GET /api/bus/lines/{route}` | `route_id` (e.g. `e2`), `at?` | `routeId, route, basis, service, freeWithPass, adultJpy`, per direction its stops with `rule, first, last` |
@@ -24,7 +24,7 @@ All places pass between tools as `"lat,lng"` strings. Times are minutes, snow is
 - Base URL: env `HAKUBA_API_URL`, default `http://127.0.0.1:8010` (the dev API; set the production URL to use the deployed API).
 
 ## Snow values
-Each snow figure is `{value, source, asOf, fetchedAt, provenance}` (`services/mcp/src/hakuba_mcp/provenance.py`).
+Each snow figure is `{value, source, asOf, fetchedAt, stale, provenance}` (`services/mcp/src/hakuba_mcp/provenance.py`).
 
 | Field | `provenance` | Holds |
 |---|---|---|
@@ -39,8 +39,8 @@ Each snow figure is `{value, source, asOf, fetchedAt, provenance}` (`services/mc
   for the resorts' figures. The tools read format 2 as soon as it comes.
 - `rank_resorts` sorted by snow refuses an answer (`UPSTREAM_UNAVAILABLE`) in which a place was earned by anything but
   the reported figure. A resort without a report has `rank: null` and comes last.
-- The tools' text tells the model to give source and `asOf` with every figure, whatever its age: they don't say what time
-  it is now, so the model can't tell an old report from a fresh one.
+- The tools' text tells the model to give source and `asOf` with every figure, whatever its age. `stale` is true
+  over 90 minutes after `asOf` (or `fetchedAt` where it is null), as on the web, and null without a time.
 - Tests: `services/mcp/tests/test_snow_provenance.py`; `near` on the path production runs:
   `services/api/tests/places/test_near_live_cascade.py`. `services/mcp/evals/check_snow_provenance.py` compares the
   deployed figures with the official pages and wants 9 of 10 resorts reporting.

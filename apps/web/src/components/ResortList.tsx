@@ -15,6 +15,7 @@ import {
   type SortKey,
   skiDaysQuery,
   weatherQuery,
+  withoutOldStatus,
 } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -25,7 +26,7 @@ import {
   headlineNewSnow,
   useResortSnow,
 } from "@/lib/snow-contract";
-import { timesBySource } from "@/lib/snow-source";
+import { isStale, timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 
 /** What a row needs from the ranking; its numbers come from the shared snow answers. */
@@ -47,7 +48,7 @@ const dayTotals = (days: ResortSkiDays | undefined) =>
   });
 
 /**
- * The resorts side by side: the same four cells in every 64 px row (new snow, three ski
+ * The resorts side by side: the same four cells in every row, 64 px or a little more (new snow, three ski
  * days, lifts, bus), so a column reads straight down. What the list is sorted by, when it
  * has no cell of its own, is under the name.
  */
@@ -80,8 +81,8 @@ export function ResortList({
   const skiDays = useQuery(skiDaysQuery);
   const { byResort: snowByResort, waiting } = useResortSnow();
   const closed = new Set(
-    weather.data?.resorts
-      .filter((w) => w.isOpen === false)
+    withoutOldStatus(weather.data, now)
+      ?.resorts.filter((w) => w.isOpen === false)
       .map((w) => w.resortId),
   );
   const totals = new Map(
@@ -162,6 +163,8 @@ export function ResortList({
           const depth = headlineDepth(snow);
           const days = totals.get(r.resortId) ?? [];
           const ride = rides?.get(r.resortId);
+          // the row dims together, by the time under its name
+          const old = isStale(snow?.asOf, now) || undefined;
           const nameId = `ranked-${r.resortId}`;
           const under =
             sort === "snow_depth"
@@ -174,7 +177,7 @@ export function ResortList({
           return (
             <li
               key={r.resortId}
-              className="flex h-16 items-stretch"
+              className="flex min-h-16 items-stretch"
               data-ranked-resort={r.resortId}
             >
               <button
@@ -188,14 +191,14 @@ export function ResortList({
                     "bg-accent ring-1 ring-primary hover:bg-accent",
                 )}
               >
-                <span className="flex min-w-0 items-center gap-2 pl-1">
+                <span className="flex min-w-0 items-center gap-1 py-0.5">
                   <span className="w-4 shrink-0 text-right text-[13px] font-semibold text-mute">
                     {r.rank}
                   </span>
                   <span className="flex min-w-0 flex-col">
                     <span
                       id={nameId}
-                      className="truncate text-[15px] font-semibold"
+                      className="line-clamp-2 break-words text-sm leading-5 font-semibold"
                     >
                       {closed.has(r.resortId) && (
                         <>
@@ -210,12 +213,18 @@ export function ResortList({
                         ? shortResortName(names, locale)
                         : shortResortName({ en: r.name, ja: r.name }, "en")}
                     </span>
-                    <span className="truncate text-xs text-mute">{under}</span>
+                    <span className="line-clamp-2 text-xs leading-[15px] text-mute">
+                      {under}
+                    </span>
                     <ReportTime snow={snow} now={now} />
                   </span>
                 </span>
-                <span className="text-right" data-cell="new-snow">
-                  <span className="sr-only">{newSnowName(snow)} </span>
+                <span
+                  className="text-right data-stale:text-mute"
+                  data-cell="new-snow"
+                  data-stale={old}
+                >
+                  <span className="sr-only">{newSnowName(snow, now)} </span>
                   {waiting ? (
                     <Waiting />
                   ) : (
@@ -251,7 +260,11 @@ export function ResortList({
                     ),
                   )}
                 </span>
-                <span className="text-right text-[13px]" data-cell="lifts">
+                <span
+                  className="text-right text-[13px] data-stale:text-mute"
+                  data-cell="lifts"
+                  data-stale={old}
+                >
                   <span className="sr-only">{t.lifts} </span>
                   {waiting ? (
                     <Waiting />

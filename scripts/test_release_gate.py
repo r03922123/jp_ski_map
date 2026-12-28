@@ -5,7 +5,7 @@ import json
 import unittest
 
 from probe_map_files import FIRST_READ, MAP, sampled, tile_ranges, wrong
-from release_gate import DESIGNATED, finished, missing
+from release_gate import DESIGNATED, HELD_UP, finished, held_up, missing
 
 
 def report(**status: str) -> dict:
@@ -25,6 +25,35 @@ class ReleaseGate(unittest.TestCase):
         self.assertIn("did not run", missing(report(b="expected"), ["phone › a"])[0])
         self.assertEqual(len(missing({"suites": []}, ["phone › a"])), 1)
         self.assertEqual(missing(report(a="expected"), []), ["no test is designated"])
+
+    def test_only_failures_the_firewall_explains_are_held_up(self):
+        def ran(*tests: tuple[str, str, bool]) -> dict:
+            return {
+                "suites": [
+                    {
+                        "specs": [
+                            {
+                                "title": title,
+                                "tests": [
+                                    {
+                                        "projectName": "phone",
+                                        "status": status,
+                                        "results": [{"annotations": [{"type": HELD_UP}] * held}],
+                                    }
+                                ],
+                            }
+                            for title, status, held in tests
+                        ]
+                    }
+                ]
+            }
+
+        blocked, broken = ("a", "unexpected", True), ("b", "unexpected", False)
+        self.assertTrue(held_up(ran(blocked, ("b", "expected", False)), ["phone › a", "phone › b"]))
+        self.assertFalse(held_up(ran(blocked, broken), ["phone › a"]))  # one real failure
+        self.assertFalse(held_up(ran(broken), ["phone › b"]))
+        self.assertFalse(held_up(ran(blocked), ["phone › a", "phone › c"]))  # c never ran
+        self.assertFalse(held_up(ran(("a", "expected", True)), ["phone › a"]))  # passed anyway
 
     def test_both_gates_name_tests(self):
         gates = json.loads(DESIGNATED.read_text())

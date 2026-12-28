@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/en";
+import { ja } from "@/lib/i18n/ja";
 import {
   BASE_SOURCE,
   HAKUBA_VIEW,
-  MAP_ATTRIBUTION,
   MAP_STYLE_URL,
   MAPLIBRE_WORKER_URL,
+  mapAttribution,
 } from "@/lib/map-config";
 
 describe("map-config", () => {
@@ -50,10 +52,21 @@ describe("map-config", () => {
   });
 });
 
-describe("map attribution", () => {
+describe.each([
+  ["English", en, "Runs:"],
+  ["Japanese", ja, "コース:"],
+])("map attribution in %s", (_name, words, first) => {
+  const html = mapAttribution(words.mapCredits);
+
+  it("says what each credit is for in the page's language", () => {
+    expect(html.startsWith(first)).toBe(true);
+    if (words === ja)
+      expect(html).not.toMatch(/(Runs|Snow|Shuttle|Places|Terrain|licences)\b/);
+  });
+
   const links = () => {
     const box = document.createElement("div");
-    box.innerHTML = MAP_ATTRIBUTION;
+    box.innerHTML = html;
     return [...box.querySelectorAll("a")];
   };
   const hrefOf = (text: string) =>
@@ -63,7 +76,7 @@ describe("map attribution", () => {
     expect(hrefOf("Overture Maps Foundation")).toBe(
       "https://overturemaps.org/",
     );
-    expect(hrefOf("licences")).toBe(
+    expect(hrefOf(words.mapCredits.licences)).toBe(
       "https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md",
     );
   });
@@ -79,7 +92,7 @@ describe("map attribution", () => {
 
   it("gives Copernicus' notice word for word (its licence, article 6b)", () => {
     const box = document.createElement("div");
-    box.innerHTML = MAP_ATTRIBUTION;
+    box.innerHTML = html;
     expect(box.textContent).toContain(
       "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
     );

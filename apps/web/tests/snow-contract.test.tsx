@@ -54,3 +54,15 @@ it("ignores a stored copy with another shape", async () => {
   vi.stubGlobal("fetch", answer([reportedSnow()]));
   expect(await resortSnowQuery.queryFn()).toEqual([reportedSnow()]);
 });
+
+it("does not keep the service worker's saved copy as if it were new", async () => {
+  const saved = new Response(JSON.stringify([reportedSnow()]), {
+    headers: { "X-Hakuba-Cached": "1" },
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => saved),
+  );
+  expect(await resortSnowQuery.queryFn()).toEqual([reportedSnow()]);
+  expect(window.localStorage.getItem("hakuba:snow-contract:v3")).toBeNull();
+});
