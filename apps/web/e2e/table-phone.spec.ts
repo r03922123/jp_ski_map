@@ -16,11 +16,17 @@ test.use({
 });
 test.setTimeout(120_000);
 
-test("the table comes back whole when the map's graphics were lost", async ({
-  page,
-}) => {
-  devOnly("loses the map's graphics through window.__hakubaMap");
-  await survivesTheLoss(page);
+// a walk still being fetched at the end of a test would fail the run
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
+test.describe("the map's graphics were lost", () => {
+  // a ninth of the phone's pixels, the same layout: at 3x it took CI all of its 120 s
+  test.use({ deviceScaleFactor: 1 });
+
+  test("the table comes back whole", async ({ page }) => {
+    devOnly("loses the map's graphics through window.__hakubaMap");
+    await survivesTheLoss(page);
+  });
 });
 
 /** The names that show, and which of them lie over one another or a button. */

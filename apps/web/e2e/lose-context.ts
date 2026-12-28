@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { open, settled } from "./fixed-day";
 
 /**
@@ -82,6 +82,7 @@ const apart = (page: Page, a: Buffer, b: Buffer) =>
 
 /** The table is the same picture from the same place after it. */
 export async function survivesTheLoss(page: Page) {
+  test.setTimeout(240_000); // two maps, each drawn on the CPU in CI
   await open(page);
   // the ground alone: the light has a way back of its own, and the credits fold after 5 s
   await page.addStyleTag({
