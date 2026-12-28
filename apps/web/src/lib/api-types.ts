@@ -125,7 +125,8 @@ export interface paths {
          * @description Search-as-you-type: a pasted Google Maps link, else the local index, else Photon.
          *
          *     `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
-         *     place; with an empty `q` it lists the nearest ones to `near`.
+         *     place; with an empty `q` it lists the nearest ones to `near`, on foot.
+         *     `distanceKind` says when a distance is only a straight line.
          */
         get: operations["suggest_places_api_places_suggest_get"];
         put?: never;
@@ -422,6 +423,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bus/journeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Journeys */
+        get: operations["get_journeys_api_bus_journeys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ski-lines": {
         parameters: {
             query?: never;
@@ -695,6 +713,18 @@ export interface components {
             /** Dropafters */
             dropAfterS: number | null;
         };
+        /** DoorJourney */
+        DoorJourney: {
+            leaves: components["schemas"]["WalkEnd"];
+            /** Rides */
+            rides: components["schemas"]["JourneyRide"][];
+            walkToPlace: components["schemas"]["Walk"];
+            arrives: components["schemas"]["WalkEnd"];
+            /** Changes */
+            changes: number;
+            /** Manychanges */
+            manyChanges: boolean;
+        };
         /**
          * ElevationProfile
          * @description A resort's side view: the ground under a straight line from its base to the top of its
@@ -787,6 +817,50 @@ export interface components {
             /** Weathercode */
             weatherCode: number | null;
             sun: components["schemas"]["Sun"];
+        };
+        /** JourneyResult */
+        JourneyResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_service" | "awaiting_review";
+            code?: components["schemas"]["ErrorCode"] | null;
+            /** Message */
+            message?: string | null;
+            /** Nextservicedate */
+            nextServiceDate: string | null;
+            /** Nearestservicedate */
+            nearestServiceDate?: string | null;
+            walk: components["schemas"]["Walk"] | null;
+            /** Journeys */
+            journeys: components["schemas"]["DoorJourney"][];
+        };
+        /** JourneyRide */
+        JourneyRide: {
+            /** Lineid */
+            lineId: string;
+            /** Routeid */
+            routeId: string;
+            /** Routename */
+            routeName: string;
+            /** Trip */
+            trip: number;
+            walk: components["schemas"]["Walk"];
+            board: components["schemas"]["JourneyStop"];
+            alight: components["schemas"]["JourneyStop"];
+            departs: components["schemas"]["Scheduled"];
+            arrives: components["schemas"]["Scheduled"];
+            /** Sourceurl */
+            sourceUrl: string | null;
+        };
+        /** JourneyStop */
+        JourneyStop: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            coord: components["schemas"]["Coord"] | null;
         };
         /** LiftCount */
         LiftCount: {
@@ -1499,6 +1573,29 @@ export interface components {
             /** Alternates */
             alternates: components["schemas"]["Route"][];
         };
+        /**
+         * Scheduled
+         * @description A bus's time. `road-estimate`: the timetable prints none there, so it is the last printed
+         *     one plus the road time.
+         */
+        Scheduled: {
+            /**
+             * Kind
+             * @default scheduled
+             * @constant
+             */
+            kind: "scheduled";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "timetable" | "road-estimate";
+        };
         /** SeasonSpan */
         SeasonSpan: {
             /**
@@ -1772,6 +1869,10 @@ export interface components {
             source: string;
             /** Category */
             category?: ("resorts" | "stops" | "food" | "stays" | "onsen") | null;
+            /** Distancem */
+            distanceM?: number | null;
+            /** Distancekind */
+            distanceKind?: ("walk" | "straight-line") | null;
         };
         /**
          * SummitTemps
@@ -1824,6 +1925,53 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Walk
+         * @description A walk is a range, and the slow end is what the plan uses.
+         */
+        Walk: {
+            /**
+             * Kind
+             * @default walk-estimate
+             * @constant
+             */
+            kind: "walk-estimate";
+            /** Fasts */
+            fastS: number;
+            /** Slows */
+            slowS: number;
+            /** Durations */
+            durationS: number | null;
+            /** Distancem */
+            distanceM: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "slope" | "flat" | "same-place";
+        };
+        /**
+         * WalkEnd
+         * @description A moment that hangs on a walk: a bus's time and a walk before or after it.
+         */
+        WalkEnd: {
+            /**
+             * Kind
+             * @default walk-estimate
+             * @constant
+             */
+            kind: "walk-estimate";
+            /**
+             * Earliest
+             * Format: date-time
+             */
+            earliest: string;
+            /**
+             * Latest
+             * Format: date-time
+             */
+            latest: string;
         };
         /** WeatherSnapshot */
         WeatherSnapshot: {
@@ -2526,6 +2674,42 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    get_journeys_api_bus_journeys_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                at?: string | null;
+                name?: string | null;
+                toName?: string | null;
+                freeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

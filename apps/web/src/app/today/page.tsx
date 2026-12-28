@@ -16,7 +16,13 @@ async function Today() {
     console.error("brief: no snow report", e);
     return null;
   });
-  return <MorningBrief brief={data?.[0] ?? null} resorts={data?.[1] ?? []} />;
+  return (
+    <MorningBrief
+      brief={data?.[0] ?? null}
+      resorts={data?.[1] ?? []}
+      weather={data?.[2]}
+    />
+  );
 }
 
 /** /today: the morning's reported snow and its Powder Pick, for a post to link to. */
