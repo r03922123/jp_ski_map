@@ -56,7 +56,7 @@ SURFSNOW_REPORT = "Reported (SURF&SNOW)"
 SnapshotFetcher = Callable[[datetime], WeatherSnapshot]
 SnowByResort = Callable[[], dict[str, SnowReport]]
 
-_cache = TtlCache[str, WeatherSnapshot](ttl_s=900)
+_cache = TtlCache[str, WeatherSnapshot]("snow:weather")
 _fetching = threading.Lock()
 
 

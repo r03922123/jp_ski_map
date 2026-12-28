@@ -13,8 +13,8 @@ PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse"
 HAKUBA_BIAS = {"lat": 36.70, "lon": 137.86}
 OSM_TYPES = {"N": "node", "W": "way", "R": "relation"}
 
-_cache = TtlCache[tuple[str, int], list[Place]](ttl_s=24 * 3600)
-_nearby_cache = TtlCache[tuple[object, ...], list[tuple[Place, str]]](ttl_s=24 * 3600)
+_cache = TtlCache[tuple[str, int], list[Place]]("places:photon")
+_nearby_cache = TtlCache[tuple[object, ...], list[tuple[Place, str]]]("places:photon-near")
 
 
 def clear_cache() -> None:
@@ -101,14 +101,14 @@ def _get_features(url: str, params: dict[str, Any], timeout_s: float) -> list[_F
 
 def search_photon(query: str, limit: int, timeout_s: float = 10.0) -> list[Place]:
     key = (" ".join(query.lower().split()), limit)
-    if (cached := _cache.get(key)) is not None:
-        return cached
-    params = {"q": query.strip(), "limit": limit, **HAKUBA_BIAS}
-    places = [_place(f) for f in _get_features(PHOTON_URL, params, timeout_s)]
-    # stable sort: Photon's relevance order is kept within each group
-    places.sort(key=lambda p: not in_hakuba(p.coord))
-    _cache.set(key, places)
-    return places
+
+    def ask() -> list[Place]:
+        params = {"q": query.strip(), "limit": limit, **HAKUBA_BIAS}
+        places = [_place(f) for f in _get_features(PHOTON_URL, params, timeout_s)]
+        # stable sort: Photon's relevance order is kept within each group
+        return sorted(places, key=lambda p: not in_hakuba(p.coord))
+
+    return _cache.get_or_make(key, ask)
 
 
 def nearby_photon(
