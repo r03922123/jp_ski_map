@@ -8,7 +8,7 @@ const phones = all.filter((d) => /^iPhone/.test(d.name)).sort((a, b) => Number.p
 // the smallest ordinary iPhone there is: 390 to 402 points wide
 const phone = phones.find((d) => /^iPhone \d+e$/.test(d.name)) ?? phones.find((d) => /^iPhone \d+$/.test(d.name)) ?? phones[0];
 console.log("device:", phone.name, "iOS", phone.os);
-sh(`xcrun simctl boot ${phone.udid} || true`); sh(`xcrun simctl bootstatus ${phone.udid} -b`);
+sh(`xcrun simctl boot ${phone.udid} || true`); sh("open -a Simulator || true"); sh(`xcrun simctl bootstatus ${phone.udid} -b`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // a phone just made indexes and updates for minutes: wait until the machine is quiet
 const quiet = async () => {
@@ -40,7 +40,11 @@ const call = async (method, path, body) => {
   if (value?.error) throw new Error(`${path}: ${value.error} ${value.message}`);
   return value;
 };
-const s = await call("POST", "", { capabilities: { alwaysMatch: { browserName: "safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": phone.udid } } });
+let s;
+for (let i = 0; i < 5 && !s; i++)
+  try { s = await call("POST", "", { capabilities: { alwaysMatch: { browserName: "safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": phone.udid } } }); }
+  catch (e) { console.log("no session yet:", String(e).slice(0, 160)); await sleep(20000); }
+if (!s) throw new Error("no Safari session");
 base += `/${s.sessionId}`;
 const js = (script, ...args) => call("POST", "/execute/sync", { script: `return (${script})(...arguments)`, args });
 const until = async (what, script, ms = 60000) => {
