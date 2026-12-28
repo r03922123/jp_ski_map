@@ -91,6 +91,8 @@ the ones that change buses (SPEC-web-app v1.41).
 
 - A walk from or to the address also has `durationS`, the route's own time. **It is the one to show**, so a walk reads the
   same here as on the map. Between buses it is null: only the range is known.
+- A ride names its line (`routeId`) and its `directionId`, as in `/api/bus/lines/{route_id}`. A trip's number is not enough:
+  V2 goes south two ways, and its northbound trips use the same numbers.
 - A trip leaves as late as it can for the same arrival, changes and walking. The search alone takes the first bus out:
   08:10 from Cortina, for an 11:20 that the 10:10 also catches.
 - `freeOnly=true` leaves out the paid line, before the search.
