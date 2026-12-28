@@ -798,3 +798,19 @@ From 768 px wide the layout stays, but for rule 7; only "Plan route" now drops a
    Japanese words on one line.
 
 **Done when** `apps/web/e2e/loading-and-edges.spec.ts` passes.
+
+## v1.40: One walk, one time and distance (2026-12-28, defect on production)
+
+**The defect.** Happo-One to Goryu read "1 h 5 min · 5.5 km", then "58 min · 4.9 km". Both were right, for two entrances:
+Escal Plaza, listed first, and Iimori, the nearest. Walk was routed to the first until the ranking answered, seconds
+later. With a ranking filter that left Goryu out, it stayed on the first.
+
+1. A walk to a resort ends at its entrance nearest on foot from the start. `/api/matrix` says which, asked for that resort
+   alone, so the ranking's filters don't decide it (this replaces v1.33 rule 2's "the ranking's nearest").
+2. Until it answers there is no route, marker or time: the panel says "Finding route…". If it fails, the walk goes to the
+   first entrance.
+3. The panel, the Walk tab, the map's chip and the arrival time read the same route, in Bus mode too for the tab. The
+   ranked list's walk times come from the same engine.
+
+**Done when** `apps/web/e2e/route.spec.ts` ("one walk shows one time and distance") sees one figure from the first to the
+last, with a filter and without.
