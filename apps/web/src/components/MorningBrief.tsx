@@ -13,17 +13,22 @@ import sanosaka from "@/assets/card/sanosaka.jpg";
 import tsugaike from "@/assets/card/tsugaike.jpg";
 import valley from "@/assets/card/valley.jpg";
 import { ShareCard } from "@/components/ShareCard";
-import type { Brief, Resort } from "@/lib/api";
+import { StaleClock } from "@/components/SourceLabel";
+import type { Brief, Resort, WeatherSnapshot } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { shortResortName } from "@/lib/resort-name";
 import {
   type CardFacts,
   cardFacts,
+  closedResorts,
   type Fact,
   NOT_REPORTED,
+  openPick,
   TODAY,
   VALLEY,
 } from "@/lib/share/facts";
+import { isStale } from "@/lib/snow-source";
+import { useNow } from "@/lib/use-now";
 
 /** The table's mountains, as on the share cards. */
 const MOUNTAINS: Record<string, { src: string }> = {
@@ -43,10 +48,17 @@ const MOUNTAINS: Record<string, { src: string }> = {
 const NUMBERS = ["newSnow", "depth", "lifts"] as const;
 
 /** Under the numbers: one line where all three came together, else one for each. */
-function Sources({ facts }: { facts: CardFacts }) {
+function Sources({ facts, now }: { facts: CardFacts; now: Date }) {
   const { t } = useI18n();
   const say = (f: Fact) =>
-    f.source === NOT_REPORTED ? t.notReported : f.source;
+    f.source === NOT_REPORTED ? (
+      t.notReported
+    ) : (
+      <span data-stale={isStale(f.at, now) || undefined}>
+        {isStale(f.at, now) && <StaleClock />}
+        {t.kindUpdated} · {f.source}
+      </span>
+    );
   const same = NUMBERS.every((n) => facts[n].source === facts.newSnow.source);
   return (
     <p className="m-0 text-[11px] leading-snug text-[#a9bdd0]" data-sources>
@@ -61,7 +73,15 @@ function Sources({ facts }: { facts: CardFacts }) {
   );
 }
 
-function Numbers({ facts, hero }: { facts: CardFacts; hero?: boolean }) {
+function Numbers({
+  facts,
+  now,
+  hero,
+}: {
+  facts: CardFacts;
+  now: Date;
+  hero?: boolean;
+}) {
   const { t } = useI18n();
   return (
     <dl className="m-0 grid grid-cols-3 gap-2 tabular-nums">
@@ -70,7 +90,8 @@ function Numbers({ facts, hero }: { facts: CardFacts; hero?: boolean }) {
           <dt className="text-[11px] text-[#a9bdd0]">{t.briefNumbers[n]}</dt>
           <dd
             data-brief={n}
-            className={`m-0 font-bold ${hero ? "text-3xl" : "text-[17px]"} ${n === "newSnow" ? "text-[#7fefff]" : ""}`}
+            data-stale={isStale(facts[n].at, now) || undefined}
+            className={`m-0 font-bold ${hero ? "text-3xl" : "text-[17px]"} ${n === "newSnow" ? "text-[#7fefff]" : ""} data-stale:text-[#a9bdd0]`}
           >
             {facts[n].value}
             {facts[n].unit && (
@@ -98,11 +119,14 @@ export function ReadingReports() {
 export function MorningBrief({
   brief,
   resorts,
+  weather,
 }: {
   brief: Brief | null;
   resorts: Resort[];
+  weather: WeatherSnapshot | undefined;
 }) {
   const { t, locale } = useI18n();
+  const now = useNow(60_000);
   const map = (
     <Link
       href="/"
@@ -127,7 +151,13 @@ export function MorningBrief({
     const resort = resorts.find((r) => r.id === id);
     return resort ? shortResortName(resort.name, locale) : id;
   };
-  const picked = brief.pick ? factsOf(brief.pick) : null;
+  const closed = closedResorts(weather);
+  const { pick, noPick } = openPick(brief, closed);
+  const picked = pick ? factsOf(pick) : null;
+  // a place among the others only for a resort that is open and has a report
+  const places = brief.resorts
+    .filter((s) => s.newSnowCm !== null && !closed.has(s.resortId))
+    .map((s) => s.resortId);
   const day = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-GB", {
     timeZone: "Asia/Tokyo",
     weekday: "long",
@@ -146,13 +176,13 @@ export function MorningBrief({
       </p>
 
       <section
-        data-powder-pick={brief.pick ?? ""}
+        data-powder-pick={pick ?? ""}
         className="relative overflow-hidden rounded-2xl border border-[#7fefff66] shadow-[0_0_24px_#29e6ff40]"
       >
         {/* biome-ignore lint/performance/noImgElement: a finished picture; the optimizer is metered */}
         <img
           alt=""
-          src={MOUNTAINS[brief.pick ?? VALLEY]?.src}
+          src={MOUNTAINS[pick ?? VALLEY]?.src}
           className="block h-72 w-full object-cover object-[50%_35%]"
         />
         <div className="absolute top-3 left-3">
@@ -162,7 +192,7 @@ export function MorningBrief({
             </p>
           )}
           <h2 className="m-0 w-fit rounded bg-[#ffd9a6] px-3 py-1 text-2xl font-extrabold text-[#14181f]">
-            {brief.pick ? nameOf(brief.pick) : t.noPick}
+            {pick ? nameOf(pick) : t.noPick}
           </h2>
         </div>
         <ShareCard
@@ -172,12 +202,12 @@ export function MorningBrief({
         <div className="flex flex-col gap-3 bg-[#0b1018] p-4">
           {picked ? (
             <>
-              <Numbers facts={picked} hero />
-              <Sources facts={picked} />
+              <Numbers facts={picked} now={now} hero />
+              <Sources facts={picked} now={now} />
             </>
           ) : (
             <p className="m-0">
-              {t.noPickWhy(brief.noPick ?? "too_few_reports", brief.reporting)}
+              {t.noPickWhy(noPick ?? "too_few_reports", brief.reporting)}
             </p>
           )}
         </div>
@@ -187,7 +217,7 @@ export function MorningBrief({
         {t.briefOrder(brief.reporting, resorts.length)}
       </p>
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
-        {brief.resorts.map((s, i) => {
+        {brief.resorts.map((s) => {
           const facts = factsOf(s.resortId);
           if (!facts) return null;
           const name = nameOf(s.resortId);
@@ -196,19 +226,27 @@ export function MorningBrief({
               <Link
                 href={`/?area=${s.resortId}`}
                 aria-label={t.seeOnMap(name)}
-                aria-describedby={`brief-${s.resortId}`}
+                aria-describedby={`brief-closed-${s.resortId} brief-${s.resortId}`}
                 className="flex flex-col gap-2 rounded-xl border border-[#7fefff33] bg-[#0b1018] p-3 hover:border-[#7fefff]"
               >
                 <span className="font-bold">
                   <span className="mr-2 text-[#a9bdd0] tabular-nums">
-                    {/* no place among the others without a report */}
-                    {s.newSnowCm === null ? "–" : i + 1}
+                    {places.indexOf(s.resortId) + 1 || "–"}
                   </span>
                   {name}
+                  {closed.has(s.resortId) && (
+                    <span
+                      id={`brief-closed-${s.resortId}`}
+                      data-closed
+                      className="ml-2 rounded border border-[#a9bdd0] px-1.5 py-0.5 text-xs font-semibold text-[#a9bdd0]"
+                    >
+                      {t.closedNow}
+                    </span>
+                  )}
                 </span>
                 <div id={`brief-${s.resortId}`} className="flex flex-col gap-1">
-                  <Numbers facts={facts} />
-                  <Sources facts={facts} />
+                  <Numbers facts={facts} now={now} />
+                  <Sources facts={facts} now={now} />
                 </div>
               </Link>
             </li>

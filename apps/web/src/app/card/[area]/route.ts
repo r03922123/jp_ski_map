@@ -8,9 +8,21 @@ import {
 import { isFormat } from "@/lib/share/layout";
 import { fetchBriefData, fetchCardData, renderCard } from "@/lib/share/render";
 import { secondsLeftInSlot } from "@/lib/share/slot";
+import { STALE_MS } from "@/lib/snow-source";
 
 const refuse = (status: number, why: string) =>
   new Response(why, { status, headers: { "Cache-Control": "no-store" } });
+
+/** The brief's card marks a report as it passes 90 minutes: no copy may outlive that moment. */
+const secondsFresh = (facts: CardFacts, now: Date) =>
+  Math.min(
+    secondsLeftInSlot(now),
+    ...[facts.newSnow, facts.depth, facts.lifts].flatMap(({ at, stale }) =>
+      at && stale === false
+        ? [Math.ceil((Date.parse(at) + STALE_MS - now.getTime()) / 1000) + 1]
+        : [],
+    ),
+  );
 
 /** /card/<resort id | valley | today>?format=feed|story|og: the share card as a PNG (SPEC-share-cards). */
 export async function GET(
@@ -25,7 +37,7 @@ export async function GET(
   try {
     facts =
       area === TODAY
-        ? briefFacts(...(await fetchBriefData()))
+        ? briefFacts(...(await fetchBriefData()), now)
         : cardFacts(area, ...(await fetchCardData()), now);
   } catch (e) {
     console.error("share card: no snow report", e);
@@ -36,7 +48,7 @@ export async function GET(
     headers: {
       "Content-Type": "image/png",
       "Content-Disposition": `inline; filename="hakuba-${area}-${format}.png"`,
-      "Cache-Control": `public, max-age=0, s-maxage=${secondsLeftInSlot(now)}`,
+      "Cache-Control": `public, max-age=0, s-maxage=${secondsFresh(facts, now)}`,
     },
   });
 }

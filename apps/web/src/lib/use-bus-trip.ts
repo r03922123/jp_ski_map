@@ -9,6 +9,7 @@ import {
   fetchBusOptions,
   fetchBusSeason,
   fetchBusToPlace,
+  fetchJourneys,
   fetchNightBus,
   fetchPath,
   type Route,
@@ -49,6 +50,7 @@ export function useBusTrip({
   origin,
   originName,
   busPlace,
+  busEnd,
   busChoice,
   busStop,
   showNight,
@@ -58,6 +60,8 @@ export function useBusTrip({
   originName: string | null;
   /** where the trip goes, as lib/trip-places shows it */
   busPlace: PlaceInput | null;
+  /** the place, or the resort the list is narrowed to */
+  busEnd: PlaceInput | null;
   busChoice: BusOption | null;
   busStop: Coord | null;
   showNight: boolean;
@@ -105,6 +109,29 @@ export function useBusTrip({
         freeOnly,
       ),
     enabled: busEnabled && !showNight && busPlace !== null,
+    retry: false,
+  });
+  // The lists above hold direct buses only; these are the trips that change
+  const journeys = useQuery({
+    queryKey: [
+      "bus-journeys",
+      origin,
+      busEnd?.coord,
+      departAt,
+      originName,
+      busPlaceName,
+      freeOnly,
+    ],
+    queryFn: () =>
+      fetchJourneys(
+        origin!,
+        busEnd!.coord,
+        departAt,
+        originName,
+        busPlaceName,
+        freeOnly,
+      ),
+    enabled: busEnabled && !showNight && busEnd !== null,
     retry: false,
   });
   const night = useQuery({
@@ -201,6 +228,7 @@ export function useBusTrip({
     results: {
       bus: loadable(bus),
       toPlace: loadable(busToPlace),
+      journeys: loadable(journeys),
       night: loadable(night),
     },
     /** whether the shown buses come from this season's timetable or last season's */

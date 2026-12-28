@@ -78,3 +78,48 @@ test("walk route is fitted, labelled, and alternates can be chosen", async ({
   );
   await expect(selected).not.toHaveText(before ?? "");
 });
+
+// 2026-12-28 on production: Happo to Goryu read "1 h 5 min · 5.5 km" (to its first entrance),
+// then "58 min · 4.9 km" (to the nearest); behind a filter it stayed on the first
+for (const filter of ["", "&maxWalk=15"]) {
+  test(`one walk shows one time and distance, from its first figure on${filter && ", behind a filter too"}`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const seen = new Set<string>();
+      Object.assign(window, { answersSeen: seen });
+      new MutationObserver(() => {
+        const text = document.querySelector("[data-sheet-answer]")?.textContent;
+        if (text) seen.add(text.trim());
+      }).observe(document, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    });
+    // whichever names the nearest entrance answers late, as the ranking did
+    await page.route(/\/api\/(matrix|rank)/, async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    });
+    await page.goto(
+      `/?from=36.69824,137.83881&mode=walk&resort=goryu${filter}`,
+    );
+    const answer = page.locator("[data-sheet-answer]");
+    await expect(answer).toContainText(/km/, { timeout: 30_000 });
+    await page.waitForLoadState("networkidle");
+
+    const shown = (await answer.textContent())?.trim();
+    const seen = await page.evaluate(() => [
+      ...(window as unknown as { answersSeen: Set<string> }).answersSeen,
+    ]);
+    expect(seen).toEqual([shown]);
+    const time = shown?.match(/\d+ (?:h \d+ )?min/)?.[0] ?? "no time";
+    await expect(page.getByRole("tab", { name: /Walk/ })).toContainText(time);
+    await expect(
+      page.locator('[data-route-label="active"]').first(),
+    ).toContainText(time);
+    // the nearest entrance is Iimori's, 4.9 km; Escal Plaza is 5.5 km
+    expect(shown).toContain("4.9 km");
+  });
+}

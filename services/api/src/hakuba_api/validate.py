@@ -28,6 +28,7 @@ from hakuba_api.places.lodging import (
     load_readings_file,
 )
 from hakuba_api.places.refresh_overture import _same_place  # pyright: ignore[reportPrivateUsage]
+from hakuba_api.routing import walk_cost
 from hakuba_api.skiruns.models import LineString, SkiLines
 from hakuba_api.skiruns.router import load_ski_lines
 
@@ -281,6 +282,7 @@ def validate_repository() -> list[str]:
             [t.season for t in timetables],
         )
         + validate_services(timetables)
+        + walk_cost.errors_in(walk_cost.load_footpaths(), load_stops(), walk_cost.pace_digest())
     )
 
 

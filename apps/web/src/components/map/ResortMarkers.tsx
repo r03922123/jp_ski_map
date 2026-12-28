@@ -66,7 +66,7 @@ export function ResortMarkers({
       const read = readSource(from);
       const provenance =
         read && at
-          ? `${{ reported: t.kindReported, model: t.kindModel, forecast: t.kindForecast }[read.kind]} · ${read.provider} · ${sourceTime(at, now, locale)}`
+          ? `${{ reported: t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[read.kind]} · ${read.provider} · ${sourceTime(at, now, locale)}`
           : undefined;
       const projected =
         projection === "snow"
