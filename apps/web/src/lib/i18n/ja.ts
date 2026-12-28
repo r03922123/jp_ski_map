@@ -125,7 +125,7 @@ export const ja: Messages = {
     air: "この1時間の天気",
     snow: "新雪",
     lifts: "現在のリフト運行",
-    buses: "シャトルの道",
+    buses: "時刻表によるシャトルの位置",
     sun: "時間ごとの日当たり",
   },
   closeProjection: "この表示を消す",
@@ -139,6 +139,12 @@ export const ja: Messages = {
   liftsRunning: "運行中のリフト",
   busPulseNote:
     "動く光はシャトルが通る道を示すもので、バスの現在地ではありません。",
+  busesOnRoad: (n: number) => `現在、テーブル上に ${n} 台`,
+  nextBusOut: (time: string, line: string) =>
+    `現在、テーブル上に便はありません。次の発車は ${line}、${time}発`,
+  noMoreBuses: "時刻のわかる便は本日終了しました",
+  busTimetableNote:
+    "GPS ではなく時刻表から求めた位置です。遅れているバスは光の場所にいません。停留所ごとの時刻がない路線は表示されないことがあります。",
   sunHour: "時刻",
   sunAt: (deg: number, from: string) => `太陽は${from}、高度${deg}°`,
   sunDown: "太陽は地平線の下",

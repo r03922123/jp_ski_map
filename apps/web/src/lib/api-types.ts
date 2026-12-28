@@ -402,6 +402,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bus/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bus Runs */
+        get: operations["get_bus_runs_api_bus_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bus/map": {
         parameters: {
             query?: never;
@@ -664,6 +681,31 @@ export interface components {
             /** Nearestservicedate */
             nearestServiceDate?: string | null;
             nextFirstBus?: components["schemas"]["BusOption"] | null;
+        };
+        /** BusRun */
+        BusRun: {
+            /** Routeid */
+            routeId: string;
+            /** Lineid */
+            lineId: string;
+            /** Shapeid */
+            shapeId: string;
+            /** Toward */
+            toward: string;
+            /** Towardja */
+            towardJa: string | null;
+            /** Stops */
+            stops: components["schemas"]["RunStop"][];
+        };
+        /** BusRuns */
+        BusRuns: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Runs */
+            runs: components["schemas"]["BusRun"][];
         };
         /** Contract */
         Contract: {
@@ -1574,6 +1616,15 @@ export interface components {
             primary: components["schemas"]["Route"];
             /** Alternates */
             alternates: components["schemas"]["Route"][];
+        };
+        /** RunStop */
+        RunStop: {
+            /** Ats */
+            atS: number;
+            /** Along */
+            along: number;
+            /** Printed */
+            printed: boolean;
         };
         /**
          * Scheduled
@@ -2645,6 +2696,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LineStops"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bus_runs_api_bus_runs_get: {
+        parameters: {
+            query?: {
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusRuns"];
                 };
             };
             /** @description Validation Error */
