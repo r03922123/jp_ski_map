@@ -1,0 +1,105 @@
+$ date -u
+Mon Dec 28 08:48:29 UTC 2026
+[exit 0]
+
+$ command -v ipatool
+[exit 1]
+
+$ command -v mas
+[exit 1]
+
+$ command -v cfgutil
+[exit 1]
+
+$ find ~/Downloads ~/Library/Developer/Xcode ~/Library/Caches/com.apple.dt.Xcode -name "*.ipa"
+[no output = none]
+$ mdfind for both bundle ids
+[no output = none]
+
+$ xcrun simctl launch 6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557 com.apple.AppStore
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+Simulator device failed to launch com.apple.AppStore.
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+	The request to open "com.apple.AppStore" failed.
+[exit 4]
+
+$ xcrun simctl get_app_container 6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557 com.fxd.Peaks
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=2):
+The operation couldn’t be completed. No such file or directory
+No such file or directory
+[exit 2]
+
+$ xcrun simctl launch 6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557 com.fxd.Peaks
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+Simulator device failed to launch com.fxd.Peaks.
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+	The request to open "com.fxd.Peaks" failed.
+[exit 4]
+
+$ xcrun simctl get_app_container 6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557 com.opensnow.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=2):
+The operation couldn’t be completed. No such file or directory
+No such file or directory
+[exit 2]
+
+$ xcrun simctl launch 6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557 com.opensnow.ios
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+Simulator device failed to launch com.opensnow.ios.
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+	The request to open "com.opensnow.ios" failed.
+[exit 4]
+
+$ xcrun simctl openurl 6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557 itms-apps://apps.apple.com/us/app/id1486157849
+An error was encountered processing the command (domain=LSApplicationWorkspaceErrorDomain, code=115):
+Simulator device failed to open itms-apps://apps.apple.com/us/app/id1486157849.
+Underlying error (domain=LSApplicationWorkspaceErrorDomain, code=115):
+	The operation couldn’t be completed. (LSApplicationWorkspaceErrorDomain error 115.)
+[exit 115]
+
+$ xcrun simctl openurl 6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557 itms-apps://apps.apple.com/us/app/id780890907
+An error was encountered processing the command (domain=LSApplicationWorkspaceErrorDomain, code=115):
+Simulator device failed to open itms-apps://apps.apple.com/us/app/id780890907.
+Underlying error (domain=LSApplicationWorkspaceErrorDomain, code=115):
+	The operation couldn’t be completed. (LSApplicationWorkspaceErrorDomain error 115.)
+[exit 115]
+
+$ xcrun simctl listapps (bundle ids)
+CFBundleIdentifier = "com.apple.Bridge"
+CFBundleIdentifier = "com.apple.CarPlayApp"
+CFBundleIdentifier = "com.apple.DocumentsApp"
+CFBundleIdentifier = "com.apple.EmojiPoster"
+CFBundleIdentifier = "com.apple.EscrowSecurityAlert"
+CFBundleIdentifier = "com.apple.Fitness"
+CFBundleIdentifier = "com.apple.GradientPoster"
+CFBundleIdentifier = "com.apple.Health"
+CFBundleIdentifier = "com.apple.Maps"
+CFBundleIdentifier = "com.apple.MobileAddressBook"
+CFBundleIdentifier = "com.apple.MobileSMS"
+CFBundleIdentifier = "com.apple.NanoUniverse.AegirProxyApp"
+CFBundleIdentifier = "com.apple.Passbook"
+CFBundleIdentifier = "com.apple.Passwords"
+CFBundleIdentifier = "com.apple.Posters.ImagePlaygroundPosterApp"
+CFBundleIdentifier = "com.apple.Posters.KaleidoscopePosterApp"
+CFBundleIdentifier = "com.apple.Posters.UnityPosterApp"
+CFBundleIdentifier = "com.apple.Posters.WeatherPosterApp"
+CFBundleIdentifier = "com.apple.Preferences"
+CFBundleIdentifier = "com.apple.Preview"
+CFBundleIdentifier = "com.apple.PreviewShell"
+CFBundleIdentifier = "com.apple.PridePoster"
+CFBundleIdentifier = "com.apple.ShortcutsActions"
+CFBundleIdentifier = "com.apple.SiriApp"
+CFBundleIdentifier = "com.apple.SystemIntents"
+CFBundleIdentifier = "com.apple.TVRemoteApp"
+CFBundleIdentifier = "com.apple.VoiceOverTouch"
+CFBundleIdentifier = "com.apple.assistivetouchd"
+CFBundleIdentifier = "com.apple.commandandcontrol"
+CFBundleIdentifier = "com.apple.fullkeyboardaccess"
+CFBundleIdentifier = "com.apple.livetranscriptionui"
+CFBundleIdentifier = "com.apple.mobilecal"
+CFBundleIdentifier = "com.apple.mobilesafari"
+CFBundleIdentifier = "com.apple.mobileslideshow"
+CFBundleIdentifier = "com.apple.news"
+CFBundleIdentifier = "com.apple.reminders"
+CFBundleIdentifier = "com.apple.shortcuts"
+CFBundleIdentifier = "com.apple.springboard"
+CFBundleIdentifier = "com.apple.webapp"

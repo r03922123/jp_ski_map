@@ -6,7 +6,8 @@ import os
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable, Sized
+from concurrent.futures import Future
 from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated
@@ -15,6 +16,8 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from pydantic import AfterValidator, BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
+
+from hakuba_api.cache_keys import NOTHING_FOUND_S, longest
 
 
 class ApiModel(BaseModel):
@@ -88,7 +91,8 @@ def _plausible_day(day: date) -> date:
 
 def _plausible_moment(moment: datetime) -> datetime:
     _plausible_day(moment.date())  # before any time-zone arithmetic can overflow
-    return moment
+    # A time without a zone is Hakuba's. Python would take it for the server's: UTC on Vercel
+    return moment if moment.tzinfo else moment.replace(tzinfo=JST)
 
 
 PlausibleDateTime = Annotated[datetime, AfterValidator(_plausible_moment)]
@@ -109,33 +113,64 @@ def parse_lat_lng(value: str, name: str) -> Coord:
 
 
 class TtlCache[K: Hashable, V]:
-    """Thread-safe bounded TTL/LRU cache."""
+    """Thread-safe bounded LRU cache, registered in `cache_keys` under `name`, which also says how
+    long an entry lives. An empty answer lives `NOTHING_FOUND_S` at most."""
 
-    def __init__(self, ttl_s: float, max_size: int = 2048) -> None:
-        self._ttl_s = ttl_s
+    def __init__(self, name: str, max_size: int = 2048) -> None:
+        self._ttl_s = longest(name, "process")
         self._max_size = max_size
-        self._store: OrderedDict[K, tuple[float, V]] = OrderedDict()
+        self._store: OrderedDict[K, tuple[float, V]] = OrderedDict()  # until when
+        self._making: dict[K, Future[V]] = {}
         self._lock = threading.Lock()
 
+    def _read(self, key: K) -> tuple[V] | None:
+        hit = self._store.get(key)
+        if hit is None:
+            return None
+        if time.monotonic() > hit[0]:
+            del self._store[key]
+            return None
+        self._store.move_to_end(key)
+        return (hit[1],)
+
     def get(self, key: K) -> V | None:
-        now = time.monotonic()
         with self._lock:
-            hit = self._store.get(key)
-            if hit is None:
-                return None
-            if now - hit[0] > self._ttl_s:
-                del self._store[key]
-                return None
-            self._store.move_to_end(key)
-            return hit[1]
+            hit = self._read(key)
+            return hit[0] if hit else None
 
     def set(self, key: K, value: V) -> None:
-        now = time.monotonic()
+        empty = isinstance(value, Sized) and len(value) == 0
+        ttl = min(self._ttl_s, NOTHING_FOUND_S) if empty else self._ttl_s
         with self._lock:
-            self._store[key] = (now, value)
+            self._store[key] = (time.monotonic() + ttl, value)
             self._store.move_to_end(key)
             while len(self._store) > self._max_size:
                 self._store.popitem(last=False)
+
+    def get_or_make(self, key: K, make: Callable[[], V]) -> V:
+        """The entry, or `make()`'s. Requests that miss the same key together make it once; if
+        that fails all of them fail, and nothing is kept."""
+        with self._lock:
+            if (hit := self._read(key)) is not None:
+                return hit[0]
+            others = self._making.get(key)
+            mine = Future[V]()
+            if others is None:
+                self._making[key] = mine
+        if others is not None:
+            return others.result()
+        try:
+            value = make()
+        except BaseException as e:
+            mine.set_exception(e)
+            raise
+        else:
+            self.set(key, value)
+            mine.set_result(value)
+            return value
+        finally:
+            with self._lock:
+                del self._making[key]
 
     def clear(self) -> None:
         with self._lock:

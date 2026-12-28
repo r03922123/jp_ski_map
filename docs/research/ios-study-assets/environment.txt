@@ -1,0 +1,23 @@
+$ xcodebuild -version
+Xcode 27.3
+Build version 27C47
+
+$ xcrun simctl list runtimes
+== Runtimes ==
+iOS 27.3 (27.3 - 24C64) - com.apple.CoreSimulator.SimRuntime.iOS-27-3
+
+$ xcrun simctl list devices available
+== Devices ==
+-- iOS 27.3 --
+    iPhone 18 Pro (6A22EAB5-FF2A-4CFD-BDF6-FDCB86723557) (Booted) 
+    iPhone 18 Pro Max (8D3670E8-6133-46B3-9430-188CCDB976B2) (Shutdown) 
+    iPhone Duo (33276C06-07C8-41C9-AF35-F5A732793818) (Shutdown) 
+    iPhone 17e (C87C1789-DDA3-46CE-B7B4-DCE9FC968E2E) (Shutdown) 
+    iPhone Air (1ECDF63C-DC95-4C12-B163-0F869039C9F6) (Shutdown) 
+    iPhone 17 (1F29088D-7E2D-4854-B1A9-B70F788E48E6) (Shutdown) 
+    iPad mini (A20 Pro) (2413B702-02F1-4D21-A6EF-A7D0F5891B00) (Shutdown) 
+    iPad Pro 13-inch (M5) (8CF93353-A6C1-432D-A6EF-8B5E8F0657F5) (Shutdown) 
+    iPad Pro 11-inch (M5) (ACCDB5C5-9504-46F3-88AE-4790CD85D52F) (Shutdown) 
+    iPad Air 13-inch (M4) (8AD9EC93-5364-41F8-B03A-80951D2786F5) (Shutdown) 
+    iPad Air 11-inch (M4) (DE7FB60B-5A5C-4C1B-BFA2-9FFF4EF650F8) (Shutdown) 
+    iPad (A16) (415A5618-244C-4B19-8123-8AA2DA939E24) (Shutdown) 
