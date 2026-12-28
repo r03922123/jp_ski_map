@@ -1,0 +1,60 @@
+# TEMPORARY: one check of PR 329 in the iOS Simulator. This branch is deleted afterwards.
+name: Simulator check
+on:
+  push:
+    branches: [claude/simulator-check]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: check
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/parchment-trip
+          path: app
+      - uses: astral-sh/setup-uv@v7
+      - uses: pnpm/action-setup@v4.4.0
+        with:
+          package_json_file: app/apps/web/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Install and build
+        working-directory: app
+        run: |
+          uv sync --locked --project services/api
+          pnpm --dir apps/web install --frozen-lockfile
+          pnpm --dir apps/web build
+      - name: Route tiles
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hash=$(cut -d' ' -f1 infra/valhalla/hakuba-tiles.sha256)
+          gh release download "tiles-${hash:0:12}" --pattern valhalla_tiles.tar --dir infra/valhalla/custom_files/hakuba
+      - name: Serve
+        run: |
+          (cd app/services/api && VALHALLA_TILES=$GITHUB_WORKSPACE/app/infra/valhalla/custom_files/hakuba/valhalla_tiles.tar nohup uv run --no-sync uvicorn hakuba_api.main:app --port 8010 --host 127.0.0.1 > ../../../api.log 2>&1 &)
+          (cd app/apps/web && nohup pnpm start --port 3000 --hostname 127.0.0.1 > ../../../web.log 2>&1 &)
+          (nohup node check/sim/clock-proxy.mjs > proxy.log 2>&1 &)
+          for i in $(seq 60); do curl -sf 127.0.0.1:3001/api/resorts > /dev/null && curl -sf 127.0.0.1:3001/parchment > /dev/null && break; sleep 2; done
+          curl -sf 127.0.0.1:3001/api/resorts | head -c 100
+      - name: Boot an iPhone
+        run: |
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep iPhone
+          sudo safaridriver --enable
+      - name: Check
+        run: node check/sim/check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator
+          path: |
+            shots/
+            *.log
