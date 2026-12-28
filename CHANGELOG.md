@@ -6,12 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.
+- **Offline snow says its own day.** The strip gives the resorts' report times, with the date once the day has passed, not the time of the last download. An old report is no longer called today's snow.
+- **"Closed" only from a recent answer.** After a failed request the home page could call a resort closed from a copy hours old. A status over 90 minutes old is no longer shown.
+- **An old report is marked across its row**: new snow, depth and lifts turn grey together and the time gets a clock. Rows name their source. The MCP tools' snow figures have `stale`.
+- **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
+
 ### Added
+- **The parchment map in detail** (`/parchment`): every lift, run, station, hut and shuttle stop is drawn, with the peaks, lakes and rivers, hachures from the real terrain, and the paths the map data can prove. It zooms from the valley to one resort. The ink is darkest where most new snow was reported today, and stays pale where nothing was reported ([SPEC-parchment-map](docs/specs/SPEC-parchment-map.md)).
 - **The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).
 - **One API contract** ([SPEC-api-contract](docs/specs/SPEC-api-contract.md)): `/api/health` names the build, `/api/contract` lists the error codes and what may be shown after its day, and the API can read the coming snow format, which it does not write yet.
 - **Share a snow card**: a picture of a resort's or the valley's reported snow, for a post (4:5) or a story (9:16), with the source and time of every number ([SPEC-share-cards](docs/specs/SPEC-share-cards.md)).
 - **A link to a resort shows its snow card** in LINE, Instagram, Threads and X. Any other link shows the valley's.
 - **The morning brief** at `/today`: all ten resorts by the new snow they reported today, with the day's Powder Pick on top. No pick until half of them have reported.
+- **This changelog in the app**: at `/changelog`, in English and Japanese, linked from the foot of the layers panel.
 
 ### Changed
 - **The MCP tools keep reports and estimates apart**: every snow figure has its value, source, times and whether it is reported or a model's. An estimate appears only where a report is missing, in a field of its own. `search_place` takes `near`, so "closest to my hotel" starts from the hotel ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).
@@ -24,6 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [2026-12-26] — Fix round from physical tests
 
 ### Fixed
+- **Whole names in the route panel**: a long From or To takes two lines instead of being cut, and so do the walk times in the resort list. The Japanese page shows Japanese names there.
+- **Remove destination** goes back to one search bar and the place's card, also in a trip begun with Plan route.
 - **New snow is what the resort reports** ([#261](https://github.com/r03922123/jp_ski_map/pull/261)). The model's figure stands in only when there is no report, muted and marked "est.". A resort has one report time on its map label, in the lists and on its card. Lifts running and lifts in the catalogue no longer share a label.
 - **Back to the whole valley** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): the Table button and "Remove destination" fly back to it.
 - **A start for every trip** ([#263](https://github.com/r03922123/jp_ski_map/pull/263)): any place or resort card can set My hotel, and without one "Use my location" is offered under the empty box.

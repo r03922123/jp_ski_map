@@ -460,18 +460,14 @@ export function VillageGuide({
                     onClick={() => {
                       onContinue(
                         p,
-                        afterVisit(nowInHakuba(), walk.durationS, minutes),
+                        afterVisit(new Date(), walk.durationS, minutes),
                       );
                       close();
                     }}
                   >
                     {t.walkThenBus(
                       onwardName,
-                      afterVisit(
-                        nowInHakuba(now),
-                        walk.durationS,
-                        minutes,
-                      ).slice(11),
+                      afterVisit(now, walk.durationS, minutes).slice(11),
                     )}
                   </button>
                 )}

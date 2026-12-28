@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MorningBrief } from "@/components/MorningBrief";
 import type { Brief, Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
+import { I18nProvider } from "@/lib/i18n";
 import { briefFacts } from "@/lib/share/facts";
 import { shareCard } from "@/lib/share/layout";
 import { wordsOf } from "@/lib/share/png-text";
@@ -51,6 +52,20 @@ const show = (b: Brief | null, w = weather()) =>
 afterEach(() => vi.useRealTimers());
 
 describe("the morning brief", () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date(AT) }));
+  afterEach(() => vi.useRealTimers());
+
+  it("read on a later day, calls nothing this morning's or today's", () => {
+    vi.setSystemTime(new Date("2027-01-08T07:10:00+09:00"));
+    const { container } = show(brief());
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Hakuba morning report",
+    );
+    expect(container).toHaveTextContent("5 January 2027");
+    expect(container).toHaveTextContent("New snow, earlier report");
+    expect(container).not.toHaveTextContent(/today|this morning/i);
+  });
+
   it("shows the API's pick, and each resort's report with its source and time", () => {
     const { container } = show(brief());
     const hero = container.querySelector("[data-powder-pick='cortina']");
@@ -96,6 +111,11 @@ describe("the morning brief", () => {
     expect(cortina).toHaveTextContent("–CortinaClosed");
     expect(goryu).toHaveTextContent("1GORYU");
     expect(goryu).not.toHaveTextContent("Closed");
+    // only a closed row names the label, so its id in the page means "closed"
+    expect(within(cortina).getByRole("link")).toHaveAccessibleDescription(
+      /^Closed New snow today/,
+    );
+    expect(goryu.innerHTML).not.toContain("brief-closed-");
   });
 
   it("crowns nobody when only a closed resort has new snow", () => {
@@ -117,6 +137,26 @@ describe("the morning brief", () => {
     show(brief());
     // the pick, its row, and Goryu's depth and lifts: not its missing new snow
     expect(screen.getAllByLabelText("Older than 90 minutes")).toHaveLength(4);
+  });
+
+  it("writes the dates and the credits in Japanese, and Copernicus' notice as it is", () => {
+    localStorage.setItem("hakuba:locale", "ja");
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider>
+          <MorningBrief brief={brief()} resorts={RESORTS} weather={weather()} />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    localStorage.clear();
+    expect(container.querySelector("[data-powder-pick]")).toHaveTextContent(
+      "更新 · hakubavalley.com · 1/5 07:10 JST",
+    );
+    expect(container.textContent).not.toMatch(/\d Jan|Runs and lifts/);
+    expect(container).toHaveTextContent("地形は Copernicus WorldDEM-30 を加工");
+    expect(container).toHaveTextContent(
+      "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+    );
   });
 
   it("says so when the reports can't be read", () => {

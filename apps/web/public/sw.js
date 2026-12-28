@@ -1,6 +1,10 @@
 /* Hakuba Ski Map Service Worker — caches app shell, Hakuba tile pack, and GTFS/shuttle data */
 
-const SHELL_CACHE = "hakuba-shell-v3";
+// One app shell per build: the page registers this file as /sw.js?build=<id> (lib/offline.ts)
+const SHELL_PREFIX = "hakuba-shell-";
+const SHELL_CACHE =
+  SHELL_PREFIX +
+  (new URL(self.location.href).searchParams.get("build") ?? "dev");
 const DATA_CACHE = "hakuba-data-v2";
 const TILE_CACHE = "hakuba-tiles-v3";
 
@@ -21,6 +25,61 @@ const DATA_PRECACHE = [
   "/api/snow/ski-days",
   "/api/elevation-profiles",
 ];
+
+// Bus times and rankings are kept per address, start and minute included: the newest of them stay
+const DATA_MAX = 60;
+const DATA_ALWAYS = new Set([...DATA_PRECACHE, "/api/ski-lines"]);
+
+async function saveData(request, response) {
+  const cache = await caches.open(DATA_CACHE);
+  await cache.put(request, response); // a new copy moves its key to the end
+  const others = (await cache.keys()).filter((r) => {
+    const { pathname, search } = new URL(r.url);
+    return search !== "" || !DATA_ALWAYS.has(pathname);
+  });
+  const extra = others.slice(0, Math.max(0, others.length - DATA_MAX));
+  await Promise.all(extra.map((r) => cache.delete(r)));
+}
+
+/** This build's copy, else the one from the build before (or the tiles). */
+async function saved(request) {
+  const shell = await caches.open(SHELL_CACHE);
+  return (await shell.match(request)) ?? caches.match(request);
+}
+
+const NOT_SAVED = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not saved for offline</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;box-sizing:border-box;
+font:16px/1.5 system-ui,sans-serif;color:#14181f;background:#fff;text-align:center;text-wrap:balance}
+main{display:grid;gap:16px;justify-items:center}
+h1{margin:0;font-size:20px}p{margin:0}
+a{display:inline-block;padding:12px 20px;border-radius:12px;background:#0b57d0;color:#fff;font-weight:600;text-decoration:none}
+</style>
+<main data-not-saved>
+<h1>This page isn't saved for offline</h1>
+<p>Open it once with a connection to keep it.</p>
+<p lang="ja"><strong>このページはオフライン用に保存されていません</strong><br>一度オンラインで開くと保存されます。</p>
+<p><a href="/">Open the map · <span lang="ja">地図を開く</span></a></p>
+</main>
+</html>`;
+
+/** A page with no network: itself, the map for any address of the map, else a page that says so. */
+async function savedPage(request) {
+  const { pathname } = new URL(request.url);
+  const page =
+    (await saved(request)) ?? (pathname === "/" ? await saved("/") : undefined);
+  return (
+    page ??
+    new Response(NOT_SAVED, {
+      status: 503,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    })
+  );
+}
 
 const TILE_HOSTS = ["tiles.openfreemap.org"];
 
@@ -100,15 +159,20 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  const keep = new Set([SHELL_CACHE, DATA_CACHE, TILE_CACHE]);
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(
+      .then((keys) => {
+        // the page that brought this build loaded its files through the worker before it, into
+        // that one's shell: the newest other shell stays until the next build
+        const before = keys
+          .filter((k) => k.startsWith(SHELL_PREFIX) && k !== SHELL_CACHE)
+          .at(-1);
+        const keep = new Set([SHELL_CACHE, before, DATA_CACHE, TILE_CACHE]);
+        return Promise.all(
           keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)),
-        ),
-      )
+        );
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -157,14 +221,6 @@ function isStaticAsset(url) {
   );
 }
 
-async function notifyCachedTime() {
-  const ts = new Date().toISOString();
-  const clients = await self.clients.matchAll({ includeUncontrolled: true });
-  for (const client of clients) {
-    client.postMessage({ type: "HAKUBA_CACHE_UPDATED", timestamp: ts });
-  }
-}
-
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -177,18 +233,13 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put(request, copy));
+            // the map is one page whatever its address says: one copy, not one a trip
+            const page = url.pathname === "/" ? "/" : request;
+            caches.open(SHELL_CACHE).then((c) => c.put(page, copy));
           }
           return res;
         })
-        .catch(async () => {
-          const cached =
-            (await caches.match(request)) || (await caches.match("/"));
-          return (
-            cached ||
-            new Response("Offline", { status: 503, statusText: "Offline" })
-          );
-        }),
+        .catch(() => savedPage(request)),
     );
     return;
   }
@@ -204,17 +255,14 @@ self.addEventListener("fetch", (event) => {
   // 2. Static assets: cache-first with background fill
   if (isStaticAsset(url)) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(SHELL_CACHE).then((c) => c.put(request, copy));
-            }
-            return res;
-          }),
-      ),
+      caches.open(SHELL_CACHE).then(async (shell) => {
+        const mine = await shell.match(request);
+        if (mine) return mine;
+        // a file that didn't change since the build before moves on to this one's shell
+        const res = (await caches.match(request)) ?? (await fetch(request));
+        if (res.ok) shell.put(request, res.clone());
+        return res;
+      }),
     );
     return;
   }
@@ -253,7 +301,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(async () => (await caches.match(request)) || Response.error()),
+        .catch(async () => (await saved(request)) ?? Response.error()),
     );
     return;
   }
@@ -264,17 +312,14 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((res) => {
           if (res.ok) {
-            const copy = res.clone();
-            caches.open(DATA_CACHE).then((c) => c.put(request, copy));
-            // a place's name isn't data the banner dates
-            if (url.pathname !== "/api/places/resolve") notifyCachedTime();
+            event.waitUntil(saveData(request, res.clone()));
           }
           return res;
         })
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) {
-            // marked, so the page doesn't take it for a fresh answer and move "cached as of"
+            // marked, so the page doesn't take it for a fresh answer
             const headers = new Headers(cached.headers);
             headers.set("X-Hakuba-Cached", "1");
             return new Response(cached.body, {

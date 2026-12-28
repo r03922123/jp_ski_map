@@ -1,5 +1,6 @@
 import ast
 import asyncio
+import json
 from pathlib import Path
 from typing import get_args
 
@@ -213,42 +214,124 @@ def test_next_buses_names_the_times_that_are_road_time_estimates() -> None:
     assert opt["estimated"] == ["departs", "arrives"]
 
 
+ADAM, NAKIYAMA = "36.70179,137.83683", "36.69824,137.83881"
+ESCAL, IIMORI = "36.66293,137.83667", "36.66858,137.83895"
+
+
+def coord(at: str) -> dict[str, float]:
+    lat, lng = at.split(",")
+    return {"lat": float(lat), "lng": float(lng)}
+
+
+RESORTS = [
+    {
+        "id": rid,
+        "accessPoints": [{"name": {"en": name}, "coord": coord(at)} for name, at in entrances],
+    }
+    for rid, entrances in (
+        ("happo-one", [("Adam Gondola", ADAM), ("Nakiyama Slope", NAKIYAMA)]),
+        ("goryu", [("Escal Plaza", ESCAL), ("Iimori", IIMORI)]),
+    )
+]
+
+
+def walks(seconds: dict[tuple[str, str], int]) -> respx.Route:
+    """`/api/route` answering by its two ends; a pair not listed has no way on foot."""
+    respx.get(f"{API}/api/resorts").respond(json=RESORTS)
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        q = request.url.params
+        s_ = seconds.get((q["from"], q["to"]))
+        if s_ is None:
+            return httpx.Response(404, json={"error": "no_route"})
+        body = {"mode": q["mode"], "durationS": s_, "distanceM": 4100, "summary": "via 国道148号"}
+        return httpx.Response(200, json=body)
+
+    return respx.get(f"{API}/api/route").mock(side_effect=answer)
+
+
 @respx.mock
-def test_route_between_two_resorts_reads_the_resort_list_once() -> None:
+def test_route_takes_a_resorts_nearest_entrance_and_names_it() -> None:
+    # production 2026-12-28 from JR Hakuba: 56.3 min to Escal Plaza, and rank_resorts said 48.6
+    walks({(ORIGIN, ESCAL): 3378, (ORIGIN, IIMORI): 2918})
+    assert s.route(ORIGIN, "goryu") == {
+        "mode": "walk",
+        "durationMin": 48.6,
+        "distanceKm": 4.1,
+        "summary": "via 国道148号",
+        "destinationEntrance": "Iimori",
+    }
+
+
+@respx.mock
+def test_route_from_a_resort_starts_at_its_nearest_entrance() -> None:
+    walks({(ADAM, ORIGIN): 1800, (NAKIYAMA, ORIGIN): 1900})
+    out = s.route("happo-one", ORIGIN)
+    assert (out["durationMin"], out["originEntrance"]) == (30.0, "Adam Gondola")
+    assert "destinationEntrance" not in out
+
+
+@respx.mock
+def test_route_between_two_resorts_takes_the_best_pair() -> None:
+    walks({(ADAM, ESCAL): 90, (ADAM, IIMORI): 80, (NAKIYAMA, ESCAL): 70, (NAKIYAMA, IIMORI): 60})
+    out = s.route("happo-one", "goryu")
+    assert (out["originEntrance"], out["destinationEntrance"]) == ("Nakiyama Slope", "Iimori")
     # each call can take the full timeout, and a request must end inside its 60 s limit
-    resorts = respx.get(f"{API}/api/resorts").respond(
-        json=[
-            {"id": "happo-one", "accessPoints": [{"coord": {"lat": 36.70179, "lng": 137.83683}}]},
-            {"id": "goryu", "accessPoints": [{"coord": {"lat": 36.66, "lng": 137.83}}]},
-        ]
-    )
-    respx.get(f"{API}/api/route").respond(
-        json={"mode": "walk", "durationS": 60, "distanceM": 100, "summary": "x"}
-    )
-    s.route("happo-one", "goryu")
-    assert resorts.call_count == 1
+    assert respx.calls.call_count == 1 + 4
 
 
 @respx.mock
-def test_route_resolves_resort_id_to_its_first_access_point() -> None:
-    respx.get(f"{API}/api/resorts").respond(
-        json=[{"id": "happo-one", "accessPoints": [{"coord": {"lat": 36.70179, "lng": 137.83683}}]}]
-    )
-    route = respx.get(f"{API}/api/route").respond(
-        json={"mode": "walk", "durationS": 378, "distanceM": 2612, "summary": "via 白馬岳線"}
-    )
-    out = s.route(ORIGIN, "happo-one")
-    assert dict(route.calls.last.request.url.params) == {
-        "mode": "walk",
-        "from": ORIGIN,
-        "to": "36.70179,137.83683",
-    }
-    assert out == {
-        "mode": "walk",
-        "durationMin": 6.3,
-        "distanceKm": 2.6,
-        "summary": "via 白馬岳線",
-    }
+def test_route_skips_an_entrance_with_no_way_and_fails_only_without_any() -> None:
+    walks({(ORIGIN, ESCAL): 3378})
+    assert s.route(ORIGIN, "goryu")["destinationEntrance"] == "Escal Plaza"
+    with pytest.raises(ToolError, match="NOT_FOUND: No walking way joins these two points"):
+        s.route(ORIGIN, "happo-one")
+
+
+@respx.mock
+def test_route_fails_rather_than_guess_when_one_entrance_could_not_be_checked() -> None:
+    respx.get(f"{API}/api/resorts").respond(json=RESORTS)
+    good = {"mode": "walk", "durationS": 3378, "distanceM": 4800, "summary": "x"}
+    respx.get(f"{API}/api/route", params={"to": ESCAL}).respond(json=good)
+    respx.get(f"{API}/api/route", params={"to": IIMORI}).respond(503)
+    with pytest.raises(ToolError, match="UPSTREAM_UNAVAILABLE"):
+        s.route(ORIGIN, "goryu")
+
+
+@respx.mock
+def test_route_between_coordinates_makes_one_call_and_names_no_entrance() -> None:
+    walks({(ORIGIN, IIMORI): 2918})
+    out = s.route(ORIGIN, IIMORI)
+    assert set(out) == {"mode", "durationMin", "distanceKm", "summary"}
+    assert respx.calls.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("rank_resorts", {"top": 0}),
+        ("rank_resorts", {"top": -1}),
+        ("rank_resorts", {"top": 11}),
+        ("next_buses", {"per_resort": 0}),
+        ("next_buses", {"per_resort": -1}),
+        ("next_buses", {"per_resort": 4}),
+    ],
+)
+@respx.mock
+def test_a_count_out_of_range_is_refused_before_any_call(
+    tool: str, arguments: dict[str, int]
+) -> None:
+    (name,) = arguments
+    with pytest.raises(ToolError, match=name):
+        asyncio.run(s.mcp.call_tool(tool, {"origin": ORIGIN} | arguments))
+    assert respx.calls.call_count == 0
+
+
+def test_the_count_limits_are_the_catalogs_and_the_apis() -> None:
+    root = Path(__file__).parents[3]
+    assert len(json.loads((root / "data/resorts.json").read_text())) == s.RESORTS
+    query = (root / "services/api/src/hakuba_api/bus/query.py").read_text()
+    assert f"MAX_OPTIONS_PER_RESORT = {s.BUSES_PER_RESORT}\n" in query
 
 
 @respx.mock

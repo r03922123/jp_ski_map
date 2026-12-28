@@ -10,6 +10,7 @@ from typing import Literal
 import httpx
 from fastapi import APIRouter, Response
 
+from hakuba_api.cache_keys import cache_control
 from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.common import ApiModel, Coord, UpstreamError, km
 from hakuba_api.skiruns.models import LineString, SkiLine
@@ -218,5 +219,5 @@ def elevation_profiles(response: Response) -> list[ElevationProfile]:
     whole = all(p.shape == "terrain" for p in profiles)
     # the ground doesn't change; a straight stand-in is replaced soon after the tiles are back
     keep = 86_400 if whole else 60
-    response.headers["Cache-Control"] = f"public, max-age=0, s-maxage={keep}"
+    response.headers["Cache-Control"] = cache_control("http:elevation", keep)
     return profiles

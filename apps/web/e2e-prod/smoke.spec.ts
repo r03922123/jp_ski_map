@@ -1,24 +1,8 @@
-import { expect, test } from "@playwright/test";
 import { readText } from "../src/lib/share/png-text";
+import { expect, test } from "./deployed";
 
 const HOTEL_HAKUBA = "/?from=36.69711,137.85393";
 const ETA = /^ETA ~ .+ · [\d.]+ k?m$/; // "ETA ~ 1 h 36 min · 8.2 km"
-
-// A protected preview needs Vercel's bypass header. Only on the deployment's own origin:
-// extraHTTPHeaders would also send the secret to the map tile host.
-test.beforeEach(async ({ page, baseURL }) => {
-  const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  if (!secret || !baseURL) return;
-  await page.route(`${new URL(baseURL).origin}/**`, (route) =>
-    route.continue({
-      headers: {
-        ...route.request().headers(),
-        "x-vercel-protection-bypass": secret,
-        "x-vercel-set-bypass-cookie": "true",
-      },
-    }),
-  );
-});
 
 test("security headers are sent and search engines are kept out", async ({
   page,

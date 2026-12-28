@@ -1,12 +1,14 @@
 """Snow values (SPEC-agent-tools, "Snow values"): a report and a model's estimate never share a
 field, and a model's value never earns a place in rank_resorts."""
 
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
 import respx
 from check_snow_provenance import compare, page_figures
 
+from hakuba_mcp import provenance
 from hakuba_mcp import server as s
 from hakuba_mcp.errors import ErrorCode, ToolFailure
 
@@ -16,14 +18,20 @@ RESORT = "Reported by the resort (hakubavalley.com)"
 WEATHERNEWS = "Reported depth (Weathernews)"
 AT = "2026-12-27T06:05:00+09:00"
 MODEL_AT = "2026-12-27T07:00:00+09:00"
-READING = {"value", "source", "asOf", "fetchedAt", "provenance"}
+READING = {"value", "source", "asOf", "fetchedAt", "stale", "provenance"}
 NOTHING = {
     "value": None,
     "source": None,
     "asOf": None,
     "fetchedAt": None,
+    "stale": None,
     "provenance": "reported",
 }
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(provenance, "_now", lambda: datetime.fromisoformat(MODEL_AT))
 
 
 def report(depth: int | None, new: float | None, provider: str = RESORT) -> dict[str, Any]:
@@ -92,6 +100,7 @@ def test_a_reported_value_has_its_source_and_time() -> None:
         "source": RESORT,
         "asOf": "2026-12-27T06:05",
         "fetchedAt": None,  # the API doesn't send it yet, and it is not guessed from asOf
+        "stale": False,
         "provenance": "reported",
         "measuredAt": "黒菱",
     }
@@ -126,6 +135,20 @@ def test_weathernews_prints_no_time_so_as_of_is_null() -> None:
 
 
 @respx.mock
+@pytest.mark.parametrize(("minutes", "stale"), [(90, False), (91, True)])
+def test_a_report_over_90_minutes_old_is_stale(
+    monkeypatch: pytest.MonkeyPatch, minutes: int, stale: bool
+) -> None:
+    now = datetime.fromisoformat(AT) + timedelta(minutes=minutes)
+    monkeypatch.setattr(provenance, "_now", lambda: now)
+    for provider in (RESORT, WEATHERNEWS):  # Weathernews has only the time we read it
+        row = conditions(70, 0.0, provider)
+        assert (row["depthCm"]["stale"], row["newSnowCm"]["stale"]) == (stale, stale)
+        assert row["depthCm"]["value"] == 70  # marked, never taken away
+    assert conditions(None, None)["depthCm"]["stale"] is None
+
+
+@respx.mock
 def test_the_apis_format_2_is_read_when_it_comes() -> None:
     value = {"value": 90, "source": "hakubavalley", "asOf": AT, "fetchedAt": MODEL_AT}
     half = {"reportedDepth": value | {"measurementLocation": "Top"}, "newSnow": {"value": None}}
@@ -135,6 +158,7 @@ def test_the_apis_format_2_is_read_when_it_comes() -> None:
         "source": RESORT,
         "asOf": "2026-12-27T06:05",
         "fetchedAt": "2026-12-27T07:00",
+        "stale": False,
         "provenance": "reported",
         "measuredAt": "Top",
     }

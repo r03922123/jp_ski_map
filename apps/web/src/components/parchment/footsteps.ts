@@ -1,6 +1,5 @@
 import type { Point } from "./project";
 
-const STRIDE = 13; // sheet units from one print to the next
 const STEP_S = 0.3;
 const PAUSE_S = 1.4; // at a stop
 /** Prints on the ground at once: three pairs. */
@@ -45,7 +44,11 @@ export type Walk = { seconds: number; keyTimes: string; prints: Print[] };
  * A walk as SMIL key times. A print stays where it was set down and fades until its foot is
  * needed again, `PRINTS` steps later; at a stop the next step waits.
  */
-export function walk(length: number, stops: number[]): Walk | null {
+export function walk(
+  length: number,
+  stops: number[],
+  stride: number,
+): Walk | null {
   if (!(length > 0)) return null;
   const inside = [...new Set(stops.filter((d) => d >= 0 && d <= length))];
   // whole strides, but for the last before a stop: that one ends at the stop
@@ -55,7 +58,7 @@ export function walk(length: number, stops: number[]): Walk | null {
     const next = halts[i + 1];
     steps.push({ at: halt, halt: inside.includes(halt) || next === undefined });
     if (next === undefined) return;
-    const n = Math.max(1, Math.round((next - halt) / STRIDE));
+    const n = Math.max(1, Math.round((next - halt) / stride));
     for (let k = 1; k < n; k++)
       steps.push({ at: halt + ((next - halt) * k) / n, halt: false });
   });

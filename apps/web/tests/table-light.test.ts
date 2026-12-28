@@ -10,7 +10,7 @@ import {
   pick,
   readsTrue,
 } from "@/lib/table-light/heights";
-import { pacer } from "@/lib/table-light/pace";
+import { pacer, recoveryBudget } from "@/lib/table-light/pace";
 
 const grid = (
   width: number,
@@ -146,4 +146,20 @@ describe("the camera's matrix", () => {
       ),
     ).toBeNull();
   });
+});
+
+it("allows one new recovery cycle after the next projection, never an idle loop", () => {
+  const budget = recoveryBudget();
+  expect([budget.take(), budget.take(), budget.take(), budget.take()]).toEqual([
+    true,
+    true,
+    true,
+    false,
+  ]);
+  budget.projectionChanged();
+  expect(budget.take()).toBe(true);
+  budget.recovered();
+  expect(budget.take()).toBe(false);
+  budget.projectionChanged();
+  expect(budget.take()).toBe(true);
 });

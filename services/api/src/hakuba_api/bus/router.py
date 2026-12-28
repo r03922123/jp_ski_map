@@ -27,6 +27,7 @@ from hakuba_api.bus.query import (
 )
 from hakuba_api.bus.season import official_season_span
 from hakuba_api.bus.service_map import ServiceException, load_exceptions
+from hakuba_api.cache_keys import cache_control
 from hakuba_api.common import JST, PlausibleDateTime, parse_lat_lng
 from hakuba_api.routing.client import ValhallaClient
 from hakuba_api.routing.router import get_valhalla
@@ -138,7 +139,7 @@ def get_bus_season(
     response: Response,
     timetables: Annotated[list[Timetable], Depends(load_timetables)],
 ) -> SeasonSpan | None:
-    response.headers["Cache-Control"] = "public, max-age=3600"
+    response.headers["Cache-Control"] = cache_control("http:bus", 3600, browser=True)
     span = official_season_span(timetables)
     return SeasonSpan(start=span[0], end=span[1]) if span else None
 
@@ -270,5 +271,5 @@ def get_bus_map(
         for sid in sorted(served)
         if (s := stops.get(sid)) is not None and s.coord is not None
     ]
-    response.headers["Cache-Control"] = "public, max-age=3600"
+    response.headers["Cache-Control"] = cache_control("http:bus", 3600, browser=True)
     return {"type": "FeatureCollection", "features": [*collection["features"], *points]}
