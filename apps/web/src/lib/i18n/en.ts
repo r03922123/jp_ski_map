@@ -1,3 +1,5 @@
+import { formatDuration } from "@/lib/format";
+
 export const en = {
   // App shell
   appTitle: "Hakuba Ski Map",
@@ -196,7 +198,9 @@ export const en = {
   nextDepartures: "Next departures",
   noUpcomingBuses: "No upcoming shuttles right now.",
   loadingDepartures: "Loading departures…",
-  inMinutes: (m: number) => (m <= 0 ? "Now" : `in ${m} min`),
+  // from an hour on without the "in": it has to fit the time column
+  inMinutes: (m: number) =>
+    m <= 0 ? "Now" : m < 60 ? `in ${m} min` : formatDuration(m * 60),
   walkMin: (m: number) => `${m} min walk`,
   chipMyHotel: "My hotel",
   setAsHotel: "Set as My hotel",

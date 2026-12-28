@@ -39,17 +39,17 @@ export function DepartureRow({
       )}
     >
       {offline ? (
-        <span className="w-[5.5rem] shrink-0 text-lg font-bold text-ink tabular-nums">
+        <span className="w-24 shrink-0 text-lg font-bold text-ink tabular-nums">
           {clock}
         </span>
       ) : left ? (
-        <span className="w-[5.5rem] shrink-0 text-lg font-bold text-ink">
+        <span className="w-24 shrink-0 text-lg font-bold text-ink">
           {t.departedWord}
         </span>
       ) : (
         <span
           data-departure-mins
-          className="w-[5.5rem] shrink-0 text-lg font-bold whitespace-nowrap text-ink tabular-nums"
+          className="w-24 shrink-0 text-lg font-bold whitespace-nowrap text-ink tabular-nums"
         >
           {t.inMinutes(minutes)}
         </span>
