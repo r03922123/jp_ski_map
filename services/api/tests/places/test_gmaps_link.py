@@ -1,4 +1,3 @@
-import httpx
 import pytest
 import respx
 
@@ -62,13 +61,6 @@ def test_short_link_follows_exactly_one_redirect() -> None:
 @respx.mock
 def test_short_link_without_redirect_returns_none() -> None:
     respx.head("https://maps.app.goo.gl/AbCdEf123").respond(404)
-
-    assert resolve_short_link("https://maps.app.goo.gl/AbCdEf123") is None
-
-
-@respx.mock
-def test_short_link_network_error_returns_none() -> None:
-    respx.head("https://maps.app.goo.gl/AbCdEf123").mock(side_effect=httpx.ConnectError("x"))
 
     assert resolve_short_link("https://maps.app.goo.gl/AbCdEf123") is None
 

@@ -20,24 +20,6 @@ SNOW = {
     "newSnowCm": {"past24h": 12.0, "past72h": 20.0, "next24h": 5.0, "next72h": 9.0},
 }
 
-RESORT_SNOW = {
-    "resortId": "happo-one",
-    "baseDepthCm": 40,
-    "summitDepthCm": 120,
-    "newSnowCm": 12.0,
-    "temperatureC": -6.5,
-    "elevationM": 1831,
-    "source": "Open-Meteo model estimate",
-    "asOf": "2026-12-27T07:00:00+09:00",
-    "depthSource": "model",
-    "reportedDepthCm": None,
-    "reportedDepthAt": None,
-    "newSnowSource": "Open-Meteo model estimate",
-    "newSnowAsOf": "2026-12-27T07:00:00+09:00",
-    "temperatureSource": "Weathernews forecast",
-    "temperatureAsOf": "2026-12-27T07:00:00+09:00",
-}
-
 
 def ranked(i: int) -> dict[str, object]:
     return {
@@ -84,24 +66,29 @@ def test_search_place_sends_query_and_returns_coord_string() -> None:
 
 
 @respx.mock
+def test_search_place_passes_near_and_refuses_one_outside_the_valley() -> None:
+    place = {"id": "x", "name": "Sato no Yu", "coord": {"lat": 36.7, "lng": 137.86}}
+    route = respx.get(f"{API}/api/places/suggest").respond(json=[place])
+    s.search_place("onsen", near=ORIGIN)
+    assert route.calls.last.request.url.params["near"] == ORIGIN
+    with pytest.raises(ToolError, match="OUT_OF_SCOPE"):
+        s.search_place("onsen", near="36.6432,138.1886")  # Nagano station
+
+
+@respx.mock
 def test_rank_resorts_maps_params_drops_none_and_trims() -> None:
-    route = respx.get(f"{API}/api/rank").respond(json=[ranked(i) for i in range(1, 8)])
+    source = "Reported by the resort (hakubavalley.com)"
+    new = {"reported": 12.0, "provider": source, "asOf": "2026-12-27T07:00:00+09:00"}
+    fresh = SNOW | {"newSnowCm": new}
+    route = respx.get(f"{API}/api/rank").respond(
+        json=[ranked(i) | {"snow": fresh} for i in range(1, 8)]
+    )
     out = s.rank_resorts(ORIGIN, sort="new_snow", night_skiing=True, top=3)
     params = route.calls.last.request.url.params
     assert dict(params) == {"from": ORIGIN, "sort": "new_snow", "nightSkiing": "true"}
     assert len(out) == 3
-    assert out[0] == {
-        "rank": 1,
-        "resortId": "r1",
-        "name": "Resort 1",
-        "sortValue": 12.0,
-        "walkMin": 10.0,
-        "reportedDepthCm": None,
-        "summitDepthCm": 120,
-        "reportedNewSnowCm": None,
-        "newSnow24hCm": 12.0,
-        "snowAsOf": "2026-12-27T07:00",  # the API serves an older report in an outage
-    }
+    assert (out[0]["rank"], out[0]["resortId"], out[0]["walkMin"]) == (1, "r1", 10.0)
+    assert out[0]["newSnowCm"]["value"] == out[0]["sortValue"] == 12.0
 
 
 @respx.mock
@@ -110,8 +97,7 @@ def test_rank_resorts_handles_missing_snow() -> None:
     respx.get(f"{API}/api/rank").respond(json=[item])
     out = s.rank_resorts(ORIGIN)
     assert out[0]["walkMin"] is None
-    assert out[0]["summitDepthCm"] is None
-    assert out[0]["snowAsOf"] is None
+    assert out[0]["depthCm"]["value"] is None and "modelEstimate" not in out[0]
 
 
 @respx.mock
@@ -272,67 +258,9 @@ def test_route_unknown_resort_id_lists_the_valid_ids() -> None:
     with pytest.raises(ToolError) as e:
         s.route("hakuba47-goryu", ORIGIN)
     assert str(e.value) == (
-        "unknown place 'hakuba47-goryu': pass 'lat,lng' or a resort id: goryu, hakuba47"
+        "NOT_FOUND: unknown place 'hakuba47-goryu'. Next step: "
+        "Pass 'lat,lng' (search_place gives it) or a resort id: goryu, hakuba47"
     )
-
-
-@respx.mock
-def test_snow_conditions_trims_each_resorts_snow() -> None:
-    respx.get(f"{API}/api/snow").respond(json=[SNOW])
-    respx.get(f"{API}/api/snow/resorts").respond(json=[RESORT_SNOW])
-    out = s.snow_conditions()
-    assert out == [
-        {
-            "resortId": "happo-one",
-            "summitDepthCm": 120,
-            "baseDepthCm": 40,
-            "reportedNewSnowCm": None,
-            "newSnowPast24hCm": 12.0,
-            "newSnowNext24hCm": 5.0,
-            "newSnowNext72hCm": 9.0,
-            "reportedDepthCm": None,
-            "reportedDepthAt": None,
-            "depthSource": "model",
-            "source": "Open-Meteo model estimate",
-            "snowAsOf": "2026-12-27T07:00",
-            "newSnowSource": "Open-Meteo model estimate",
-            "newSnowAsOf": "2026-12-27T07:00",
-            "temperatureC": -6.5,
-            "elevationM": 1831,
-            "temperatureSource": "Weathernews forecast",
-        }
-    ]
-
-
-@respx.mock
-def test_a_reported_depth_reaches_both_snow_tools_with_its_own_time() -> None:
-    depth = {
-        "base": None,
-        "summit": None,
-        "source": "reported",
-        "reported": 70,
-        "asOf": "2026-12-27T06:05:00+09:00",
-    }
-    snow = SNOW | {"depthCm": depth}
-    contract = RESORT_SNOW | {
-        "baseDepthCm": None,
-        "summitDepthCm": None,
-        "reportedDepthCm": 70,
-        "reportedDepthAt": "黒菱",
-        "depthSource": "reported",
-        "source": "Reported by the resort (hakubavalley.com)",
-        "asOf": "2026-12-27T06:05:00+09:00",
-    }
-    respx.get(f"{API}/api/snow").respond(json=[snow])
-    respx.get(f"{API}/api/snow/resorts").respond(json=[contract])
-    respx.get(f"{API}/api/rank").respond(json=[ranked(1) | {"snow": snow}])
-
-    conditions, best = s.snow_conditions()[0], s.rank_resorts(ORIGIN)[0]
-
-    assert conditions["reportedDepthCm"] == best["reportedDepthCm"] == 70
-    assert conditions["summitDepthCm"] is None and best["summitDepthCm"] is None
-    assert conditions["snowAsOf"] == best["snowAsOf"] == "2026-12-27T06:05"
-    assert conditions["depthSource"] == "reported"
 
 
 @respx.mock
@@ -437,5 +365,6 @@ def test_stop_lines_keeps_the_rule_and_next_times() -> None:
 @respx.mock
 def test_line_stops_reports_an_unknown_line_as_a_tool_error() -> None:
     respx.get(f"{API}/api/bus/lines/zz9").respond(404, json={"detail": "no line 'zz9'"})
-    with pytest.raises(ToolError, match="no line"):
+    respx.get(f"{API}/api/bus/season").respond(json={"start": "2026-12-12", "end": "2027-03-31"})
+    with pytest.raises(ToolError, match="NOT_FOUND: No line"):
         s.line_stops("zz9")

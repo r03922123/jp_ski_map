@@ -153,6 +153,8 @@ def meili_search(uid: str, variant: str, q: str, limit: int) -> list[tuple[int, 
 def run(cases_file: str, variants: list[str]) -> dict[str, Any]:
     """Every method's ranked ids for every case, once; thresholds then cost nothing."""
     entries = load_index()
+    if "blind" in cases_file:  # this file also runs alone, without the package
+        raise SystemExit("a sealed set: only hakuba_search.gate may score it")
     cases = json.loads((EVALS / cases_file).read_text())["cases"]
     rows: dict[str, Any] = {"cases": cases, "lexical": [], "lexical_ms": []}
     for c in cases:

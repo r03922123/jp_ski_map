@@ -5,6 +5,8 @@
 Asked for by the owner on 2026-12-10; carried out the same day. Replaces the "kept the scorer as is
 (regex plus required tools)" decision in [SPEC-agent-tools.md](../specs/SPEC-agent-tools.md), Eval v4.
 
+Its L2 rules were superseded on 2026-12-27 by [ADR-0013](0013-agent-eval-invariants.md); the L3 judge stays.
+
 ## Date
 
 2026-12-10

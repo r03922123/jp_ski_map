@@ -74,9 +74,10 @@ Built for the walks between shuttle stops, which a change of bus needs ([SPEC-bu
 
 ## Journeys, door to door (2026-12-27)
 
-`GET /api/bus/journeys?from=&to=&at=&name=&toName=` answers with every journey no other beats, changes included, and the
+`GET /api/bus/journeys?from=&to=&at=&name=&toName=&freeOnly=` answers with every journey no other beats, changes included, and the
 walk without a bus. It is the base layer: exact values, no rounding, no words. **How wide a range looks on screen is the
-app's choice, made outside it.** The app doesn't use it yet.
+app's choice, made outside it.** The app shows
+the ones that change buses (SPEC-web-app v1.41).
 
 - **Every number says what it is.** `kind` is `scheduled` or `walk-estimate`, and `source` says where it is from:
 
@@ -88,6 +89,11 @@ app's choice, made outside it.** The app doesn't use it yet.
 | No walk: the stop is the place | `walk-estimate` | `same-place` |
 | Leaving home, reaching the door | `walk-estimate` | `earliest` and `latest`, from a bus's time and the walk |
 
+- A walk from or to the address also has `durationS`, the route's own time. **It is the one to show**, so a walk reads the
+  same here as on the map. Between buses it is null: only the range is known.
+- A trip leaves as late as it can for the same arrival, changes and walking. The search alone takes the first bus out:
+  08:10 from Cortina, for an 11:20 that the 10:10 also catches.
+- `freeOnly=true` leaves out the paid line, before the search.
 - The slow end of each walk plans the trip, so a slow walker catches every bus in it.
 - No bus is said the way the other bus queries say it: `NO_DATA` or `SERVICE_ENDED`, with an empty list.
 - A direct bus whose arrival time nobody knows isn't in it. `/api/bus/to-place` still lists that one.

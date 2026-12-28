@@ -1,0 +1,60 @@
+{
+  "task": "B4",
+  "rule": "Only `passes` may change. A case is never edited or deleted.",
+  "cases": [
+    {
+      "id": "frozen",
+      "check": "Every blind set is listed with its hash and CI fails when a file changes",
+      "verifiedBy": "ml/search/tests/test_blind_gate.py",
+      "passes": true
+    },
+    {
+      "id": "refused",
+      "check": "Tuning tools refuse a sealed set",
+      "verifiedBy": "ml/search/tests/test_blind_gate.py, services/mcp/tests/test_blind_sets.py",
+      "passes": true
+    },
+    {
+      "id": "tie-rejects",
+      "check": "A tie or a loss rejects; the December 38/48 against 37/48 is a tie",
+      "verifiedBy": "ml/search/tests/test_blind_gate.py",
+      "passes": true
+    },
+    {
+      "id": "report",
+      "check": "The report compares both sides in three buckets and CI recomputes its decision",
+      "verifiedBy": "ml/search/tests/test_blind_gate.py",
+      "passes": true
+    },
+    {
+      "id": "place-48",
+      "check": "A sealed place set in the 48-question format exists",
+      "verifiedBy": "ml/registry/blind_sets.json place-v6",
+      "passes": true
+    },
+    {
+      "id": "agent-35",
+      "check": "A sealed 35-task agent set exists",
+      "verifiedBy": "ml/registry/blind_sets.json agent-35-v2",
+      "passes": true
+    },
+    {
+      "id": "agent-35-unseen",
+      "check": "The owner confirms the 200 questions were never run on the Mac",
+      "verifiedBy": "owner",
+      "passes": false
+    },
+    {
+      "id": "vlm-unseen",
+      "check": "A timetable with a layout no model has seen is held out",
+      "verifiedBy": "owner collects it",
+      "passes": false
+    },
+    {
+      "id": "real-gate",
+      "check": "A real candidate has gone through the gate",
+      "verifiedBy": "ml/registry/reports/",
+      "passes": false
+    }
+  ]
+}

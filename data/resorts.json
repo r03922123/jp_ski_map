@@ -93,8 +93,8 @@
         "source": "https://www.kashimayari.net/snow/fields/#cams"
       },
       {
-        "label": "Kurosawa Slope",
-        "url": "https://www.youtube.com/watch?v=EiBf3-qoA8I",
+        "label": "Summit",
+        "url": "https://www.youtube.com/watch?v=p7wHPjWmDSc",
         "kind": "youtube",
         "source": "https://www.kashimayari.net/snow/fields/#cams"
       }
@@ -207,16 +207,22 @@
     "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (checked 2026-11-06); dayTicketJpy: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (joint with Hakuba47; main period 12/16–3/14; window ¥10,000 incl. ¥500 IC deposit; checked 2026-11-06)",
     "liveCameras": [
       {
-        "label": "Alps Daira West",
-        "url": "https://www.youtube.com/watch?v=AiUwJwGAXn4",
+        "label": "Toomi Gondola Station",
+        "url": "https://www.youtube.com/watch?v=Bvd_ywu_GXo",
         "kind": "youtube",
-        "source": "https://www.japow-now.com/en/livecams/nagano"
+        "source": "https://www.hakubagoryu.jp/en/live-camera/"
       },
       {
-        "label": "Alps Daira North",
-        "url": "https://www.youtube.com/watch?v=X0hOceaDpyQ",
+        "label": "Iimori Base",
+        "url": "https://www.youtube.com/watch?v=OCg2s_pgl0Q",
         "kind": "youtube",
-        "source": "https://www.japow-now.com/en/livecams/nagano"
+        "source": "https://www.hakubagoryu.jp/en/live-camera/"
+      },
+      {
+        "label": "Alps Daira 360°",
+        "url": "https://goryu.panomax.com/",
+        "kind": "webpage",
+        "source": "https://www.hakubagoryu.jp/en/live-camera/"
       },
       {
         "label": "Official Live Camera",
@@ -427,9 +433,9 @@
       },
       {
         "label": "Hakuba Village",
-        "url": "http://vill.hakuba.nagano.jp/livecam/list.php?id=2",
+        "url": "https://www.vill.hakuba.nagano.jp/livecamera/",
         "kind": "webpage",
-        "source": "https://japan-skiguide.com/guide/htm/r0143ens.htm"
+        "source": "https://www.vill.hakuba.nagano.jp/livecamera/"
       }
     ]
   },
@@ -534,10 +540,10 @@
     "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.hakunori.com/ticket/?id=lift (joint with Cortina; main period 12/19–3/14; checked 2026-11-06)",
     "liveCameras": [
       {
-        "label": "SkiResort Webcams",
-        "url": "https://www.skiresort.com/en/ski-resort/norikura/webcams/",
+        "label": "Otari Village: Wakaguri Central Slope",
+        "url": "https://www.vill.otari.nagano.jp/soshiki/somu-kikakuzaisei/gyomu/3/2/223.html",
         "kind": "webpage",
-        "source": "https://www.skiresort.com/en/ski-resort/norikura/webcams/"
+        "source": "https://www.vill.otari.nagano.jp/soshiki/somu-kikakuzaisei/gyomu/3/2/223.html"
       }
     ]
   },
@@ -585,10 +591,10 @@
     "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29)",
     "liveCameras": [
       {
-        "label": "Live Camera 1",
-        "url": "https://www.hgp.co.jp/cortina/ski/livecamera/index.html",
+        "label": "Otari Village: Ikenota Slope",
+        "url": "https://www.vill.otari.nagano.jp/soshiki/somu-kikakuzaisei/gyomu/3/2/223.html",
         "kind": "webpage",
-        "source": "https://japan-skiguide.com/guide/htm/r0033ens.htm"
+        "source": "https://www.vill.otari.nagano.jp/soshiki/somu-kikakuzaisei/gyomu/3/2/223.html"
       },
       {
         "label": "SkiResort Webcams",

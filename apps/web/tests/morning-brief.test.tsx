@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MorningBrief } from "@/components/MorningBrief";
-import type { Brief, Resort, ResortSnow } from "@/lib/api";
+import type { Brief, Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
 import { briefFacts } from "@/lib/share/facts";
 import { shareCard } from "@/lib/share/layout";
 import { wordsOf } from "@/lib/share/png-text";
@@ -33,12 +33,22 @@ const brief = (over: Partial<Brief> = {}): Brief => ({
   resorts: [snow("cortina", 41), snow("goryu", null)],
   ...over,
 });
-const show = (b: Brief | null) =>
+const weather = (...closed: string[]) =>
+  ({
+    resorts: RESORTS.map(({ id }) => ({
+      resortId: id,
+      isOpen: !closed.includes(id),
+    })),
+  }) as WeatherSnapshot;
+const minutesAfter = (n: number) => new Date(Date.parse(AT) + n * 60_000);
+const show = (b: Brief | null, w = weather()) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MorningBrief brief={b} resorts={RESORTS} />
+      <MorningBrief brief={b} resorts={RESORTS} weather={w} />
     </QueryClientProvider>,
   );
+
+afterEach(() => vi.useRealTimers());
 
 describe("the morning brief", () => {
   it("shows the API's pick, and each resort's report with its source and time", () => {
@@ -46,7 +56,9 @@ describe("the morning brief", () => {
     const hero = container.querySelector("[data-powder-pick='cortina']");
     expect(hero).toHaveTextContent("Powder Pick");
     expect(hero).toHaveTextContent("41cm");
-    expect(hero).toHaveTextContent("hakubavalley.com · 5 Jan 07:10 JST");
+    expect(hero).toHaveTextContent(
+      "Updated · hakubavalley.com · 5 Jan 07:10 JST",
+    );
     expect(screen.getByText(/^Tuesday,? 5 January 2027$/)).toBeVisible();
 
     const rows = screen.getAllByRole("listitem");
@@ -72,6 +84,46 @@ describe("the morning brief", () => {
     expect(container).not.toHaveTextContent("Powder Pick");
   });
 
+  it("says Closed, and gives a closed resort neither the pick nor a place", () => {
+    const { container } = show(
+      brief({ resorts: [snow("cortina", 41), snow("goryu", 5)] }),
+      weather("cortina"),
+    );
+    expect(
+      container.querySelector("[data-powder-pick='goryu']"),
+    ).toHaveTextContent("5cm");
+    const [cortina, goryu] = screen.getAllByRole("listitem");
+    expect(cortina).toHaveTextContent("–CortinaClosed");
+    expect(goryu).toHaveTextContent("1GORYU");
+    expect(goryu).not.toHaveTextContent("Closed");
+    // only a closed row names the label, so its id in the page means "closed"
+    expect(within(cortina).getByRole("link")).toHaveAccessibleDescription(
+      /^Closed New snow today/,
+    );
+    expect(goryu.innerHTML).not.toContain("brief-closed-");
+  });
+
+  it("crowns nobody when only a closed resort has new snow", () => {
+    const { container } = show(
+      brief({ resorts: [snow("cortina", 41), snow("goryu", 0)] }),
+      weather("cortina"),
+    );
+    expect(container.querySelector("[data-powder-pick='']")).toHaveTextContent(
+      "Only closed resorts report new snow today",
+    );
+  });
+
+  it("marks a report over 90 minutes old, as the home page does", () => {
+    vi.useFakeTimers({ now: minutesAfter(90) });
+    show(brief());
+    expect(screen.queryByLabelText("Older than 90 minutes")).toBeNull();
+    cleanup();
+    vi.setSystemTime(minutesAfter(91));
+    show(brief());
+    // the pick, its row, and Goryu's depth and lifts: not its missing new snow
+    expect(screen.getAllByLabelText("Older than 90 minutes")).toHaveLength(4);
+  });
+
   it("says so when the reports can't be read", () => {
     show(null);
     expect(screen.getByRole("alert")).toHaveTextContent("can't be read");
@@ -79,22 +131,42 @@ describe("the morning brief", () => {
 });
 
 describe("the brief's card", () => {
-  const words = (b: Brief) =>
-    wordsOf(shareCard(briefFacts(b, RESORTS), "story", "data:,"));
+  const facts = (b: Brief, w = weather(), now = minutesAfter(5)) =>
+    briefFacts(b, RESORTS, w, now);
+  const words = (...of: Parameters<typeof facts>) =>
+    wordsOf(shareCard(facts(...of), "story", "data:,"));
 
   it("is the pick's own card under the words Powder Pick", () => {
-    expect(briefFacts(brief(), RESORTS).area).toBe("cortina");
+    expect(facts(brief()).area).toBe("cortina");
     expect(words(brief()).slice(0, 2)).toEqual(["Powder Pick", "Cortina"]);
     expect(words(brief())).toContain("41");
   });
 
   it("is the valley's, saying there is no pick", () => {
     const none = brief({ pick: null, noPick: "no_new_snow" });
-    expect(briefFacts(none, RESORTS).area).toBe("valley");
+    expect(facts(none).area).toBe("valley");
     expect(words(none).slice(0, 2)).toEqual([
       "No pick today",
       "No resort reports new snow today",
     ]);
     expect(words(none)).not.toContain("Powder Pick");
+  });
+
+  it("never crowns a closed resort, and calls it closed where it is named", () => {
+    const two = brief({ resorts: [snow("cortina", 41), snow("goryu", 5)] });
+    expect(facts(two, weather("cortina")).area).toBe("goryu");
+    const all = words(two, weather("cortina", "goryu"));
+    expect(all.slice(0, 2)).toEqual([
+      "No pick today",
+      "Only closed resorts report new snow today",
+    ]);
+    expect(all).toContain("Cortina (Closed)");
+  });
+
+  it("says Updated, and when a report is over 90 minutes old", () => {
+    const old = "Updated · Older than 90 minutes";
+    expect(words(brief(), weather(), minutesAfter(90))).toContain("Updated");
+    expect(words(brief(), weather(), minutesAfter(90))).not.toContain(old);
+    expect(words(brief(), weather(), minutesAfter(91))).toContain(old);
   });
 });

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from hakuba_search import evaluate
+from hakuba_search.cases import matches
 
 
 def _place(pid: str, name: str, kind: str = "lodging"):
@@ -71,5 +72,5 @@ def test_matches_a_coordinate_case_within_tolerance() -> None:
     far = SimpleNamespace(
         **vars(_place("b", "Tokyu")), coord=SimpleNamespace(lat=36.72, lng=137.85)
     )
-    assert evaluate.matches(case, near)
-    assert not evaluate.matches(case, far)
+    assert matches(case, near)
+    assert not matches(case, far)
