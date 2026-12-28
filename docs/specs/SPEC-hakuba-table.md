@@ -319,7 +319,8 @@ Tests: `apps/web/e2e/layers-sheet.spec.ts`.
 Reviewed on the owner's iPhone, 2026-12-29: the table showed only the past 24 hours, ten labels had to be compared by
 eye, and one layer had to be closed to open another.
 
-- **Layer tabs** on the legend card: a press changes the layer, and the card stays. Close is beside them.
+- **Layer tabs** on the legend card: a press changes the layer, and the card stays. Close is beside them. The tabs
+  and the days are the last rows: the card grows upward, and on the iPhone a day moved from under the finger.
 - **Coming days** for new snow: the past 24 hours, or one of up to three ski days whose daytime isn't over. A day is its
   night and its daytime added **within one forecast**; the lowest and highest forecast are then the range
   (`apps/web/src/lib/snow-ahead.ts`). Labels show the range, and the colour is its middle.

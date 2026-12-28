@@ -125,44 +125,9 @@ export function ProjectionLegend({
       data-projection-legend={shown}
       className="surface pointer-events-auto w-full rounded-2xl bg-card p-3 text-xs text-ink"
     >
-      <div className="-mx-1.5 -mt-1.5 mb-1 flex items-center justify-between">
-        <fieldset
-          aria-label={t.projection}
-          className="m-0 flex min-w-0 border-0 p-0"
-        >
-          {PROJECTIONS.map((p) => {
-            const Icon = LAYER_ICONS[p];
-            return (
-              <button
-                key={p}
-                type="button"
-                data-layer-tab={p}
-                aria-label={t.projections[p]}
-                aria-pressed={p === shown}
-                title={t.projections[p]}
-                onClick={() => onShow(p)}
-                className="grid size-11 place-items-center rounded-full text-mute hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                <Icon size={18} aria-hidden />
-              </button>
-            );
-          })}
-        </fieldset>
-        <button
-          type="button"
-          aria-label={t.closeProjection}
-          onClick={onClose}
-          className="grid size-11 shrink-0 place-items-center"
-        >
-          <X size={16} aria-hidden />
-        </button>
-      </div>
       <h2 className="text-sm font-semibold">{t.projectionTitle[shown]}</h2>
       {shown === "snow" && (
         <>
-          {snowDays.length > 0 && (
-            <SnowDays days={snowDays} shown={snowDay} onPick={onSnowDay} />
-          )}
           <MostSnow
             snow={snow}
             ahead={ahead}
@@ -299,6 +264,42 @@ export function ProjectionLegend({
         ) : (
           <p className="text-mute">—</p>
         ))}
+      {/* the card stands on its foot and grows upward: what is pressed again and again stays there */}
+      {shown === "snow" && snowDays.length > 0 && (
+        <SnowDays days={snowDays} shown={snowDay} onPick={onSnowDay} />
+      )}
+      <div className="-mx-1.5 -mb-1.5 mt-1 flex items-center justify-between">
+        <fieldset
+          aria-label={t.projection}
+          className="m-0 flex min-w-0 border-0 p-0"
+        >
+          {PROJECTIONS.map((p) => {
+            const Icon = LAYER_ICONS[p];
+            return (
+              <button
+                key={p}
+                type="button"
+                data-layer-tab={p}
+                aria-label={t.projections[p]}
+                aria-pressed={p === shown}
+                title={t.projections[p]}
+                onClick={() => onShow(p)}
+                className="grid size-11 place-items-center rounded-full text-mute hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
+                <Icon size={18} aria-hidden />
+              </button>
+            );
+          })}
+        </fieldset>
+        <button
+          type="button"
+          aria-label={t.closeProjection}
+          onClick={onClose}
+          className="grid size-11 shrink-0 place-items-center"
+        >
+          <X size={16} aria-hidden />
+        </button>
+      </div>
     </section>
   );
 }
@@ -331,7 +332,7 @@ function SnowDays({
   return (
     <fieldset
       aria-label={t.snowWhen}
-      className="m-0 my-1 flex rounded-lg border-0 bg-muted p-0.5"
+      className="m-0 mt-2 flex rounded-lg border-0 bg-muted p-0.5"
     >
       {choices.map(({ date, label }) => (
         <button
@@ -374,9 +375,9 @@ function MostSnow({
             type="button"
             data-most-snow={id}
             onClick={() => onSelect(id)}
-            className="flex min-h-11 w-full flex-col justify-center rounded-lg border px-2 py-1 text-left hover:bg-muted"
+            className="flex min-h-11 w-full flex-col justify-center rounded-lg border px-1.5 py-1 text-left hover:bg-muted"
           >
-            <span className="w-full truncate font-semibold">
+            <span className="w-full truncate font-semibold tracking-tight">
               {i + 1} {shortResortName(name, locale)}
             </span>
             <span className="whitespace-nowrap tabular-nums">

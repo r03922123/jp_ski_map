@@ -87,13 +87,33 @@ test("the table: another layer, a coming day and its snowiest resort, a press ea
 
   const labels = page.locator("[data-projected='snow']");
   await expect(labels).toHaveCount(10);
+  // the card grows with its note: what is pressed next must not move from under the finger
+  const top = async (of: string) =>
+    Math.round((await legend.locator(of).first().boundingBox())?.y ?? -1);
+  const [dayAt, tabAt] = [
+    await top("[data-snow-day]"),
+    await top("[data-layer-tab]"),
+  ];
   await legend.locator("[data-snow-day]").nth(1).tap();
   await expect(legend).toContainText("lowest to highest forecast");
   // the 24th at the first resort: a night of 10 or 20 and a daytime of 5
   await expect(labels.filter({ hasText: "15–25 cm" })).toHaveCount(1);
 
+  expect(await top("[data-snow-day]")).toBe(dayAt);
+  // a name cut short is another resort's as well
+  expect(
+    await legend
+      .locator("[data-most-snow] > :first-child")
+      .evaluateAll((all) =>
+        all
+          .filter((e) => e.scrollWidth > e.clientWidth)
+          .map((e) => e.textContent),
+      ),
+  ).toEqual([]);
+
   await legend.locator("[data-layer-tab='lifts']").tap();
   await expect(legend).toHaveAttribute("data-projection-legend", "lifts");
+  expect(await top("[data-layer-tab]")).toBe(tabAt);
   await legend.locator("[data-layer-tab='snow']").tap();
   const first = legend.locator("[data-most-snow]").first();
   const id = await first.getAttribute("data-most-snow");

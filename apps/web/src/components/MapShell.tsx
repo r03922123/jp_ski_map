@@ -1455,7 +1455,7 @@ export function MapShell() {
               requestAnimationFrame(() =>
                 document
                   .querySelector<HTMLElement>(
-                    "[data-projection-legend] [aria-pressed=true]",
+                    "[data-layer-tab][aria-pressed=true]",
                   )
                   ?.focus({ preventScroll: true }),
               );
