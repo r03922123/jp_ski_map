@@ -8,6 +8,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { minus } from "@/components/SkiDayStrip";
 import type { Resort } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { shownName } from "@/lib/place-name";
 import type { PlaceInput } from "@/lib/saved-places";
 import { fmtCm, headlineDepth, type ResortSnow } from "@/lib/snow-contract";
 
@@ -102,7 +103,7 @@ export function PlaceCard({
           ) : (
             // the box cuts a long name short
             <span className="min-w-0 flex-1 px-2 font-semibold text-sm">
-              {place.name}
+              {shownName(place, locale, t)}
             </span>
           )}
           <SaveButton place={place} />

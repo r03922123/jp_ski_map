@@ -21,6 +21,8 @@ export type ListIcon = "star" | "heart" | "flag" | "bookmark";
 export type SavedPlace = {
   id: string;
   name: string;
+  /** its Japanese name, when it has one; a place saved before 2026-12-28 has none */
+  nameJa?: string | null;
   coord: Coord;
   kind: SavedKind;
   lists: string[];
@@ -41,7 +43,10 @@ export type SavedState = {
   places: SavedPlace[];
 };
 /** What a caller knows about a place before it is saved. */
-export type PlaceInput = Pick<SavedPlace, "id" | "name" | "coord" | "kind">;
+export type PlaceInput = Pick<
+  SavedPlace,
+  "id" | "name" | "nameJa" | "coord" | "kind"
+>;
 
 const BUILT_IN: SavedList[] = [
   {
@@ -241,6 +246,7 @@ function isPlace(v: unknown): v is SavedPlace {
     isRecord(v) &&
     typeof v.id === "string" &&
     typeof v.name === "string" &&
+    (v.nameJa == null || typeof v.nameJa === "string") &&
     isCoord(v.coord) &&
     KINDS.has(v.kind as SavedKind) &&
     Array.isArray(v.lists) &&
@@ -437,7 +443,7 @@ export function savedMatches(
           id: p.id,
           kind: SUGGESTION_KIND[p.kind],
           name: p.name,
-          nameJa: null,
+          nameJa: p.nameJa ?? null,
           coord: p.coord,
           detail: detail || null,
           match: q ? [at, at + q.length] : null,

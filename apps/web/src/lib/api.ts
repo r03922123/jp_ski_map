@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import type { components, operations } from "@/lib/api-types";
 import type { Locale } from "@/lib/i18n";
-import { recordCacheTimestamp } from "@/lib/offline";
+import { isStale } from "@/lib/snow-source";
 
 export type Resort = components["schemas"]["Resort"];
 export type Route = components["schemas"]["Route"];
@@ -117,7 +117,6 @@ async function getJsonCached<T>(
         cacheKey,
         JSON.stringify([{ slot, path, data }, ...others].slice(0, slots)),
       );
-      recordCacheTimestamp();
     } catch {
       // ignore quota errors
     }
@@ -214,8 +213,24 @@ export const weatherQuery = queryOptions({
     getJsonCached<WeatherSnapshot>("/api/weather", "hakuba:cache:weather"),
   staleTime: 10 * 60 * 1000,
   refetchInterval: 10 * 60 * 1000, // while the page is in view
+  refetchOnReconnect: "always", // what was kept offline counts as just fetched
   retry: 1,
 });
+
+/**
+ * Who is open is said only from an answer of the last 90 minutes. With no network the kept
+ * answer comes back whatever its age, and would call a resort closed that has opened since.
+ */
+export const withoutOldStatus = (
+  weather: WeatherSnapshot | undefined,
+  now: Date,
+): WeatherSnapshot | undefined =>
+  weather && isStale(weather.asOf, now)
+    ? {
+        ...weather,
+        resorts: weather.resorts.map((w) => ({ ...w, isOpen: null })),
+      }
+    : weather;
 
 /** Every resort's slope, base to summit; the ground doesn't change. */
 export const elevationProfilesQuery = queryOptions({
@@ -232,7 +247,18 @@ export const skiDaysQuery = queryOptions({
   refetchInterval: 10 * 60_000,
 });
 
-export const fetchResortSnow = () => getJson<ResortSnow[]>("/api/snow/resorts");
+export async function fetchResortSnow(): Promise<ResortSnow[]> {
+  return (await fetchSnowAnswer()).items;
+}
+
+/** The snow, and whether it is the service worker's saved copy and not a new answer. */
+export async function fetchSnowAnswer() {
+  const response = await fetch("/api/snow/resorts");
+  return {
+    items: await decodeJson<ResortSnow[]>(response),
+    saved: response.headers.get("X-Hakuba-Cached") !== null,
+  };
+}
 
 export const fetchRoute = (mode: Mode, from: Coord, to: Coord) =>
   getJson<Route>(

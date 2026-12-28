@@ -27,7 +27,7 @@ import {
   TODAY,
   VALLEY,
 } from "@/lib/share/facts";
-import { isStale } from "@/lib/snow-source";
+import { isStale, isToday } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 
 /** The table's mountains, as on the share cards. */
@@ -47,8 +47,23 @@ const MOUNTAINS: Record<string, { src: string }> = {
 
 const NUMBERS = ["newSnow", "depth", "lifts"] as const;
 
+/** A number's name; on a later day than the brief's, its new snow is not today's. */
+function useNumberName(old: boolean) {
+  const { t } = useI18n();
+  return (n: (typeof NUMBERS)[number]) =>
+    n === "newSnow" && old ? t.newSnowOldDay : t.briefNumbers[n];
+}
+
 /** Under the numbers: one line where all three came together, else one for each. */
-function Sources({ facts, now }: { facts: CardFacts; now: Date }) {
+function Sources({
+  facts,
+  now,
+  old,
+}: {
+  facts: CardFacts;
+  now: Date;
+  old: boolean;
+}) {
   const { t } = useI18n();
   const say = (f: Fact) =>
     f.source === NOT_REPORTED ? (
@@ -59,6 +74,7 @@ function Sources({ facts, now }: { facts: CardFacts; now: Date }) {
         {t.kindUpdated} · {f.source}
       </span>
     );
+  const nameOf = useNumberName(old);
   const same = NUMBERS.every((n) => facts[n].source === facts.newSnow.source);
   return (
     <p className="m-0 text-[11px] leading-snug text-[#a9bdd0]" data-sources>
@@ -66,7 +82,7 @@ function Sources({ facts, now }: { facts: CardFacts; now: Date }) {
         ? say(facts.newSnow)
         : NUMBERS.map((n) => (
             <span key={n} className="block">
-              {t.briefNumbers[n]}: {say(facts[n])}
+              {nameOf(n)}: {say(facts[n])}
             </span>
           ))}
     </p>
@@ -76,18 +92,21 @@ function Sources({ facts, now }: { facts: CardFacts; now: Date }) {
 function Numbers({
   facts,
   now,
+  old,
   hero,
 }: {
   facts: CardFacts;
   now: Date;
+  /** read on a later day than the brief's */
+  old: boolean;
   hero?: boolean;
 }) {
-  const { t } = useI18n();
+  const nameOf = useNumberName(old);
   return (
     <dl className="m-0 grid grid-cols-3 gap-2 tabular-nums">
       {NUMBERS.map((n) => (
         <div key={n}>
-          <dt className="text-[11px] text-[#a9bdd0]">{t.briefNumbers[n]}</dt>
+          <dt className="text-[11px] text-[#a9bdd0]">{nameOf(n)}</dt>
           <dd
             data-brief={n}
             data-stale={isStale(facts[n].at, now) || undefined}
@@ -146,7 +165,7 @@ export function MorningBrief({
     );
   const noon = new Date(`${brief.day}T12:00:00+09:00`);
   const factsOf = (area: string) =>
-    cardFacts(area, resorts, brief.resorts, noon);
+    cardFacts(area, resorts, brief.resorts, noon, undefined, locale);
   const nameOf = (id: string) => {
     const resort = resorts.find((r) => r.id === id);
     return resort ? shortResortName(resort.name, locale) : id;
@@ -158,6 +177,8 @@ export function MorningBrief({
   const places = brief.resorts
     .filter((s) => s.newSnowCm !== null && !closed.has(s.resortId))
     .map((s) => s.resortId);
+  // a page kept offline, or a tab left open, is read on a later day
+  const old = !isToday(noon.toISOString(), now);
   const day = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-GB", {
     timeZone: "Asia/Tokyo",
     weekday: "long",
@@ -167,7 +188,9 @@ export function MorningBrief({
   }).format(noon);
   return (
     <article className="mx-auto max-w-xl px-4 pt-[calc(1.25rem+var(--safe-top,0px))] pb-[calc(1.5rem+var(--safe-bottom,0px))]">
-      <h1 className="m-0 text-2xl font-extrabold">{t.briefTitle}</h1>
+      <h1 className="m-0 text-2xl font-extrabold">
+        {old ? t.briefOld.title : t.briefTitle}
+      </h1>
       <p className="mt-1 mb-4 text-[#7fefff]">
         {/* the server and the browser may differ by a comma in the date */}
         <time dateTime={brief.day} suppressHydrationWarning>
@@ -188,11 +211,11 @@ export function MorningBrief({
         <div className="absolute top-3 left-3">
           {picked && (
             <p className="m-0 mb-2 w-fit rounded bg-[#050c16d9] px-2.5 py-1 font-bold text-[#7fefff]">
-              {t.powderPick}
+              {old ? t.briefOld.powderPick : t.powderPick}
             </p>
           )}
           <h2 className="m-0 w-fit rounded bg-[#ffd9a6] px-3 py-1 text-2xl font-extrabold text-[#14181f]">
-            {pick ? nameOf(pick) : t.noPick}
+            {pick ? nameOf(pick) : old ? t.briefOld.noPick : t.noPick}
           </h2>
         </div>
         <ShareCard
@@ -202,19 +225,21 @@ export function MorningBrief({
         <div className="flex flex-col gap-3 bg-[#0b1018] p-4">
           {picked ? (
             <>
-              <Numbers facts={picked} now={now} hero />
-              <Sources facts={picked} now={now} />
+              <Numbers facts={picked} now={now} old={old} hero />
+              <Sources facts={picked} now={now} old={old} />
             </>
           ) : (
-            <p className="m-0">
-              {t.noPickWhy(noPick ?? "too_few_reports", brief.reporting)}
-            </p>
+            !old && (
+              <p className="m-0">
+                {t.noPickWhy(noPick ?? "too_few_reports", brief.reporting)}
+              </p>
+            )
           )}
         </div>
       </section>
 
       <p className="my-4 text-sm text-[#a9bdd0]">
-        {t.briefOrder(brief.reporting, resorts.length)}
+        {old ? t.briefOld.order : t.briefOrder(brief.reporting, resorts.length)}
       </p>
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
         {brief.resorts.map((s) => {
@@ -226,7 +251,7 @@ export function MorningBrief({
               <Link
                 href={`/?area=${s.resortId}`}
                 aria-label={t.seeOnMap(name)}
-                aria-describedby={`brief-closed-${s.resortId} brief-${s.resortId}`}
+                aria-describedby={`${closed.has(s.resortId) ? `brief-closed-${s.resortId} ` : ""}brief-${s.resortId}`}
                 className="flex flex-col gap-2 rounded-xl border border-[#7fefff33] bg-[#0b1018] p-3 hover:border-[#7fefff]"
               >
                 <span className="font-bold">
@@ -245,8 +270,8 @@ export function MorningBrief({
                   )}
                 </span>
                 <div id={`brief-${s.resortId}`} className="flex flex-col gap-1">
-                  <Numbers facts={facts} now={now} />
-                  <Sources facts={facts} now={now} />
+                  <Numbers facts={facts} now={now} old={old} />
+                  <Sources facts={facts} now={now} old={old} />
                 </div>
               </Link>
             </li>
@@ -255,10 +280,14 @@ export function MorningBrief({
       </ol>
       <div className="mt-5">{map}</div>
       <p className="mt-4 mb-0 text-[11px] text-[#a9bdd0]">
-        Runs and lifts © OpenStreetMap contributors, OpenSkiMap. Terrain
-        produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus
-        Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
-        European Union and ESA; all rights reserved.
+        {t.runsLiftsCredit} © OpenStreetMap contributors, OpenSkiMap.{" "}
+        {t.terrainCredit}{" "}
+        {/* the licence wants this sentence as it is, in every language */}
+        <span lang="en">
+          produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and ©
+          Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
+          the European Union and ESA; all rights reserved.
+        </span>
       </p>
     </article>
   );

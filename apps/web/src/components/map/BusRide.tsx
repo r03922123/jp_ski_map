@@ -3,6 +3,7 @@ import { Layer, Marker, Source } from "react-map-gl/maplibre";
 import { PixelSprite } from "@/components/PixelSprite";
 import type { Coord, Route } from "@/lib/api";
 import { ICONS } from "@/lib/game/sprites";
+import { useI18n } from "@/lib/i18n";
 import { MODE_COLORS } from "@/lib/mode-colors";
 import { type RideStopMark, rideStopFeatures } from "@/lib/ride-stops";
 import { type LngLat, labelAnchor } from "@/lib/route-geo";
@@ -91,10 +92,11 @@ export function RideStops({
 
 /** Boarding stop of the chosen bus option. */
 export function BoardingStop({ at }: { at: Coord | null }) {
+  const { t } = useI18n();
   return (
     at && (
       <Marker latitude={at.lat} longitude={at.lng} anchor="bottom">
-        <PixelSprite id="stop" sprite={ICONS.stop} alt="Bus stop" />
+        <PixelSprite id="stop" sprite={ICONS.stop} alt={t.busStop} />
       </Marker>
     )
   );
@@ -113,6 +115,7 @@ export function RideLabel({
   } | null;
   piloting: boolean;
 }) {
+  const { t } = useI18n();
   const rideLabelAt =
     ride && ride.route.geometry.coordinates.length > 1
       ? labelAnchor(ride.route.geometry.coordinates as LngLat[], [])
@@ -136,7 +139,7 @@ export function RideLabel({
           className="mb-1 whitespace-nowrap rounded-lg bg-teal-700 px-2 py-1 text-xs font-semibold text-white shadow-md ring-1 ring-teal-900"
         >
           🚌 {ride.routeId ? `${ride.routeId.toUpperCase()} · ` : ""}
-          {ride.label ?? "bus"}
+          {ride.label ?? t.busWord}
         </span>
       </Marker>
     )

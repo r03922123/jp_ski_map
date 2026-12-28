@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { devOnly } from "./dev-only";
 import { open } from "./fixed-day";
+import { loseContext, newMap } from "./lose-context";
 import { GPU, tableLit, tableSeen } from "./table-state";
 
 /** The light over the table (SPEC-hakuba-table T6), drawn by the Mac's GPU. */
@@ -83,26 +84,20 @@ test("it finds the camera again after the map lost its graphics", async ({
   devOnly("loses the map's graphics through window.__hakubaMap");
   await open(page);
   await tableLit(page);
-  const has = await page.evaluate(async () => {
-    const map = (
-      window as unknown as {
-        __hakubaMap: {
-          getCanvas(): HTMLCanvasElement;
-          getLayer(id: string): unknown;
-        };
-      }
-    ).__hakubaMap;
-    const lose = map
-      .getCanvas()
-      .getContext("webgl2")
-      ?.getExtension("WEBGL_lose_context");
-    lose?.loseContext();
-    await new Promise((done) => setTimeout(done, 300));
-    lose?.restoreContext();
-    await new Promise((done) => setTimeout(done, 1_500));
-    return map.getLayer("table-light-probe") !== undefined;
-  });
-  expect(has).toBe(true);
+  await loseContext(page);
+  // a new map (MapView), and its own light
+  await newMap(page);
+  await tableLit(page);
+  expect(
+    await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __hakubaMap: { getLayer(id: string): unknown };
+          }
+        ).__hakubaMap.getLayer("table-light-probe") !== undefined,
+    ),
+  ).toBe(true);
 });
 
 test.describe("reduced motion", () => {
