@@ -157,7 +157,11 @@ export function ParchmentMap({
 
   return (
     <main className={`pm-page ${display.variable} ${text.variable}`}>
-      <ParchmentReveal initialOpen={initialOpen} still={still}>
+      <ParchmentReveal
+        initialOpen={initialOpen}
+        resort={initialResort}
+        still={still}
+      >
         {(fold) => (
           <div className="pm-layout" data-card={!!selected || undefined}>
             <header className="pm-header">

@@ -54,13 +54,15 @@ work. On a phone the valley fills the frame, and a tap on a resort goes to it, a
 ## Links
 
 - `?open=1` skips the unfolding. `?resort=<id>` opens that resort's card. They combine.
+- The buttons that open the map are a plain form to `?open=1` until the page's script is there, so an early press isn't lost.
 - The way in is "Parchment map" on the foot of the layers panel. It is a whole page load, so no map or trip state crosses.
 
 ## Weight
 
 At most 350 KB over the wire (gzip) for what is this page's own, on opening. Measured 2026-12-28 on a production build: about
-320 KB, of which the bus map is 100, the hachures 82, the fonts 57, and the lifts, runs and paths 33. It was 300 KB before the
-ground was drawn. The finer hachures (45 KB) come only with the area level.
+320 KB: the bus map 101, the hachures 82, the fonts 57, the lifts, runs and paths 33, and the rest is script, styles and the
+other API answers. The limit was 300 KB before the ground was drawn; the hachures are what goes over it. The finer ones (45 KB)
+come only with the area level.
 
 ## Checks
 

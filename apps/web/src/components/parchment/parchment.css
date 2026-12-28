@@ -155,6 +155,11 @@
   inset: -50%;
   pointer-events: none;
 }
+/* layers of their own: a move or a footprint doesn't draw the thousands of strokes again */
+.pm-ink,
+.pm-ink [data-footprints] {
+  will-change: transform;
+}
 /* the old paper's edge */
 .pm-border {
   position: absolute;

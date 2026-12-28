@@ -212,10 +212,34 @@ test("no snow answer: an error and no numbers, and the map is still there", asyn
   await expect(page.locator("[data-parchment-depth]")).toHaveCount(0);
 });
 
+for (const name of ["Unfold the map", "Skip reveal"])
+  test(`"${name}" pressed before the page's script is there still opens the map`, async ({
+    page,
+  }) => {
+    let press = () => {};
+    const pressed = new Promise<void>((done) => {
+      press = done;
+    });
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      await pressed;
+      await route.fallback();
+    });
+    await page.goto("/parchment?resort=goryu", { waitUntil: "commit" });
+    await page.getByRole("button", { name }).click({ noWaitAfter: true });
+    await expect(page).toHaveURL(/\?open=1&resort=goryu$/);
+    press();
+    await state(page, "open");
+    await expect(page.locator("[data-ink-card='goryu']")).toBeVisible();
+  });
+
 test("the layers panel has the way in, and the page the way back", async ({
   page,
 }) => {
   await page.goto("/");
+  // the map's buttons are in the server's page: a click before the script is there is lost
+  await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
+    timeout: 30_000,
+  });
   await page.getByRole("button", { name: "Map layers" }).click();
   await page.getByRole("link", { name: "Parchment map" }).click();
   await expect(page).toHaveURL(/\/parchment$/);
