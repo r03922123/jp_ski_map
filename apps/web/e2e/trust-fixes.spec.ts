@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// SPEC-web-app v1.44: what the feature test of 2026-12-28 found, where only a browser shows it.
+// SPEC-web-app v1.45: what the feature test of 2026-12-28 found, where only a browser shows it.
 test.use({
   viewport: { width: 390, height: 844 },
   isMobile: true,

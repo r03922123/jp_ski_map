@@ -724,7 +724,7 @@ e2e specs pass.
      (earliest first) before those without.
 2. The bracket after a timed option's times is walk + ride (+ the walk to a place), not the ride alone. The
    journey's "Line X · N stops · M min" stays the ride alone. Waiting isn't counted.
-   *Amended 2026-12-28 (v1.44):* the total runs from leaving for the bus to the door.
+   *Amended 2026-12-28 (v1.45):* the total runs from leaving for the bus to the door.
 
 **Done when** `tests/BusPanel.test.tsx` ("sort and total time (v1.35)") passes and the bus and touch-target e2e
 specs still pass.
@@ -884,7 +884,7 @@ How close a healthy load came to the limits (production build, Chromium, the slo
 
 **Done when** `apps/web/e2e/boot-watchdog.spec.ts` passes.
 
-## v1.44: What the feature test found (2026-12-28, the owner's yes)
+## v1.45: What the feature test found (2026-12-28, the owner's yes)
 
 Every feature of the live site was tried in two browsers and on a simulated iPhone. These eleven were wrong or missing.
 
