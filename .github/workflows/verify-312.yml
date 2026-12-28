@@ -1,0 +1,27 @@
+name: Production observations for issue 312
+on:
+  push:
+    branches: [cgx/verify-312]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROD_URL: https://jp-ski-map.vercel.app
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24"
+      - run: |
+          pnpm --dir apps/web install --frozen-lockfile --ignore-scripts
+          pnpm --dir apps/web exec playwright install chromium
+      - working-directory: apps/web
+        run: pnpm exec playwright test -c e2e-prod/after-deploy.config.ts verify-312.spec.ts --reporter=list --retries=0
