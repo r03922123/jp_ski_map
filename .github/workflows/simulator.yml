@@ -44,6 +44,9 @@ jobs:
           (nohup node check/sim/clock-proxy.mjs > proxy.log 2>&1 &)
           for i in $(seq 60); do curl -sf 127.0.0.1:3001/api/resorts > /dev/null && curl -sf 127.0.0.1:3001/parchment > /dev/null && break; sleep 2; done
           curl -sf 127.0.0.1:3001/api/resorts | head -c 100
+          # the first answers are the slow ones: have them before the Simulator takes the machine
+          for u in bus/map snow/resorts weather "bus/journeys?from=36.77721,137.88832&to=36.55807,137.80286&at=2026-12-29T09:40:00%2B09:00"; do
+            curl -s -o /dev/null -w "%{http_code} %{time_total}s $u\n" "127.0.0.1:3001/api/$u"; done
       - name: Boot an iPhone
         run: |
           xcrun simctl list runtimes

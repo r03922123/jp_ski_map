@@ -9,8 +9,16 @@ const phones = all.filter((d) => /^iPhone/.test(d.name)).sort((a, b) => Number.p
 const phone = phones.find((d) => /^iPhone \d+e$/.test(d.name)) ?? phones.find((d) => /^iPhone \d+$/.test(d.name)) ?? phones[0];
 console.log("device:", phone.name, "iOS", phone.os);
 sh(`xcrun simctl boot ${phone.udid} || true`); sh(`xcrun simctl bootstatus ${phone.udid} -b`);
-spawn("safaridriver", ["-p", "4444"], { stdio: "inherit" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// a phone just made indexes and updates for minutes: wait until the machine is quiet
+sh(`xcrun simctl openurl ${phone.udid} http://127.0.0.1:3001/parchment?open=1`);
+for (let i = 0, calm = 0; i < 48 && calm < 3; i++) {
+  await sleep(10000);
+  const load = Number(sh("sysctl -n vm.loadavg").split(" ")[1]);
+  calm = load < 4 ? calm + 1 : 0;
+  if (i % 3 === 0) console.log("load", load);
+}
+spawn("safaridriver", ["-p", "4444"], { stdio: "inherit" });
 let host;
 for (let i = 0; i < 120 && !host; i++) {
   await sleep(500);
@@ -28,7 +36,7 @@ const call = async (method, path, body) => {
 const s = await call("POST", "", { capabilities: { alwaysMatch: { browserName: "safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": phone.udid } } });
 base += `/${s.sessionId}`;
 const js = (script, ...args) => call("POST", "/execute/sync", { script: `return (${script})(...arguments)`, args });
-const until = async (what, script, ms = 30000) => {
+const until = async (what, script, ms = 60000) => {
   const end = Date.now() + ms; let last;
   while (Date.now() < end) { try { last = await js(script); if (last) return last; } catch (e) { last = String(e); } await sleep(300); }
   throw new Error(`never: ${what} (last: ${last}; status: ${await js("() => document.querySelector('[data-trip-status]')?.textContent")})`);
@@ -40,12 +48,15 @@ const tap = async (css) => { // a finger, not a script's click
     { type: "pointerMove", duration: 0, x: 0, y: 0, origin: { "element-6066-11e4-a52e-4f735466cecf": id } }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 80 }, { type: "pointerUp", button: 0 }] }] });
 };
 const choose = async (end, id) => call("POST", `/element/${await el(`[data-trip-end='${end}'] option[value='${id}']`)}/click`, {});
-const shot = (n) => sh(`xcrun simctl io ${phone.udid} screenshot shots/${n}.png 2>/dev/null`);
+const shot = async (n) => {
+  writeFileSync(`shots/${n}-page.png`, Buffer.from(await call("GET", "/screenshot"), "base64"));
+  sh(`xcrun simctl io ${phone.udid} screenshot shots/${n}.png 2>/dev/null`);
+};
 const go = (q) => call("POST", "/url", { url: `http://127.0.0.1:3001/parchment${q}` });
 let bad = 0;
 const step = async (name, f) => {
   try { const v = await f(); console.log("PASS", name, v === undefined ? "" : JSON.stringify(v)); }
-  catch (e) { bad++; console.log("FAIL", name, String(e.message ?? e)); shot(`FAIL-${name.replace(/\W+/g, "-")}`); }
+  catch (e) { bad++; try { console.log("FAIL", name, String(e.message ?? e)); await shot(`FAIL-${name.replace(/\W+/g, "-")}`); } catch (x) { console.log("no picture", String(x)); } }
 };
 const inView = `(css) => { const e = document.querySelector(css); if (!e) return false; const b = e.getBoundingClientRect(), v = visualViewport; return b.width > 0 && b.left >= 0 && b.top >= 0 && b.right <= v.width && b.bottom <= v.height; }`;
 const drawn = "() => document.querySelectorAll('[data-trip-ride]').length === 2";
@@ -69,12 +80,12 @@ for (const [lang, wait, stop] of [["en", "Wait 30 min", "Happo"], ["ja", "待ち
     await until("footprints", "() => document.querySelector(\"[data-footprints='trip'] animateMotion\")");
     const where = () => js("() => [...document.querySelectorAll(\"[data-footprints='trip'] *\")].filter(e => e.getBBox).slice(0, 12).map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y)]; })");
     const a = await where(); await sleep(2500); const b = await where(); if (JSON.stringify(a) === JSON.stringify(b)) throw new Error("they stand still"); return [a[0], b[0]]; });
-  shot(`${lang}-trip`);
+  await shot(`${lang}-trip`);
   await step(`${lang} nothing off the side`, async () => eq(await js("() => document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth"), 0));
-  await step(`${lang} a resort tapped closes the trip`, async () => { await tap("[data-parchment-resort='happo-one']"); eq(await until("card", card), "happo-one"); eq(await js("() => document.querySelectorAll('[data-trip-ride], [data-trip]').length"), 0); await sleep(1200); shot(`${lang}-card`); return eq(await search(), "?open=1&resort=happo-one"); });
+  await step(`${lang} a resort tapped closes the trip`, async () => { await js(`() => { window.__heard = []; for (const t of ["pointerdown", "pointerup", "pointercancel", "touchstart", "touchend", "click"]) document.addEventListener(t, (e) => window.__heard.push([t, Math.round(e.clientX ?? e.changedTouches?.[0].clientX), Math.round(e.clientY ?? e.changedTouches?.[0].clientY), e.target.closest?.("[data-parchment-resort]")?.dataset.parchmentResort ?? e.target.tagName]), true); const b = document.querySelector("[data-parchment-resort='happo-one']").getBoundingClientRect(); window.__heard.push(["label", b.x, b.y, b.width, b.height, scrollY]); }`); await tap("[data-parchment-resort='happo-one']"); let c; try { c = await until("card", card, 15000); } catch (e) { throw new Error(`${e.message} heard: ${JSON.stringify(await js("() => window.__heard"))}`); } eq(c, "happo-one"); eq(await js("() => document.querySelectorAll('[data-trip-ride], [data-trip]').length"), 0); await sleep(1200); await shot(`${lang}-card`); return eq(await search(), "?open=1&resort=happo-one"); });
   await step(`${lang} a trip closes the card`, async () => { await js("() => scrollTo(0, 0)"); await choose("from", "cortina"); await choose("to", "jigatake"); await until("no card", noCard); await until("two rides", drawn); return eq(await search(), "?open=1&from=cortina&to=jigatake"); });
-  await step(`${lang} an address with both shows the trip`, async () => { await go("?open=1&resort=goryu&from=cortina&to=jigatake"); await until("two rides", drawn); await until("wait label", "() => document.querySelector(\"[data-name='wait']\")"); eq(await js(card), null); await sleep(1500); shot(`${lang}-both`); });
-  await step(`${lang} the trip in words`, async () => { await js("() => document.querySelector('[data-trip]').scrollIntoView()"); await sleep(600); shot(`${lang}-words`); });
+  await step(`${lang} an address with both shows the trip`, async () => { await go("?open=1&resort=goryu&from=cortina&to=jigatake"); await until("two rides", drawn); await until("wait label", "() => document.querySelector(\"[data-name='wait']\")"); eq(await js(card), null); await sleep(1500); await shot(`${lang}-both`); });
+  await step(`${lang} the trip in words`, async () => { await js("() => document.querySelector('[data-trip]').scrollIntoView()"); await sleep(600); await shot(`${lang}-words`); });
 }
 writeFileSync("shots/device.txt", `${phone.name} iOS ${phone.os}\n`);
 await call("DELETE", "").catch(() => {});
