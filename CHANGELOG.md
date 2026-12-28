@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Place search** reports an unavailable source when no match can be checked. Local matches still work during an outage.
 - **The morning brief** explains when reports are unavailable and offers a retry. A complete outage no longer looks like too few reports.
 - **"Open" only by day.** From 17:00 to 06:00 a resort's badge says "In season": it read the season's dates, not the hour.
 - **After the last bus** the home panel and a stop's card give the next first one.

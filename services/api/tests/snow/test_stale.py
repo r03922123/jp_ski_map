@@ -210,7 +210,12 @@ def test_our_own_budget_is_still_503_upstream_busy(monkeypatch: pytest.MonkeyPat
         busy = TestClient(app).get("/api/snow")
 
     assert busy.status_code == 503
-    assert busy.json() == {"error": "upstream_busy", "source": "open-meteo"}
+    assert busy.json() == {
+        "error": "upstream_busy",
+        "code": "UPSTREAM_UNAVAILABLE",
+        "message": "The data source is unavailable. Try again shortly.",
+        "source": "open-meteo",
+    }
 
 
 def test_our_own_budget_serves_the_last_good_report_and_is_not_remembered(

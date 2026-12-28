@@ -252,6 +252,12 @@ for (const dev of DEVICES) {
     }) => {
       await open(page, "/?mode=walk");
       const box = searchBox(page);
+      // A successful empty search is distinct from an unavailable provider.
+      await page.route("**/api/places/suggest**", (route) =>
+        new URL(route.request().url()).searchParams.get("q") === "xqzzvplk"
+          ? route.fulfill({ json: [] })
+          : route.fallback(),
+      );
       await box.fill("xqzzvplk");
       await expect(page.getByRole("listbox")).toContainText(
         dev.touch
@@ -816,26 +822,26 @@ test.describe(`${LAPTOP.name}: Maps links without coordinates`, () => {
     });
   });
 
-  test("a short link that can't be read says so, not 'No matches'", async ({
+  test("a short-link outage shows the search alert, not an empty list", async ({
     page,
   }) => {
-    // known: R11 — an unreadable short link shows the generic "No matches" hint.
-    // The API answer is stubbed ([] is what it returns when the redirect can't be read),
-    // so no request leaves for Google.
-    test.fail();
     await page.route("**/api/places/suggest**", (r) =>
       r.request().url().includes("goo.gl")
         ? r.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: "[]",
+            status: 502,
+            json: {
+              code: "UPSTREAM_UNAVAILABLE",
+              error: "upstream_unavailable",
+              source: "gmaps-link",
+            },
           })
-        : r.continue(),
+        : r.fallback(),
     );
     await open(page, "/");
     await searchBox(page).fill("https://maps.app.goo.gl/AbCdEf123");
-    const list = page.getByRole("listbox");
-    await expect(list).toBeVisible();
-    await expect(list).not.toContainText("No matches", { timeout: 3_000 });
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Search is unavailable" }),
+    ).toBeVisible();
+    await expect(page.getByText(/No matches/)).toHaveCount(0);
   });
 });
