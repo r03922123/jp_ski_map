@@ -313,6 +313,13 @@ export function MapControls({
               >
                 {t.closeWord}
               </button>
+              {/* a whole page load: that page keeps no map or trip of this one */}
+              <a
+                href="/parchment"
+                className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2"
+              >
+                {t.parchmentMap}
+              </a>
               <LanguageToggle compact />
             </div>
           </fieldset>

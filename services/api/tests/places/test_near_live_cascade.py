@@ -57,9 +57,6 @@ def ids(q: str, near: str) -> list[str]:
     return [p["id"] for p in r.json()]
 
 
-@pytest.mark.xfail(
-    strict=True, reason="the cascade ignores `near` until PR 286 orders equal matches by the walk"
-)
 def test_near_orders_equally_good_matches_in_the_cascade(live: respx.MockRouter) -> None:
     asked = meili(live, (SOUTH, 0.97), (NORTH, 0.97), (BREEZE, 0.40))
     assert ids("alpine lodge", TSUGAIKE)[:2] == [NORTH.id, SOUTH.id]

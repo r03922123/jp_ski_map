@@ -61,7 +61,7 @@ new_repo() {
   printf '%s\n' 'import os, pathlib, sys' 'p = pathlib.Path(sys.argv[1], "src/valhalla")' \
     'p.mkdir(parents=True); (p / "__init__.py").write_text("")' \
     'sys.exit(int(os.environ.get("VENDOR_STUB_EXIT", 0)))' >"$REPO/scripts/vendor_valhalla.py"
-  for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json lodging_osm.json lodging_overture.json \
+  for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json bus/footpaths.json walk_pace.json lodging_osm.json lodging_overture.json \
     lodging_readings.json lodging_aliases.json ski_lines.json bus/stop_evidence.json \
     bus/timetables/2025-26/line-a.json bus/estimates/2025-26/line-a.json bus/shapes/2025-26.geojson; do
     echo '[]' >"$REPO/data/$f"
@@ -70,6 +70,11 @@ new_repo() {
   printf '.vercel/\n.env\n.run/\n.ux-evidence/\ndata/bus/raw/\ninfra/valhalla/custom_files/\n' >"$REPO/.gitignore"
   echo 'tiles' >"$REPO/infra/valhalla/custom_files/hakuba/valhalla_tiles.tar"
   (cd "$REPO/infra/valhalla/custom_files/hakuba" && shasum -a 256 valhalla_tiles.tar) >"$REPO/infra/valhalla/hakuba-tiles.sha256"
+  mkdir -p "$REPO/apps/web/public/map" "$REPO/pipeline"
+  echo 'ground' >"$REPO/apps/web/public/map/hakuba-dem-v1.pmtiles"
+  printf '{"files": {"hakuba-dem-v1.pmtiles": "%s"}}\n' \
+    "$(shasum -a 256 "$REPO/apps/web/public/map/hakuba-dem-v1.pmtiles" | cut -d' ' -f1)" \
+    >"$REPO/pipeline/terrain.fingerprint.json"
   echo '{"projectId":"prj_test","orgId":"team_test"}' >"$REPO/.vercel/project.json"
   echo 'SECRET=1' >"$REPO/.env"
   echo 'x' | tee "$REPO/.ux-evidence/shot" "$REPO/.run/api.pid" "$REPO/data/bus/raw/page.html" >/dev/null
@@ -124,7 +129,7 @@ new_repo
 deploy
 expect_args "deploy --environment preview"
 grep -q "$(git_q rev-parse HEAD)" "$OUT" || fail "commit not printed"
-for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json lodging_osm.json lodging_overture.json \
+for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json bus/footpaths.json walk_pace.json lodging_osm.json lodging_overture.json \
   lodging_readings.json lodging_aliases.json ski_lines.json \
   bus/timetables/2025-26/line-a.json; do
   uploaded "services/api/data/$f" || fail "not uploaded: services/api/data/$f"
@@ -165,7 +170,7 @@ expect_stop "unknown flag" "usage:"
 deploy --prod extra
 expect_stop "extra argument" "usage:"
 
-for item in resorts.json bus_stops.json bus/timetables bus/sources.json bus/service_exceptions.json lodging_osm.json \
+for item in resorts.json bus_stops.json bus/timetables bus/sources.json bus/service_exceptions.json bus/footpaths.json walk_pace.json lodging_osm.json \
   lodging_overture.json lodging_readings.json lodging_aliases.json ski_lines.json; do
   new_repo
   rm -rf "${REPO:?}/data/$item"
@@ -209,6 +214,12 @@ new_repo
 echo 'different' >"$REPO/infra/valhalla/custom_files/hakuba/valhalla_tiles.tar"
 deploy
 expect_stop "wrong tile hash" "tile hash mismatch"
+
+new_repo
+echo 'other ground' >"$REPO/apps/web/public/map/hakuba-dem-v1.pmtiles"
+commit_all
+deploy
+expect_stop "wrong terrain file" "terrain fingerprint mismatch: hakuba-dem-v1.pmtiles"
 
 new_repo
 VENDOR_STUB_EXIT=1 deploy

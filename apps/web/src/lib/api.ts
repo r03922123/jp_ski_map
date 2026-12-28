@@ -28,6 +28,9 @@ export type WeatherSnapshot = components["schemas"]["WeatherSnapshot"];
 export type BusResult = components["schemas"]["BusResult"];
 export type PlaceBusResult = components["schemas"]["PlaceBusResult"];
 export type BusOption = components["schemas"]["BusOption"];
+export type JourneyResult = components["schemas"]["JourneyResult"];
+/** One trip door to door; the app shows those that change buses. */
+export type ChangeTrip = components["schemas"]["DoorJourney"];
 export type NightDeparture = components["schemas"]["NightDeparture"];
 export type NightResult = components["schemas"]["NightResult"];
 export type StopLines = components["schemas"]["StopLines"];
@@ -354,6 +357,40 @@ export function fetchBusToPlace(
     `/api/bus/to-place?from=${latLng(from)}&to=${latLng(to)}&at=${jst(departAt)}${names}${freeOnly ? "&freeOnly=true" : ""}`,
   );
 }
+
+/** Trips door to door with their changes of bus, by the same rules as `fetchBusToPlace`. */
+export function fetchJourneys(
+  from: Coord,
+  to: Coord,
+  departAt: string,
+  placeName: string | null = null,
+  toName: string | null = null,
+  freeOnly = false,
+) {
+  const names = `${placeName ? `&name=${encodeURIComponent(placeName)}` : ""}${
+    toName ? `&toName=${encodeURIComponent(toName)}` : ""
+  }`;
+  return getJson<JourneyResult>(
+    `/api/bus/journeys?from=${latLng(from)}&to=${latLng(to)}&at=${jst(departAt)}${names}${freeOnly ? "&freeOnly=true" : ""}`,
+  );
+}
+
+/** How far each of a resort's entrances is on foot, by the engine that draws the route. */
+export const fetchEntranceWalks = async (
+  origin: Coord,
+  entrances: Resort["accessPoints"],
+) =>
+  decodeJson<components["schemas"]["MatrixCell"][]>(
+    await fetch("/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "walk",
+        origin,
+        targets: entrances.map(({ id, coord }) => ({ id, ...coord })),
+      }),
+    }),
+  );
 
 export const fetchNightBus = (from: Coord, departAt: string) =>
   getJson<NightResult>(
