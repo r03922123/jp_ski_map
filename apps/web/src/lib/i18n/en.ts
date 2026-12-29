@@ -276,7 +276,8 @@ export const en = {
   mappedLifts: "Lifts",
   fromOpenSkiMap:
     "Heights, runs and lifts as mapped on OpenStreetMap (OpenSkiMap); some may be missing.",
-  officialSite: "Official site",
+  lookOnOfficialSite:
+    "Look for lift status, cameras and a trail map on the official site",
   openInGoogleMaps: "Google Maps",
   // open this season, at an hour when nobody tells us whether a lift runs
   inSeason: "In season",

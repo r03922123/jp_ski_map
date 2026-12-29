@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JapanResortCard } from "@/components/JapanResortCard";
 import type { JapanResort, JapanSnow } from "@/lib/api";
@@ -77,7 +77,7 @@ describe("JapanResortCard", () => {
     expect(document.querySelector("[data-japan-depth]")).toHaveTextContent("—");
     expect(document.body).not.toHaveTextContent(/\b0 cm/);
     // no website of its own: the map link still leads somewhere
-    expect(screen.queryByText(/Official site/)).toBeNull();
+    expect(screen.queryByText(/official site/i)).toBeNull();
     expect(screen.getByRole("link", { name: /Google Maps/ })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/search/?api=1&query=35.48,136.02",
@@ -158,6 +158,12 @@ describe("JapanResortCard", () => {
     expect(document.querySelector("[data-lift-status]")).toHaveTextContent(
       "Nobody we read publishes how many lifts run here",
     );
+    // what we don't have is one press away, in a tab of its own
+    const site = within(
+      document.querySelector("[data-lift-status]") as HTMLElement,
+    ).getByRole("link", { name: /lift status, cameras.*official site/i });
+    expect(site).toHaveAttribute("href", niseko.website);
+    expect(site).toHaveAttribute("target", "_blank");
     expect(document.querySelector("[data-ski-day]")).not.toBeNull();
   });
 

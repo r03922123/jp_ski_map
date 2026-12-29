@@ -269,7 +269,8 @@ export const ja: Messages = {
   mappedLifts: "リフト",
   fromOpenSkiMap:
     "標高・コース・リフトは OpenStreetMap（OpenSkiMap）の登録内容で、未登録のものもあります。",
-  officialSite: "公式サイト",
+  lookOnOfficialSite:
+    "リフトの運行状況・ライブカメラ・コースマップは公式サイトで確認",
   openInGoogleMaps: "Google マップ",
   inSeason: "シーズン中",
 
