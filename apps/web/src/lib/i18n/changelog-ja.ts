@@ -177,4 +177,14 @@ export const changelogJa: Record<string, string> = {
     "**画面の状態と地図の構成の整理**：地図カードの処理（[#180](https://github.com/r03922123/jp_ski_map/pull/180)）、目的地の状態（[#179](https://github.com/r03922123/jp_ski_map/pull/179)）、地図のカメラ操作（[#178](https://github.com/r03922123/jp_ski_map/pull/178)）、旅程の状態管理（[#177](https://github.com/r03922123/jp_ski_map/pull/177)）をまとめ、使われていない crowd-v2 のコードを削除しました（[#176](https://github.com/r03922123/jp_ski_map/pull/176)）。",
   "**Docs**: Updated [SPEC-agent-tools.md](docs/specs/SPEC-agent-tools.md) for drive/MCP tool behaviour ([#174](https://github.com/r03922123/jp_ski_map/pull/174)).":
     "**ドキュメント**：自動車経路と MCP ツールの動作について [SPEC-agent-tools.md](docs/specs/SPEC-agent-tools.md) を更新しました（[#174](https://github.com/r03922123/jp_ski_map/pull/174)）。",
+  "**Coming snow on the 3D table**: the snow layer now has the next ski days beside the past 24 hours. Each resort shows the lowest and highest forecast, and the three with the most are one tap away.":
+    "**3D テーブルにこれからの雪**：新雪の表示で、過去 24 時間のほかに、これからのスキー日を選べます。各スキー場に予報の最小と最大を示し、最も多い 3 か所はワンタップで開けます。",
+  "**Buses on the parchment map**: a dot for each bus where the timetable puts it now, with its line's name from closer up. It is not GPS.":
+    "**羊皮紙の地図にバス**：時刻表から見て今いるはずの場所に、各バスを点で示します。拡大すると路線名も出ます。GPS ではありません。",
+  "**The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.":
+    "**移動を開くと次のバスがすぐ見えます**：スマートフォンでは、オプションが横にスワイプできる 1 行になりました。",
+  "**Change layers on the 3D table with one tap**, without closing the one that is open.":
+    "**3D テーブルの表示をワンタップで切り替え**：開いている表示を閉じる必要がなくなりました。",
+  "**The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.":
+    "**羊皮紙の地図に数字の説明**：拡大・縮小ボタンも、スキー場のカードに隠れなくなりました。",
 };

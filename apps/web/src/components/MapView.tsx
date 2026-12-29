@@ -71,6 +71,7 @@ import type { RideStopMark } from "@/lib/ride-stops";
 import { type LngLat, MD_BREAKPOINT_PX, mapPadding } from "@/lib/route-geo";
 import { safeInsets } from "@/lib/safe-insets";
 import type { SavedMarker } from "@/lib/saved-places";
+import type { SnowAhead } from "@/lib/snow-ahead";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import type { Sun } from "@/lib/table-light/now";
@@ -205,6 +206,8 @@ type MapViewProps = {
   tableLook?: TableLook;
   /** What is thrown onto the table, and the hour of its sunlight. */
   projection?: Projection | null;
+  /** the ski day to come that the snow projection shows, if not the past 24 hours */
+  snowAhead?: SnowAhead | null;
   /** Its legend is up, so the labels may carry its numbers. */
   projectionNamed?: boolean;
   sunHour?: HourForecast | null;
@@ -351,6 +354,7 @@ function OneMap({
   region = null,
   valleyAsked = 0,
   projection = null,
+  snowAhead = null,
   projectionNamed = false,
   sunHour = null,
   card = null,
@@ -785,6 +789,7 @@ function OneMap({
           shown={table ? projection : null}
           resorts={resorts}
           snowByResort={snowByResort}
+          snowAhead={snowAhead}
           hour={sunHour}
         />
       )}
@@ -829,6 +834,7 @@ function OneMap({
         snowWaiting={snowWaiting}
         onTable={table}
         projection={projected}
+        snowAhead={snowAhead}
         onSelectResort={onSelectResort}
       />
       <LiveCamMarkers

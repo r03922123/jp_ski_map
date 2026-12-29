@@ -133,6 +133,12 @@ export const ja: Messages = {
     sun: "時間ごとの日当たり",
   },
   closeProjection: "この表示を消す",
+  last24h: "過去24時間",
+  snowWhen: "期間",
+  mostSnow: "雪が多い順",
+  forecastFor: (day: string) => `${day}の降雪予報`,
+  snowAheadNote: (part, several) =>
+    `${part === "whole" ? "夜と日中の合計" : "今日の日中のみ"}。${several ? "予報の最小〜最大で、色は中間の値です。" : "全体を含む予報は1社だけです。"}`,
   liftLight: {
     all: "全基",
     some: "一部",
@@ -248,6 +254,7 @@ export const ja: Messages = {
   leaveAfter: "出発時刻",
   freePassOnly: "Hakuba Valleyパス無料路線のみ",
   nightBus: "ナイトバス",
+  busOptions: "シャトルの条件",
   findingBuses: "シャトルを検索中…",
   busLoadError: "シャトル時刻を読み込めませんでした。",
   noServiceDate: "この日はシャトルバスの運行がありません",

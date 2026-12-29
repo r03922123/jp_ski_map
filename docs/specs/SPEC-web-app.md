@@ -924,6 +924,14 @@ Every feature of the live site was tried in two browsers and on a simulated iPho
 
 **Done when** `apps/web/e2e/trust-fixes.spec.ts`, `apps/web/e2e/placeholders.spec.ts` and the unit tests pass.
 
+## v1.45.1: the next bus in sight (2026-12-29)
+
+On the owner's iPhone (390 × 675 of page) a bus trip opened with its options on four rows, and the first departure was
+below the fold. Under 768 px they are one row that scrolls sideways, as in Google Maps: Leave after, Plan return, Night
+bus, Free shuttles only, Sort. Each is at least 44 px high. A wider window wraps them as before.
+
+**Done when** `apps/web/e2e/four-maps-phone.spec.ts` finds the first departure on the screen with nothing scrolled.
+
 ## v1.46: Leave by (2026-12-29, issue #312)
 
 The largest text on an expanded direct or transfer trip is the first boarding time minus the walk

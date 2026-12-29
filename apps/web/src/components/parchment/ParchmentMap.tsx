@@ -53,6 +53,7 @@ const showMap = (still: boolean) =>
 
 const NO_RESORTS: Resort[] = [];
 const NO_STOPS: Stop[] = [];
+const NO_FEATURES: BusFeature[] = [];
 const NO_ROUTES: RoutePath[] = [];
 
 /** The bus map's lines and stops on the sheet. */
@@ -297,6 +298,7 @@ export function ParchmentMap({
                   chosenStops={chosenStops}
                   trip={drawnTrip}
                   stops={stopMarks}
+                  buses={buses.data?.features ?? NO_FEATURES}
                   still={still}
                 />
               ) : (

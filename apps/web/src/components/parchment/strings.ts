@@ -17,6 +17,10 @@ const en = {
   moveMap:
     "Drag to move, pinch or scroll to zoom. Arrow keys, + and − work too.",
   key: "Key",
+  depthKey: "Number: snow depth",
+  oldKey: "Pale: an older report",
+  busKey: "Dot: a bus, by timetable",
+  nextBus: (at: string, line: string) => `Next bus: ${at}, ${line}`,
   inkKey: "New snow reported today: the darker, the more",
   ghostKey:
     "Pale and broken: no new snow reported yet, which doesn't mean no snow",
@@ -98,6 +102,10 @@ const ja: typeof en = {
   moveMap:
     "ドラッグで移動、ピンチやスクロールで拡大・縮小。矢印キーと＋−も使えます。",
   key: "凡例",
+  depthKey: "数字：発表された積雪",
+  oldKey: "薄い数字：古い発表",
+  busKey: "点：時刻表によるバスの位置",
+  nextBus: (at: string, line: string) => `次のバス：${at}発 ${line}`,
   inkKey: "本日発表の新雪：濃いほど多い",
   ghostKey:
     "薄い破線：新雪の発表がまだない（雪がないという意味ではありません）",

@@ -877,6 +877,9 @@
 /* what the projection's card says, on the same glass */
 [data-glass] [data-projection-legend] {
   --card: #0b1018e6;
+  --muted: #1b2a3a;
+  --accent: #17384a;
+  --border: #7fefff4d;
   --color-ink: #eafcff;
   --color-mute: #b9c3d1;
   --primary: #7fefff;
