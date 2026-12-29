@@ -85,6 +85,7 @@ function partsOf(geometry: Uint8Array, kind: TileFeature["kind"]) {
       if (ring?.length) ring.push(ring[0]);
       continue;
     }
+    if (i + 2 * times > n.length) throw new Error("a cut vector tile");
     for (let k = 0; k < times; k++) {
       x += signed(n[i++]);
       y += signed(n[i++]);

@@ -127,6 +127,65 @@ describe("what lies round a resort, out of the map's tiles (SPEC-parchment-map)"
     expect(split.water.match(/Z/g)).toHaveLength(2);
   });
 
+  it("fills a lake over a tile's corner, or over all of it, wherever its outline starts", () => {
+    const filled = (x0: number, y0: number, x1: number, y1: number) => {
+      const ring: [number, number][] = [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ];
+      return ring.map((_, i) => {
+        const { water } = land([
+          {
+            layer: "water",
+            kind: 3,
+            tags: { class: "lake" },
+            parts: [[...ring.slice(i), ...ring.slice(0, i)]],
+          },
+        ]);
+        const p = [...water.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [
+          +m[1],
+          +m[2],
+        ]);
+        const twice = p.reduce((sum, [x, y], k) => {
+          const [nx, ny] = p[(k + 1) % p.length];
+          return sum + x * ny - nx * y;
+        }, 0);
+        return Math.abs(twice) / 2;
+      });
+    };
+    // cut 8 units over the edge, so these two are already as large as the cut makes them
+    const [tile] = filled(-8, -8, 4104, 4104);
+    const [corner] = filled(-8, 2048, 2048, 4104);
+    expect(corner).toBeGreaterThan(1000);
+    for (const area of filled(-64, -64, 4160, 4160))
+      expect(area / tile).toBeCloseTo(1, 2);
+    for (const area of filled(-64, 2048, 2048, 4160))
+      expect(area / corner).toBeCloseTo(1, 2);
+  });
+
+  it("refuses a tile whose shape promises more points than it has", () => {
+    const tile = vectorTile([
+      {
+        layer: "water",
+        kind: 3,
+        tags: {},
+        parts: [
+          [
+            [1, 1],
+            [2, 1],
+            [2, 2],
+          ],
+        ],
+      },
+    ]);
+    // the line's command, two points long: 2 + 8 * 2
+    const at = tile.lastIndexOf(18, tile.lastIndexOf(15));
+    tile[at] = 122; // fifteen
+    expect(() => landOf(block, [{ ...mid, body: tile }])).toThrow("cut");
+  });
+
   it("keeps rivers, streams, paths and the railway apart, and leaves out ditches, steps and tunnels", () => {
     const line = (layer: string, tags: Shape["tags"]): Shape => ({
       layer,

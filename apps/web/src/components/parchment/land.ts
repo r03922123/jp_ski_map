@@ -85,6 +85,8 @@ function cut(
     }
     if (holds(p)) out.at(-1)?.push(p);
   });
+  // a ring stays closed, or the next cut wouldn't see its last side
+  if (closed && out[0].length > 1) out[0].push(out[0][0]);
   return out.filter((o) => o.length > 1);
 }
 
