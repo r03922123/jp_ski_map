@@ -103,15 +103,16 @@ def parse_hourly(data: Any) -> list[HourlySeries]:
     ]
 
 
-def _get(params: dict[str, str | int]) -> httpx.Response:
-    def get() -> httpx.Response:
-        headers = {"User-Agent": USER_AGENT}
-        return httpx.get(OPEN_METEO_URL, params=params, headers=headers, timeout=TIMEOUT)
+def _ask(params: dict[str, str | int]) -> httpx.Response:
+    headers = {"User-Agent": USER_AGENT}
+    return httpx.get(OPEN_METEO_URL, params=params, headers=headers, timeout=TIMEOUT)
 
+
+def _get(params: dict[str, str | int]) -> httpx.Response:
     try:
-        return get()
+        return _ask(params)
     except httpx.ConnectTimeout:  # nothing was sent, so nothing is asked twice
-        return get()
+        return _ask(params)
 
 
 def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
