@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type Block,
   blockOf,
   boundsOf,
   cosLat,
   fromBlock,
+  groundOf,
   groundTile,
   HAKUBA,
   heightsOf,
@@ -21,6 +22,7 @@ import { metres } from "@/lib/table-light/heights";
 import { linesOn, regionOn } from "@/lib/use-japan-table";
 
 // SPEC-japan-resorts "In 3D"
+const PACKED = "AgACAHjai/AUYWNiYmAAAAVrAMA=";
 const NISEKO = blockOf("niseko-united", index["niseko-united"]);
 const flat = (b: Block, m: number) => ({
   block: b,
@@ -51,9 +53,35 @@ describe("a resort's block", () => {
     expect(moved(NISEKO, [120, 25])).toEqual([120, 25]);
   });
 
-  it("reads a height from red and green, in whole metres over the floor", () => {
-    const { m } = heightsOf([1, 44, 0, 255, 0, 7, 0, 255], 2, 1);
-    expect([...m]).toEqual([300, 7]);
+  it("reads the heights a file packs, in whole metres over the floor", async () => {
+    // 300 7 / 310 20, as resort_blocks.py `encode` has them (its test pins the same bytes)
+    const file = Uint8Array.from(atob(PACKED), (c) => c.charCodeAt(0));
+    const { width, height, m } = await heightsOf(file.buffer);
+    expect([width, height]).toEqual([2, 2]);
+    expect([...m]).toEqual([300, 7, 310, 20]);
+    await expect(heightsOf(file.slice(0, 12).buffer)).rejects.toThrow();
+  });
+
+  it("needs no canvas, which some browsers read back changed", async () => {
+    const context = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(readFileSync("public/map/resorts/v1/niseko-united.bin")),
+      ),
+    );
+    const { heights } = await groundOf("niseko-united");
+    expect(fetch).toHaveBeenCalledWith(
+      "/map/resorts/v1/niseko-united.bin",
+      expect.anything(),
+    );
+    // Mt. Annupuri, 1,308 m
+    const top = heights.m.reduce((a, b) => Math.max(a, b), 0) + NISEKO.floorM;
+    expect(top).toBeGreaterThan(1250);
+    expect(top).toBeLessThan(1900);
+    expect(context).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("makes map tiles with its ground, cut off straight at its edge", () => {
@@ -124,7 +152,7 @@ describe("the committed files", () => {
     expect(Object.keys(index).sort()).toEqual([...ids].sort());
     const files = readdirSync("public/map/resorts/v1");
     expect(files.sort()).toEqual(
-      ids.flatMap((id) => [`${id}.webp`, `${id}-shade.webp`]).sort(),
+      ids.flatMap((id) => [`${id}.bin`, `${id}-shade.webp`]).sort(),
     );
   });
 

@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
       },
       {
         // the terrain files carry a version in their name
-        source: "/map/:file(.+\\.pmtiles|resorts/v\\d+/.+\\.webp)",
+        source: "/map/:file(.+\\.pmtiles|resorts/v\\d+/.+\\.(?:webp|bin))",
         headers: [
           {
             key: "Cache-Control",

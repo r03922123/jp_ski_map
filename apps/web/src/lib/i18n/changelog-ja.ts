@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.":
+    "**トラッキング防止のためにページのキャンバスの読み取り結果を変えるブラウザでも、全国のスキー場の3Dテーブルと羊皮紙の斜面が開きます**。テーブルを開けないときは、スキー場のカードに理由を表示します。",
   "**Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map count only the snow still to come.":
     "**今夜の降雪量が時間ごとの予報と一致します**。夜間や日中の時間帯に入ると、スキー場のカードにこれから降る量と対象の時間を表示し、夜間全体の量は小さく添えます。スキー場の一覧、積雪の棒グラフ、3D マップも、これから降る量だけを数えます。",
   "**Gokase Highland is off the map**: its own site says skiing ended for good on 8 July 2026.":

@@ -1,13 +1,15 @@
 """A block of terrain for every resort in Japan (SPEC-japan-resorts "In 3D")."""
 
+import base64
 import hashlib
-import io
 import json
+import struct
+import zlib
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
-from PIL import Image
 
 from hakuba_pipeline import resort_blocks as b
 from hakuba_pipeline.terrain import Grid, sample
@@ -71,14 +73,55 @@ def test_a_steep_mountain_gets_a_wider_block():
     assert floor < 0
 
 
-def test_the_heights_survive_the_picture():
-    heights = np.linspace(-20, 1800, 64 * 80).reshape(80, 64)
-    with Image.open(io.BytesIO(b.encode(heights, -50))) as im:
-        rgb = np.asarray(im.convert("RGB"), dtype=float)
-    back = (rgb[..., 0] * 256 + rgb[..., 1]) * b.STEP_M - 50
+def unpacked(file: bytes) -> np.ndarray:
+    cols, rows = struct.unpack("<HH", file[:4])
+    low, high = np.frombuffer(zlib.decompress(file[4:]), np.uint8).reshape(2, rows, cols)
+    zigzag = low + high.astype(np.int64) * 256
+    off = np.where(zigzag % 2, -(zigzag + 1) // 2, zigzag // 2)
+    return off.cumsum(0).cumsum(1)
+
+
+def test_the_heights_survive_the_file():
+    heights = np.random.default_rng(1).uniform(-20, 3800, (80, 64))
+    back = unpacked(b.encode(heights, -50)) * b.STEP_M - 50
     assert np.abs(back - heights).max() <= b.STEP_M / 2
     with pytest.raises(ValueError, match="over"):
         b.encode(heights, 0)
+
+
+def test_the_page_reads_the_same_file():
+    # apps/web/tests/block.test.ts reads these bytes
+    file = b.encode(np.array([[300.0, 7], [310, 20]]), 0)
+    read = base64.b64decode("AgACAHjai/AUYWNiYmAAAAVrAMA=")
+    assert unpacked(read).tolist() == unpacked(file).tolist() == [[300, 7], [310, 20]]
+
+
+@pytest.mark.parametrize("custom", [False, True])
+def test_full_rebuild_only_cleans_indexed_terrain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, custom: bool
+):
+    out = tmp_path / ("custom" if custom else "terrain")
+    out.mkdir()
+    monkeypatch.setattr(b, "FOLDER", tmp_path / "terrain")
+    monkeypatch.setattr(b, "INDEX", tmp_path / "index.json")
+    monkeypatch.setattr(b, "data_dir", lambda: tmp_path)
+    b.INDEX.write_text('{"x": [], "gone": []}')
+    (tmp_path / "japan_resorts.json").write_text(json.dumps([{**resort(38, 140), "flags": []}]))
+    keep = {"x.bin", "x-shade.webp", "source.tif", "notes.txt", "other.bin", "other.webp"}
+    obsolete = {"x.webp", "gone.bin", "gone-shade.webp", "gone.webp"}
+    for name in keep | obsolete:
+        (out / name).write_text("original")
+    (out / "archive").mkdir()
+
+    # Stand in for the expensive terrain calculation. Its two outputs are already in place.
+    with patch.object(b, "ProcessPoolExecutor") as pool:
+        pool.return_value.__enter__.return_value.map.return_value = [("x", (1, 2, 3, 4), True)]
+        assert b.main([str(out), "--out", str(out)]) == 0
+
+    assert (out / "archive").is_dir()
+    expected = keep | obsolete if custom else keep
+    assert {p.name for p in out.iterdir() if p.is_file()} == expected
+    assert all((out / name).read_text() == "original" for name in expected)
 
 
 def test_the_index_is_the_catalogues():
