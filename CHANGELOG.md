@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.
 - **The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.
 - **Place search** reports an unavailable source when no match can be checked. Local matches still work during an outage.
 - **The morning brief** explains when reports are unavailable and offers a retry. A complete outage no longer looks like too few reports.

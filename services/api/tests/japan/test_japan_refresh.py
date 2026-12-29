@@ -6,7 +6,15 @@ import pytest
 
 from hakuba_api.common import Coord
 from hakuba_api.japan.catalog import resorts_by_id
-from hakuba_api.japan.refresh import build, keep_flags, km_to, match_spots, names_of, slug
+from hakuba_api.japan.refresh import (
+    PREFECTURE_FIXES,
+    build,
+    keep_flags,
+    km_to,
+    match_spots,
+    names_of,
+    slug,
+)
 from hakuba_api.japan.snow import SpotRow
 from hakuba_api.skiruns.refresh import OPENSKIMAP_NAMES
 
@@ -152,3 +160,22 @@ def test_a_refresh_keeps_the_flags(tmp_path: Path) -> None:
     fresh = [old.model_copy(update={"flags": []}), resorts_by_id()["nozawa-onsen"].model_copy()]
     keep_flags(fresh, catalogue)
     assert [r.flags for r in fresh] == [["no_terrain"], []]
+
+
+def test_a_resort_on_a_border_is_in_the_prefecture_of_its_address() -> None:
+    gokase = "9b17af6c0bf33c23051ab0be73acc4f0274f0ec1"
+    places = [
+        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-43"},
+        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-45"},
+    ]
+    there = area(gokase, "Gokase", (131.1, 32.6), places=places)
+    resorts, lines, _ = build(
+        iter([*HAKUBA, there]), iter([]), iter([lift("l1", there)]), [], known={}
+    )
+    assert [r.prefecture.code for r in resorts] == ["JP-45"]
+    assert list(lines) == ["JP-45"]
+
+
+def test_the_committed_data_has_the_prefecture_fixes() -> None:
+    got = {r.openskimap_id: r.prefecture.code for r in resorts_by_id().values()}
+    assert {i: got[i] for i in PREFECTURE_FIXES} == PREFECTURE_FIXES
