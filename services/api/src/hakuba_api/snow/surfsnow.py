@@ -36,11 +36,12 @@ SNOW_QUALITY_EN: dict[str, str] = {
 }
 
 
-def _extract_quality(html: str, pattern: re.Pattern[str]) -> str | None:
+def _extract_quality(html: str, pattern: re.Pattern[str], line_break: str) -> str | None:
     match = pattern.search(html)
     if not match:
         return None
-    text = unescape(_TAG_RE.sub("", match.group(1)))
+    cell = re.sub(r"<br\b[^>]*>", line_break, match.group(1), flags=re.IGNORECASE)
+    text = unescape(_TAG_RE.sub("", cell))
     cleaned = " ".join(text.split())
     if not cleaned.strip("-—– "):
         return None
@@ -55,12 +56,12 @@ def translate_snow_quality(raw: str) -> str:
 
 def parse_snow_quality(html: str) -> str | None:
     """Keep the Japanese report verbatim for display."""
-    return _extract_quality(html, _SNOW_QUALITY_JA_RE)
+    return _extract_quality(html, _SNOW_QUALITY_JA_RE, line_break="")
 
 
 def parse_snow_quality_en(html: str) -> str | None:
     """Extract English snow quality from a Japan Ski Guide page."""
-    return _extract_quality(html, _SNOW_QUALITY_EN_RE)
+    return _extract_quality(html, _SNOW_QUALITY_EN_RE, line_break=" ")
 
 
 def fetch_snow_quality(

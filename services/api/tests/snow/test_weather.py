@@ -45,6 +45,7 @@ def test_parse_snow_quality_open_and_closed() -> None:
     en_closed = "<tr><td>--<h3>Snow Quality</h3></td></tr>"
     assert parse_snow_quality_en(en_html) == "Dry Snow"
     assert parse_snow_quality_en(en_closed) is None
+    assert parse_snow_quality_en(en_html.replace("Dry Snow", "Dry<br>Snow")) == "Dry Snow"
 
 
 def test_fetch_snow_quality_prefers_jsg_en_and_falls_back() -> None:

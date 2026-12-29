@@ -117,15 +117,20 @@ def _table(html: str, header: str) -> tuple[datetime, list[list[str]]] | None:
 def _snow_row(
     html: str, now: datetime, filled: str = DEPTH_HEADER
 ) -> tuple[datetime, dict[str, str]] | None:
-    """The snow table's one row with a number under `filled`; None when missing or too old."""
+    """A dated row containing the requested measurement or surface text."""
     table = _table(html, DEPTH_HEADER)
     if table is None or not -MAX_CLOCK_SKEW <= now - table[0] <= MAX_AGE:
         return None
     as_of, (header, *rows) = table
     if filled not in header:
         return None
+    column = header.index(filled)
     for row in rows:
-        if len(row) == len(header) and row[header.index(filled)].isdecimal():
+        if len(row) != len(header):
+            continue
+        cell = row[column]
+        present = bool(cell.strip("-—– ")) if filled == SURFACE_HEADER else cell.isdecimal()
+        if present:
             return as_of, dict(zip(header, row, strict=True)) | {"": row[0]}
     return None
 
@@ -155,9 +160,8 @@ def parse_new_snow(html: str, now: datetime) -> NewSnowReading | None:
 
 def parse_surface(html: str, now: datetime) -> str | None:
     """The page's words for the snow surface, or None."""
-    found = _snow_row(html, now)
-    text = found[1].get(SURFACE_HEADER) if found else None
-    return text if text and text.strip("-—– ") else None
+    found = _snow_row(html, now, SURFACE_HEADER)
+    return found[1][SURFACE_HEADER] if found else None
 
 
 def parse_lifts(html: str, now: datetime) -> LiftReading | None:
