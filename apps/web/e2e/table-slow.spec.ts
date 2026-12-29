@@ -91,6 +91,36 @@ test.describe("a laptop", () => {
   });
 });
 
+// the server's page always says "table", so a device that has the flat map leaves it on every
+// load: asking for the valley then took the view from a link to a start or a resort
+test("a map that opens flat is not moved to the valley", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("hakuba:table-look", "flat");
+    localStorage.setItem("hakuba:table-seen", "1");
+    // from the moment the map is there, before anything can ask it to move
+    let map: { on(type: "movestart", listener: () => void): void };
+    Object.defineProperty(window, "__hakubaMap", {
+      configurable: true,
+      get: () => map,
+      set: (made: typeof map) => {
+        map = made;
+        const moves = { count: 0 };
+        Object.assign(window, { __moves: moves });
+        map.on("movestart", () => moves.count++);
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator("main[data-map-loaded='true']")).toBeAttached({
+    timeout: 60_000,
+  });
+  await page.waitForTimeout(3_000); // longer than any camera move
+  const moves = await page.evaluate(
+    () => (window as unknown as { __moves: { count: number } }).__moves.count,
+  );
+  expect(moves).toBe(0);
+});
+
 // #260: a slow moment shouldn't flatten the table for good
 for (const [hours, view] of [
   [23, "field"],

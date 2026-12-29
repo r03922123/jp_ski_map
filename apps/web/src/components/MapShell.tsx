@@ -814,8 +814,9 @@ export function MapShell() {
   useEffect(() => {
     if (gaveWay && valleyOnTable.current && atValley && !handMoved.current)
       frameValley();
-    valleyOnTable.current = in3D;
-  }, [gaveWay, in3D]);
+    // not before the link is read: until then every device has the server's table
+    valleyOnTable.current = in3D && linkRead;
+  }, [gaveWay, in3D, linkRead]);
   const panelsBack = useRef<HTMLButtonElement>(null);
   const heldFocus = useRef(false);
   // a view asked for once the panel is up, unless the hand, a resort or the field comes first
