@@ -6,12 +6,27 @@ test("production revision", async ({ request }) => {
   expect(response.ok()).toBeTruthy();
   const { buildId } = await response.json();
   console.log("production build", buildId);
-  expect(buildId).toBe("d9f5189c27a5f83420d4e1f9960f6958993a9aa8");
+  expect(buildId).toBe("19feca5a170d13aea17171269cb8f615cec30e0f");
 });
-for(const url of ["https://jiigatake.com/","https://www.happo-one.jp/gelande/livecamera/","https://www.kashimayari.net/snow/fields/","https://www.hakubagoryu.jp/en/live-camera/","https://www.tsugaike.gr.jp/livecamera"])test(url,async({page},info)=>{
- test.skip(info.project.name==='phone');
- const r=await page.goto(url,{waitUntil:"domcontentloaded",timeout:18000});
- console.log("pub",page.url(),r?.status());
- console.log("feeds",await page.locator("iframe,[data-video-id],[data-src*='youtu'], img[src*='ytimg']").evaluateAll(es=>es.map(e=>[e.getAttribute("src")||e.getAttribute("data-video-id")||e.getAttribute("data-src"),(e.parentElement?.parentElement?.innerText||"").trim().slice(0,65)]).slice(0,10).map(a=>a.join(" ")).join(" | ").replace(/\s+/g,' ')));
- console.log("ids",(await page.content()).match(/(?:embed\/|videoId.{1,5}|youtu.be\/|watch\?v=|vi\/)[\w-]{11}/g)?.join(" "));
+for(const lang of ['en','ja'])test(lang+' directory',async({page})=>{
+ await page.addInitScript(l=>localStorage.setItem("hakuba:locale",l),lang);
+ let loads=0;
+ await page.route('https://www.youtube-nocookie.com/embed/**',route=>{loads++;return route.fulfill({contentType:'text/html',body:'stand-in stream'})});
+ await page.goto('/cameras');
+ await expect(page.getByRole('heading',{name:lang==='en'?'Cameras':'ライブカメラ',exact:true})).toBeVisible();
+ const all=page.locator('[data-camera-resort]');
+ await expect(all).toHaveCount(10);
+ expect(loads).toBe(0);
+ await expect(page.locator('iframe')).toHaveCount(0);
+ console.log("feeds",lang,await all.locator("button").count(),await all.locator("a").count());
+ await expect(page.locator('main [data-camera-resort=happo-one]')).toContainText('1,391');
+ expect(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ const buttons=page.locator('[data-camera-resort=goryu] button');
+ await buttons.first().click();
+ await expect.poll(()=>loads).toBe(1);
+ await buttons.nth(1).click();
+ await expect.poll(()=>loads).toBe(2);
+ await expect(page.locator('iframe')).toHaveCount(1);
+ await buttons.nth(1).click();
+ await expect(page.locator('iframe')).toHaveCount(0);
 });
