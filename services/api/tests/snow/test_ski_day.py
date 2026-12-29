@@ -266,3 +266,22 @@ def test_profile_keeps_model_time_and_does_not_replace_weathernews() -> None:
         (None, None),
     ]
     assert build_ski_days("happo-one", [primary], SEVEN).profile_forecast is None
+
+
+def test_showers_in_a_freezing_hour_are_snow_not_rain() -> None:
+    """The model counts snow showers among its showers: Kiroro had them at -10 degrees."""
+    data = {
+        "hourly": {
+            "time": [f"2026-12-22T{h:02}:00" for h in range(7, 12)],
+            "temperature_2m": [-10.6, -0.2, 0.0, -0.3, None],
+            "snowfall": [0, 0.63, 0, 0, 0],
+            "snow_depth": [None] * 5,
+            "freezing_level_height": [-280, 340, 430, 400, None],
+            "rain": [0, 0, 2.3, 0, 0],
+            "showers": [0, 0.5, 0, 0.4, 0.4],
+        }
+    }
+    [series] = parse_hourly(data)
+    rain = from_open_meteo(series, series, D).rain_likely
+    # rain by 0.0 degrees, showers while it cooled from there, and showers with no temperature known
+    assert [rain[h] for h in sorted(rain)][1:] == [False, True, True, True]

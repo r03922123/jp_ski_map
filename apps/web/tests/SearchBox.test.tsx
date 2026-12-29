@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   onlineManager,
   QueryClient,
@@ -942,7 +943,9 @@ describe("resorts outside the valley (SPEC-japan-resorts)", () => {
   });
 
   it("names the prefecture in Japanese too", () => {
-    for (const en of ["Hokkaido", "Nagano", "Kumamoto"])
-      expect(ja.placeTypes[en], en).toMatch(/[道県]$/);
+    const resorts: { prefecture: { name: { en: string; ja: string } } }[] =
+      JSON.parse(readFileSync("../../data/japan_resorts.json", "utf8"));
+    for (const { name } of resorts.map((r) => r.prefecture))
+      expect(ja.placeTypes[name.en], name.en).toBe(name.ja);
   });
 });
