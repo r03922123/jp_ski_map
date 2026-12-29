@@ -109,6 +109,12 @@ describe("JapanResortCard", () => {
     );
   });
 
+  it("opens from a list the browser kept from before the API sent flags", () => {
+    const { flags: _, ...kept } = niseko;
+    show(kept as JapanResort, japanSnow);
+    expect(screen.getByRole("button", { name: "See it in 3D" })).toBeVisible();
+  });
+
   it("says that the forecast failed", async () => {
     show(niseko, japanSnow, false, { full: true });
     expect(screen.getByText("Loading the forecast…")).toBeInTheDocument();
