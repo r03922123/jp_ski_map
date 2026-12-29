@@ -947,3 +947,10 @@ timestamp say so. These dates do not replace provider times. The total excludes 
 history, street tiles and personal trips. Save again refreshes the public files, repairing missing
 or truncated terrain. Failed downloads retain earlier copies and surface a warning. Ask visitors
 to check the map in airplane mode at the hotel.
+
+## v1.49: New snow strip (2026-12-29, issue #312 S2)
+
+Full resort reports show the previous five JST dates of reported snowfall, today's resort figure
+or labelled 24-hour estimate, and the existing three forecast ski days. Retain each report's time
+and distinguish zero from an absent measurement. The three buttons explain each term and provider,
+including the overlap of today's forecast with the current date. No total joins these periods.

@@ -246,6 +246,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/snow/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Snow History
+         * @description Five preceding Hakuba dates. Only measured figures, with their original timestamp.
+         */
+        get: operations["snow_history_api_snow_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/weather": {
         parameters: {
             query?: never;
@@ -739,6 +759,23 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /** DailySnow */
+        DailySnow: {
+            /** Resortid */
+            resortId: string;
+            /** Cm */
+            cm: number;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /**
+             * Source
+             * @constant
+             */
+            source: "hakubavalley";
         };
         /**
          * Display
@@ -2476,6 +2513,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResortSkiDays"][];
+                };
+            };
+        };
+    };
+    snow_history_api_snow_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailySnow"][];
                 };
             };
         };
