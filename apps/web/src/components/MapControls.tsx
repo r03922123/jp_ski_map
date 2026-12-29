@@ -317,6 +317,12 @@ export function MapControls({
                   </div>
                 </div>
               </LayerGroup>
+              <a
+                href="/offline"
+                className="flex min-h-11 items-center justify-center rounded-xl bg-slate-100 text-sm font-semibold text-primary"
+              >
+                {t.offlinePack}
+              </a>
             </div>
             {/* the open menu would lie over the toggle under the buttons, so it takes it in */}
             <div className="flex shrink-0 items-center justify-between gap-2 whitespace-nowrap border-t px-3 py-1.5">

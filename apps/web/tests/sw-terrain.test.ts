@@ -96,3 +96,41 @@ it("drops a cut-off file saved earlier and goes to the network", async () => {
   expect(await (await ask("bytes=900-999")).text()).toBe("network");
   expect(saved.size).toBe(0);
 });
+
+async function pack(retry: boolean) {
+  let done: Promise<unknown> = Promise.resolve();
+  let report!: {
+    failed: boolean;
+    files: { url: string; bytes: number; savedAt: string | null }[];
+  };
+  hears.message({
+    data: { type: "HAKUBA_PACK", retry },
+    ports: [
+      {
+        postMessage: (result: typeof report) => {
+          report = result;
+        },
+      },
+    ],
+    waitUntil: (p: Promise<unknown>) => {
+      done = p;
+    },
+  });
+  await done;
+  return report;
+}
+
+it("measures the saved bytes, repairs a truncated file and keeps the date on failed refresh", async () => {
+  saved.set(SHADE, new Response(file(300)));
+  const before = await pack(false);
+  expect(before.files.every((f) => f.bytes === 0)).toBe(true);
+  answers = () => new Response(file());
+  const after = await pack(true);
+  expect(after.failed).toBe(false);
+  expect(after.files).toHaveLength(9);
+  expect(after.files.every((f) => f.bytes === SIZE && f.savedAt)).toBe(true);
+  answers = () => new Response("down", { status: 502 });
+  const failed = await pack(true);
+  expect(failed.failed).toBe(true);
+  expect(failed.files).toEqual(after.files);
+});

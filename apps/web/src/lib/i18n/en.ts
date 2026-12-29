@@ -62,6 +62,7 @@ export const en = {
   // Map controls & layers
   mapLayers: "Map layers",
   parchmentMap: "Parchment map",
+  offlinePack: "Offline pack",
   changelog: "Changelog",
   layersOn: (n: number) => `${n} ${n === 1 ? "layer" : "layers"} on`,
   onTheMap: "On the map",
