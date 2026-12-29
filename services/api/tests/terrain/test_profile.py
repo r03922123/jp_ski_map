@@ -11,6 +11,7 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
+from hakuba_api.japan.catalog import load_japan_lines, resorts_by_id
 from hakuba_api.main import app
 from hakuba_api.terrain import profile
 from hakuba_api.terrain.dem import SIZE, TILE_URL, ZOOM, decode_terrarium, sample, tiles_for
@@ -210,6 +211,24 @@ def test_a_resort_without_a_mapped_lift_has_no_profile() -> None:
     r = TestClient(app).get(f"/api/japan/resorts/{bare['id']}/profile")
     assert (r.status_code, r.json()) == (200, None)
     assert TestClient(app).get("/api/japan/resorts/happo-one/profile").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("resort_id", "counts"),
+    [
+        ("asahidake", True),  # its only lift: the runs start at its top and end at its foot
+        ("hakkoda-ropeway", True),  # its run ends 13 m above the ropeway's foot
+        ("pilatus-tateshina-snow-resort", True),
+        ("biwako-valley", False),  # brings you up to the resort: no run goes down to its foot
+        ("senjojiki", False),  # no run is mapped
+    ],
+)
+def test_a_ropeway_is_a_ski_lift_where_runs_reach_both_its_ends(
+    resort_id: str, counts: bool
+) -> None:
+    lines = load_japan_lines(resorts_by_id()[resort_id].prefecture.code)
+    kinds = {f.properties.lift_type for f in profile.ski_lifts(resort_id, lines)}
+    assert ("cable_car" in kinds) is counts
 
 
 def test_only_so_many_tiles_are_kept(monkeypatch: pytest.MonkeyPatch) -> None:
