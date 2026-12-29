@@ -41,7 +41,7 @@ The validator checks ids, names, that each place is in Japan, and that every lin
 
 **How long a forecast takes.** Weathernews and Open-Meteo are asked at once. Once Weathernews has answered, the model gets
 2.5 s more; then the answer goes out without it and says `waiting`. The model's answer is kept when it comes, and the page
-asks again every 4 s, four times at most. A model that is late or down is replaced by what it said last, up to six hours ago,
+asks again every 4 s, four times at most, and otherwise every ten minutes while it is in view. A model that is late or down is replaced by what it said last, up to six hours ago,
 with that hour as its `asOf`. Connecting to Open-Meteo is given up after 3 s and tried once more. The page asks when a card
 opens, and before that when the pointer or the keyboard rests 0.2 s on a dot or a search result.
 

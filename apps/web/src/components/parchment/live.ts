@@ -1,10 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { type Query, useQuery } from "@tanstack/react-query";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import {
   ApiError,
   type Coord,
+  forecastAgain,
   type JapanForecast,
   type JapanResort,
   type JapanSnow,
@@ -59,7 +60,7 @@ function useLive<T>(
   name: string,
   /** null: nothing to ask for yet */
   path: string | null,
-  everyMs: number | false,
+  everyMs: number | false | ((query: Query<T>) => number),
 ) {
   const { data, isError, isPending, refetch } = useQuery({
     queryKey: ["parchment", name],
@@ -98,7 +99,7 @@ export const useLiveForecast = (id: string) =>
   useLive<JapanForecast>(
     `forecast-${id}`,
     `/api/japan/resorts/${encodeURIComponent(id)}/forecast`,
-    TEN_MINUTES,
+    forecastAgain,
   );
 /** The ground doesn't change with the day. */
 export const useGround = (id: string | null) =>

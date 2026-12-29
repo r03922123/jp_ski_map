@@ -214,6 +214,9 @@ describe("a resort's own sheet", () => {
       await screen.findByText("Couldn't load the runs and lifts."),
     ).toBeInTheDocument();
     expect(document.querySelector("[data-snow-depth]")).toHaveTextContent("—");
+    expect(
+      await screen.findByText("Couldn't load the forecast."),
+    ).toBeInTheDocument();
   });
 
   it("knows no resort of another name", async () => {

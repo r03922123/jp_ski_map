@@ -287,7 +287,7 @@ function Report({
 }) {
   const { locale, t } = useI18n();
   const words = parchmentWords(locale);
-  const forecast = useLiveForecast(resort.id).data;
+  const { data: forecast, isError, refetch } = useLiveForecast(resort.id);
   const report = snow?.resorts.find((r) => r.resortId === resort.id);
   const depth = depthText(report);
   const open = runsOpenOf(report);
@@ -359,6 +359,7 @@ function Report({
               at={air.temperatureAsOf}
             />
           </div>
+          {isError && <Problem text={t.forecastFailed} again={refetch} />}
           {forecast?.days[0] && <SkiDayStrip day={forecast.days[0]} />}
           <p data-lift-status="unknown" className="mt-3 mb-0 text-sm">
             {resort.spots.length > 0 ? t.liftsNotReported : t.liftsNotListed}

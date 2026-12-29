@@ -199,9 +199,13 @@ export function useJapanTable({
       })),
     [here],
   );
+  const hour = forecast?.hours.find((h) => {
+    const at = Date.parse(h.at);
+    return at <= now.getTime() && now.getTime() < at + 3_600_000;
+  });
   const record = useMemo(
-    () => (resort ? snowRecord(resort, snow, forecast) : null),
-    [resort, snow, forecast],
+    () => (resort ? snowRecord(resort, snow, forecast, hour ?? null) : null),
+    [resort, snow, forecast, hour],
   );
   const depths = useMemo(
     () =>
@@ -227,19 +231,18 @@ export function useJapanTable({
       ),
     [here, reports, snow?.asOf, id, record],
   );
-  const hour = forecast?.hours.find((h) => {
-    const at = Date.parse(h.at);
-    return at <= now.getTime() && now.getTime() < at + 3_600_000;
-  });
   const weather = useMemo(() => {
     const here = resort && weatherRecord(resort, snow, forecast);
     if (!here) return [];
-    // the page may have been open since an earlier hour: the wind's direction was that hour's
+    // the page may have been open since an earlier hour: the wind's direction and
+    // the base's temperature were that hour's
     const turned = hour !== undefined && hour.at !== forecast?.hours[0]?.at;
     return [
       {
         ...here,
         weatherCode: hour?.weatherCode ?? null,
+        summitTempC: hour?.tempC ?? null,
+        baseTempC: hour && !turned ? here.baseTempC : null,
         windSpeedMs: hour?.windMs ?? null,
         windDirDeg: hour && !turned ? here.windDirDeg : null,
       },

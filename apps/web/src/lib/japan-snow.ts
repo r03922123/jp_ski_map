@@ -1,4 +1,5 @@
 import type {
+  HourForecast,
   JapanForecast,
   JapanResort,
   JapanSnow,
@@ -22,6 +23,8 @@ export function snowRecord(
   resort: JapanResort,
   snow: JapanSnow | undefined,
   forecast: JapanForecast | undefined,
+  /** the hour its temperature is of; null when the forecast hasn't got it */
+  hour: HourForecast | null = forecast?.hours[0] ?? null,
 ): ResortSnow {
   const cm = depths(snow?.resorts.find((r) => r.resortId === resort.id));
   const known = snow !== undefined && cm.length > 0;
@@ -39,7 +42,7 @@ export function snowRecord(
     newSnowCm: fresh?.snowCm ?? null,
     newSnowSource: fresh?.source ?? "",
     newSnowAsOf: fresh?.asOf ?? "",
-    temperatureC: forecast?.hours[0]?.tempC ?? null,
+    temperatureC: hour?.tempC ?? null,
     temperatureSource: forecast?.hoursSource ?? "",
     temperatureAsOf: forecast?.hoursAsOf ?? "",
     elevationM: resort.topElevationM,
