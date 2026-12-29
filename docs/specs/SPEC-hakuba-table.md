@@ -72,8 +72,10 @@ approval under Survey Act article 30 and is not used; no file made from it enter
   not known. More `lost` than `restored` is a map that stayed black.
 - The home panel steps back for the table: its low state on a phone, a small card with "Show all of today" from 768 px.
 - **3D or not**: `hakuba:table-look` in localStorage. `full` and `flat` are the person's choice (the layers panel's
-  "3D"); `slow` is the frame guard's, and lasts one day. The guard times the frames of each camera move: a typical
-  frame over 50 ms, or a whole move that slow, flattens the table to the shaded 2D map.
+  "3D"); `slow` is the frame guard's, and lasts one day. The guard times the frames of the map's own moves, a
+  second at a time. A typical frame over 200 ms, or a whole move that slow, flattens the table to the shaded 2D map at
+  once. One over 50 ms does so the second time in a row: on an iPhone 12 a resort loads as the flight lands and stalls
+  that second, and the next one is on time (measured 2026-12-29).
 - The entry plays once per browser. Reduced motion never plays it and jumps instead of flying.
 
 ## T3: the projections

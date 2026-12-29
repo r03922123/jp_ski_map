@@ -52,24 +52,82 @@ describe("guardFrames", () => {
 
   it("flattens the table when a flight is slow", () => {
     map.fire("movestart");
-    frames(12, 180);
+    frames(20, 180);
     map.fire("moveend");
     expect(verdict()).toContain("slow");
   });
 
-  it("judges a move that was under way before it listened", () => {
+  // measured on an iPhone 12: landing on a resort loads it, and the phone stalls for a second
+  it("keeps the table through one slow second between fast ones", () => {
+    for (let flight = 0; flight < 6; flight++) {
+      map.fire("movestart");
+      frames(60, 17);
+      frames(18, 70);
+      map.fire("moveend");
+      map.fire("movestart");
+      frames(80, 17);
+      map.fire("moveend");
+    }
+    expect(verdict()).toBeNull();
+  });
+
+  it("does not call a flight slow for its pauses when its typical frame was fast", () => {
+    map.fire("movestart");
+    frames(18, 22);
+    frames(5, 200); // 23 frames in 1.4 s: over 50 ms each on average
+    map.fire("moveend");
+    map.fire("movestart");
+    frames(18, 22);
+    frames(5, 200);
+    map.fire("moveend");
+    expect(verdict()).toBeNull();
+  });
+
+  it("flattens the table at once when it stands still", () => {
+    map.fire("movestart");
+    frames(7, 300);
+    expect(verdict()).toContain("slow");
+  });
+
+  it("flattens it after one flight with too few frames to call one typical", () => {
+    map.fire("movestart");
+    frames(2, 600);
+    expect(verdict()).toBeNull();
+    map.fire("moveend");
+    expect(verdict()).toContain("slow");
+  });
+
+  it("judges a whole flight, not what is left of it after a verdict", () => {
+    map.fire("movestart");
+    frames(64, 17); // on time for a second, which is an answer
+    frames(1, 1000); // and one long pause as it lands
+    map.fire("moveend");
+    expect(verdict()).toBeNull();
+  });
+
+  it("waits for a second slow second after the first", () => {
+    map.fire("movestart");
     frames(12, 180);
+    expect(verdict()).toBeNull();
+    frames(8, 180);
+    expect(verdict()).toContain("slow");
+  });
+
+  it("judges a move that was under way before it listened", () => {
+    frames(20, 180);
     map.fire("moveend");
     expect(verdict()).toContain("slow");
   });
 
   it("does not judge a flight the user left for another app", () => {
-    map.fire("movestart");
-    frames(20, 16);
-    document.dispatchEvent(new Event("visibilitychange"));
-    now += 60_000;
-    frames(1, 16);
-    map.fire("moveend");
+    for (let flight = 0; flight < 2; flight++) {
+      map.fire("movestart");
+      frames(3, 16);
+      document.dispatchEvent(new Event("visibilitychange"));
+      now += 60_000;
+      frames(1, 16);
+      map.fire("moveend");
+    }
     expect(verdict()).toBeNull();
   });
 
@@ -102,7 +160,17 @@ describe("guardFrames", () => {
     frames(2, 180);
     land();
     expect(verdict()).toBeNull();
-    askedFrames(180);
+    const count = askedFrames(180);
+    expect(verdict()).toContain("slow");
+    expect(count).toBeLessThan(30);
+  });
+
+  it("counts a slow second from before the light gave way with one after", () => {
+    map.fire("movestart");
+    frames(9, 180);
+    map.fire(LIGHT_CHANGED);
+    expect(verdict()).toBeNull();
+    frames(9, 180);
     expect(verdict()).toContain("slow");
   });
 

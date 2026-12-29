@@ -4,13 +4,13 @@ import {
   type Box,
   entryStart,
   firstVisit,
-  moveTooSlow,
+  hopelessMove,
   panorama,
   placeFieldLabels,
   placeLabels,
   resetTableLookForTests,
   setTableLook,
-  tooSlow,
+  strikes,
   useTableLook,
 } from "@/lib/table";
 
@@ -88,24 +88,25 @@ describe("panorama", () => {
 describe("the frame guard", () => {
   const frames = (ms: number, n: number) => Array.from({ length: n }, () => ms);
   it("waits for a second of movement, then judges the typical frame", () => {
-    expect(tooSlow(frames(16, 30))).toBeNull();
+    expect(strikes(frames(16, 30))).toBeNull();
     // however few frames a very slow device draws in it
-    expect(tooSlow(frames(400, 5))).toBe(true);
-    expect(tooSlow(frames(120, 30))).toBe(true);
-    expect(tooSlow(frames(16, 80))).toBe(false);
+    expect(strikes(frames(400, 5))).toBe(2);
+    expect(strikes(frames(120, 30))).toBe(1);
+    expect(strikes(frames(16, 80))).toBe(0);
   });
   it("forgives the first frames and a few hiccups", () => {
-    expect(tooSlow([900, 700, ...frames(16, 80)])).toBe(false);
-    expect(tooSlow([...frames(16, 25), ...frames(300, 5)])).toBe(false);
+    expect(strikes([900, 700, ...frames(16, 80)])).toBe(0);
+    expect(strikes([...frames(16, 25), ...frames(300, 5)])).toBe(0);
   });
 });
 
 describe("a whole camera move", () => {
-  it("is slow by its frames, however few, and not judged when short", () => {
-    expect(moveTooSlow(2500, 4)).toBe(true);
-    expect(moveTooSlow(2500, 0)).toBe(true);
-    expect(moveTooSlow(2500, 140)).toBe(false);
-    expect(moveTooSlow(700, 2)).toBe(false);
+  it("is hopeless by its frames, however few, and not judged when short", () => {
+    expect(hopelessMove(2500, 4)).toBe(true);
+    expect(hopelessMove(2500, 0)).toBe(true);
+    expect(hopelessMove(2500, 140)).toBe(false);
+    expect(hopelessMove(1400, 23)).toBe(false); // five pauses in a fast flight
+    expect(hopelessMove(700, 2)).toBe(false);
   });
 });
 
