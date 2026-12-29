@@ -206,10 +206,7 @@ export function guardFrames(map: MapLibreMap): () => void {
   let inARow = 0;
   const judge = (found: number) => {
     inARow = found && inARow + found;
-    // the next verdict needs frames of its own
-    frames = [];
-    began = performance.now();
-    drawn = 0;
+    frames = []; // the next verdict needs its own
     if (inARow >= STRIKES_OUT) setTableLook("slow");
   };
   // a hand on the map draws only when it moves, so only the map's own moves are timed
@@ -243,7 +240,7 @@ export function guardFrames(map: MapLibreMap): () => void {
     judging = false;
     frames = [];
   };
-  // the light over the table gave way first: what came before says nothing of the table now.
+  // the light over the table gave way first: the frames so far say nothing of the table now.
   // The flight may be too short to tell again, so the map draws on until there is an answer.
   const lighter = () => {
     owed = true;

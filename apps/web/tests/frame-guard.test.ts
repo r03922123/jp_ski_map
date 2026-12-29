@@ -97,6 +97,14 @@ describe("guardFrames", () => {
     expect(verdict()).toContain("slow");
   });
 
+  it("judges a whole flight, not what is left of it after a verdict", () => {
+    map.fire("movestart");
+    frames(64, 17); // on time for a second, which is an answer
+    frames(1, 1000); // and one long pause as it lands
+    map.fire("moveend");
+    expect(verdict()).toBeNull();
+  });
+
   it("waits for a second slow second after the first", () => {
     map.fire("movestart");
     frames(12, 180);
