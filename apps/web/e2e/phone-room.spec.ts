@@ -303,7 +303,14 @@ test("a location error leaves the strip and its menu where they were", async ({
 }) => {
   // no permission is granted: the button answers with an error that stays
   await open(page, START);
-  const before = await page.locator("[data-map-buttons]").boundingBox();
+  // on a slow machine the map loads before the link is read: until then the strip is at the top,
+  // with no trip header over it
+  const strip = page.locator("[data-map-buttons]");
+  await expect(page.locator("main")).not.toHaveAttribute("data-glass");
+  await expect
+    .poll(async () => (await strip.boundingBox())?.y)
+    .toBeGreaterThan(await headerHeight(page));
+  const before = await strip.boundingBox();
   await page.getByRole("button", { name: "Use my location" }).tap();
   await expect(page.locator("[data-locate-error]")).toBeVisible();
   expect(await page.locator("[data-map-buttons]").boundingBox()).toEqual(
