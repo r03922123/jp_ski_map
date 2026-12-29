@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
+import { MountainSnow, Scroll } from "lucide-react";
 import type { ReactNode } from "react";
 import { HeroStat } from "@/components/HeroStat";
 import { MapCard } from "@/components/MapCard";
@@ -16,6 +17,9 @@ import { useI18n } from "@/lib/i18n";
 import { canSki, depthText, runsOpenOf } from "@/lib/japan";
 import { liftName, runBands } from "@/lib/ski-stats";
 
+const LOOK =
+  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-200";
+
 const mapsLink = ({ coord: { lat, lng } }: JapanResort) =>
   `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
@@ -28,6 +32,7 @@ export function JapanResortCard({
   snow,
   snowFailed = false,
   onClose,
+  onTable,
   focusOnOpen,
 }: {
   resort: JapanResort;
@@ -35,6 +40,8 @@ export function JapanResortCard({
   snow: JapanSnow | undefined;
   snowFailed?: boolean;
   onClose: () => void;
+  /** shows the resort on the 3D table; absent while it is there */
+  onTable?: () => void;
   focusOnOpen?: boolean;
 }) {
   const { locale, t } = useI18n();
@@ -110,6 +117,24 @@ export function JapanResortCard({
       }
     >
       <div className="flex flex-col gap-6 px-5 pt-4 pb-5">
+        <p className="m-0 flex flex-wrap gap-2">
+          {onTable && (
+            <button
+              type="button"
+              data-on-table
+              onClick={onTable}
+              className={LOOK}
+            >
+              <MountainSnow size={18} aria-hidden />
+              {t.seeIn3D}
+            </button>
+          )}
+          {/* a whole page load, as in the layers panel */}
+          <a href={`/parchment?resort=jp:${resort.id}`} className={LOOK}>
+            <Scroll size={18} aria-hidden />
+            {t.parchmentMap}
+          </a>
+        </p>
         {resort.spots.length === 0 && (
           <p data-no-reports className="m-0 text-sm text-mute">
             {t.noReportsHere}

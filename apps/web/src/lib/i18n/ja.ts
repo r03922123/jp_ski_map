@@ -103,6 +103,8 @@ export const ja: Messages = {
   viewTable: "立体",
   viewField: "平面",
   toTable: "谷全体の立体模型",
+  seeIn3D: "3Dで見る",
+  flatMap: "平面の地図",
   wholeValley: "谷全体へ戻る",
   toField: "平面の地図",
   projection: "模型に投影",

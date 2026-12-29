@@ -1,6 +1,8 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type RefObject, useEffect } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
+import type { Block } from "@/lib/block";
+import { layBlock } from "@/lib/block-stage";
 import { BASE_SOURCE } from "@/lib/map-config";
 import { safeInsets } from "@/lib/safe-insets";
 import {
@@ -276,7 +278,14 @@ export function useTableStage(
     styleReady,
     on,
     look,
-  }: { styleReady: boolean; on: boolean; look: TableLook },
+    block = null,
+  }: {
+    styleReady: boolean;
+    on: boolean;
+    look: TableLook;
+    /** another resort's block on it, instead of the valley's */
+    block?: Block | null;
+  },
 ) {
   useEffect(() => {
     const map = styleReady ? mapRef.current?.getMap() : null;
@@ -287,6 +296,11 @@ export function useTableStage(
       for (const f of undo) f();
     };
   }, [mapRef, styleReady, on]);
+
+  useEffect(() => {
+    const map = styleReady && on && block ? mapRef.current?.getMap() : null;
+    return map ? layBlock(map, block as Block) : undefined;
+  }, [mapRef, styleReady, on, block]);
 
   // the user's own choice of 3D stands, however slow
   const guarded = on && look === "auto";

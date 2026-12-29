@@ -4,17 +4,22 @@ import type { CustomLayerInterface, Map as MapLibreMap } from "maplibre-gl";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import type { Resort, ResortWeather } from "@/lib/api";
+import {
+  type Block,
+  cosLat,
+  EARTH_M,
+  type Ground,
+  HAKUBA,
+  inBlock,
+} from "@/lib/block";
 import type { Projection } from "@/lib/projection";
 import { MD_BREAKPOINT_PX, SHORT_SCREEN_PX } from "@/lib/route-geo";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
 import { LIGHT_CHANGED, TABLE_EXAGGERATION } from "@/lib/table";
 import {
-  BLOCK_ORIGIN,
-  BLOCK_SPAN,
   type Heights,
   heightAt,
-  inBlock,
   invert,
   loadHeights,
   multiply,
@@ -29,6 +34,7 @@ import {
   windKnown,
 } from "@/lib/table-light/now";
 import { LATE_MS, pacer, recoveryBudget } from "@/lib/table-light/pace";
+import { drawPrint } from "@/lib/table-light/print";
 import {
   createScene,
   seeded,
@@ -50,8 +56,6 @@ const LOOK_FRAMES = 40;
 const ALL_BUILT_M = 4_000;
 /** Left alone this long, the light comes to rest, so a map lying on a table costs nothing. */
 const REST_AFTER_MS = 30_000;
-const EARTH_M = 40_075_016.686;
-const LATITUDE_COS = Math.cos((36.695 * Math.PI) / 180);
 /** Snow that fills the air over a resort, cm in 24 h. */
 const HEAVY_SNOW_CM = 30;
 /** How full it is when it snows this hour: the API says that it does, not how much. */
@@ -61,6 +65,12 @@ const SUN_STEP_DEG = 0.12;
 /** Where the light comes up when the model has been built, on its way to the sun. */
 const EAST: Sun = { azimuthDeg: 105, altitudeDeg: 0 };
 
+/** What the light needs of a resort: its place. */
+export type LitResort = {
+  id: string;
+  accessPoints: { coord: Resort["accessPoints"][number]["coord"] }[];
+};
+
 /**
  * Light, haze and dust over the table (SPEC-hakuba-table T6), on a canvas of its own: the
  * terrain under it is not drawn again for them. It knows the mountains' shape, so they hide
@@ -69,6 +79,8 @@ const EAST: Sun = { azimuthDeg: 105, altitudeDeg: 0 };
  */
 export function TableLight({
   mapRef,
+  ground = null,
+  name = "HAKUBA VALLEY",
   resorts,
   snowByResort,
   sun,
@@ -78,8 +90,15 @@ export function TableLight({
   selectedId,
 }: {
   mapRef: RefObject<MapRef | null>;
-  resorts: Resort[];
-  snowByResort?: Map<string, ResortSnow>;
+  /** another resort's block, instead of the valley's; a new one needs a new light (its key) */
+  ground?: Ground | null;
+  /** what is printed on the table's edge */
+  name?: string;
+  resorts: LitResort[];
+  snowByResort?: Map<
+    string,
+    Pick<ResortSnow, "asOf" | "newSnowCm" | "reportedDepthCm">
+  >;
   /** where the sun is; null if the data doesn't say */
   sun: Sun | null;
   /** the sun hour by hour, for its way over the table */
@@ -89,6 +108,7 @@ export function TableLight({
   projection: Projection | null;
   selectedId: string | null;
 }) {
+  const block = ground?.block ?? HAKUBA;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const live = useRef<{
     scene: TableScene;
@@ -119,8 +139,8 @@ export function TableLight({
   useEffect(() => {
     // a resort the link brought was not touched by anyone
     if (picked && acted.current)
-      live.current?.ring(...inBlock(picked.lng, picked.lat));
-  }, [picked]);
+      live.current?.ring(...inBlock(block, [picked.lng, picked.lat]));
+  }, [picked, block]);
   const [near, setNear] = useState<string | null>(null);
   // counts the canvases: a new one after the system took the last one's graphics away
   const [life, setLife] = useState(0);
@@ -146,7 +166,7 @@ export function TableLight({
         ? resorts
             .map((r) => {
               const { lng, lat } = r.accessPoints[0].coord;
-              const [u, v] = inBlock(lng, lat);
+              const [u, v] = inBlock(block, [lng, lat]);
               const here = weather.find((w) => w.resortId === r.id);
               return { u, v, here };
             })
@@ -184,7 +204,7 @@ export function TableLight({
     scene.setBeacons(
       resorts.map((r) => {
         const { lng, lat } = r.accessPoints[0].coord; // where its label stands
-        const [u, v] = inBlock(lng, lat);
+        const [u, v] = inBlock(block, [lng, lat]);
         const cm = snowByResort?.get(r.id)?.newSnowCm;
         const here = weather.find((w) => w.resortId === r.id);
         const { wind, falls } = airOver(now ? here : undefined);
@@ -230,13 +250,18 @@ export function TableLight({
     const stop = new AbortController();
     let undo = () => {};
     // after the first tiles and the entry flight: their late frames are not the light's
-    Promise.all([loadHeights(stop.signal), atRest(map, stop.signal)])
+    Promise.all([
+      ground ? drawnLarge(ground) : loadHeights(stop.signal),
+      atRest(map, stop.signal),
+    ])
       .then(([heights]) => {
         if (stop.signal.aborted) return;
         undo = run(
           map,
           canvas,
           heights,
+          block,
+          name,
           { side, sky, sun: goal },
           setNear,
           (on) => {
@@ -271,6 +296,19 @@ export function TableLight({
   );
 }
 
+/**
+ * A resort's own block is a small copy of the valley's to the light: its heights and lengths as
+ * large as if the block were Hakuba's.
+ */
+const drawnLarge = ({ block, heights }: Ground): Heights => ({
+  ...heights,
+  m: heights.m.map((v) => v / block.scale),
+});
+
+/** 0 with the whole model in view, 1 close up; one resort's model is never only a hologram. */
+const closeness = (zoom: number, one: boolean) =>
+  Math.min(1, Math.max(one ? 0.35 : 0, (zoom - 11.2) / 1.6));
+
 /** The survey runs over the valley when the model has been built, and again every so often. */
 const SURVEY_EVERY_S = 26;
 const SURVEY_FROM_S = 3.2;
@@ -304,6 +342,8 @@ function run(
   map: MapLibreMap,
   canvas: HTMLCanvasElement,
   heights: Heights,
+  place: Block,
+  name: string,
   {
     side,
     sky,
@@ -327,18 +367,24 @@ function run(
   const phone =
     clientWidth < MD_BREAKPOINT_PX || clientHeight < SHORT_SCREEN_PX;
   const still = prefersReducedMotion();
-  const scene = createScene(canvas, heights, keyLight(sun.current), phone);
+  const scene = createScene(
+    canvas,
+    heights,
+    keyLight(sun.current),
+    phone,
+    drawPrint(name, (m) => place.floorM + m * place.scale),
+  );
   if (!scene) return () => {};
   const off = new AbortController();
   const { signal } = off;
 
   // the block's units (metres up) to the map's: 0 to 1 across the world
-  const up = TABLE_EXAGGERATION / (EARTH_M * LATITUDE_COS);
+  const up = (TABLE_EXAGGERATION * place.scale) / (EARTH_M * cosLat(place));
   const block = [
-    ...[BLOCK_SPAN[0], 0, 0, 0],
-    ...[0, BLOCK_SPAN[1], 0, 0],
+    ...[place.width, 0, 0, 0],
+    ...[0, place.height, 0, 0],
     ...[0, 0, up, 0],
-    ...[BLOCK_ORIGIN[0], BLOCK_ORIGIN[1], 0, 1],
+    ...[place.x, place.y, 0, 1],
   ];
   let matrix: number[] | null = null;
   // draws nothing: MapLibre hands its camera only to a layer
@@ -492,7 +538,10 @@ function run(
       timeS: clock,
       revealM: still || t === 1 ? ALL_BUILT_M : 3_300 * (t * t * (3 - 2 * t)),
       bearingDeg: map.getBearing(),
-      close: Math.min(1, Math.max(0, (map.getZoom() - 11.2) / 1.6)),
+      close: closeness(
+        map.getZoom() + Math.log2(place.scale),
+        place.id !== null,
+      ),
       side: side.current,
       sky: sky.current,
       still,

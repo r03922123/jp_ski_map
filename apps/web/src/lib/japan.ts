@@ -3,9 +3,9 @@ import type { Locale } from "@/lib/i18n";
 import type { LngLat } from "@/lib/route-geo";
 
 /** How search names a resort outside Hakuba Valley: the API's RESORT_PREFIX. */
-const PREFIX = "jp:";
+export const JAPAN_PREFIX = "jp:";
 export const japanIdOf = (placeId: string): string | null =>
-  placeId.startsWith(PREFIX) ? placeId.slice(PREFIX.length) : null;
+  placeId.startsWith(JAPAN_PREFIX) ? placeId.slice(JAPAN_PREFIX.length) : null;
 
 /** Every resort's place, from Gokase in Kyushu to Wakkanai, with a little room. */
 export const JAPAN_BOUNDS: [LngLat, LngLat] = [
@@ -123,7 +123,7 @@ export function japanDots(
   return resorts.map((r) => {
     const report = reports.get(r.id);
     return dot(
-      `${PREFIX}${r.id}`,
+      `${JAPAN_PREFIX}${r.id}`,
       locale === "ja" ? r.name.ja : r.name.en,
       r.coord,
       depthText(report),

@@ -14,6 +14,7 @@ import {
   ALT_HIT_LAYER,
   AlternateRoutes,
 } from "@/components/map/AlternateRoutes";
+import { BlockLabels } from "@/components/map/BlockLabels";
 import {
   BUS_STOP_HIT_LAYER,
   BusLinesLayer,
@@ -57,6 +58,7 @@ import type {
   Route,
   WeatherSnapshot,
 } from "@/lib/api";
+import { addGround } from "@/lib/block-tiles";
 import { watchContext } from "@/lib/context-loss";
 import { ICONS, type Pose } from "@/lib/game/sprites";
 import { useI18n } from "@/lib/i18n";
@@ -83,6 +85,7 @@ import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import type { Sun } from "@/lib/table-light/now";
 import { useCompactCredits } from "@/lib/use-compact-credits";
 import type { JapanOnMap } from "@/lib/use-japan";
+import type { JapanTable } from "@/lib/use-japan-table";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
@@ -91,6 +94,7 @@ import { useTableStage } from "@/lib/use-table-stage";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
 addPmtiles();
+addGround();
 
 /** From the base map's first tile, how long to wait for the rest before showing it. */
 /** the same each time, so that nothing is made anew for it */
@@ -224,6 +228,8 @@ type MapViewProps = {
   valleyAsked?: number;
   /** the resorts outside the valley, on the flat map (SPEC-japan-resorts) */
   japan?: JapanOnMap | null;
+  /** one of them on the table instead of the valley (SPEC-japan-resorts "In 3D") */
+  elsewhere?: JapanTable | null;
   /** how often all Japan was asked for */
   japanAsked?: number;
   /** A tap on a resort's dot, by its place id. */
@@ -367,6 +373,7 @@ function OneMap({
   region = null,
   valleyAsked = 0,
   japan = null,
+  elsewhere = null,
   japanAsked = 0,
   onSelectDot,
   projection = null,
@@ -598,7 +605,12 @@ function OneMap({
     valley: valleyAsked > 0 ? { key: `${valleyAsked}`, across } : null,
     japan: japanAsked > 0 ? { key: `${japanAsked}` } : null,
   });
-  useTableStage(mapRef, { styleReady, on: table, look: tableLook });
+  useTableStage(mapRef, {
+    styleReady,
+    on: table,
+    look: tableLook,
+    block: elsewhere?.ground.block ?? null,
+  });
 
   const active = routes[activeRoute] ?? null;
 
@@ -649,7 +661,8 @@ function OneMap({
         SKI_HIT_LAYER,
         // only while drawn: MapLibre complains about a layer that isn't there
         ...(showBusLines ? [BUS_STOP_HIT_LAYER] : []),
-        ...(japan ? [JAPAN_HIT_LAYER, JAPAN_SKI_HIT_LAYER] : []),
+        ...(japan ? [JAPAN_HIT_LAYER] : []),
+        ...(japan || elsewhere ? [JAPAN_SKI_HIT_LAYER] : []),
       ]}
       onLoad={(e) => {
         // e2e checks what is actually drawn (layer order, rendered stop dots)
@@ -799,7 +812,7 @@ function OneMap({
       {/* these go under the lodging pins, which must be on the map first */}
       {pinsReady && (
         <SkiLinesLayer
-          visible={showSkiLines}
+          visible={showSkiLines && !elsewhere}
           selectedId={card?.kind === "line" ? card.id : null}
           selectedResortId={
             card?.kind === "resort" && !(table && region) ? card.id : null
@@ -831,7 +844,37 @@ function OneMap({
           hour={sunHour}
         />
       )}
-      {table && pinsReady && styleReady && (
+      {elsewhere && pinsReady && (
+        <SkiLinesLayer
+          japan={elsewhere.lines}
+          visible={showSkiLines}
+          selectedId={card?.kind === "line" ? card.id : null}
+          regionId={elsewhere.id}
+        />
+      )}
+      {table && elsewhere && pinsReady && styleReady && (
+        <TableLight
+          key={elsewhere.id}
+          mapRef={mapRef}
+          ground={elsewhere.ground}
+          name={elsewhere.name}
+          resorts={elsewhere.resorts}
+          snowByResort={elsewhere.snow}
+          sun={elsewhere.sun}
+          sunHours={elsewhere.sunHours}
+          weather={elsewhere.weather}
+          projection={null}
+          selectedId={`jp:${elsewhere.id}`}
+        />
+      )}
+      {elsewhere && (
+        <BlockLabels
+          labels={elsewhere.labels}
+          openId={card?.kind === "japan" ? card.id : null}
+          onSelect={(id) => onSelectDot?.(`jp:${id}`)}
+        />
+      )}
+      {table && !elsewhere && pinsReady && styleReady && (
         <TableLight
           mapRef={mapRef}
           resorts={resorts}
@@ -887,7 +930,7 @@ function OneMap({
           </Marker>
         )}
       <ResortMarkers
-        resorts={farOut ? [] : resorts}
+        resorts={farOut || elsewhere ? [] : resorts}
         shownResortIds={visibleIds}
         selectedResortId={selectedResortId}
         openResortId={card?.kind === "resort" ? card.id : null}
@@ -903,7 +946,7 @@ function OneMap({
       />
       <LiveCamMarkers
         resorts={resorts}
-        visible={showCams && !farOut}
+        visible={showCams && !farOut && !elsewhere}
         selectedResortId={selectedResortId}
         piloting={piloting}
         onSelectCam={(id) => onSelectCam?.(id)}

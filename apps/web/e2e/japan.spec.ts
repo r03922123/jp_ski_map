@@ -43,7 +43,7 @@ for (const [name, use] of [
       page,
     }) => {
       const lines = page.waitForResponse("**/api/japan/ski-lines/JP-01");
-      await open(page);
+      await open(page, "/?view=field");
       const search = page.getByRole("combobox", { name: /search/i });
       await search.fill("niseko united");
       await page
@@ -66,6 +66,74 @@ for (const [name, use] of [
       await expect(
         page.locator("[data-resort-marker='happo-one']"),
       ).toBeVisible();
+    });
+
+    test("its card leads to its own 3D table, and back", async ({ page }) => {
+      const failed: string[] = [];
+      page.on("pageerror", (e) => failed.push(String(e)));
+      const ground = page.waitForResponse(`**/map/resorts/**/${RESORT}.webp`);
+      await open(page, `/?jp=${RESORT}`);
+      await page.getByRole("button", { name: "See it in 3D" }).click();
+      expect((await ground).ok()).toBe(true);
+      await expect(page).toHaveURL(/view=table/);
+      const label = page.locator(`[data-resort-marker='jp:${RESORT}']`);
+      await expect(label).toBeVisible({ timeout: 30_000 });
+      // the ground under the camera is the resort's: some height over the block's floor
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const map = (
+                window as unknown as {
+                  __hakubaMap: {
+                    getCenter(): { lng: number };
+                    queryTerrainElevation(at: unknown): number | null;
+                  };
+                }
+              ).__hakubaMap;
+              const at = map.getCenter();
+              return Math.abs(at.lng - 140.68) < 0.1
+                ? (map.queryTerrainElevation(at) ?? 0)
+                : 0;
+            }),
+          { timeout: 30_000 }, // software drawing is slow
+        )
+        .toBeGreaterThan(100);
+
+      const card = page.getByRole("group", { name: "Niseko United" });
+      await card.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(label).toContainText("180 cm");
+      await page.getByRole("button", { name: "Flat map" }).click();
+      await expect(page).toHaveURL(/view=field/);
+      await expect(card).toBeVisible();
+      expect(failed).toEqual([]);
+    });
+
+    test("its card leads to its own parchment map", async ({ page }) => {
+      const failed: string[] = [];
+      page.on("pageerror", (e) => failed.push(String(e)));
+      await open(page, `/?jp=${RESORT}`);
+      await page.getByRole("link", { name: "Parchment map" }).click();
+      await page.getByRole("button", { name: "Skip reveal" }).click();
+      await expect(
+        page.locator(`[data-parchment-resort='jp:${RESORT}']`),
+      ).toContainText("180 cm");
+      const drawn = page.locator("[data-ink-ground] path");
+      await expect.poll(() => drawn.count()).toBeGreaterThan(20);
+      await expect(
+        page.locator(`[data-ink-resort='${RESORT}'] [data-ink-lift]`),
+      ).not.toHaveCount(0);
+      const scale = async () =>
+        Number(await page.locator(".pm-sheet").getAttribute("data-scale"));
+      const before = await scale();
+      await page.getByRole("button", { name: "Zoom in" }).click();
+      await expect.poll(scale).toBeGreaterThan(before * 1.5);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+      expect(failed).toEqual([]);
     });
   });
 }

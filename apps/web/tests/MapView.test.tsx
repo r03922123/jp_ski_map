@@ -44,6 +44,7 @@ const h = vi.hoisted(() => {
       fitBounds: vi.fn(),
       flyTo: vi.fn(),
       getZoom: () => 14,
+      getCenter: () => ({ lng: 137.85, lat: 36.69 }),
       getPitch: () => 0,
       getBearing: () => 0,
       project: () => s.projected,

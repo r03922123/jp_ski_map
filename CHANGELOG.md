@@ -33,7 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
-- **Every ski resort in Japan** is on the flat map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips, buses and the 3D table are still for Hakuba Valley.
+- **Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.
+- **A 3D table and a parchment map for every ski resort in Japan**: a resort's card opens both. The parchment is darker where the reported snow is deeper.
 - **New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.
 - **Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.
 - **Bus fares** show the adult price for each ride and when a pass or transfer applies.

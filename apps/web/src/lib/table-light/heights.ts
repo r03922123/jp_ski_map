@@ -1,4 +1,3 @@
-import { loadTile } from "@/lib/pmtiles";
 import { BLOCK } from "@/lib/table";
 
 /**
@@ -61,6 +60,8 @@ export function readsTrue(
 }
 
 export async function loadHeights(signal: AbortSignal): Promise<Heights> {
+  // it brings MapLibre, which the parchment page does without
+  const { loadTile } = await import("@/lib/pmtiles");
   const n = 2 ** ZOOM;
   const [x0, y0] = [Math.floor(WEST * n), Math.floor(NORTH * n)];
   const [x1, y1] = [Math.floor(EAST * n - 1e-6), Math.floor(SOUTH * n - 1e-6)];
@@ -172,6 +173,7 @@ export async function pinHeight(lng: number, lat: number, signal: AbortSignal) {
   const [mx, my] = mercator(lng, lat);
   const x = mx * 2 ** 12,
     y = my * 2 ** 12;
+  const { loadTile } = await import("@/lib/pmtiles");
   const data = await loadTile(
     `${DEM}/12/${Math.floor(x)}/${Math.floor(y)}`,
     signal,

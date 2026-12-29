@@ -20,7 +20,7 @@ The user searches for their hotel (or any place), then picks one of three transp
 The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a car. Road routing stays only for the shuttle bus's road path.
 
 **Users:** the author and friends planning and doing Hakuba ski trips (v1). It is not a public commercial product yet.
-**Scope:** the 10 Hakuba Valley resorts in full. Since 2026-12-29 every other ski resort in Japan is on the flat map, with search, forecast, runs and reported snow ([SPEC-japan-resorts](SPEC-japan-resorts.md)). **Scope v1** was the ten only (Jigatake, Kashimayari, Sanosaka, Goryu, Hakuba47, Happo-One, Iwatake, Tsugaike, Norikura, Cortina). The data model must not hard-code Hakuba, because more regions should fit in later.
+**Scope:** the 10 Hakuba Valley resorts in full. Since 2026-12-29 every other ski resort in Japan is on the map too, with search, forecast, runs, reported snow, and a 3D table and a parchment sheet of its own ([SPEC-japan-resorts](SPEC-japan-resorts.md)). **Scope v1** was the ten only (Jigatake, Kashimayari, Sanosaka, Goryu, Hakuba47, Happo-One, Iwatake, Tsugaike, Norikura, Cortina). The data model must not hard-code Hakuba, because more regions should fit in later.
 
 ## Capability Map (approved 2026-10-28)
 
@@ -190,7 +190,7 @@ Coverage target: ≥ 90% lines on pure-logic packages (`ranking`, `bus/query`, `
   - Adding a dependency that isn't in the stack table.
   - Adding a database.
   - Adding any paid API, or any API that needs a key. Give the expected cost and its source.
-  - Taking buses, trips, the 3D table or the parchment beyond Hakuba. (Resorts beyond it: asked for on 2026-12-29, see `japan-resorts`.)
+  - Taking buses or trips beyond Hakuba. (Resorts beyond it, their 3D table and their parchment: asked for on 2026-12-29, see `japan-resorts`.)
   - Changing a module boundary or the capability map.
 - **Never:**
   - Commit secrets or the Valhalla tiles / raw timetable downloads.

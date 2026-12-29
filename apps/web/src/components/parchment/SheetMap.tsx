@@ -803,20 +803,28 @@ function middleOf(
   return best?.p ?? null;
 }
 
-function MapKey({ words }: { words: ReturnType<typeof parchmentWords> }) {
-  const row = (text: string, picture: ReactNode, key: string) => (
-    <li key={key} data-key={key}>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 44 16"
-        fill="none"
-        strokeLinecap="round"
-      >
-        {picture}
-      </svg>
-      {text}
-    </li>
-  );
+export function MapKey({
+  words,
+  only,
+}: {
+  words: ReturnType<typeof parchmentWords>;
+  /** the rows to show; all of them without it */
+  only?: string[];
+}) {
+  const row = (text: string, picture: ReactNode, key: string) =>
+    (only?.includes(key) ?? true) && (
+      <li key={key} data-key={key}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 44 16"
+          fill="none"
+          strokeLinecap="round"
+        >
+          {picture}
+        </svg>
+        {text}
+      </li>
+    );
   const ink = "#3b2a18";
   return (
     <ul aria-label={words.key}>

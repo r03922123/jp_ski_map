@@ -244,11 +244,17 @@ function fit({
   const clearH = Math.max(80, height - padding.top - padding.bottom);
   const turn = (bearing * Math.PI) / 180;
   const tilt = (TABLE_PITCH * Math.PI) / 180;
-  const cosLat = Math.cos((ORIGIN.lat * Math.PI) / 180);
+  // measured from the valley, or from what is shown elsewhere in Japan
+  const [lng0, lat0] = spots[0];
+  const origin =
+    Math.abs(lat0 - ORIGIN.lat) + Math.abs(lng0 - ORIGIN.lng) < 1
+      ? ORIGIN
+      : { lng: lng0, lat: lat0 };
+  const cosLat = Math.cos((origin.lat * Math.PI) / 180);
   const metre = EARTH_M / 360; // a degree of latitude
   const points = spots.map(([lng, lat, h]) => ({
-    e: (lng - ORIGIN.lng) * metre * cosLat,
-    n: (lat - ORIGIN.lat) * metre,
+    e: (lng - origin.lng) * metre * cosLat,
+    n: (lat - origin.lat) * metre,
     u: (h - centreM) * TABLE_EXAGGERATION,
   }));
   const distance = (0.5 * height) / TAN_HALF_FOV; // camera to centre, px
@@ -256,8 +262,8 @@ function fit({
   let overPx = 0;
   let at = pivot
     ? {
-        e: (pivot[0] - ORIGIN.lng) * metre * cosLat,
-        n: (pivot[1] - ORIGIN.lat) * metre,
+        e: (pivot[0] - origin.lng) * metre * cosLat,
+        n: (pivot[1] - origin.lat) * metre,
       }
     : { e: 0, n: 0 };
   for (let i = 0; i < STEPS; i++) {
@@ -308,7 +314,7 @@ function fit({
   }
   return {
     view: {
-      center: [ORIGIN.lng + at.e / metre / cosLat, ORIGIN.lat + at.n / metre],
+      center: [origin.lng + at.e / metre / cosLat, origin.lat + at.n / metre],
       zoom,
       pitch: TABLE_PITCH,
       bearing,

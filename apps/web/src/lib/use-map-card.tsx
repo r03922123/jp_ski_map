@@ -179,6 +179,7 @@ export function useMapCard({
   onResortDirections,
   onBusStop,
   japan,
+  onJapanTable,
 }: {
   resorts: Resort[] | undefined;
   weather?: WeatherSnapshot | null;
@@ -187,6 +188,8 @@ export function useMapCard({
   pinCard: (pin: TripPoint, close: () => void) => ReactNode;
   onBusStop?: (stop: BusStopPick, from: boolean) => void;
   onResortDirections?: (resortId: string) => void;
+  /** shows a resort outside the valley on the 3D table; absent on it */
+  onJapanTable?: () => void;
   /** the resorts outside the valley, what they report, and the lines loaded so far */
   japan: Pick<ReturnType<typeof useJapan>, "resorts" | "snow" | "lines">;
 }) {
@@ -348,6 +351,7 @@ export function useMapCard({
               resort={resort}
               snow={japan.snow.data}
               snowFailed={japan.snow.isError && !japan.snow.data}
+              onTable={onJapanTable}
               focusOnOpen={card.fromCard}
               onClose={close}
             />

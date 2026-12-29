@@ -22,12 +22,13 @@ export type JapanOnMap = { dots: ResortDot[]; lines: SkiLineFeature[] };
 
 /**
  * The resorts of all Japan for the flat map (SPEC-japan-resorts): their dots, and the runs and
- * lifts of the prefectures in view. The 3D table is the valley's alone, so nothing loads on it.
+ * lifts of the prefectures in view. On the 3D table only one of them is wanted at a time.
  */
 export function useJapan({
   on,
   view,
   opened,
+  onTable = null,
   locale,
 }: {
   /** the flat map is up */
@@ -35,20 +36,22 @@ export function useJapan({
   view: { bbox: Bbox; zoom: number } | null;
   /** the resort whose card is open: its lines are wanted before the map gets there */
   opened: string | null;
+  /** the resort whose block is on the 3D table */
+  onTable?: string | null;
   locale: Locale;
 }) {
-  const wanted = on || opened !== null;
+  const wanted = on || opened !== null || onTable !== null;
   const resorts = useQuery({ ...japanResortsQuery, enabled: wanted }).data;
   const snow = useQuery({ ...japanSnowQuery, enabled: wanted });
   const far = on && view !== null && view.zoom < FAR_ZOOM;
-  const own = resorts?.find((r) => r.id === opened);
+  const own = resorts?.find((r) => r.id === (opened ?? onTable));
   const codes = [
     ...new Set([
       ...(on ? prefecturesIn(resorts ?? [], view) : []),
       ...(own?.bounds ? [own.prefecture.code] : []),
     ]),
   ].sort();
-  const lines = useQueries({
+  const { lines, waiting } = useQueries({
     queries: codes.map((code) => japanLinesQuery(code)),
     combine: joined,
   });
@@ -60,13 +63,16 @@ export function useJapan({
     () => (on ? { dots, lines } : null),
     [on, dots, lines],
   );
-  return { resorts, snow, lines, far, onMap };
+  return { resorts, snow, lines, linesWaiting: waiting, far, onMap };
 }
 
 /** One list of lines, the same one until an answer changes (`combine` keeps it). */
 function joined(
-  answers: { data?: { features: SkiLineFeature[] } }[],
-): SkiLineFeature[] {
+  answers: { data?: { features: SkiLineFeature[] }; isPending: boolean }[],
+) {
   const all = answers.flatMap((a) => a.data?.features ?? []);
-  return all.length > 0 ? all : NO_LINES;
+  return {
+    lines: all.length > 0 ? all : NO_LINES,
+    waiting: answers.some((a) => a.isPending),
+  };
 }

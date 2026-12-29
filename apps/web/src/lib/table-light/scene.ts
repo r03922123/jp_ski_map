@@ -3,7 +3,6 @@ import type { KeyLight, Sun, Wind } from "@/lib/table-light/now";
 import {
   COMPASS_RADIUS_M,
   COMPASS_Z,
-  drawPrint,
   onOrbit,
   orbitSpots,
   printed,
@@ -136,6 +135,8 @@ export function createScene(
   heights: Heights,
   light: KeyLight,
   phone: boolean,
+  /** what is printed on and over the table (print.ts); null where a page may not draw it */
+  sheet: HTMLCanvasElement | null,
 ): TableScene | null {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
@@ -469,7 +470,6 @@ export function createScene(
     ),
   ];
 
-  const sheet = drawPrint();
   if (sheet)
     textures.push(
       texture(2, () =>

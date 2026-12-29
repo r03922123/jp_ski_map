@@ -32,5 +32,6 @@ place a trip can go to. OpenSkiMap has 489 more, with names, runs, lifts and hei
 ## Consequences
 
 - Nothing Hakuba-only had to change, and its evals keep their scores.
-- There are two resort models. Taking buses or the table to a second region means moving that region's resorts into
-  the first one, by hand.
+- There are two resort models. Taking buses to a second region means moving that region's resorts into the first one, by hand.
+- The 3D table and the parchment came later the same day without that: they need a place, lines and a depth, which the
+  light model has.

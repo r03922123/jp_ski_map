@@ -22,6 +22,7 @@ import type MapView from "@/components/MapView";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import type { Resort, Route } from "@/lib/api";
 import * as api from "@/lib/api";
+import { blockOf } from "@/lib/block";
 import {
   emptyState,
   savedStore,
@@ -32,6 +33,16 @@ import { resetTableLookForTests, setTableLook } from "@/lib/table";
 import busFixture from "../e2e/fixtures/bus-options-2026-03-20.json";
 import walkFixture from "./fixtures/route-walk.json";
 import { japanSnow, niseko } from "./japan-fixture";
+
+const ground = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/block", async (original) => ({
+  ...(await original<typeof import("@/lib/block")>()),
+  groundQuery: (id: string) => ({
+    queryKey: ["ground", id],
+    queryFn: () => ground(id),
+    retry: false,
+  }),
+}));
 
 type MapProps = ComponentProps<typeof MapView>;
 // the props MapShell last gave the map: the test reads them and calls its callbacks
@@ -2033,6 +2044,12 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
 });
 
 describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => {
+  beforeEach(() => {
+    ground.mockResolvedValue({
+      block: blockOf("niseko-united", [140.59, 42.948, 0.1668, -238]),
+      heights: { width: 2, height: 2, m: new Float32Array(4).fill(500) },
+    });
+  });
   const card = () => screen.findByRole("group", { name: "Niseko United" });
 
   it("a link opens one on the flat map, and closing its card clears the link", async () => {
@@ -2053,7 +2070,58 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     expect(query().get("jp")).toBeNull();
   });
 
-  it("nothing of them is on the table; the button leads to them and back", async () => {
+  it("its card puts it on the 3D table, and the way back is the flat map", async () => {
+    renderShell("?jp=niseko-united");
+    await card();
+    fireEvent.click(screen.getByRole("button", { name: "See it in 3D" }));
+    expect(map().table).toBe(true);
+    await waitFor(() => expect(map().elsewhere?.id).toBe("niseko-united"));
+    expect(map().region?.resortId).toBe("niseko-united");
+    expect(map().elsewhere?.labels).toEqual([
+      expect.objectContaining({ id: "niseko-united", depth: "150–270" }),
+    ]);
+    expect(query().get("view")).toBe("table");
+    expect(query().get("jp")).toBe("niseko-united");
+    // nothing of the valley's is on it
+    expect(map().atHome).toBe(false);
+    expect(map().projection).toBeNull();
+    // the block stays when the card goes
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onMap()).toBeNull());
+    expect(map().elsewhere?.id).toBe("niseko-united");
+    fireEvent.click(screen.getByRole("button", { name: "Flat map" }));
+    expect(map().table).toBe(false);
+    expect(map().elsewhere).toBeNull();
+    expect(await card()).toBeInTheDocument();
+  });
+
+  it("a link opens it on the table, and Hakuba's button brings the valley's", async () => {
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() => expect(map().elsewhere?.id).toBe("niseko-united"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to Hakuba Valley" }),
+    );
+    expect(map().elsewhere).toBeNull();
+    expect(map().table).toBe(true);
+    expect(query().get("jp")).toBeNull();
+  });
+
+  it("without its ground the resort is on the flat map", async () => {
+    ground.mockRejectedValue(new Error("404"));
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(await card()).toBeInTheDocument();
+  });
+
+  it("a link to a table we don't have opens the valley's", async () => {
+    renderShell("?view=table&jp=nowhere");
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    await waitFor(() => expect(query().get("jp")).toBeNull());
+    expect(map().table).toBe(true);
+    expect(screen.queryByRole("button", { name: "Flat map" })).toBeNull();
+  });
+
+  it("nothing of them is on the valley's table; the button leads to them and back", async () => {
     renderShell();
     await waitFor(() => expect(map().resorts).toHaveLength(1));
     expect(map().table).toBe(true);
@@ -2096,7 +2164,9 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     });
     fireEvent.click(await screen.findByRole("option"));
     expect(await card()).toBeInTheDocument();
-    expect(map().table).toBe(false);
+    // asked for on the table, it stands on the table
+    expect(map().table).toBe(true);
+    await waitFor(() => expect(map().elsewhere?.id).toBe("niseko-united"));
     expect(map().origin).toBeNull();
     expect(map().destination).toBeNull();
   });

@@ -274,7 +274,7 @@ test.describe("the bare table", () => {
               timeout: 20_000, // a resize redraws the table, on the CPU here
             },
           )
-          .toEqual({ others: 4, underShare: [], shareWhole: true });
+          .toEqual({ others: 5, underShare: [], shareWhole: true });
       }
     }
   });

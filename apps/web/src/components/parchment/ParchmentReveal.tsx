@@ -10,11 +10,14 @@ type State = "blank" | "inking" | "open";
 
 /** The blank parchment and its oath; then the map, as ink coming through; then blank again. */
 export function ParchmentReveal({
+  title,
   initialOpen,
   keep,
   still,
   children,
 }: {
+  /** whose map it is, when not the valley's */
+  title?: string;
   initialOpen: boolean;
   /** the rest of the address, to keep when the page is asked for again */
   keep: Record<string, string | null>;
@@ -52,7 +55,7 @@ export function ParchmentReveal({
   if (blank)
     return (
       <div data-parchment="blank" className="pm-blank">
-        <h1 className="sr-only">{words.title}</h1>
+        <h1 className="sr-only">{title ?? words.title}</h1>
         <p className="pm-oath">{folded ? words.farewell : words.oath}</p>
         <p className="m-0">{words.oathHint}</p>
         {/* The buttons are in sight before the page's script is: pressed that early, they ask

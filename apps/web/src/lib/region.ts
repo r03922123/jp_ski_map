@@ -16,6 +16,8 @@ export type Region = {
   bounds: [Pair, Pair];
   /** facing uphill, so that the slopes face you */
   bearing: number;
+  /** how close the camera may come; without it as close as the valley's heights allow */
+  maxZoom?: number;
 };
 
 /** Half the ground shown around a resort whose lines could not be loaded, degrees. */
@@ -77,7 +79,7 @@ export function spotsOf({ geometry, properties }: SkiLineFeature): Spot[] {
 }
 
 /** Which way the resort climbs, degrees from north: its runs reversed, the longer count more. */
-function uphill(own: SkiLineFeature[]): number | null {
+export function uphill(own: SkiLineFeature[]): number | null {
   let [east, north] = [0, 0];
   for (const { geometry, properties } of own) {
     const heights = properties.profile?.heightsM;

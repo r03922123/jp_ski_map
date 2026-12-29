@@ -90,6 +90,8 @@ export function MapControls({
   layers,
   onLayers,
   in3D,
+  projections = in3D,
+  parchment = null,
   projection,
   onProjection,
   onLook,
@@ -106,6 +108,10 @@ export function MapControls({
   layers: MapLayers;
   onLayers: (change: Partial<MapLayers>) => void;
   in3D: boolean;
+  /** whether the table has projections to offer: only the valley's does */
+  projections?: boolean;
+  /** the resort outside the valley whose own sheet the link opens */
+  parchment?: string | null;
   projection: Projection | null;
   onProjection: (projection: Projection | null) => void;
   /** 3D or flat, in the layers panel */
@@ -135,7 +141,9 @@ export function MapControls({
   ].sort();
   // lift lines and hotels are on from the start, so they are not counted
   const layerCount =
-    Number(layers.bus) + Number(layers.cams) + Number(in3D && !!projection);
+    Number(layers.bus) +
+    Number(layers.cams) +
+    Number(projections && !!projection);
   return (
     // only the buttons take pointers: the rest of the column's box (the room beside the
     // narrower buttons) is map, which a touch there should pan or long-press
@@ -203,7 +211,7 @@ export function MapControls({
           >
             <legend className="sr-only">{t.mapLayers}</legend>
             <div className="grid min-h-0 gap-2 overflow-auto overscroll-contain p-3">
-              {in3D && (
+              {projections && (
                 <LayerGroup name={t.projection}>
                   {PROJECTIONS.map((p) => (
                     <button
@@ -352,7 +360,11 @@ export function MapControls({
               <div className="flex flex-col max-md:[@media(min-height:480px)]:flex-row max-md:[@media(min-height:480px)]:flex-wrap max-md:[@media(min-height:480px)]:gap-x-4">
                 {/* a whole page load: that page keeps no map or trip of this one */}
                 <a
-                  href="/parchment"
+                  href={
+                    parchment
+                      ? `/parchment?resort=jp:${parchment}`
+                      : "/parchment"
+                  }
                   className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2"
                 >
                   {t.parchmentMap}

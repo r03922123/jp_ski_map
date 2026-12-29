@@ -85,12 +85,15 @@ export function useViewUrl({
     }
     setImportCode(readImportHash(window.location.hash));
     setRankOptions(view.rank);
-    // a start is for the field map, a region for the table, all Japan is only on the flat one
+    // a start is for the field map, a region for the table, and a resort elsewhere is on the
+    // flat map unless the link says otherwise
     setView(
-      view.japan
-        ? "field"
-        : (view.view ??
-            (view.area && restoreTrip(view, hotel).origin ? "table" : null)),
+      view.view ??
+        (view.japan
+          ? "field"
+          : view.area && restoreTrip(view, hotel).origin
+            ? "table"
+            : null),
     );
     setJapan(view.japan);
     setArea(view.area);
