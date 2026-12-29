@@ -28,6 +28,9 @@ def threshold_for(scores: list[float], correct: list[bool], precision: float) ->
 
 
 def main() -> None:
+    from hakuba_search import blindsets
+
+    blindsets.protect()
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=BASE_MODEL)
     parser.add_argument("--precision", type=float, default=0.9)

@@ -44,6 +44,9 @@ def dev_scores(model: SentenceTransformer, dev: list[Pair], texts: dict[str, str
 
 
 def main() -> None:
+    from hakuba_search import blindsets
+
+    blindsets.protect()
     import mlflow
 
     parser = argparse.ArgumentParser()

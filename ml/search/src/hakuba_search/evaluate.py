@@ -73,6 +73,7 @@ def run(
     min_score: float,
     cases_file: Path,
 ) -> dict[str, Any]:
+    blindsets.refuse_sealed(cases_file)
     search = searcher(mode, emb, min_score)
     cases = json.loads(cases_file.read_text())["cases"]
     present_cases = [c for c in cases if not c.get("absent")]

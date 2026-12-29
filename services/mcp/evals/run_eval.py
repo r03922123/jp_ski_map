@@ -192,6 +192,7 @@ def score(q: dict[str, Any], called: list[str], steps: list[Step] | None = None)
 
 
 def load_questions(path: Path) -> list[dict[str, Any]]:
+    open_if_sealed(path, None)
     return json.loads(path.read_text(encoding="utf-8"))
 
 
