@@ -44,6 +44,8 @@ export function useViewUrl({
   setView,
   area,
   setArea,
+  japan,
+  setJapan,
 }: {
   trip: Trip;
   rankOptions: RankOptions;
@@ -56,6 +58,9 @@ export function useViewUrl({
   /** the resort the table is close up on */
   area: string | null;
   setArea: (resortId: string | null) => void;
+  /** the resort outside the valley whose card is open */
+  japan: string | null;
+  setJapan: (resortId: string | null) => void;
 }) {
   const { origin, mode, point, filledStops, stopsKey } = trip;
   const selectedResortId = selectedResortOf(trip);
@@ -80,11 +85,17 @@ export function useViewUrl({
     }
     setImportCode(readImportHash(window.location.hash));
     setRankOptions(view.rank);
-    // a start is for the field map, a region for the table
+    // a start is for the field map, a region for the table, and a resort elsewhere is on the
+    // flat map unless the link says otherwise
     setView(
       view.view ??
-        (view.area && restoreTrip(view, hotel).origin ? "table" : null),
+        (view.japan
+          ? "field"
+          : view.area && restoreTrip(view, hotel).origin
+            ? "table"
+            : null),
     );
+    setJapan(view.japan);
     setArea(view.area);
     setReady(true);
   }, []);
@@ -102,6 +113,7 @@ export function useViewUrl({
       pointId: point?.id ?? null,
       view: mapMode,
       area,
+      japan,
     });
     mirrorUrl(search);
   }, [
@@ -115,6 +127,7 @@ export function useViewUrl({
     trip.originSource,
     mapMode,
     area,
+    japan,
   ]);
   return ready;
 }

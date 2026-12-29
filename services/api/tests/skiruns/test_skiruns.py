@@ -342,7 +342,7 @@ def test_validator_names_each_broken_rule() -> None:
 
     assert errors == [
         f"ski_lines.json: duplicate id {good.properties.id}",
-        "ski_lines.json: outside leaves the Hakuba bbox",
+        "ski_lines.json: outside leaves its region",
         "ski_lines.json: stray has unknown resortId nowhere",
         "ski_lines.json: dot has fewer than 2 points",
         "ski_lines.json: open-ring has a ring that is not closed with >= 4 points",

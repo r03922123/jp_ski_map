@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
   experimental: { turbopackFileSystemCacheForBuild: false },
   // the share cards' terrain and fonts, read by name at run time (src/lib/share/render.ts)
   outputFileTracingIncludes: { "/card/*": ["./src/assets/card/*"] },
+  // that page reads one text file, and took the whole folder of maps into its function
+  outputFileTracingExcludes: { "/connect/tools": ["./public/map/**/*"] },
   turbopack: {
     rules: {
       "*.css": {
@@ -53,7 +55,7 @@ const nextConfig: NextConfig = {
       },
       {
         // the terrain files carry a version in their name
-        source: "/map/:file(.+\\.pmtiles)",
+        source: "/map/:file(.+\\.pmtiles|resorts/v\\d+/.+\\.webp)",
         headers: [
           {
             key: "Cache-Control",

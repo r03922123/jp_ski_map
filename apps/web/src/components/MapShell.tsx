@@ -61,6 +61,7 @@ import {
 import { useBackToClose } from "@/lib/back-close";
 import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
+import { japanIdOf } from "@/lib/japan";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { quietPosition } from "@/lib/nav/proximity";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
@@ -83,6 +84,8 @@ import { sunNow } from "@/lib/table-light/now";
 import { shownTrip } from "@/lib/trip-places";
 import { DEFAULT_RANK, type MapMode, type RankOptions } from "@/lib/url-state";
 import { useBusTrip } from "@/lib/use-bus-trip";
+import { useJapan } from "@/lib/use-japan";
+import { useJapanTable } from "@/lib/use-japan-table";
 import { useLodging, useRanking } from "@/lib/use-lists";
 import { useMapCard } from "@/lib/use-map-card";
 import { useNow } from "@/lib/use-now";
@@ -101,6 +104,8 @@ import { useViewUrl } from "@/lib/use-view-url";
 
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
 const SUN_RESORT = "happo-one";
+/** The flat map's middle this far from the valley's is somewhere else; ~45 km. */
+const AWAY_DEG = 0.45;
 const NO_PINS: ReturnType<typeof useLodging> = [];
 /** Until a sheet that was asked for stands still: BottomSheet's transition, 200 ms. */
 const PANEL_MOVES_MS = 260;
@@ -225,8 +230,19 @@ export function MapShell() {
   // the resort the table is close up on (SPEC-hakuba-table T4)
   const [area, setArea] = useState<string | null>(null);
   const [valleyAsked, setValleyAsked] = useState(0);
+  // the resort outside the valley whose card is open (SPEC-japan-resorts)
+  const [japanOpen, setJapanOpen] = useState<string | null>(null);
+  // the one whose block is on the 3D table
+  const [japanArea, setJapanArea] = useState<string | null>(null);
+  const [japanAsked, setJapanAsked] = useState(0);
   const linkRead = useViewUrl({
-    view: pickedView,
+    japan: japanOpen ?? japanArea,
+    setJapan: (id) => {
+      setJapanOpen(id);
+      if (id) card.openJapan(id);
+    },
+    // said outright: a link with a resort elsewhere opens on the flat map
+    view: japanArea ? "table" : pickedView,
     setView: setPickedView,
     area,
     setArea: (id) => {
@@ -484,11 +500,34 @@ export function MapShell() {
   );
   useBackToClose(savedOpen, () => setSavedOpen(false));
   useBackToClose(piloting, session.exitPilot);
+  // table or field: planning is on the table, a chosen place or a trip on the field
+  const noStart = origin === null && !routeSetup && filledStops.length === 0;
+  const planning = noStart && !showToBox && !hasDestination;
+  const mapView: MapMode = piloting
+    ? "field"
+    : (pickedView ?? (planning ? "table" : "field"));
+  // an old phone, or one whose owner said so, gets the flat map in both
+  const in3D =
+    mapView === "table" && (tableLook === "auto" || tableLook === "full");
+  const japan = useJapan({
+    on: linkRead && !in3D,
+    view,
+    opened: japanOpen,
+    onTable: in3D ? japanArea : null,
+    locale,
+  });
+  const showJapanTable = () => {
+    if (tableLook === "slow" || tableLook === "flat") setTableLook("full");
+    setPickedView(planning ? null : "table");
+    setFolded(planning);
+  };
   const card = useMapCard({
+    japan,
     resorts: resorts.data,
     weather: weatherShown,
     snowByResort,
     piloting,
+    onJapanTable: in3D ? undefined : showJapanTable,
     onResortDirections: (id) => {
       // its page may stand over the same resort's search result
       setExplorePlace(null);
@@ -634,7 +673,6 @@ export function MapShell() {
   const slimSheet =
     !savedOpen && origin !== null && mode !== "bus" && routeData !== null;
 
-  const noStart = origin === null && !routeSetup && filledStops.length === 0;
   const atHome = !savedOpen && noStart && !showToBox;
   // phones (v1.38): what is open below needs the room, so the top gives up what can wait
   const cardOpen = card.view !== null;
@@ -653,7 +691,6 @@ export function MapShell() {
   // plan on the table; a chosen place or a trip is for the field. A pick by hand holds
   // until the next such change
   // (hasDestination, so that a linked resort counts before the resorts have loaded)
-  const planning = noStart && !showToBox && !hasDestination;
   const stage = planning ? "plan" : hasDestination ? "trip" : "start";
   const [lastStage, setLastStage] = useState<typeof stage | null>(null);
   if (linkRead && lastStage !== stage) {
@@ -662,20 +699,48 @@ export function MapShell() {
     if (lastStage !== null)
       setPickedView(lastStage === "trip" && stage === "start" ? "table" : null);
   }
-  const mapView: MapMode = piloting
-    ? "field"
-    : (pickedView ?? (planning ? "table" : "field"));
   // a resort's card, however it was opened, takes the table to that resort, and it stays
   // there when the card closes; leaving the table or choosing where to go leaves it too
   const known = (id: string | null) =>
     resorts.data?.find((r) => r.id === id)?.id ?? null;
   const cardResort = card.onMap?.kind === "resort" ? card.onMap.id : null;
+  const cardJapan = card.onMap?.kind === "japan" ? card.onMap.id : null;
   const wantedArea =
-    mapView !== "table" || hasDestination || filledStops.length > 0
+    mapView !== "table" || hasDestination || filledStops.length > 0 || cardJapan
       ? null
       : (known(cardResort) ?? (resorts.data ? known(area) : area));
   if (linkRead && wantedArea !== area) setArea(wantedArea);
   const region = useRegion(resorts.data?.find((r) => r.id === area));
+  // one resort elsewhere the same way, until its card is another resort's
+  const knownJapan = (id: string | null) =>
+    // a link may name one that isn't there
+    japan.resorts?.some((r) => r.id === id) === false ? null : id;
+  const wantedJapan = in3D
+    ? (cardJapan ??
+      // the valley's own things are on the valley's block
+      (cardResort || explorePlace || hasDestination
+        ? null
+        : knownJapan(japanArea)))
+    : null;
+  if (linkRead && wantedJapan !== japanArea) setJapanArea(wantedJapan);
+  const { table: japanTable, failed: noGround } = useJapanTable({
+    id: japanArea,
+    resorts: japan.resorts,
+    snow: japan.snow.data,
+    lines: japan.lines,
+    linesWaiting: japan.linesWaiting,
+    locale,
+  });
+  const toFlatMap = () => setPickedView(planning ? "field" : null);
+  if (japanArea && noGround) toFlatMap(); // no file, or no line to load it on
+  const leaveJapan = () => {
+    toFlatMap();
+    // where it is on the flat map: its card frames it
+    if (japanArea) card.openJapan(japanArea, true);
+    setJapanArea(null);
+  };
+  useBackToClose(japanArea !== null, leaveJapan);
+  const closeUp = area !== null || japanArea !== null;
   const leaveArea = () => {
     setArea(null);
     frameValley();
@@ -688,9 +753,7 @@ export function MapShell() {
     );
   };
   useBackToClose(area !== null, leaveArea);
-  // an old phone, or one whose owner said so, gets the flat map in both
-  const in3D =
-    mapView === "table" && (tableLook === "auto" || tableLook === "full");
+  if (linkRead && cardJapan !== japanOpen) setJapanOpen(cardJapan);
 
   // this hour on the table (T7): where the sun is, and the weather unless it is old
   const skiDays = useQuery({ ...skiDaysQuery, enabled: in3D });
@@ -758,13 +821,13 @@ export function MapShell() {
   const fold = () => {
     foldAway();
     menu.setOpen(false);
-    if (!area && !handMoved.current) frameValley();
+    if (!closeUp && !handMoved.current) frameValley();
   };
   const unfold = () => {
     setFolded(false);
     setTodayAsked((n) => n + 1);
     // once the panel is up, for the room it leaves
-    if (!area && !handMoved.current)
+    if (!closeUp && !handMoved.current)
       framing.current = window.setTimeout(() => {
         if (!handMoved.current) frameValley();
       }, PANEL_MOVES_MS);
@@ -796,7 +859,9 @@ export function MapShell() {
   // the legend says what the numbers are (new snow is an estimate): under a card it is gone,
   // and so are they
   const legend =
-    in3D && !card.view && !savedOpen && !explorePlace ? projection : null;
+    in3D && !japanArea && !card.view && !savedOpen && !explorePlace
+      ? projection
+      : null;
   const line =
     in3D &&
     linkRead &&
@@ -804,9 +869,10 @@ export function MapShell() {
     atHome &&
     !explorePlace &&
     !card.view &&
-    !area;
+    !closeUp;
 
   const switchView = () => {
+    if (!in3D && cardJapan) return showJapanTable();
     const next = in3D ? "field" : "table";
     // asking for the table on a device that was given the flat map
     if (!in3D && (tableLook === "slow" || tableLook === "flat"))
@@ -821,6 +887,42 @@ export function MapShell() {
       setArea(null);
       frameValley();
     }
+  };
+  /** Its card; on the table with its own block. */
+  const openJapan = (id: string) => {
+    setExplorePlace(null);
+    if (in3D) {
+      foldAway();
+      openedFrom.current = "[data-region-back]";
+    }
+    card.openJapan(id, true);
+  };
+  // the middle of the flat map is elsewhere, or it shows more of Japan than the valley
+  const awayFromHakuba = in3D
+    ? japanArea !== null
+    : japan.far ||
+      (viewCentre !== null &&
+        Math.hypot(
+          viewCentre.lat - HAKUBA_VIEW.latitude,
+          viewCentre.lng - HAKUBA_VIEW.longitude,
+        ) > AWAY_DEG);
+  const japanFrame = useRef(0);
+  useEffect(() => () => window.clearTimeout(japanFrame.current), []);
+  const switchJapan = () => {
+    card.close();
+    menu.setOpen(false);
+    if (awayFromHakuba) {
+      setJapanArea(null);
+      return frameValley();
+    }
+    setArea(null);
+    setPickedView(planning ? "field" : null);
+    // off the table the panels come up first, for the room they leave
+    window.clearTimeout(japanFrame.current);
+    japanFrame.current = window.setTimeout(
+      () => setJapanAsked((n) => n + 1),
+      in3D ? PANEL_MOVES_MS : 0,
+    );
   };
   const headerRoom = `${immersed ? 0 : tripHeaderHeight}px`;
   return (
@@ -905,6 +1007,8 @@ export function MapShell() {
                   }
                   category={searchCategory}
                   onCategoryChange={setSearchCategory}
+                  // to look at, not to start from: trips are the valley's
+                  japan={!twoBoxes && !destinationLoading}
                   // the top card reads From → To (BC-L1): never blank while there is a start
                   label={
                     explorePlace
@@ -915,6 +1019,12 @@ export function MapShell() {
                   labelId={explorePlace?.id ?? `table-pick-${tablePicks}`}
                   onSelect={(place) => {
                     setMapEndpoint(null);
+                    const elsewhere = japanIdOf(place.id);
+                    if (elsewhere) {
+                      openJapan(elsewhere);
+                      setTablePicks((n) => n + 1);
+                      return;
+                    }
                     if (routeSetup || showToBox || destinationLoading) {
                       edit({
                         type: "startSet",
@@ -1252,12 +1362,19 @@ export function MapShell() {
         onNoGraphics={() => setNoGraphics(true)}
         terrainStyle={layers.style}
         slimSheet={slimSheet}
-        weather={weatherShown ?? null}
+        // the valley's own sky, not a glow over all of Japan
+        weather={(!japan.far && weatherShown) || null}
         snowByResort={snowByResort}
         snowWaiting={snowWaiting}
         resorts={resorts.data ?? []}
         // an open stop box is choosing again, and a resort can be tapped as the stop
         shownResortIds={placingStop ? undefined : shownResortIds}
+        japan={japan.onMap}
+        japanAsked={japanAsked}
+        onSelectDot={(id) => {
+          const elsewhere = japanIdOf(id);
+          if (elsewhere) card.openJapan(elsewhere);
+        }}
         selectedResortId={selectedResortId}
         origin={origin}
         destination={destinationMarker}
@@ -1289,18 +1406,24 @@ export function MapShell() {
           st.place ? [{ coord: st.place.coord, name: st.place.name }] : [],
         )}
         placingStop={placingStop || mapEndpoint !== null}
-        card={card.onMap}
+        // its block is framed once it is there, not the bare ground before it
+        card={
+          card.onMap?.kind === "japan" && in3D
+            ? { ...card.onMap, frame: null }
+            : card.onMap
+        }
         onDropPin={mapEndpoint ? pickEndpoint : card.dropPin}
         onMapTap={() => {
           // a finger's tap on bare ground closes what is open, else folds the panels away. It
           // never brings them: they come when asked for
-          if (mayFold && !immersed && !card.view && !area && !menu.open) fold();
+          if (mayFold && !immersed && !card.view && !closeUp && !menu.open)
+            fold();
           card.close();
           menu.setOpen(false);
         }}
         onGrab={() => {
           handMoved.current = true;
-          if (mayFold && !card.view && !area) foldAway();
+          if (mayFold && !card.view && !closeUp) foldAway();
         }}
         // under the sunlight projection, the hour picked there
         sun={projection === "sun" ? (hours[hour]?.sun ?? null) : sun}
@@ -1317,12 +1440,13 @@ export function MapShell() {
         // a link may open on a trip: no table until it is read
         table={in3D && linkRead}
         tableLook={tableLook}
-        projection={projection}
+        projection={japanArea ? null : projection}
         snowAhead={snowDay}
         projectionNamed={legend !== null}
         sunHour={hours[hour] ?? null}
-        atHome={atHome && !card.view && !explorePlace && !area}
-        region={region}
+        atHome={atHome && !card.view && !explorePlace && !closeUp}
+        region={japanTable?.region ?? region}
+        elsewhere={in3D ? japanTable : null}
         valleyAsked={valleyAsked}
         onSelectResort={(id) => edit({ type: "resortTapped", id })}
         saved={savedMarkers}
@@ -1347,6 +1471,8 @@ export function MapShell() {
           layers={layers}
           onLayers={changeLayers}
           in3D={in3D}
+          projections={in3D && !japanArea}
+          parchment={japanArea ?? cardJapan}
           projection={projection}
           onProjection={setProjection}
           onLook={() => {
@@ -1354,6 +1480,8 @@ export function MapShell() {
             if (!in3D) setPickedView(planning ? null : "table");
           }}
           onSwitchView={switchView}
+          awayFromHakuba={awayFromHakuba}
+          onJapan={switchJapan}
           locating={locating}
           locateError={locateError}
           onLocate={locateMe}
@@ -1361,7 +1489,7 @@ export function MapShell() {
           headerRoom={headerRoom}
         />
       )}
-      {immersed && linkRead && !area && !card.view && (
+      {immersed && linkRead && !closeUp && !card.view && (
         // on a small phone the map's buttons are a row up here too: Share goes under Search
         <div className="fixed top-[calc(1rem+var(--safe-top))] left-[max(0.75rem,var(--safe-left))] z-[5] flex items-start gap-2 [@media(max-width:399px)_and_(max-height:639px)]:flex-col">
           <button
@@ -1380,15 +1508,15 @@ export function MapShell() {
           />
         </div>
       )}
-      {area && (
+      {closeUp && (
         <button
           type="button"
           data-region-back
-          onClick={leaveArea}
+          onClick={japanArea ? leaveJapan : leaveArea}
           className="surface fixed top-[calc(1rem+var(--safe-top)+var(--trip-header-height))] left-[max(0.75rem,var(--safe-left))] z-[5] flex min-h-11 items-center gap-1 rounded-full pr-4 pl-2.5 text-sm font-semibold text-slate-800 md:top-[calc(1rem+var(--safe-top))] md:left-[calc(27rem+var(--safe-left))]"
         >
           <ChevronLeft size={20} aria-hidden />
-          {t.wholeValley}
+          {japanArea ? t.flatMap : t.wholeValley}
         </button>
       )}
       <VillageGuide
@@ -1428,6 +1556,7 @@ export function MapShell() {
           savedOpen ||
           !!explorePlace ||
           immersed ||
+          japanArea !== null ||
           (in3D && projection !== null)
         }
         onRoute={(place, at) => {

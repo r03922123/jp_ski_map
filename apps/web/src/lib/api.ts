@@ -39,6 +39,10 @@ export type NightResult = components["schemas"]["NightResult"];
 export type StopLines = components["schemas"]["StopLines"];
 export type StopLine = components["schemas"]["StopLine"];
 export type Suggestion = components["schemas"]["Suggestion"];
+/** A resort outside Hakuba Valley (SPEC-japan-resorts). */
+export type JapanResort = components["schemas"]["JapanResort"];
+export type JapanSnow = components["schemas"]["JapanSnow"];
+export type ResortReport = components["schemas"]["ResortReport"];
 export type SortKey = NonNullable<
   NonNullable<
     operations["get_rank_api_rank_get"]["parameters"]["query"]
@@ -196,6 +200,47 @@ export const skiLinesQuery = queryOptions({
   retry: 1,
 });
 
+/** Every resort outside the valley; it changes with a deploy, like the ten. */
+export const japanResortsQuery = queryOptions({
+  queryKey: ["japan-resorts"],
+  queryFn: () => getJson<JapanResort[]>("/api/japan/resorts"),
+  staleTime: Number.POSITIVE_INFINITY,
+  retry: 1,
+});
+
+/** What those resorts report: runs open and depth. */
+export const japanSnowQuery = queryOptions({
+  queryKey: ["japan-snow"],
+  queryFn: () => getJson<JapanSnow>("/api/japan/snow"),
+  staleTime: 10 * 60_000,
+  refetchInterval: 10 * 60_000, // while the page is in view
+  retry: 1,
+});
+
+/** One prefecture's runs and lifts, "JP-01". */
+export const japanLinesQuery = (prefecture: string) =>
+  queryOptions({
+    queryKey: ["japan-lines", prefecture],
+    queryFn: () =>
+      getJson<{ features: SkiLineFeature[] }>(
+        `/api/japan/ski-lines/${prefecture}`,
+      ),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: 1,
+  });
+
+/** One resort's snow by ski day and its next 24 hours. */
+export const japanForecastQuery = (resortId: string) =>
+  queryOptions({
+    queryKey: ["japan-forecast", resortId],
+    queryFn: () =>
+      getJson<ResortSkiDays>(
+        `/api/japan/resorts/${encodeURIComponent(resortId)}/forecast`,
+      ),
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+
 /** Every bus run of a day in Hakuba, "2026-12-29", with its place on the road at each stop. */
 export const busRunsQuery = (day: string) =>
   queryOptions({
@@ -335,9 +380,11 @@ export const fetchSuggestions = (
   q: string,
   near: Coord | null,
   category: SearchCategory | null = null,
+  /** the resorts outside the valley too */
+  japan = false,
 ) =>
   getJson<Suggestion[]>(
-    `/api/places/suggest?q=${encodeURIComponent(q)}${near ? `&near=${latLng(near)}` : ""}${category ? `&category=${encodeURIComponent(category)}` : ""}`,
+    `/api/places/suggest?q=${encodeURIComponent(q)}${near ? `&near=${latLng(near)}` : ""}${category ? `&category=${encodeURIComponent(category)}` : ""}${japan ? "&japan=true" : ""}`,
   );
 
 export type Bbox = { south: number; west: number; north: number; east: number };

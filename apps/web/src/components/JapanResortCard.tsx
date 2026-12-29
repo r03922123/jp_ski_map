@@ -1,0 +1,280 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
+import { MountainSnow, Scroll } from "lucide-react";
+import type { ReactNode } from "react";
+import { HeroStat } from "@/components/HeroStat";
+import { MapCard } from "@/components/MapCard";
+import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
+import {
+  type JapanResort,
+  type JapanSnow,
+  japanForecastQuery,
+  type ResortReport,
+} from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { canSki, depthText, runsOpenOf } from "@/lib/japan";
+import { liftName, runBands } from "@/lib/ski-stats";
+
+const LOOK =
+  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-200";
+
+const mapsLink = ({ coord: { lat, lng } }: JapanResort) =>
+  `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+
+/**
+ * A resort outside Hakuba Valley (SPEC-japan-resorts): what it reports, the snow to come, and
+ * what OpenStreetMap has of its lifts and runs. What nobody reports is said to be unknown.
+ */
+export function JapanResortCard({
+  resort,
+  snow,
+  snowFailed = false,
+  onClose,
+  onTable,
+  focusOnOpen,
+}: {
+  resort: JapanResort;
+  /** undefined while it loads */
+  snow: JapanSnow | undefined;
+  snowFailed?: boolean;
+  onClose: () => void;
+  /** shows the resort on the 3D table; absent while it is there */
+  onTable?: () => void;
+  focusOnOpen?: boolean;
+}) {
+  const { locale, t } = useI18n();
+  const forecast = useQuery(japanForecastQuery(resort.id));
+  const report = snow?.resorts.find((r) => r.resortId === resort.id);
+  const runsOpen = runsOpenOf(report);
+  const depth = depthText(report);
+  const days = forecast.data;
+  const now = days?.hours[0];
+  const [title, other] =
+    locale === "ja"
+      ? [resort.name.ja, resort.name.en]
+      : [resort.name.en, resort.name.ja];
+  const { baseElevationM: base, topElevationM: top } = resort;
+  const bands = runBands(resort.runKm);
+  const km = bands.reduce((sum, b) => sum + b.km, 0);
+  const lifts = Object.entries(resort.lifts).sort(([, a], [, b]) => b - a);
+
+  return (
+    <MapCard
+      title={title}
+      subtitle={[other !== title && other, resort.prefecture.name[locale]]
+        .filter(Boolean)
+        .join(" · ")}
+      onClose={onClose}
+      focusOnOpen={focusOnOpen}
+      full={false}
+      sky={
+        <>
+          {(report || resort.spots.length === 0 || snowFailed) && (
+            <span
+              data-runs-open={runsOpen ?? "unknown"}
+              className={cn(
+                "mx-5 mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-none font-semibold",
+                canSki(runsOpen)
+                  ? "bg-[#dff3e4] text-[#125c2a]"
+                  : "bg-[#e4e8ee] text-[#3a475c]",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2 rounded-full",
+                  canSki(runsOpen) ? "bg-run-easy" : "bg-[#8390a3]",
+                )}
+              />
+              {runsOpen ? t.runsOpen[runsOpen] : t.runsOpenUnknown}
+            </span>
+          )}
+          <div className="grid grid-cols-[minmax(max-content,1fr)_1fr] items-end gap-x-4 gap-y-2.5 px-5 pt-3 pb-4">
+            <HeroStat
+              data-japan-depth={depth ?? ""}
+              label={t.sortDepth}
+              value={depth}
+              unit="cm"
+              // two depths side by side need the room
+              size={depth?.includes("–") ? "second" : "hero"}
+              source={depth === null ? null : snow?.source}
+              at={depth === null ? null : snow?.asOf}
+              onSky
+            />
+            <HeroStat
+              size="second"
+              label={t.summitWord}
+              value={now?.tempC == null ? null : minus(now.tempC)}
+              unit="°"
+              source={days?.hoursSource}
+              at={days?.hoursAsOf}
+              onSky
+            />
+          </div>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-6 px-5 pt-4 pb-5">
+        <p className="m-0 flex flex-wrap gap-2">
+          {onTable && (
+            <button
+              type="button"
+              data-on-table
+              onClick={onTable}
+              className={LOOK}
+            >
+              <MountainSnow size={18} aria-hidden />
+              {t.seeIn3D}
+            </button>
+          )}
+          {/* a whole page load, as in the layers panel */}
+          <a href={`/parchment?resort=jp:${resort.id}`} className={LOOK}>
+            <Scroll size={18} aria-hidden />
+            {t.parchmentMap}
+          </a>
+        </p>
+        {resort.spots.length === 0 && (
+          <p data-no-reports className="m-0 text-sm text-mute">
+            {t.noReportsHere}
+          </p>
+        )}
+        {resort.spots.length > 0 && snowFailed && (
+          <p role="alert" className="m-0 text-sm text-mute">
+            {t.reportsFailed}
+          </p>
+        )}
+        {report && report.spots.length > 1 && (
+          <Areas resort={resort} report={report} />
+        )}
+        {days?.days[0] ? (
+          <SkiDayStrip day={days.days[0]} />
+        ) : forecast.isError ? (
+          <p role="alert" className="m-0 text-sm text-mute">
+            {t.forecastFailed}
+          </p>
+        ) : (
+          forecast.isPending && (
+            <output
+              // room for what comes: Open-Meteo can take ten seconds
+              className="block h-[170px] text-sm text-mute"
+            >
+              {t.forecastLoading}
+            </output>
+          )
+        )}
+        {days && <HourStrip days={days} />}
+        <section className="flex flex-col gap-2">
+          <h3 className="m-0 text-[17px] leading-tight font-bold">
+            {t.aboutMountain}
+          </h3>
+          <dl
+            data-resort-stats
+            className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm"
+          >
+            <Row label={t.verticalDrop}>
+              {base !== null && top !== null
+                ? `${top - base} m (${base}–${top} m)`
+                : "—"}
+            </Row>
+            <Row label={t.downhillRuns}>
+              {km > 0 ? `${km.toFixed(1)} km` : "—"}
+              {km > 0 && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 mb-0.5 flex h-2 overflow-hidden rounded-full"
+                  >
+                    {bands.map((b) => (
+                      <span
+                        key={b.label}
+                        style={{
+                          width: `${(b.km / km) * 100}%`,
+                          background: b.colour,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <span className="sr-only">
+                    {bands
+                      .map((b) => `${t[`run${b.label}`]} ${b.km.toFixed(1)} km`)
+                      .join(", ")}
+                  </span>
+                </>
+              )}
+            </Row>
+            <Row label={t.mappedLifts}>
+              {lifts.length > 0
+                ? lifts
+                    .map(([type, n]) => {
+                      const name = liftName(type);
+                      return `${t.skiWords[name] ?? name} × ${n}`;
+                    })
+                    .join(", ")
+                : "—"}
+            </Row>
+          </dl>
+          <p className="m-0 text-xs text-mute">{t.fromOpenSkiMap}</p>
+          <p className="m-0 flex flex-wrap gap-x-4 text-sm">
+            {resort.website && (
+              <Away href={resort.website}>{t.officialSite}</Away>
+            )}
+            <Away href={mapsLink(resort)}>{t.openInGoogleMaps}</Away>
+          </p>
+        </section>
+      </div>
+    </MapCard>
+  );
+}
+
+/** A resort of several areas: each one's runs and depth. */
+function Areas({
+  resort,
+  report,
+}: {
+  resort: JapanResort;
+  report: ResortReport;
+}) {
+  const { locale, t } = useI18n();
+  return (
+    <ul data-resort-areas className="m-0 flex list-none flex-col gap-1 p-0">
+      {report.spots.map((spot) => (
+        <li key={spot.spotId} className="flex items-baseline gap-2 text-sm">
+          <b className="flex-1">
+            {resort.spots.find((s) => s.id === spot.spotId)?.name?.[locale]}
+          </b>
+          <span className="text-mute">
+            {spot.status ? t.runsOpen[spot.status] : t.runsOpenUnknown}
+          </span>
+          <span className="min-w-14 text-right font-semibold tabular-nums">
+            {spot.depthCm === null ? "—" : `${spot.depthCm} cm`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="m-0 flex flex-col tabular-nums">{children}</dd>
+    </>
+  );
+}
+
+function Away({ href, children }: { href: string; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2"
+    >
+      {children} ↗<span className="sr-only"> {t.opensNewTab}</span>
+    </a>
+  );
+}

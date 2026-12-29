@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import { useCoarsePointer } from "@/lib/device";
 import { type Messages, useI18n } from "@/lib/i18n";
+import { japanIdOf } from "@/lib/japan";
 import { shownName } from "@/lib/place-name";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
@@ -51,8 +52,10 @@ function Highlighted({
 /** "Café · 120 m" in the page's language; savedMatches already words a saved place's. */
 function detailText(s: Suggestion, t: Messages): string | null {
   if (!s.detail || s.source === "saved") return s.detail;
-  const [type, ...rest] = s.detail.split(" · ");
-  return [t.placeTypes[type] ?? type, ...rest].join(" · ");
+  return s.detail
+    .split(" · ")
+    .map((part) => t.placeTypes[part] ?? part)
+    .join(" · ");
 }
 
 function Row({ s }: { s: Suggestion }) {
@@ -163,6 +166,7 @@ export function SearchBox({
   categoriesInPanel = false,
   category: controlledCategory,
   onCategoryChange,
+  japan = false,
 }: {
   onSelect: (place: Suggestion) => void;
   /** The ✕ button: the text is cleared and the starting point should be dropped. */
@@ -194,6 +198,8 @@ export function SearchBox({
   /** Controlled category filter when chips are rendered outside the input container. */
   category?: SearchCategory | null;
   onCategoryChange?: (next: SearchCategory | null) => void;
+  /** the resorts outside the valley too: only to look at, for no trip starts or ends there */
+  japan?: boolean;
 }) {
   const { locale, t } = useI18n();
   const touch = useCoarsePointer();
@@ -249,12 +255,13 @@ export function SearchBox({
   // a chip alone lists its nearest places: an empty query, not a search for its name
   const asking = live !== "" || category !== null;
   const results = useQuery({
-    queryKey: ["suggest", query, near, category],
+    queryKey: ["suggest", query, near, category, japan],
     queryFn: async () => {
       if (!category) {
         const local = findGuide(query);
         if (local) return local;
       }
+      if (japan) return fetchSuggestions(query, near, category, true);
       return category
         ? fetchSuggestions(query, near, category)
         : fetchSuggestions(query, near);
@@ -267,7 +274,9 @@ export function SearchBox({
     // the map moved: the same question's rows stay up while the nearer ones load. New text
     // or another chip shows none, or Enter could pick a row of the old question
     placeholderData: (previous, last) =>
-      last?.queryKey[1] === query && last.queryKey[3] === category
+      last?.queryKey[1] === query &&
+      last.queryKey[3] === category &&
+      last.queryKey[4] === japan
         ? previous
         : undefined,
   });
@@ -288,7 +297,10 @@ export function SearchBox({
   const suggestions = asking
     ? [...savedRows, ...(found ?? []).filter(notSaved)]
     : [];
-  const recentRows = [...savedRows, ...recent.filter(notSaved)];
+  const recentRows = [
+    ...savedRows,
+    ...recent.filter((s) => notSaved(s) && (japan || japanIdOf(s.id) === null)),
+  ];
   const showRecent = open && !asking && recentRows.length > 0;
   const showList =
     open && asking && (found !== undefined || savedRows.length > 0);

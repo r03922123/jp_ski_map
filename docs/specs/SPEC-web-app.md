@@ -985,3 +985,5 @@ No map images or files are copied into the app.
 
 Below zoom 8, replace the crowded resort labels and camera buttons with one Hakuba Valley
 button. Pressing it returns to the valley view. Resort filters still apply on return.
+It hangs from its lower right corner, over the sea: centred, it hid the resorts of Nagano and Niigata
+([SPEC-japan-resorts](SPEC-japan-resorts.md)).

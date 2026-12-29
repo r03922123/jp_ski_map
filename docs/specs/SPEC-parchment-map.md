@@ -1,6 +1,6 @@
 # Spec: parchment-map
 
-> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (v1.4, 2026-12-29).
+> Module of [SPEC.md](SPEC.md). Depends on: snow-conditions, bus-schedules, share-cards. Status: in progress (v1.5, 2026-12-29).
 
 `/parchment`: the valley as a 2D ink map on old paper, with the same live snow as the home page.
 
@@ -89,6 +89,20 @@ work. On a phone the valley fills the frame, and a tap on a resort goes to it, a
 - The buttons that open the map are a plain form to `?open=1` until the page's script is there, so an early press isn't lost.
 - The way in is "Parchment map" on the foot of the layers panel. It is a whole page load, so no map or trip state crosses.
 
+## Every resort in Japan (v1.5)
+
+`/parchment?resort=jp:<id>` draws one resort outside the valley on a sheet of its own (`ResortSheet.tsx`); its card on the map
+links there, and the sheet links to its 3D table and to the valley's sheet. What the page promises above holds here too.
+
+- **The sheet is the resort's block** ([SPEC-japan-resorts](SPEC-japan-resorts.md), "In 3D"), as wide as the paper, always at the closest level.
+- **The slopes are inked in the browser** from the block's heights, by the same rules as the valley's (`hachures.ts` follows
+  `pipeline/src/hakuba_pipeline/parchment.py`), with a finer set near the runs once zoomed in. Nothing is stored for them.
+- **Ink is the depth here.** Nobody reports new snow for these resorts, so a resort is darker the deeper its least covered
+  area is, up to 200 cm. No report, or an old one, is pale and broken. The key says so.
+- **Not on it:** peaks, water, huts, trails, roads, buses and trips. The page says so.
+- A name in two languages is shown in the reader's. A neighbouring resort's label leads to its own sheet.
+- An id we don't have is told so, with the way to the valley's sheet.
+
 ## Weight
 
 At most 350 KB over the wire (gzip) for what is this page's own, on opening. Measured 2026-12-28 on a production build: about
@@ -100,6 +114,7 @@ are chosen.
 
 ## Checks
 
+`apps/web/tests/resort-sheet.test.tsx` and `apps/web/e2e/japan.spec.ts` (a resort's own sheet),
 `apps/web/tests/parchment.test.tsx`, `apps/web/tests/parchment-ink.test.tsx`, `apps/web/tests/parchment-trip.test.tsx` (the
 trip, with fixed API answers), `apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an emulated
 iPhone, 390 × 844, in CI's own iPhone check) and `pipeline/tests/test_parchment.py`.

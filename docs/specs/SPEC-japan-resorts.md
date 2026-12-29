@@ -1,0 +1,98 @@
+# Spec: japan-resorts
+
+> Status: current.
+> Module of [SPEC.md](SPEC.md). Depends on: place-search, snow-conditions, ski-runs. Consumed by: web-app.
+> Decision: [ADR-0014](../adr/0014-nationwide-catalogue-apart.md). Asked for by the owner on 2026-12-29.
+
+## Objective
+
+Every ski resort in Japan on the map, with search and a forecast, and its runs, lifts and reported snow where the
+sources have them. Each has its own 3D table and its own parchment sheet (asked for the same day). Hakuba Valley keeps
+everything it had. Shuttle buses, trips, the ranking, `/today` and the MCP tools stay Hakuba-only until someone asks for more.
+
+## Data
+
+`python -m hakuba_api.japan.refresh [folder]` writes both, by hand, once a season (openskidata.org allows one automated
+download a day; it is about 1 GB):
+
+- `data/japan_resorts.json`: 489 resorts in 32 prefectures, outside the ten of Hakuba Valley. A resort is a named
+  OpenSkiMap area marked operating that has a downhill run or a lift on the map, or that Weathernews lists.
+- `data/japan_ski_lines/<JP-xx>.json`: their runs and lifts, by prefecture. The web app loads a prefecture when it is in view.
+
+**The count is OpenSkiMap's, not the industry's.** About 417 resorts ran in 2025. OpenSkiMap also has small municipal
+hills, lists some linked areas one by one (Mitsumata, Kagura and Tashiro), and may still call a closed hill operating.
+
+A Weathernews spot goes to the nearest area within 2.5 km: 365 spots, 362 resorts. Only the spot's id is kept. The other
+127 resorts have no report. Ids stay the same between refreshes (matched by OpenSkiMap id), so links keep working.
+The validator checks ids, names, that each place is in Japan, and that every line belongs to a resort.
+
+## Interface
+
+| Endpoint | Gives |
+|---|---|
+| `GET /api/japan/resorts` | the catalogue |
+| `GET /api/japan/ski-lines/{JP-xx}` | runs and lifts of a prefecture |
+| `GET /api/japan/snow` | reported depth and how much is open, per Weathernews spot, from one request to its list |
+| `GET /api/japan/resorts/{id}/forecast` | ski days, built as for Hakuba from Weathernews and Open-Meteo |
+| `GET /api/places/suggest?japan=true` | search with these resorts in it ([SPEC-place-search](SPEC-place-search.md) v1.19) |
+
+In search results and map dots their ids start with `jp:`. The page's link is `?jp=<id>`, without it.
+
+## Behaviour
+
+- **All of them on the flat map.** A button beside the table's shows all Japan, and leads back when the map is away from Hakuba. On the
+  3D table of a small phone (under 400 × 640) it is hidden: there is no room beside "Search · Today".
+- **Dots:** blue when some runs are open, grey when none are, hollow when nobody says. Names and depths appear as they fit.
+  Below zoom 8 Hakuba is one button ([SPEC-web-app](SPEC-web-app.md) v1.52). Runs and lifts are drawn from zoom 10.
+- **A card** has what is open, the reported depth (a span when the areas differ) with its source and time, each area, the
+  forecast, heights, lifts and runs, and links to the resort's site and Google Maps.
+- **Unknown is said, never guessed.** No report is "Not known if open" and "—", not closed and not 0 cm. A failed source
+  is named as failed and leaves the rest of the card.
+- **No trips.** The From and To boxes neither offer nor ask for these resorts.
+
+## In 3D
+
+The 3D table shows one block of terrain: Hakuba's, or one resort's elsewhere. "See it in 3D" on a card puts the resort on it, and
+a resort opened while the table is up stays there. "Flat map" leads back to its card, and Hakuba's button to the valley.
+The link is `?view=table&jp=<id>`.
+
+- **A block has Hakuba's proportions** at another place and size (3.6 to 14 km wide, 1.7 times the runs and lifts, wider for
+  a steep mountain). So the table's frame, light and camera are Hakuba's, moved and scaled: `apps/web/src/lib/block.ts`,
+  `block-stage.ts` and `use-japan-table.ts`. Heights count from the block's floor.
+- **Files:** `python -m hakuba_pipeline.resort_blocks` (`pipeline/`, 6 minutes on 4 cores, 56 source files downloaded by hand)
+  writes two pictures a resort to `apps/web/public/map/resorts/v1/`: heights 30 m apart in whole metres, and the
+  shaded ground at 15 m. All 489 are 25 MB, about 50 KB a resort, loaded when that resort is opened. They are **not in the offline pack**.
+  `apps/web/src/lib/resort-blocks.json` says where each block lies (12 KB gzip, loaded with the first one).
+- **On it:** the names and reported depths of every resort on the block, their runs and lifts, a beam as high as the lowest
+  depth a resort reports, the sun, and this hour's snowfall from the forecast. No wind streaks: the forecast has no wind direction. No
+  projections, shuttles, live cameras or "now" line: those are the valley's.
+- **Without its file** (offline, or a failed load) the resort is on the flat map, with its card.
+
+## On parchment
+
+`/parchment?resort=jp:<id>` is one resort's own sheet, with its slopes, runs and lifts:
+[SPEC-parchment-map](SPEC-parchment-map.md), "Every resort in Japan".
+
+## Acceptance criteria
+
+- [x] Searching "niseko" gives Niseko United; its card opens on the flat map, and its link opens the same card.
+- [x] With all Japan in view, each resort is a dot; a tap opens the nearest one.
+- [x] A resort without a report shows no depth and no open or closed claim.
+- [x] The evals, the MCP tools and the From and To boxes get the answers they got before.
+- [x] No test calls a live source.
+- [x] Every resort has a block with its own point on it, and the files, the index and the catalogue name the same resorts.
+- [x] A card leads to the resort's 3D table and parchment sheet, and back, on desktop and phone.
+
+## Known limits
+
+- The forecast needs the resort's mapped heights for Open-Meteo. Without them only Weathernews answers, if it lists the resort.
+- Snow surface (SURF&SNOW) and lift-by-lift status aren't read. The flat map's relief shading covers Hakuba only.
+- The dots can't be reached by keyboard; search finds the same resorts.
+- After a refresh of the catalogue the blocks are built again; a changed file needs a new version (`v1`) in its address.
+- The source's heights are 30 m apart and include trees and buildings: a small hill looks rough, and Sayama's indoor slope is not there.
+- These resorts can't be saved, and aren't in the offline pack.
+
+## Boundaries
+
+- Ask first: trips or buses outside Hakuba, another snow source, a refresh on a schedule.
+- Never: add these resorts to `data/resorts.json`, or copy Weathernews' texts.

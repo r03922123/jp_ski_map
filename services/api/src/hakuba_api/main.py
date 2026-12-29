@@ -13,6 +13,7 @@ from hakuba_api.bus.router import router as bus_router
 from hakuba_api.catalog import router as catalog_router
 from hakuba_api.common import Coord, UpstreamBusyError, UpstreamError
 from hakuba_api.contract import Contract, ErrorCode, Health, current_contract, current_health
+from hakuba_api.japan.router import router as japan_router
 from hakuba_api.places.cascade import semantic_url
 from hakuba_api.places.router import router as places_router
 from hakuba_api.places.suggest import load_index
@@ -95,6 +96,7 @@ app.include_router(bus_router)
 app.include_router(journeys_router)
 app.include_router(skiruns_router)
 app.include_router(terrain_router)
+app.include_router(japan_router)
 
 
 @app.middleware("http")

@@ -14,6 +14,7 @@ import {
   ALT_HIT_LAYER,
   AlternateRoutes,
 } from "@/components/map/AlternateRoutes";
+import { BlockLabels } from "@/components/map/BlockLabels";
 import {
   BUS_STOP_HIT_LAYER,
   BusLinesLayer,
@@ -25,6 +26,10 @@ import {
   RideLine,
   RideStops,
 } from "@/components/map/BusRide";
+import {
+  JAPAN_HIT_LAYER,
+  JapanResortsLayer,
+} from "@/components/map/JapanResortsLayer";
 import { LiveCamMarkers } from "@/components/map/LiveCamMarkers";
 import { LODGING_LAYER, LodgingLayer } from "@/components/map/LodgingLayer";
 import { ProjectionLayers } from "@/components/map/ProjectionLayers";
@@ -32,6 +37,7 @@ import { ResortMarkers } from "@/components/map/ResortMarkers";
 import { RouteLabels } from "@/components/map/RouteLabels";
 import { SavedMarkers } from "@/components/map/SavedMarkers";
 import {
+  JAPAN_SKI_HIT_LAYER,
   SKI_HIT_LAYER,
   type SkiLine,
   SkiLinesLayer,
@@ -52,9 +58,11 @@ import type {
   Route,
   WeatherSnapshot,
 } from "@/lib/api";
+import { addGround } from "@/lib/block-tiles";
 import { watchContext } from "@/lib/context-loss";
 import { ICONS, type Pose } from "@/lib/game/sprites";
 import { useI18n } from "@/lib/i18n";
+import { FAR_ZOOM } from "@/lib/japan";
 import { type CameraMemory, NOTHING_SERVED } from "@/lib/map-camera";
 import {
   BASE_SOURCE,
@@ -76,6 +84,8 @@ import type { ResortSnow } from "@/lib/snow-contract";
 import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import type { Sun } from "@/lib/table-light/now";
 import { useCompactCredits } from "@/lib/use-compact-credits";
+import type { JapanOnMap } from "@/lib/use-japan";
+import type { JapanTable } from "@/lib/use-japan-table";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
@@ -84,6 +94,7 @@ import { useTableStage } from "@/lib/use-table-stage";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
 addPmtiles();
+addGround();
 
 /** From the base map's first tile, how long to wait for the rest before showing it. */
 /** the same each time, so that nothing is made anew for it */
@@ -215,6 +226,14 @@ type MapViewProps = {
   region?: Region | null;
   /** how often a region was left for the whole valley */
   valleyAsked?: number;
+  /** the resorts outside the valley, on the flat map (SPEC-japan-resorts) */
+  japan?: JapanOnMap | null;
+  /** one of them on the table instead of the valley (SPEC-japan-resorts "In 3D") */
+  elsewhere?: JapanTable | null;
+  /** how often all Japan was asked for */
+  japanAsked?: number;
+  /** A tap on a resort's dot, by its place id. */
+  onSelectDot?: (id: string) => void;
   /** Nothing is picked: on the table, the camera shows the whole valley. */
   atHome?: boolean;
 };
@@ -353,6 +372,10 @@ function OneMap({
   atHome = false,
   region = null,
   valleyAsked = 0,
+  japan = null,
+  elsewhere = null,
+  japanAsked = 0,
+  onSelectDot,
   projection = null,
   snowAhead = null,
   projectionNamed = false,
@@ -391,6 +414,7 @@ function OneMap({
     onSelectSkiLine,
     onChooseSkiLine,
     onSelectBusStop,
+    onSelectDot,
   });
 
   // Fit the whole route set once per new search or picked option, clear of the directions
@@ -579,16 +603,21 @@ function OneMap({
         ? { key: `${mapWidth}/${across}`, across }
         : null,
     valley: valleyAsked > 0 ? { key: `${valleyAsked}`, across } : null,
+    japan: japanAsked > 0 ? { key: `${japanAsked}` } : null,
   });
-  useTableStage(mapRef, { styleReady, on: table, look: tableLook });
+  useTableStage(mapRef, {
+    styleReady,
+    on: table,
+    look: tableLook,
+    block: elsewhere?.ground.block ?? null,
+  });
 
   const active = routes[activeRoute] ?? null;
 
   const visibleIds =
     showBusLines && routeFilter && !shownResortIds ? [] : shownResortIds;
-  const countryZoom = 8;
   function reportView(map: MapLibreMap) {
-    setFarOut(map.getZoom() < countryZoom);
+    setFarOut(map.getZoom() < FAR_ZOOM);
     const b = map.getBounds();
     onViewChange?.({
       bbox: {
@@ -632,6 +661,8 @@ function OneMap({
         SKI_HIT_LAYER,
         // only while drawn: MapLibre complains about a layer that isn't there
         ...(showBusLines ? [BUS_STOP_HIT_LAYER] : []),
+        ...(japan ? [JAPAN_HIT_LAYER] : []),
+        ...(japan || elsewhere ? [JAPAN_SKI_HIT_LAYER] : []),
       ]}
       onLoad={(e) => {
         // e2e checks what is actually drawn (layer order, rendered stop dots)
@@ -677,7 +708,7 @@ function OneMap({
           gestures.endHold(); // nor a long-press: turning the phone drops no pin
         }
       }}
-      onZoom={(e) => setFarOut(e.viewState.zoom < countryZoom)}
+      onZoom={(e) => setFarOut(e.viewState.zoom < FAR_ZOOM)}
       onMoveEnd={(e: ViewStateChangeEvent) => reportView(e.target)}
       onStyleData={(e) => {
         keepRouteLayerOrder(e.target);
@@ -781,13 +812,27 @@ function OneMap({
       {/* these go under the lodging pins, which must be on the map first */}
       {pinsReady && (
         <SkiLinesLayer
-          visible={showSkiLines}
+          visible={showSkiLines && !elsewhere}
           selectedId={card?.kind === "line" ? card.id : null}
           selectedResortId={
             card?.kind === "resort" && !(table && region) ? card.id : null
           }
           regionId={(table && region?.resortId) || null}
         />
+      )}
+      {japan && pinsReady && (
+        <>
+          <SkiLinesLayer
+            japan={japan.lines}
+            visible={showSkiLines}
+            selectedId={card?.kind === "line" ? card.id : null}
+            selectedResortId={card?.kind === "japan" ? card.id : null}
+          />
+          <JapanResortsLayer
+            dots={japan.dots}
+            selectedId={card?.kind === "japan" ? `jp:${card.id}` : null}
+          />
+        </>
       )}
       {pinsReady && styleReady && (
         <ProjectionLayers
@@ -799,7 +844,37 @@ function OneMap({
           hour={sunHour}
         />
       )}
-      {table && pinsReady && styleReady && (
+      {elsewhere && pinsReady && (
+        <SkiLinesLayer
+          japan={elsewhere.lines}
+          visible={showSkiLines}
+          selectedId={card?.kind === "line" ? card.id : null}
+          regionId={elsewhere.id}
+        />
+      )}
+      {table && elsewhere && pinsReady && styleReady && (
+        <TableLight
+          key={elsewhere.id}
+          mapRef={mapRef}
+          ground={elsewhere.ground}
+          name={elsewhere.name}
+          resorts={elsewhere.resorts}
+          snowByResort={elsewhere.snow}
+          sun={elsewhere.sun}
+          sunHours={elsewhere.sunHours}
+          weather={elsewhere.weather}
+          projection={null}
+          selectedId={`jp:${elsewhere.id}`}
+        />
+      )}
+      {elsewhere && (
+        <BlockLabels
+          labels={elsewhere.labels}
+          openId={card?.kind === "japan" ? card.id : null}
+          onSelect={(id) => onSelectDot?.(`jp:${id}`)}
+        />
+      )}
+      {table && !elsewhere && pinsReady && styleReady && (
         <TableLight
           mapRef={mapRef}
           resorts={resorts}
@@ -831,7 +906,8 @@ function OneMap({
           <Marker
             latitude={HAKUBA_VIEW.latitude}
             longitude={HAKUBA_VIEW.longitude}
-            anchor="center"
+            // over the sea: centred, it hid the resorts of Nagano and Niigata
+            anchor="bottom-right"
             style={{ zIndex: 5 }}
           >
             <button
@@ -854,7 +930,7 @@ function OneMap({
           </Marker>
         )}
       <ResortMarkers
-        resorts={farOut ? [] : resorts}
+        resorts={farOut || elsewhere ? [] : resorts}
         shownResortIds={visibleIds}
         selectedResortId={selectedResortId}
         openResortId={card?.kind === "resort" ? card.id : null}
@@ -870,7 +946,7 @@ function OneMap({
       />
       <LiveCamMarkers
         resorts={resorts}
-        visible={showCams && !farOut}
+        visible={showCams && !farOut && !elsewhere}
         selectedResortId={selectedResortId}
         piloting={piloting}
         onSelectCam={(id) => onSelectCam?.(id)}

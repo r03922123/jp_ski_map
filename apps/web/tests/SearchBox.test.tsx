@@ -897,3 +897,52 @@ describe("SearchBox with the categories in its panel (v1.38)", () => {
     }
   });
 });
+
+describe("resorts outside the valley (SPEC-japan-resorts)", () => {
+  const niseko: Suggestion = {
+    id: "jp:niseko-united",
+    kind: "resort",
+    name: "Niseko United",
+    nameJa: "ニセコユナイテッド",
+    coord: { lat: 42.86, lng: 140.7 },
+    detail: "Ski resort · Hokkaido",
+    match: [0, 6],
+    source: "index",
+  };
+  const box = (japan: boolean) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <SearchBox onSelect={() => {}} near={NEAR} japan={japan} />
+    </QueryClientProvider>
+  );
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
+
+  it("a box that starts or ends a trip neither asks for them nor offers a recent one", async () => {
+    rememberRecent(niseko);
+    rememberRecent(tokyuStop);
+    const ask = vi.spyOn(api, "fetchSuggestions").mockResolvedValue([]);
+    const { unmount } = render(box(false));
+    fireEvent.focus(screen.getByRole("combobox"));
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "niseko" },
+    });
+    await waitFor(() => expect(ask).toHaveBeenCalledWith("niseko", NEAR));
+    unmount();
+
+    render(box(true));
+    fireEvent.focus(screen.getByRole("combobox"));
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "niseko" },
+    });
+    await waitFor(() =>
+      expect(ask).toHaveBeenCalledWith("niseko", NEAR, null, true),
+    );
+  });
+
+  it("names the prefecture in Japanese too", () => {
+    for (const en of ["Hokkaido", "Nagano", "Kumamoto"])
+      expect(ja.placeTypes[en], en).toMatch(/[道県]$/);
+  });
+});

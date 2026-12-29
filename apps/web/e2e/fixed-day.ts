@@ -143,6 +143,8 @@ export async function fixDay(page: Page) {
   await page.clock.setFixedTime(new Date(NOW));
   const answers: [string, unknown][] = [
     ["**/api/snow/resorts", snow],
+    // the resorts outside the valley (e2e/japan.spec.ts has its own)
+    ["**/api/japan/snow", { source: "Weathernews", asOf: AS_OF, resorts: [] }],
     ["**/api/snow/ski-days", skiDays],
     ["**/api/weather", weather],
     ["**/api/bus/options?*", buses],

@@ -131,12 +131,14 @@ const InkResort = memo(function InkResort({
   ink,
   level,
   px,
+  unitM,
 }: {
   id: string;
   lines: InkLine[];
   ink: SnowInk;
   level: Level;
   px: number;
+  unitM: number;
 }) {
   const runs = lines
     .filter((s) => s.kind === "run")
@@ -147,7 +149,7 @@ const InkResort = memo(function InkResort({
   const far = level === "valley";
   const dash = ghost ? `${3 * px} ${2.6 * px}` : undefined;
   // a run is some 30 m wide: that, or as wide as it takes to see it
-  const wide = far ? 0 : Math.max(2 * px, 2.4);
+  const wide = far ? 0 : Math.max(2 * px, 24 / unitM);
   return (
     <g
       data-ink-resort={id}
@@ -160,7 +162,12 @@ const InkResort = memo(function InkResort({
         // a wash that fades out to its edge
         <g stroke="#24170b" opacity={0.12 + 0.88 * ink.tone}>
           {[48, 42, 36, 30, 24, 18, 12, 6].map((w) => (
-            <path key={w} d={runs} strokeWidth={w} opacity={0.1} />
+            <path
+              key={w}
+              d={runs}
+              strokeWidth={(w * 10) / unitM}
+              opacity={0.1}
+            />
           ))}
         </g>
       )}
@@ -237,11 +244,14 @@ export const InkSki = memo(function InkSki({
   inkByResort,
   level,
   px,
+  unitM = 10,
 }: {
   ski: Map<string, InkLine[]>;
   inkByResort: Map<string, SnowInk>;
   level: Level;
   px: number;
+  /** the ground under one unit of the sheet, m */
+  unitM?: number;
 }) {
   return [...ski].map(([id, lines]) => (
     <InkResort
@@ -251,6 +261,7 @@ export const InkSki = memo(function InkSki({
       ink={inkByResort.get(id) ?? NO_INK}
       level={level}
       px={px}
+      unitM={unitM}
     />
   ));
 });

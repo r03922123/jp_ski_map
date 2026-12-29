@@ -44,6 +44,7 @@ const h = vi.hoisted(() => {
       fitBounds: vi.fn(),
       flyTo: vi.fn(),
       getZoom: () => 14,
+      getCenter: () => ({ lng: 137.85, lat: 36.69 }),
       getPitch: () => 0,
       getBearing: () => 0,
       project: () => s.projected,
@@ -621,6 +622,37 @@ describe("MapView touch: a tap looks, a long-press drops a pin", () => {
     act(() => click([LIFT]));
     act(() => vi.advanceTimersByTime(400));
     expect(line).not.toHaveBeenCalled();
+    expect(pick).toHaveBeenCalledWith(at);
+  });
+
+  // SPEC-japan-resorts: at a country's scale the finger-sized targets overlap
+  it("a tap on resort dots opens the nearest one; an open stop box takes the point", () => {
+    const DOT = (id: string, x: number) => ({
+      layer: { id: "japan-resorts-hit" },
+      geometry: { type: "Point", coordinates: [x, 100] },
+      properties: { id },
+    });
+    const dots = [DOT("jp:far", 90), DOT("jp:near", 104), DOT("jp:mid", 107)];
+    const event = {
+      features: dots,
+      lngLat: at,
+      point: { x: 100, y: 100 },
+      target: { project: ([x, y]: [number, number]) => ({ x, y }) },
+      originalEvent: { detail: 1 },
+    };
+    const pick = vi.fn();
+    const drop = vi.fn();
+    const dot = vi.fn();
+    const props = { onDropPin: drop, onSelectDot: dot };
+    const { rerender } = render(view(null, pick, {}, props));
+    act(() => h.props.onClick(event));
+    act(() => vi.advanceTimersByTime(400));
+    expect(dot).toHaveBeenCalledWith("jp:near");
+    expect(drop).not.toHaveBeenCalled();
+    rerender(view(null, pick, {}, { ...props, placingStop: true }));
+    act(() => h.props.onClick(event));
+    act(() => vi.advanceTimersByTime(400));
+    expect(dot).toHaveBeenCalledTimes(1);
     expect(pick).toHaveBeenCalledWith(at);
   });
 

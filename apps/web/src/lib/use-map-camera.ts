@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
+import { JAPAN_BOUNDS } from "@/lib/japan";
 import {
   type CameraCommand,
   type CameraMemory,
@@ -168,7 +169,7 @@ function showValley(
     map.easeTo({
       ...to,
       padding,
-      duration: prefersReducedMotion() ? 0 : 900,
+      duration: prefersReducedMotion() || isFar(map, to.center) ? 0 : 900,
     });
     return;
   }
@@ -180,6 +181,12 @@ function showValley(
   entry.current = () =>
     map.easeTo({ ...to, padding, duration: ENTRY_MS, easing: easeInOut });
 }
+
+const FAR_DEG = 0.5;
+const isFar = (map: MapRef, [lng, lat]: LngLat) => {
+  const at = map.getCenter();
+  return Math.hypot(at.lng - lng, at.lat - lat) > FAR_DEG;
+};
 
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -270,6 +277,7 @@ function run(
               spots: move.spots ?? [],
               bearing: map.getBearing(),
             },
+            ...(move.region?.maxZoom && { maxZoom: move.region.maxZoom }),
             ...(!move.region && {
               maxZoom: LINE_MAX_ZOOM,
               ground: (at) => {
@@ -280,7 +288,8 @@ function run(
             }),
           }),
           padding,
-          duration: ms(1400),
+          // from one end of Japan to the other there is no ground to fly over
+          duration: isFar(map, move.bounds[0]) ? 0 : ms(1400),
           easing: easeInOut,
         });
         return;
@@ -291,8 +300,17 @@ function run(
         absolutePadding: true,
         maxZoom: LINE_MAX_ZOOM,
         // the view navigation leaves is tilted
-        ...(table ? stand : { pitch: 0 }),
+        ...(table || move.north ? stand : { pitch: 0 }),
         duration: ms(table ? 1400 : 600),
+      });
+      return;
+    case "japan":
+      map.fitBounds(JAPAN_BOUNDS, {
+        // measured: a phone's sheet of today's snow is higher than a route's
+        padding: cardPaddingOf(map),
+        absolutePadding: true,
+        ...stand,
+        duration: ms(1400),
       });
       return;
     case "follow": {

@@ -61,7 +61,7 @@ git_q() { git -C "$REPO" -c user.name=test -c user.email=test@example.invalid -c
 new_repo() {
   rm -rf "$REPO"
   mkdir -p "$REPO/scripts" "$REPO/data/bus/timetables/2025-26" "$REPO/data/bus/raw" \
-    "$REPO/data/bus/estimates/2025-26" "$REPO/data/bus/shapes" \
+    "$REPO/data/bus/estimates/2025-26" "$REPO/data/bus/shapes" "$REPO/data/japan_ski_lines" \
     "$REPO/infra/valhalla/custom_files/hakuba" "$REPO/.vercel" "$REPO/services/api" "$REPO/.ux-evidence" "$REPO/.run"
   cp "$HERE/deploy-vercel.sh" "$HERE/promote-vercel.sh" "$HERE/rollback-vercel.sh" "$REPO/scripts/"
   # Stub: the real one downloads a wheel. Writes what the real one would and fails on VENDOR_STUB_EXIT.
@@ -70,6 +70,7 @@ new_repo() {
     'sys.exit(int(os.environ.get("VENDOR_STUB_EXIT", 0)))' >"$REPO/scripts/vendor_valhalla.py"
   for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json bus/footpaths.json walk_pace.json lodging_osm.json lodging_overture.json \
     lodging_readings.json lodging_aliases.json ski_lines.json bus/stop_evidence.json \
+    japan_resorts.json japan_ski_lines/JP-01.json \
     bus/timetables/2025-26/line-a.json bus/estimates/2025-26/line-a.json bus/shapes/2025-26.geojson; do
     echo '[]' >"$REPO/data/$f"
   done
@@ -145,6 +146,7 @@ expect_args "deploy --environment preview"
 grep -q "$(git_q rev-parse HEAD)" "$OUT" || fail "commit not printed"
 for f in resorts.json bus_stops.json bus/sources.json bus/service_exceptions.json bus/footpaths.json walk_pace.json lodging_osm.json lodging_overture.json \
   lodging_readings.json lodging_aliases.json ski_lines.json \
+  japan_resorts.json japan_ski_lines/JP-01.json \
   bus/timetables/2025-26/line-a.json; do
   uploaded "services/api/data/$f" || fail "not uploaded: services/api/data/$f"
 done
@@ -186,7 +188,8 @@ deploy --prod extra
 expect_stop "extra argument" "usage:"
 
 for item in resorts.json bus_stops.json bus/timetables bus/sources.json bus/service_exceptions.json bus/footpaths.json walk_pace.json lodging_osm.json \
-  lodging_overture.json lodging_readings.json lodging_aliases.json ski_lines.json; do
+  lodging_overture.json lodging_readings.json lodging_aliases.json ski_lines.json \
+  japan_resorts.json japan_ski_lines; do
   new_repo
   rm -rf "${REPO:?}/data/$item"
   commit_all

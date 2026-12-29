@@ -68,16 +68,19 @@ export function orbitSpots(
 }
 
 const [SHEET_W, SHEET_H, ROW] = [1024, 512, 64];
-const LINES = [
-  "TERRAIN SURVEY   HAKUBA VALLEY",
+/** The widest name that fits the edge. */
+const NAME_LONG = 33;
+const linesOf = (name: string, real: (m: number) => number) => [
+  [`TERRAIN SURVEY   ${name}`, name].find((l) => l.length <= NAME_LONG) ??
+    "TERRAIN SURVEY",
   "COPERNICUS DEM 30 M   HEIGHT x1.5",
   "N",
   "E",
   "S",
   "W",
-  `${SURVEY_M[1]} M`,
-  `${SURVEY_M[0]} M`,
-] as const;
+  `${Math.round(real(SURVEY_M[1]))} M`,
+  `${Math.round(real(SURVEY_M[0]))} M`,
+];
 const LETTERS_FROM = 2;
 /** The bearings the compass says in figures, in the two rows of S and W. */
 const BEARINGS = [30, 60, 120, 150, 210, 240, 300, 330] as const;
@@ -87,7 +90,11 @@ const bearingAt = (i: number) => [
 ];
 
 /** The print as a picture; null where a page may not draw one. */
-export function drawPrint(): HTMLCanvasElement | null {
+export function drawPrint(
+  name: string,
+  /** the height above the sea that a height of the model stands for */
+  real: (m: number) => number,
+): HTMLCanvasElement | null {
   const sheet = document.createElement("canvas");
   sheet.width = SHEET_W;
   sheet.height = SHEET_H;
@@ -98,7 +105,7 @@ export function drawPrint(): HTMLCanvasElement | null {
   g.fillStyle = "#fff";
   g.textBaseline = "middle";
   g.font = "600 40px ui-monospace, Menlo, Consolas, monospace";
-  LINES.forEach((line, i) => {
+  linesOf(name.toUpperCase(), real).forEach((line, i) => {
     g.fillText(line, 8, ROW * (i + 0.5));
   });
   BEARINGS.forEach((deg, i) => {

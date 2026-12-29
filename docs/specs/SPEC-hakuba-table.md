@@ -6,6 +6,9 @@
 The whole valley as one model on a table: a bounded block of terrain the skier walks around while planning. Only the
 look and the camera change; every number still comes from the API and stays on a solid card.
 
+Since 2026-12-29 the table can also show one resort's block elsewhere in Japan: [SPEC-japan-resorts](SPEC-japan-resorts.md), "In 3D".
+The tickets below are about the valley's block.
+
 ## Tickets
 
 | Ticket | What | Done when |

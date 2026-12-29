@@ -126,7 +126,8 @@ export interface paths {
          *
          *     `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
          *     place; with an empty `q` it lists the nearest ones to `near`, on foot.
-         *     `distanceKind` says when a distance is only a straight line.
+         *     `distanceKind` says when a distance is only a straight line. `japan` adds the ski resorts
+         *     outside Hakuba Valley.
          */
         get: operations["suggest_places_api_places_suggest_get"];
         put?: never;
@@ -517,6 +518,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/japan/resorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Japan Resorts
+         * @description Every operating ski resort in Japan outside Hakuba Valley (SPEC-japan-resorts).
+         */
+        get: operations["japan_resorts_api_japan_resorts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/japan/ski-lines/{prefecture}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Japan Ski Lines
+         * @description The runs and lifts of one prefecture (`JP-01`), as GeoJSON. By prefecture, because the
+         *     whole country in one answer is 4.4 MB and Vercel cuts off at 4.5.
+         */
+        get: operations["japan_ski_lines_api_japan_ski_lines__prefecture__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/japan/snow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Japan Snow
+         * @description Reported depth and status of every resort on Weathernews' list.
+         */
+        get: operations["japan_snow_api_japan_snow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/japan/resorts/{resort_id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Japan Forecast
+         * @description The three ski days and the next 24 hours of one resort, asked for when it is opened.
+         */
+        get: operations["japan_forecast_api_japan_resorts__resort_id__forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -592,6 +674,17 @@ export interface components {
             coord: components["schemas"]["Coord"];
             /** Coordsource */
             coordSource: string;
+        };
+        /** Bounds */
+        Bounds: {
+            /** South */
+            south: number;
+            /** West */
+            west: number;
+            /** North */
+            north: number;
+            /** East */
+            east: number;
         };
         /** Brief */
         Brief: {
@@ -904,6 +997,56 @@ export interface components {
             /** Weathercode */
             weatherCode: number | null;
             sun: components["schemas"]["Sun"];
+        };
+        /**
+         * JapanResort
+         * @description Unknown values are None or empty, never guessed.
+         */
+        JapanResort: {
+            /** Id */
+            id: string;
+            name: components["schemas"]["LocalizedName"];
+            prefecture: components["schemas"]["Prefecture"];
+            coord: components["schemas"]["Coord"];
+            /** Coordsource */
+            coordSource: string;
+            bounds: components["schemas"]["Bounds"] | null;
+            /** Website */
+            website: string | null;
+            /** Baseelevationm */
+            baseElevationM: number | null;
+            /** Topelevationm */
+            topElevationM: number | null;
+            /** Lifts */
+            lifts: {
+                [key: string]: number;
+            };
+            /** Runs */
+            runs: number;
+            /** Runkm */
+            runKm: {
+                [key: string]: number;
+            };
+            /** Spots */
+            spots: components["schemas"]["Spot"][];
+            /** Openskimapid */
+            openskimapId: string;
+        };
+        /**
+         * JapanSnow
+         * @description What each listed resort reports. A resort that isn't here isn't on Weathernews' list:
+         *     whether it is open is not known.
+         */
+        JapanSnow: {
+            /** Source */
+            source: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Resorts */
+            resorts: components["schemas"]["ResortReport"][];
         };
         /** JourneyResult */
         JourneyResult: {
@@ -1336,6 +1479,12 @@ export interface components {
                 number
             ][][];
         };
+        /** Prefecture */
+        Prefecture: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["LocalizedName"];
+        };
         /**
          * Profile
          * @description A run's height every `resolution_m` along it on the ground, top to end (v1.4).
@@ -1527,6 +1676,13 @@ export interface components {
             resortId: string;
             /** Options */
             options: components["schemas"]["BusOption"][];
+        };
+        /** ResortReport */
+        ResortReport: {
+            /** Resortid */
+            resortId: string;
+            /** Spots */
+            spots: components["schemas"]["SpotSnow"][];
         };
         /** ResortSkiDays */
         ResortSkiDays: {
@@ -1907,6 +2063,24 @@ export interface components {
             partitionVersion: number | null;
             /** Frozen */
             frozen: boolean | null;
+        };
+        /**
+         * Spot
+         * @description One entry of Weathernews' ski list: a resort can hold several (Niseko United: four).
+         */
+        Spot: {
+            /** Id */
+            id: string;
+            name?: components["schemas"]["LocalizedName"] | null;
+        };
+        /** SpotSnow */
+        SpotSnow: {
+            /** Spotid */
+            spotId: string;
+            /** Status */
+            status: ("open" | "mostly_open" | "partly_open" | "closed" | "before_opening" | "season_over") | null;
+            /** Depthcm */
+            depthCm: number | null;
         };
         /** Step */
         Step: {
@@ -2361,6 +2535,7 @@ export interface operations {
                 near?: string;
                 limit?: number;
                 category?: ("resorts" | "stops" | "food" | "stays" | "onsen") | null;
+                japan?: boolean;
             };
             header?: never;
             path?: never;
@@ -2951,6 +3126,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ElevationProfile"][];
+                };
+            };
+        };
+    };
+    japan_resorts_api_japan_resorts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JapanResort"][];
+                };
+            };
+        };
+    };
+    japan_ski_lines_api_japan_ski_lines__prefecture__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prefecture: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkiLines"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    japan_snow_api_japan_snow_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JapanSnow"];
+                };
+            };
+        };
+    };
+    japan_forecast_api_japan_resorts__resort_id__forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResortSkiDays"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -61,7 +61,7 @@ How ADR-0003 applies in five cases (settled 2026-11-06). Rules 1–3 settle case
 - [ ] Every stat has a `statsSource`. Unknown stats are `null`, not guessed. For `nightSkiing` and `dayTicketJpy`, a value needs the resort's or its operator's own page that states it; for `dayTicketJpy`, that page and its basis go in `statsSource` as ADR-0003 and the five cases under Data say.
 
 ## Boundaries
-- Ask first: adding resorts outside Hakuba Valley.
+- Resorts outside Hakuba Valley don't belong in `resorts.json`: they are in a catalogue of their own ([SPEC-japan-resorts](SPEC-japan-resorts.md), 2026-12-29). Ask first before moving one here.
 - Never: invent stats or coordinates. Use `null` and list them under Open Questions.
 
 ## Open Questions

@@ -2,6 +2,7 @@
 
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Callable
 
 from pydantic import ValidationError
 
@@ -17,6 +18,12 @@ from hakuba_api.bus.models import (
 from hakuba_api.bus.service_map import build, coverage_gaps, errors_in, load_exceptions, service_of
 from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.common import Coord, data_dir, in_hakuba
+from hakuba_api.japan.catalog import (
+    JAPAN_BBOX,
+    JapanResort,
+    load_japan_lines,
+    load_japan_resorts,
+)
 from hakuba_api.places.lodging import (
     AliasesFile,
     Place,
@@ -108,8 +115,57 @@ def validate_extras(
     return errors
 
 
-def validate_ski_lines(lines: SkiLines, resort_ids: list[str]) -> list[str]:
+def in_japan(c: Coord) -> bool:
+    b = JAPAN_BBOX
+    return b["south"] <= c.lat <= b["north"] and b["west"] <= c.lng <= b["east"]
+
+
+def validate_ski_lines(
+    lines: SkiLines, resort_ids: list[str], inside: Callable[[Coord], bool] = in_hakuba
+) -> list[str]:
     """Rules Pydantic can't express (it already checks the difficulty and lift-type enums)."""
+    errors = _line_errors(lines, resort_ids, inside)
+    with_lift = {f.properties.resort_id for f in lines.features if f.properties.kind == "lift"}
+    errors += [f"ski_lines.json: {r} has no lift" for r in resort_ids if r not in with_lift]
+    return errors
+
+
+def validate_japan(resorts: list[JapanResort], lines: dict[str, SkiLines]) -> list[str]:
+    """The nationwide catalogue and its lines by prefecture (SPEC-japan-resorts). A resort may
+    have no lift: many small hills aren't mapped yet."""
+    errors: list[str] = []
+    for what, values in (
+        ("id", [r.id for r in resorts]),
+        ("OpenSkiMap id", [r.openskimap_id for r in resorts]),
+        ("spot", [s.id for r in resorts for s in r.spots]),
+    ):
+        errors += [f"japan: duplicate {what} {v}" for v, n in Counter(values).items() if n > 1]
+    if shared := {r.id for r in resorts} & {r.id for r in load_resorts()}:
+        errors.append(f"japan: ids of Hakuba resorts: {sorted(shared)}")
+    mapped = Counter(
+        (f.properties.resort_id, f.properties.kind) for ls in lines.values() for f in ls.features
+    )
+    for r in resorts:
+        if not r.name.en.strip() or not r.name.ja.strip():
+            errors.append(f"japan: {r.id} lacks a name")
+        if not in_japan(r.coord):
+            errors.append(f"japan: {r.id} is outside Japan")
+        low, high = r.base_elevation_m, r.top_elevation_m
+        if low is not None and high is not None and low > high:
+            errors.append(f"japan: {r.id} has its base above its top")
+        if (r.runs, sum(r.lifts.values())) != (mapped[r.id, "run"], mapped[r.id, "lift"]):
+            errors.append(f"japan: {r.id} counts other runs or lifts than its lines hold")
+        if not r.spots and not r.runs and not r.lifts:
+            errors.append(f"japan: {r.id} is only a pin: no spot, run or lift")
+    for code, ls in lines.items():
+        here = [r.id for r in resorts if r.prefecture.code == code]
+        errors += [f"{code}: {e}" for e in _line_errors(ls, here, in_japan)]
+    return errors
+
+
+def _line_errors(
+    lines: SkiLines, resort_ids: list[str], inside: Callable[[Coord], bool]
+) -> list[str]:
     errors: list[str] = []
     for line_id, n in Counter(f.properties.id for f in lines.features).items():
         if n > 1:
@@ -127,8 +183,8 @@ def validate_ski_lines(lines: SkiLines, resort_ids: list[str]) -> list[str]:
                 errors.append(
                     f"ski_lines.json: {p.id} has a ring that is not closed with >= 4 points"
                 )
-        if not all(in_hakuba(Coord(lat=lat, lng=lng)) for ring in rings for lng, lat in ring):
-            errors.append(f"ski_lines.json: {p.id} leaves the Hakuba bbox")
+        if not all(inside(Coord(lat=lat, lng=lng)) for ring in rings for lng, lat in ring):
+            errors.append(f"ski_lines.json: {p.id} leaves its region")
         if p.resort_id not in resort_ids:
             errors.append(f"ski_lines.json: {p.id} has unknown resortId {p.resort_id}")
         low, high = p.min_elevation_m, p.max_elevation_m
@@ -144,8 +200,6 @@ def validate_ski_lines(lines: SkiLines, resort_ids: list[str]) -> list[str]:
             errors.append(f"ski_lines.json: {p.id} has a profile spacing of 0 m or less")
         if p.profile is not None and (p.kind == "lift" or f.geometry.type == "Polygon"):
             errors.append(f"ski_lines.json: {p.id} has a profile but is not a run line")
-    with_lift = {f.properties.resort_id for f in lines.features if f.properties.kind == "lift"}
-    errors += [f"ski_lines.json: {r} has no lift" for r in resort_ids if r not in with_lift]
     return errors
 
 
@@ -307,8 +361,14 @@ def collect_errors() -> list[str]:
         ski_errors = validate_ski_lines(load_ski_lines(), [r.id for r in resorts])
     except (ValidationError, FileNotFoundError) as e:
         ski_errors = [f"ski_lines.json: {e}"]
+    try:
+        japan = load_japan_resorts()
+        codes = sorted(p.stem for p in (data_dir() / "japan_ski_lines").glob("*.json"))
+        japan_errors = validate_japan(japan, {c: load_japan_lines(c) for c in codes})
+    except (ValidationError, FileNotFoundError) as e:
+        japan_errors = [f"japan_resorts.json: {e}"]
     errors = validate_resorts(resorts) + bus_errors + lodging_errors
-    return errors + ski_errors
+    return errors + ski_errors + japan_errors
 
 
 def main() -> int:

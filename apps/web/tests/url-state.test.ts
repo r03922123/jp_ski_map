@@ -21,6 +21,7 @@ describe("parseViewState", () => {
       pointId: null,
       view: null,
       area: null,
+      japan: null,
     });
   });
 
@@ -36,6 +37,7 @@ describe("parseViewState", () => {
       pointId: null,
       view: null,
       area: null,
+      japan: null,
     });
   });
 
@@ -62,6 +64,7 @@ describe("serializeViewState", () => {
         pointId: null,
         view: null,
         area: null,
+        japan: null,
       }),
     ).toBe("?from=36.69123%2C137.87123&mode=walk");
   });
@@ -78,6 +81,7 @@ describe("serializeViewState", () => {
       pointId: null,
       view: null,
       area: null,
+      japan: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -102,6 +106,7 @@ describe("rank options in the URL", () => {
       pointId: null,
       view: null,
       area: null,
+      japan: null,
     };
 
     expect(parseViewState(serializeViewState(state))).toEqual(state);
@@ -191,6 +196,7 @@ describe("place ids in route links", () => {
     pointId: "osm:node/4424584195",
     view: null,
     area: null,
+    japan: null,
   };
 
   it("carries the start's and the destination's ids next to their coordinates", () => {
@@ -234,5 +240,14 @@ describe("the map's mode (SPEC-hakuba-table T4)", () => {
   });
   it("ignores a mode it doesn't know", () => {
     expect(parseViewState("?view=globe").view).toBeNull();
+  });
+});
+
+describe("a resort outside the valley in the link", () => {
+  it("is carried by its id, and anything else is ignored", () => {
+    const state = parseViewState("?view=field&jp=niseko-united");
+    expect(state.japan).toBe("niseko-united");
+    expect(serializeViewState(state)).toBe("?view=field&jp=niseko-united");
+    expect(parseViewState("?jp=<script>").japan).toBeNull();
   });
 });

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import { type Picked, shownCard } from "@/lib/use-map-card";
+import { niseko } from "./japan-fixture";
 
 const skylineLine: SkiLine = {
   id: "r1",
@@ -153,5 +154,35 @@ describe("shownCard", () => {
   it("while navigating no card shows, whichever is open", () => {
     for (const card of [pin, run, resort])
       expect(shownCard(card, { lines: LINES, piloting: true })).toBeNull();
+  });
+});
+
+describe("a resort outside the valley", () => {
+  const card: Picked = {
+    kind: "japan",
+    resortId: "niseko-united",
+    fromCard: false,
+  };
+  it("is framed from the catalogue, without its lines", () => {
+    expect(
+      shownCard(card, { japan: [niseko], piloting: false })?.onMap,
+    ).toEqual({
+      kind: "japan",
+      id: "niseko-united",
+      frame: {
+        key: "japan:niseko-united",
+        bounds: [
+          [140.645, 42.844],
+          [140.702, 42.892],
+        ],
+        north: true,
+      },
+    });
+  });
+  it("waits for the catalogue, and is no card when that doesn't know it", () => {
+    expect(shownCard(card, { piloting: false })?.onMap).toMatchObject({
+      frame: null,
+    });
+    expect(shownCard(card, { japan: [], piloting: false })).toBeNull();
   });
 });

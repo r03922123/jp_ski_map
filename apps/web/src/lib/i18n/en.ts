@@ -103,6 +103,8 @@ export const en = {
   viewTable: "Table",
   viewField: "Field",
   toTable: "3D table of the valley",
+  seeIn3D: "See it in 3D",
+  flatMap: "Flat map",
   wholeValley: "Whole valley",
   toField: "Flat field map",
   projection: "On the table",
@@ -225,6 +227,31 @@ export const en = {
   topResortsBySnow: "Top resorts by snow",
   openNow: "Open",
   closedNow: "Closed",
+  // resorts outside Hakuba Valley (SPEC-japan-resorts)
+  viewJapan: "Japan",
+  viewHakuba: "Hakuba",
+  toJapan: "All ski resorts in Japan",
+  toHakuba: "Back to Hakuba Valley",
+  /** Weathernews' own steps: how much of the resort can be skied, not whether a lift runs now */
+  runsOpen: {
+    open: "All runs open",
+    mostly_open: "Most runs open",
+    partly_open: "Some runs open",
+    closed: "Closed",
+    before_opening: "Not open yet this season",
+    season_over: "Season over",
+  },
+  runsOpenUnknown: "Not known if open",
+  noReportsHere:
+    "Weathernews doesn't list this resort, so its snow depth and whether it is open are not known. Check its website before you go.",
+  reportsFailed: "Couldn't load the snow reports.",
+  forecastLoading: "Loading the forecast…",
+  forecastFailed: "Couldn't load the forecast.",
+  mappedLifts: "Lifts",
+  fromOpenSkiMap:
+    "Heights, runs and lifts as mapped on OpenStreetMap (OpenSkiMap); some may be missing.",
+  officialSite: "Official site",
+  openInGoogleMaps: "Google Maps",
   // open this season, at an hour when nobody tells us whether a lift runs
   inSeason: "In season",
 

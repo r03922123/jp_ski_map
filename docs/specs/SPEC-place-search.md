@@ -250,7 +250,7 @@ Lexical alone is 0.145 ± 0.048 (heldout_v2) and 0.15 ± 0.057 (hard set). `book
 
 ## v1.9 — Query-side OOS Guard, Cross-Encoder Reranking & Readiness Probe
 
-- **Query-side NIL/OOS guard (`places/rerank.py` `is_out_of_scope`):** queries explicitly naming non-Hakuba ski regions (e.g. Niseko, Nozawa, Naeba, Rusutsu) short-circuit to `[]` before semantic or Photon calls.
+- **Query-side NIL/OOS guard (`places/rerank.py` `is_out_of_scope`):** queries explicitly naming non-Hakuba ski regions (e.g. Niseko, Nozawa, Naeba, Rusutsu) short-circuit to `[]` before semantic or Photon calls. *(Since v1.19 the map's own box answers them with the resort.)*
 - **Cross-Encoder + Platt Scaling (`ml/search/src/hakuba_search/reranker.py`, `server.py --reranker <id>`, since 2026-12-27 as one artefact: [SPEC-model-registry](SPEC-model-registry.md)):** Bi-Encoder (`e5-small`) recall followed by multilingual Cross-Encoder (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) and Platt calibration (`a=0.224, b=-2.545` fit on `eval_dev.json`, `min_prob=0.3`).
 - **Blind test (`eval_test_v3.json`, `56.4 ms/query`):** Lexical `0.771 ± 0.061 (37/48)` vs Hybrid `0.792 ± 0.059 (38/48)`, paired `+0.021 ± 0.021` (`1 gained, 0 lost`), `absent_ok = 11/12`; `eval_dev.json` `absent_ok = 20/20`; `booking_eval.json` `26/26` present, `4/4` absent.
 - **Demo readiness (`main.py` `/api/readyz`, `scripts/demo_preflight.py`):** deep readiness probe checking index entries, Valhalla matrix reachability, and optional semantic server status.
@@ -375,3 +375,17 @@ hotel by it is 2.7 km away and 7.6 km on foot.
 - Evals call `suggest` without routing, so their numbers don't move.
 - **Not yet:** the address lookup still breaks ties by the straight line, and "hotels near Cortina" is still read as a
   name, not as a kind of place.
+
+## v1.19 — Every ski resort in Japan (2026-12-29)
+
+`GET /api/places/suggest?japan=true` adds the resorts of [SPEC-japan-resorts](SPEC-japan-resorts.md); `places/resolve` takes
+their `jp:` ids. Only the map's own search box sends it. Without it nothing changes: the From and To boxes, the MCP tools and
+the evals keep the v1.9 guard and their answers.
+
+- They come first when their name fits better than anything in the valley ("niseko"). Otherwise they take at most the last
+  two rows, and only for a word spelled or half typed, not a guess at a typo.
+- "norikura" and "happo" are the valley's first, whatever else starts that way.
+- Names that fit equally well go by the number of lifts: "niseko" is Niseko United, not the nearer Niseko Moiwa.
+- Words for lodging, and "coffee near Happo", never bring one.
+- The Resorts chip with the map outside the valley lists the nearest of the whole country, by straight line.
+- **Not measured:** no frozen eval covers these resorts. Tests in `services/api/tests/japan/` hold the rules above.

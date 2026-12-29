@@ -20,7 +20,7 @@ The user searches for their hotel (or any place), then picks one of three transp
 The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a car. Road routing stays only for the shuttle bus's road path.
 
 **Users:** the author and friends planning and doing Hakuba ski trips (v1). It is not a public commercial product yet.
-**Scope v1:** the 10 Hakuba Valley resorts only (Jigatake, Kashimayari, Sanosaka, Goryu, Hakuba47, Happo-One, Iwatake, Tsugaike, Norikura, Cortina). The data model must not hard-code Hakuba, because more regions should fit in later.
+**Scope:** the 10 Hakuba Valley resorts in full. Since 2026-12-29 every other ski resort in Japan is on the map too, with search, forecast, runs, reported snow, and a 3D table and a parchment sheet of its own ([SPEC-japan-resorts](SPEC-japan-resorts.md)). **Scope v1** was the ten only (Jigatake, Kashimayari, Sanosaka, Goryu, Hakuba47, Happo-One, Iwatake, Tsugaike, Norikura, Cortina). The data model must not hard-code Hakuba, because more regions should fit in later.
 
 ## Capability Map (approved 2026-10-28)
 
@@ -46,6 +46,7 @@ The 🚗 Drive mode was removed on 2026-11-25: the app serves skiers without a c
 | `api-contract` | The quadruple, error codes, display rules, service map and deploy-complete that every consumer shares *(added 2026-12-27)* | — |
 | `model-registry` | Which model may serve: blind sets, the promotion gate and the record of both *(added 2026-12-27)* | `place-search`, `agent-tools` |
 | `share-cards` | A resort's or the valley's reported snow as one picture to share, drawn on the server over the table's own terrain *(added 2026-12-26)* | `hakuba-table`, `snow-conditions` |
+| `japan-resorts` | Every ski resort in Japan outside Hakuba Valley: map, search, forecast, runs, lifts and reported snow *(added 2026-12-29)* | `place-search`, `snow-conditions`, `ski-runs` |
 
 **Build order:** `resort-catalog` → `place-search`, `routing` → `web-app` (🚶 + 🚗 route) → `snow-conditions` → `resort-ranking` → `bus-schedules` + 🚌 tab
 **v1.6 build order:** `game-theme` → `progression` → `web-app` wiring
@@ -189,7 +190,7 @@ Coverage target: ≥ 90% lines on pure-logic packages (`ranking`, `bus/query`, `
   - Adding a dependency that isn't in the stack table.
   - Adding a database.
   - Adding any paid API, or any API that needs a key. Give the expected cost and its source.
-  - Adding a region beyond Hakuba.
+  - Taking buses or trips beyond Hakuba. (Resorts beyond it, their 3D table and their parchment: asked for on 2026-12-29, see `japan-resorts`.)
   - Changing a module boundary or the capability map.
 - **Never:**
   - Commit secrets or the Valhalla tiles / raw timetable downloads.

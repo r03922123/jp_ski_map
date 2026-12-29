@@ -36,6 +36,8 @@ export type ViewState = {
   view: MapMode | null;
   /** The resort the table shows close up (T4), while planning. */
   area: string | null;
+  /** The resort outside the valley whose card is open (SPEC-japan-resorts). */
+  japan: string | null;
 };
 
 /** The 3D table for planning, or the flat map to go by. */
@@ -126,6 +128,7 @@ export function parseViewState(search: string): ViewState {
     pointId: kind === "pt" ? parseId(params.get("destId")) : null,
     view: view === "table" || view === "field" ? view : null,
     area: trip ? null : parseId(params.get("area")),
+    japan: parseId(params.get("jp")),
   };
 }
 
@@ -140,6 +143,7 @@ export function serializeViewState({
   pointId,
   view,
   area,
+  japan,
 }: ViewState): string {
   const params = new URLSearchParams();
   if (origin) {
@@ -168,5 +172,6 @@ export function serializeViewState({
   if (rank.hvPass) params.set("hvPass", "1");
   if (view) params.set("view", view);
   if (parseId(area)) params.set("area", area as string);
+  if (parseId(japan)) params.set("jp", japan as string);
   return params.size > 0 ? `?${params}` : "";
 }

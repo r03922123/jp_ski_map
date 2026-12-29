@@ -1,15 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import {
   ApiError,
   type Coord,
+  type JapanResort,
+  type JapanSnow,
   type JourneyResult,
   type Resort,
+  type ResortSkiDays,
   type ResortSnow,
   type WeatherSnapshot,
 } from "@/lib/api";
 import type { components } from "@/lib/api-types";
+import { groundQuery } from "@/lib/block";
 import type { BusRuns } from "@/lib/bus-runs";
 import { nowInHakuba } from "@/lib/depart-at";
 
@@ -49,10 +54,16 @@ export async function fetchLive<T>(path: string): Promise<T> {
 
 const TEN_MINUTES = 10 * 60_000; // as the home page asks again
 
-function useLive<T>(name: string, path: string, everyMs: number | false) {
+function useLive<T>(
+  name: string,
+  /** null: nothing to ask for yet */
+  path: string | null,
+  everyMs: number | false,
+) {
   const { data, isError, isPending, refetch } = useQuery({
     queryKey: ["parchment", name],
-    queryFn: () => fetchLive<T>(path),
+    queryFn: () => fetchLive<T>(path ?? ""),
+    enabled: path !== null,
     staleTime: everyMs === false ? Number.POSITIVE_INFINITY : 60_000,
     refetchInterval: everyMs,
     gcTime: 0, // a new visit asks again
@@ -70,6 +81,27 @@ export const useLiveWeather = () =>
   useLive<WeatherSnapshot>("weather", "/api/weather", TEN_MINUTES);
 export const useLiveBusMap = () =>
   useLive<{ features: BusFeature[] }>("bus-map", "/api/bus/map", false);
+
+// the resorts outside the valley (ResortSheet.tsx)
+export const useLiveJapan = () =>
+  useLive<JapanResort[]>("japan", "/api/japan/resorts", false);
+export const useLiveJapanSnow = () =>
+  useLive<JapanSnow>("japan-snow", "/api/japan/snow", TEN_MINUTES);
+export const useLiveJapanLines = (prefecture: string | null) =>
+  useLive<{ features: SkiLineFeature[] }>(
+    `japan-lines-${prefecture}`,
+    prefecture && `/api/japan/ski-lines/${prefecture}`,
+    false,
+  );
+export const useLiveForecast = (id: string) =>
+  useLive<ResortSkiDays>(
+    `forecast-${id}`,
+    `/api/japan/resorts/${encodeURIComponent(id)}/forecast`,
+    TEN_MINUTES,
+  );
+/** The ground doesn't change with the day. */
+export const useGround = (id: string | null) =>
+  useQuery({ ...groundQuery(id ?? ""), enabled: id !== null });
 
 /** The day's timetable, bus by bus; null: no day yet. */
 export function useLiveBusRuns(day: string | null) {

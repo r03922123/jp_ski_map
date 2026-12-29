@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { LODGING_LAYER } from "@/components/map/LodgingLayer";
 import {
+  JAPAN_SKI_HIT_LAYER,
   LIFT_COLOR,
   runColor,
   SKI_HIT_LAYER,
@@ -124,4 +125,13 @@ describe("run colours (SPEC-ski-runs, Japan convention)", () => {
       expect(rest).toBeLessThan(own);
     }
   });
+});
+
+it("outside the valley the same layers have names of their own", () => {
+  const { container } = render(<SkiLinesLayer japan={[]} />);
+  const ids = [...container.querySelectorAll("[data-layer]")].map((el) =>
+    el.getAttribute("data-layer"),
+  );
+  expect(ids).toEqual(SKI_LAYERS.map((id) => `japan-${id}`));
+  expect(ids).toContain(JAPAN_SKI_HIT_LAYER);
 });

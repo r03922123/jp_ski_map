@@ -7,9 +7,10 @@ import {
   type BusStopPick,
   busStopOf,
 } from "@/components/map/BusLinesLayer";
+import { JAPAN_HIT_LAYER } from "@/components/map/JapanResortsLayer";
 import { LODGING_LAYER } from "@/components/map/LodgingLayer";
 import {
-  SKI_HIT_LAYER,
+  isSkiHit,
   type SkiLine,
   skiLineOf,
 } from "@/components/map/SkiLinesLayer";
@@ -31,6 +32,20 @@ const placeIdOf = (f: MapGeoJSONFeature): string | null =>
     ? f.properties.placeId
     : null;
 
+/** The place id of the resort whose dot is nearest the tap. */
+function nearestDot(e: MapLayerMouseEvent): string | null {
+  const far = (f: MapGeoJSONFeature) => {
+    if (f.geometry.type !== "Point") return Number.POSITIVE_INFINITY;
+    const [lng, lat] = f.geometry.coordinates;
+    const { x, y } = e.target.project([lng, lat]);
+    return Math.hypot(x - e.point.x, y - e.point.y);
+  };
+  const [near] = (e.features ?? [])
+    .filter((f) => f.layer.id === JAPAN_HIT_LAYER)
+    .sort((a, b) => far(a) - far(b));
+  return typeof near?.properties?.id === "string" ? near.properties.id : null;
+}
+
 /**
  * What a click, double-click, tap or long-press on the map means (MapView's props of the
  * same names): fill an open stop box, select a route, drop a pin, open a run's card, or
@@ -46,6 +61,7 @@ export function useMapGestures({
   onSelectSkiLine,
   onChooseSkiLine,
   onSelectBusStop,
+  onSelectDot,
 }: {
   piloting: boolean;
   placingStop: boolean;
@@ -57,6 +73,8 @@ export function useMapGestures({
   /** several lie too close together to tell which was meant */
   onChooseSkiLine?: (lines: SkiLine[]) => void;
   onSelectBusStop?: (stop: BusStopPick) => void;
+  /** a resort's dot, by its place id */
+  onSelectDot?: (id: string) => void;
 }) {
   // A double-click (double-tap) zooms; its first click must not also drop a pin.
   // A pick waits out the double-click window, and a second click inside it cancels it.
@@ -158,17 +176,29 @@ export function useMapGestures({
         }, DOUBLE_CLICK_MS);
       return;
     }
+    // a resort's dot (SPEC-japan-resorts): of the targets under the tap, the nearest
+    const dot =
+      feature?.layer.id === JAPAN_HIT_LAYER && !placingStop
+        ? nearestDot(e)
+        : null;
+    if (dot && onSelectDot) {
+      if (byFinger) onSelectDot(dot);
+      else
+        pendingPick.current = setTimeout(() => {
+          pendingPick.current = null;
+          onSelectDot(dot);
+        }, DOUBLE_CLICK_MS);
+      return;
+    }
     // a run or lift says what it is (SPEC-ski-runs v1.1); an open stop box still takes
     // the point. A finger looks at once; a mouse waits out a double-click, which zooms
     const line =
-      feature?.layer.id === SKI_HIT_LAYER && !placingStop
-        ? skiLineOf(feature.properties)
+      isSkiHit(feature?.layer.id) && !placingStop
+        ? skiLineOf(feature?.properties)
         : null;
     if (line && onSelectSkiLine) {
       // the top one is not always the nearest (v1.6); measured now, before the map can move
-      const hits = (e.features ?? []).filter(
-        (f) => f.layer.id === SKI_HIT_LAYER,
-      );
+      const hits = (e.features ?? []).filter((f) => isSkiHit(f.layer.id));
       const near =
         new Set(hits.map((f) => f.properties?.id)).size > 1
           ? linesUnder(
@@ -190,8 +220,10 @@ export function useMapGestures({
         }, DOUBLE_CLICK_MS);
       return;
     }
-    // a lodging pin snaps the point onto the hotel itself
-    const pin = feature?.geometry;
+    // a lodging pin snaps the point onto the hotel itself (a resort's dot does not: with a
+    // stop box open the tap is a point on the map)
+    const pin =
+      feature?.layer.id === JAPAN_HIT_LAYER ? undefined : feature?.geometry;
     const at: Coord =
       pin?.type === "Point"
         ? { lat: pin.coordinates[1], lng: pin.coordinates[0] }

@@ -478,6 +478,12 @@
   outline-offset: 3px;
   background: #f5e8c9;
 }
+/* a sheet of one resort: its report stands below the map, not over it */
+.pm-card.pm-card-still {
+  position: static;
+  max-height: none;
+  box-shadow: none;
+}
 /* who said it and when has to be read in sunlight: a little larger than on the white cards */
 .pm-card .text-\[11px\] {
   font-size: 12.5px;

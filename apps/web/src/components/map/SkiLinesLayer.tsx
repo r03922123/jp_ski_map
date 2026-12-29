@@ -35,6 +35,12 @@ export const SKI_LAYERS = [
   SKI_HIT_LAYER,
 ];
 
+/** The same outside Hakuba Valley (SPEC-japan-resorts). */
+const JAPAN = "japan-";
+export const JAPAN_SKI_HIT_LAYER = `${JAPAN}${SKI_HIT_LAYER}`;
+export const isSkiHit = (layerId: string | undefined) =>
+  layerId === SKI_HIT_LAYER || layerId === JAPAN_SKI_HIT_LAYER;
+
 /** One run or lift, as `/api/ski-lines` serves it (SPEC-ski-runs "Data"). */
 export type SkiLine = {
   id: string;
@@ -120,13 +126,17 @@ export function SkiLinesLayer({
   selectedId = null,
   selectedResortId = null,
   regionId = null,
+  japan,
 }: {
   visible?: boolean;
   selectedId?: string | null;
   selectedResortId?: string | null;
   /** The resort the table is close up on: its lines are bold and named, the others step back. */
   regionId?: string | null;
+  /** Runs and lifts outside the valley, drawn the same way from their own source. */
+  japan?: SkiLineFeature[];
 }) {
+  const named = (id: string) => (japan ? `${JAPAN}${id}` : id);
   const bold = regionId ? 1.7 : 1;
   const faded = regionId
     ? {
@@ -156,9 +166,17 @@ export function SkiLinesLayer({
   const visibility = visible ? "visible" : "none";
   return (
     // MapLibre fetches and parses the URL in its worker; cached an hour by the API
-    <Source id="ski-lines" type="geojson" data="/api/ski-lines">
+    <Source
+      id={named("ski-lines")}
+      type="geojson"
+      data={
+        japan
+          ? { type: "FeatureCollection", features: japan }
+          : "/api/ski-lines"
+      }
+    >
       <Layer
-        id="ski-selected"
+        id={named("ski-selected")}
         type="line"
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
@@ -175,7 +193,7 @@ export function SkiLinesLayer({
         }}
       />
       <Layer
-        id="ski-runs-casing"
+        id={named("ski-runs-casing")}
         type="line"
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
@@ -188,7 +206,7 @@ export function SkiLinesLayer({
         }}
       />
       <Layer
-        id="ski-runs"
+        id={named("ski-runs")}
         type="line"
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
@@ -201,7 +219,7 @@ export function SkiLinesLayer({
         }}
       />
       <Layer
-        id="ski-lifts-casing"
+        id={named("ski-lifts-casing")}
         type="line"
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
@@ -214,7 +232,7 @@ export function SkiLinesLayer({
         }}
       />
       <Layer
-        id="ski-lifts"
+        id={named("ski-lifts")}
         type="line"
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
@@ -227,7 +245,7 @@ export function SkiLinesLayer({
         }}
       />
       <Layer
-        id="ski-names"
+        id={named("ski-names")}
         type="symbol"
         beforeId={LODGING_LAYER}
         minzoom={regionId ? 12 : 14}
@@ -257,7 +275,7 @@ export function SkiLinesLayer({
       />
       {/* invisible, finger-sized tap target: a run is 1.5–4 px wide */}
       <Layer
-        id={SKI_HIT_LAYER}
+        id={named(SKI_HIT_LAYER)}
         type="line"
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}

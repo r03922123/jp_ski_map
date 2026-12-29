@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import type { Resort } from "@/lib/api";
 import { mirrorUrl } from "@/lib/back-close";
@@ -18,26 +18,18 @@ import {
   useLiveWeather,
 } from "./live";
 import "./parchment.css";
+import { ParchmentFooter } from "./ParchmentFooter";
 import { ParchmentReveal } from "./ParchmentReveal";
 import { pointOf, thin, toSheet } from "./project";
 import { type DrawnTrip, SheetMap, type Stop } from "./SheetMap";
 import { parchmentWords } from "./strings";
 import { TripForm, TripWords } from "./TripWords";
 import { changesOf, legOf, type Shape, shapeOf } from "./trip";
+import { useMedia } from "./use-media";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 /** Where the card lies over the map's lower half (parchment.css). */
 const PHONE = "(width < 48rem)";
-const useMedia = (media: string) =>
-  useSyncExternalStore(
-    (changed) => {
-      const query = window.matchMedia(media);
-      query.addEventListener("change", changed);
-      return () => query.removeEventListener("change", changed);
-    },
-    () => window.matchMedia(media).matches,
-    () => false,
-  );
 
 const labelOf = (resortId: string | null) =>
   document.querySelector<HTMLElement>(
@@ -438,36 +430,7 @@ export function ParchmentMap({
                 </ul>
               </section>
             </div>
-            <footer className="pm-footer">
-              {/* a whole page load: the two pages share no state */}
-              <a href="/" className="pm-link">
-                {words.openMain}
-              </a>
-              <p data-unofficial className="m-0">
-                {words.unofficial}
-              </p>
-              <p className="m-0">
-                Snow: hakubavalley.com, Weathernews · Weather data by
-                Open-Meteo.com · Places and roads © OpenStreetMap contributors,
-                Overture Maps Foundation, © Foursquare Labs, Inc.
-              </p>
-              <p data-ink-credits className="m-0">
-                Runs and lifts:{" "}
-                <a href="https://openskimap.org">OpenSkiMap.org</a> /
-                OpenSkiData. Peaks, water, huts, trails and runs:{" "}
-                <a href="https://www.openstreetmap.org/copyright">
-                  © OpenStreetMap contributors (ODbL)
-                </a>
-                . Slopes: produced using Copernicus WorldDEM-30 © DLR e.V.
-                2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
-                under COPERNICUS by the European Union and ESA; all rights
-                reserved (
-                <a href="https://github.com/r03922123/jp_ski_map/blob/main/DATA-LICENSES.md#terrain">
-                  licences
-                </a>
-                ).
-              </p>
-            </footer>
+            <ParchmentFooter snow="Snow: hakubavalley.com, Weathernews · Weather data by Open-Meteo.com" />
           </div>
         )}
       </ParchmentReveal>

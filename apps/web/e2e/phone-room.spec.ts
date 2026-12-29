@@ -259,13 +259,14 @@ test("the map buttons are one strip, clear of the labels' half of the map", asyn
   expect(names).toEqual([
     "Map layers",
     "3D table of the valley",
+    "All ski resorts in Japan",
     "Use my location",
   ]);
   await expect(page.locator("[data-rider-badge]")).toBeHidden();
   // one column of 44 px buttons, not a row across the map
   const box = await strip.boundingBox();
   expect(box?.width).toBeLessThanOrEqual(46);
-  expect(box?.height).toBeLessThanOrEqual(136);
+  expect(box?.height).toBeLessThanOrEqual(180);
 });
 
 test("the compass shows only while the map is turned", async ({ page }) => {
