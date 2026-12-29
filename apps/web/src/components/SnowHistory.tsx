@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { useEffect, useState } from "react";
 import { fmtSnow } from "@/components/SkiDayStrip";
 import {
@@ -9,6 +10,7 @@ import {
   type ResortSnow,
 } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import type { PastEstimates } from "@/lib/japan-snow";
 import { headlineNewSnow } from "@/lib/snow-contract";
 import { threeDays } from "@/lib/snow-estimates";
 import { readSource, sourceTime } from "@/lib/snow-source";
@@ -27,6 +29,8 @@ const words = {
       "Each resort reports its own new snow on hakubavalley.com. The time is the resort’s update in Japan.",
     estimateHelp:
       "Open-Meteo estimates the previous 24 hours of snowfall at summit elevation. No resort measured this figure.",
+    estimatesHelp:
+      "Open-Meteo estimates snowfall at summit elevation: past days from midnight to midnight, today the previous 24 hours. Nobody measured these figures, and no one reports new snow for this resort.",
     forecastHelp:
       "Each forecast covers one ski day, from 16:00 the day before to 16:00 JST. Before 16:00 the first forecast overlaps today.",
   },
@@ -42,6 +46,8 @@ const words = {
       "各スキー場が hakubavalley.com で発表した新雪量です。時刻は日本時間の更新日時です。",
     estimateHelp:
       "Open-Meteo が山頂の標高で過去24時間の降雪量を推定した値です。スキー場の実測値ではありません。",
+    estimatesHelp:
+      "Open-Meteo が山頂の標高で推定した降雪量です。過去の日は0時から24時まで、今日は過去24時間です。実測値ではなく、このスキー場には新雪の発表がありません。",
     forecastHelp:
       "予報は前日の16時から当日の16時（日本時間）までの降雪量です。16時までは最初の予報が今日と重なります。",
   },
@@ -60,10 +66,16 @@ export function SnowHistory({
   resortId,
   snow,
   days,
+  estimates,
 }: {
   resortId?: string;
   snow: ResortSnow | null;
   days: ResortSkiDays | null;
+  /**
+   * The past days by a weather model, for a resort nobody reports new snow for; null while it
+   * hasn't answered. Absent: the days as the resort reported them.
+   */
+  estimates?: PastEstimates | null;
 }) {
   const { locale } = useI18n();
   const w = words[locale];
@@ -73,8 +85,9 @@ export function SnowHistory({
   const [help, setHelp] = useState<Kind | null>(null);
   const resort = resortId ?? snow?.resortId ?? days?.resortId;
   const ready = now.getTime() > 0;
+  const elsewhere = estimates !== undefined;
   useEffect(() => {
-    if (!ready || !resort) return;
+    if (!ready || !resort || elsewhere) return;
     let current = true;
     fetchHistory()
       .then((rows) => {
@@ -92,7 +105,7 @@ export function SnowHistory({
     return () => {
       current = false;
     };
-  }, [ready, resort, today]);
+  }, [ready, resort, today, elsewhere]);
   if (!ready || !resort) return null;
 
   const fresh = headlineNewSnow(snow);
@@ -104,13 +117,20 @@ export function SnowHistory({
       ? fresh
       : null;
   const forecast = threeDays(days ?? undefined);
+  const before = elsewhere ? 3 : 5;
   const bars: {
     date: string;
     cm: number | null;
     kind: Kind;
     at?: string | null;
-  }[] = Array.from({ length: 5 }, (_, i) => {
-    const date = day.format(new Date(now.getTime() - (5 - i) * 86400000));
+  }[] = Array.from({ length: before }, (_, i) => {
+    const date = day.format(new Date(now.getTime() - (before - i) * 86400000));
+    if (elsewhere)
+      return {
+        date,
+        cm: estimates?.days.find((d) => d.date === date)?.cm ?? null,
+        kind: "estimate",
+      };
     const row = past?.find(
       (r) =>
         r.source === "hakubavalley" && day.format(new Date(r.asOf)) === date,
@@ -120,7 +140,7 @@ export function SnowHistory({
   bars.push({
     date: today,
     cm: live?.cm ?? null,
-    kind: live && !live.reported ? "estimate" : "reported",
+    kind: elsewhere || (live && !live.reported) ? "estimate" : "reported",
     at: live ? snow?.newSnowAsOf : null,
   });
   forecast.cm.forEach((cm, i) => {
@@ -140,7 +160,7 @@ export function SnowHistory({
   };
   const explanations = {
     reported: w.reportHelp,
-    estimate: w.estimateHelp,
+    estimate: elsewhere ? w.estimatesHelp : w.estimateHelp,
     forecast: w.forecastHelp,
   };
   const colors = {
@@ -152,7 +172,10 @@ export function SnowHistory({
     <section data-snow-history className="min-w-0 text-ink">
       <h3 className="m-0 text-[17px] font-bold">{w.title}</h3>
       <div className="flex flex-wrap gap-x-3">
-        {(["reported", "estimate", "forecast"] as const).map((k) => (
+        {(elsewhere
+          ? (["estimate", "forecast"] as const)
+          : (["reported", "estimate", "forecast"] as const)
+        ).map((k) => (
           <button
             type="button"
             key={k}
@@ -173,15 +196,28 @@ export function SnowHistory({
         </p>
       )}
       <div className="overflow-x-auto">
-        <ol className="m-0 grid min-w-[324px] grid-cols-9 gap-px p-0 text-center text-[11px] tabular-nums">
+        <ol
+          className={cn(
+            "m-0 grid gap-px p-0 text-center text-[11px] tabular-nums",
+            elsewhere
+              ? "min-w-[252px] grid-cols-7"
+              : "min-w-[324px] grid-cols-9",
+          )}
+        >
           {bars.map((b, i) => (
             <li
-              key={i < 5 ? b.date : i === 5 ? "today" : `forecast-${i}`}
+              key={
+                i < before ? b.date : i === before ? "today" : `forecast-${i}`
+              }
               data-snow-bar={b.kind}
               data-cm={b.cm}
-              className={i === 5 ? "rounded-lg bg-slate-100 font-bold" : ""}
+              className={
+                i === before ? "rounded-lg bg-slate-100 font-bold" : ""
+              }
             >
-              <div>{i === 5 ? w.today : b.date ? shortDate(b.date) : "—"}</div>
+              <div>
+                {i === before ? w.today : b.date ? shortDate(b.date) : "—"}
+              </div>
               <div className="flex h-20 flex-col items-center justify-end border-b border-slate-300">
                 <span>{b.cm == null ? "—" : fmtSnow(b.cm)}</span>
                 <span
@@ -206,7 +242,13 @@ export function SnowHistory({
         </ol>
       </div>
       <div className="mt-1 text-[11px] leading-relaxed text-mute">
-        <div>{w.reported} · hakubavalley.com · JST</div>
+        {!elsewhere && <div>{w.reported} · hakubavalley.com · JST</div>}
+        {estimates && !live && (
+          <div>
+            {w.estimate} · {readSource(estimates.source)?.provider} ·{" "}
+            {sourceTime(estimates.asOf, now, locale)} JST
+          </div>
+        )}
         {live && !live.reported && snow && (
           <div>
             {w.estimate} · Open-Meteo ·{" "}
@@ -220,7 +262,7 @@ export function SnowHistory({
             {sourceTime(forecast.asOf, now, locale)} JST
           </div>
         )}
-        <div>{past === null ? w.missing : w.gap}</div>
+        <div>{past === null && !elsewhere ? w.missing : w.gap}</div>
       </div>
     </section>
   );

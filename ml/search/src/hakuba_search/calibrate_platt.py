@@ -122,6 +122,9 @@ def apply(model_id: str, found: Review, answers: int, today: date, path: Path) -
 
 
 def main() -> None:
+    from hakuba_search import blindsets
+
+    blindsets.protect()
     from hakuba_search import artefact, registry
 
     parser = argparse.ArgumentParser(description=__doc__)

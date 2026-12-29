@@ -241,6 +241,28 @@ export const ja: Messages = {
   runsOpenUnknown: "営業状況は不明",
   resortsInView: "表示中のスキー場。矢印キーで選び、Enterで開きます。",
   noResortsInView: "表示範囲にスキー場はありません。",
+  liftsNotReported:
+    "このスキー場のリフト運行数を発表している情報源はありません。上の表示はWeathernewsによるコースの滑走状況です。",
+  liftsNotListed:
+    "このスキー場のリフト運行数を発表している情報源はありません。お出かけ前に公式サイトでご確認ください。",
+  shareResort: "このスキー場を共有",
+  tableHere: "このスキー場の今",
+  runsOpenNow: "現在の滑走状況",
+  runsOpenShort: {
+    open: "全面",
+    mostly_open: "ほぼ全面",
+    partly_open: "一部",
+    closed: "不可",
+    before_opening: "営業前",
+    season_over: "終了",
+  },
+  runsLight: { all: "全面", some: "一部", none: "不可", unknown: "情報なし" },
+  runsOpenNote:
+    "Weathernewsが掲載する滑走できる範囲の目安です。どのコースやリフトかは分かりません。",
+  snowElsewhereNote:
+    "白馬以外のスキー場には新雪の発表がありません。表示中のスキー場について気象モデルが推定した値です。",
+  airElsewhereNote:
+    "山頂のこの時間の予報です。風は、向きが分かる場合だけ描いています。",
   noTerrainHere:
     "3Dテーブルと羊皮紙の地図はありません。屋内スキー場などのため、地形データに斜面がありません。",
   noReportsHere:

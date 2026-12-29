@@ -488,6 +488,15 @@
 .pm-card .text-\[11px\] {
   font-size: 12.5px;
 }
+/* the home page's two boxes of snow to come, in ink */
+.pm-card [data-ski-day-segment] {
+  background: #e8d5a8;
+  color: #3b2a18;
+}
+.pm-card [data-ski-day-segment="overnight"] {
+  background: #5a4128;
+  color: #f7ebcd;
+}
 .pm-round {
   display: grid;
   width: 44px;

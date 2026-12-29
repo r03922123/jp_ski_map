@@ -74,3 +74,10 @@ def test_matches_a_coordinate_case_within_tolerance() -> None:
     )
     assert matches(case, near)
     assert not matches(case, far)
+
+
+def test_offline_gate_requires_both_slices_and_full_coverage() -> None:
+    good = dict(n=160, hit5_count=92, absent_n=40, absent_ok=40)
+    assert evaluate.passes_v5(good)
+    for key in good:
+        assert not evaluate.passes_v5(good | {key: good[key] - 1})

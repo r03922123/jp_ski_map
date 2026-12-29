@@ -386,11 +386,7 @@ def test_mlflow_run_records_the_run_and_one_trace_per_question(tmp_path: Path) -
     assert [(x.name, x.value) for x in b.info.assessments] == [("passed", False)]
 
 
-QUESTIONS = [
-    q
-    for name in ("trip_questions.json", "trip_questions_heldout.json")
-    for q in run_eval.load_questions(run_eval.HERE / name)
-]
+QUESTIONS = run_eval.load_questions(run_eval.HERE / "trip_questions.json")
 TOOLS = run_eval.TOOL_NAMES
 
 

@@ -30,3 +30,11 @@ def test_a_reversed_column_keeps_its_facts_but_marks_a_perfect_reading_wrong() -
 def test_a_left_out_stop_costs_its_times() -> None:
     app = {"directions": [{"stops": ["B", "C"], "trips": [{"times": ["08:10", None]}]}]}
     assert fact_f1(app, REF) == 2 * 1 / (1 + 5)
+
+
+def test_quarantine_counts_as_missing_and_extra_times_reduce_precision() -> None:
+    from timetable_vlm.compare import fact_metrics
+
+    prediction = {"directions": [{"stops": ["B", "C"], "trips": [{"times": ["08:10", "9:00"]}]}]}
+    assert fact_metrics(prediction, REF) == {"precision": 0.5, "recall": 0.2, "f1": 2 / 7}
+    assert fact_metrics({"directions": []}, REF) == {"precision": 0, "recall": 0, "f1": 0}

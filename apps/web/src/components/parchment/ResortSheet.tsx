@@ -11,21 +11,26 @@ import {
 import { HeroStat } from "@/components/HeroStat";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
-import { minus } from "@/components/SkiDayStrip";
+import { estimatedCm } from "@/components/NewSnow";
+import { ShareLink } from "@/components/ShareLink";
+import { minus, SkiDayStrip } from "@/components/SkiDayStrip";
 import type { JapanResort, JapanSnow, ResortReport } from "@/lib/api";
 import { type Ground, inBlock } from "@/lib/block";
 import { type Locale, useI18n } from "@/lib/i18n";
 import { depthText, hasTerrain, JAPAN_PREFIX, runsOpenOf } from "@/lib/japan";
+import { snowRecord } from "@/lib/japan-snow";
 import { isStale } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 import { CompassRose } from "./CompassRose";
 import { display, text } from "./fonts";
 import { hachures, inked, metresAUnit, nearTo, onSheet } from "./hachures";
-import { InkGround, InkSki } from "./InkLayers";
+import { InkGround, InkLand, InkSki, InkSymbols } from "./InkLayers";
 import type { InkLine, Strokes } from "./ink-data";
 import { type Name, placeNames } from "./labels";
+import type { Land } from "./land";
 import {
   useGround,
+  useLand,
   useLiveForecast,
   useLiveJapan,
   useLiveJapanLines,
@@ -147,6 +152,7 @@ export function ResortSheet({
   const lines = useLiveJapanLines(
     resort?.bounds ? resort.prefecture.code : null,
   );
+  const land = useLand(ground.data?.block ?? null);
   const name = resort?.name[locale];
   const problem = resorts.isError
     ? { text: words.resortsFailed, again: resorts.refetch }
@@ -176,6 +182,10 @@ export function ResortSheet({
                   text: words.linesFailed,
                   again: lines.refetch,
                 },
+                land.isError && {
+                  text: words.landFailed,
+                  again: land.refetch,
+                },
               ].map(
                 (p) =>
                   p && <Problem key={p.text} text={p.text} again={p.again} />,
@@ -187,6 +197,7 @@ export function ResortSheet({
                   snow={snow.data}
                   ground={ground.data}
                   features={lines.data?.features}
+                  land={land.data ?? null}
                   still={still}
                 />
               ) : (
@@ -242,6 +253,7 @@ export function ResortSheet({
                   ? `/?${flat ? "" : "view=table&"}jp=${encodeURIComponent(id)}`
                   : undefined
               }
+              tiles
               snow="Snow: Weathernews · Weather data by Open-Meteo.com"
             />
           </div>
@@ -275,24 +287,41 @@ function Report({
 }) {
   const { locale, t } = useI18n();
   const words = parchmentWords(locale);
-  const forecast = useLiveForecast(resort.id).data;
+  const { data: forecast, isError, refetch } = useLiveForecast(resort.id);
   const report = snow?.resorts.find((r) => r.resortId === resort.id);
   const depth = depthText(report);
   const open = runsOpenOf(report);
-  const now = forecast?.hours[0];
+  const { newSnowCm, newSnowSource, newSnowAsOf, ...air } = snowRecord(
+    resort,
+    snow,
+    forecast,
+  );
+  const name = resort.name[locale];
   return (
     <section
       aria-label={`${words.resortSnow}: ${resort.name[locale]}`}
       data-ink-card={`${JAPAN_PREFIX}${resort.id}`}
       className="pm-card pm-card-still"
     >
-      <h2 className="pm-card-title">{resort.name[locale]}</h2>
-      <p className="m-0 text-sm">
-        {[
-          resort.name[locale === "ja" ? "en" : "ja"],
-          resort.prefecture.name[locale],
-        ].join(" · ")}
-      </p>
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          <h2 className="pm-card-title">{name}</h2>
+          <p className="m-0 text-sm">
+            {[
+              resort.name[locale === "ja" ? "en" : "ja"],
+              resort.prefecture.name[locale],
+            ].join(" · ")}
+          </p>
+        </div>
+        <ShareLink
+          title={name}
+          text={[name, depth && `${t.snowReportedDepth} ${depth} cm`]
+            .filter(Boolean)
+            .join(" · ")}
+          path={`/parchment?resort=${JAPAN_PREFIX}${resort.id}`}
+          className="pm-round"
+        />
+      </div>
       {waiting ? (
         <output className="block py-4">{t.loadingWord}</output>
       ) : (
@@ -311,15 +340,30 @@ function Report({
               at={depth === null ? null : snow?.asOf}
             />
             <HeroStat
-              data-snow-temp=""
+              data-snow-new={newSnowCm === null ? "none" : "model"}
               size="second"
+              label={t.newSnow24h}
+              value={newSnowCm === null ? null : estimatedCm(newSnowCm)}
+              unit=" cm"
+              source={newSnowSource}
+              at={newSnowAsOf}
+              estimate
+            />
+            <HeroStat
+              data-snow-temp=""
+              size="line"
               label={t.summitWord}
-              value={now?.tempC == null ? null : minus(now.tempC)}
+              value={air.temperatureC === null ? null : minus(air.temperatureC)}
               unit="°"
-              source={forecast?.hoursSource}
-              at={forecast?.hoursAsOf}
+              source={air.temperatureSource}
+              at={air.temperatureAsOf}
             />
           </div>
+          {isError && <Problem text={t.forecastFailed} again={refetch} />}
+          {forecast?.days[0] && <SkiDayStrip day={forecast.days[0]} />}
+          <p data-lift-status="unknown" className="mt-3 mb-0 text-sm">
+            {resort.spots.length > 0 ? t.liftsNotReported : t.liftsNotListed}
+          </p>
         </>
       )}
       {/* a whole page load: the two pages share no state */}
@@ -349,6 +393,7 @@ function Sheet({
   snow,
   ground,
   features = NO_FEATURES,
+  land,
   still,
 }: {
   resort: JapanResort;
@@ -356,6 +401,8 @@ function Sheet({
   snow: JapanSnow | undefined;
   ground: Ground;
   features: SkiLineFeature[] | undefined;
+  /** null: not there yet */
+  land: Land | null;
   still: boolean;
 }) {
   const { locale, t } = useI18n();
@@ -450,8 +497,8 @@ function Sheet({
 
   const names = useMemo(() => {
     const at = (p: Point) => toScreen(p, drawn, frame);
-    const all: (Name & { kind: string; on: Point })[] = placed.map(
-      ({ resort: r, at: on }) => ({
+    const all: (Name & { kind: string; on: Point; sub?: string })[] =
+      placed.map(({ resort: r, at: on }) => ({
         kind: "resort",
         key: `resort:${r.id}`,
         text: r.name[locale],
@@ -464,8 +511,7 @@ function Sheet({
         slides: true,
         always: r.id === resort.id,
         sides: AROUND,
-      }),
-    );
+      }));
     for (const cabin of [true, false])
       for (const l of lines) {
         const big = l.type === "gondola" || l.type === "cable_car";
@@ -487,11 +533,50 @@ function Sheet({
           sides: AROUND,
         });
       }
+    const say = (named: { ja: string; en: string }) => named[locale];
+    for (const p of land?.places ?? []) {
+      all.push({
+        kind: p.kind,
+        key: p.id,
+        text: say(p),
+        sub: p.m ? `${p.m} m` : undefined,
+        extra: p.m ? 36 : undefined, // the height
+        on: p,
+        at: at(p),
+        size: 12.5,
+        gap: 9,
+        sides: AROUND,
+      });
+    }
+    for (const w of land?.waters ?? [])
+      all.push({
+        kind: "water",
+        key: `water:${w.key}`,
+        text: say(w),
+        on: w.on,
+        at: at(w.on),
+        size: 12.5,
+        gap: 6,
+        sides: ["middle", ...AROUND],
+      });
+    for (const river of land?.rivers ?? []) {
+      const on = river.points[river.points.length >> 1];
+      all.push({
+        kind: "water",
+        key: `river:${river.key}`,
+        text: say(river),
+        on,
+        at: at(on),
+        size: 12.5,
+        gap: 7,
+        sides: AROUND,
+      });
+    }
     const spots = placeNames(all, frame, [
       [frame.width - 90, frame.height - 200, frame.width, frame.height],
     ]);
     return { spots, all: all.filter((n) => n.kind !== "resort") };
-  }, [placed, lines, drawn, frame, locale, resort.id, isClose]);
+  }, [placed, lines, land, drawn, frame, locale, resort.id, isClose]);
 
   const middle = (f: Frame) => ({ x: f.width / 2, y: f.height / 2 });
   const move = (next: (v: View, f: Frame) => View) => {
@@ -568,6 +653,7 @@ function Sheet({
                   px={px}
                 />
               )}
+              {land && <InkLand land={land} close={isClose} px={px} />}
               <InkSki
                 ski={ski}
                 inkByResort={inkByResort}
@@ -575,6 +661,14 @@ function Sheet({
                 px={px}
                 unitM={unit}
               />
+              {land && (
+                <InkSymbols
+                  places={land.places}
+                  stops={NO_STOPS}
+                  level={isClose ? "resort" : "area"}
+                  px={px}
+                />
+              )}
               {placed.map(({ resort: r, at }) => (
                 <circle
                   key={r.id}
@@ -606,6 +700,7 @@ function Sheet({
                 }}
               >
                 {n.text}
+                {n.sub && <small> {n.sub}</small>}
               </span>
             );
           })}
@@ -681,8 +776,15 @@ function Sheet({
               ...words,
               inkKey: words.depthInkKey,
               ghostKey: words.noDepthKey,
+              trailKey: words.pathKey,
             }}
-            only={["ink", "ghost", "lift", "run"]}
+            only={[
+              "ink",
+              "ghost",
+              "lift",
+              "run",
+              ...(land && isClose ? ["trail"] : []),
+            ]}
           />
         </figcaption>
       </figure>
@@ -690,3 +792,4 @@ function Sheet({
   );
 }
 const NO_STROKES: Strokes = [];
+const NO_STOPS: { id: string; at: Point }[] = [];

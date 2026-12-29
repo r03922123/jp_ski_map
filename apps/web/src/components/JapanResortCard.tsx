@@ -4,18 +4,26 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { MountainSnow, Scroll } from "lucide-react";
 import type { ReactNode } from "react";
+import { ForecastProfile } from "@/components/ForecastProfile";
 import { HeroStat } from "@/components/HeroStat";
 import { MapCard } from "@/components/MapCard";
+import { estimatedCm } from "@/components/NewSnow";
+import { SlopeNotes, slopePins } from "@/components/ResortCard";
+import { ShareLink } from "@/components/ShareLink";
 import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
+import { SnowHistory } from "@/components/SnowHistory";
 import {
   type JapanResort,
   type JapanSnow,
   japanForecastQuery,
+  japanProfileQuery,
   type ResortReport,
 } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { canSki, depthText, hasTerrain, runsOpenOf } from "@/lib/japan";
+import { pastEstimates, snowRecord, weatherRecord } from "@/lib/japan-snow";
 import { liftName, runBands } from "@/lib/ski-stats";
+import { useNow } from "@/lib/use-now";
 
 const LOOK =
   "inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-200";
@@ -37,6 +45,9 @@ export function JapanResortCard({
   onClose,
   onTable,
   noTable = null,
+  save,
+  full = false,
+  onFullChange,
   focusOnOpen,
 }: {
   resort: JapanResort;
@@ -47,6 +58,10 @@ export function JapanResortCard({
   /** shows the resort on the 3D table; absent while it is there */
   onTable?: () => void;
   noTable?: NoTable | null;
+  save?: ReactNode;
+  /** the whole report, as on a Hakuba resort's page, or its half */
+  full?: boolean;
+  onFullChange?: (full: boolean) => void;
   focusOnOpen?: boolean;
 }) {
   const { locale, t } = useI18n();
@@ -55,7 +70,16 @@ export function JapanResortCard({
   const runsOpen = runsOpenOf(report);
   const depth = depthText(report);
   const days = forecast.data;
-  const now = days?.hours[0];
+  const lifted = Object.keys(resort.lifts).length > 0;
+  const profile = useQuery({
+    ...japanProfileQuery(resort.id),
+    enabled: lifted,
+  });
+  const slope = profile.data;
+  const now = useNow(60_000);
+  const record = snowRecord(resort, snow, days);
+  const weather = weatherRecord(resort, snow, days);
+  const fresh = record.newSnowCm;
   const [title, other] =
     locale === "ja"
       ? [resort.name.ja, resort.name.en]
@@ -73,9 +97,17 @@ export function JapanResortCard({
         .join(" · ")}
       onClose={onClose}
       focusOnOpen={focusOnOpen}
-      full={false}
+      full={full}
       sky={
         <>
+          <ShareLink
+            title={title}
+            text={[title, depth && `${t.snowReportedDepth} ${depth} cm`]
+              .filter(Boolean)
+              .join(" · ")}
+            path={`/?jp=${resort.id}`}
+            className="absolute top-14.5 right-2.5 rounded-full bg-white/15 text-white hover:bg-white/25"
+          />
           {(report || resort.spots.length === 0 || snowFailed) && (
             <span
               data-runs-open={runsOpen ?? "unknown"}
@@ -109,16 +141,68 @@ export function JapanResortCard({
               onSky
             />
             <HeroStat
+              data-snow-new={fresh === null ? "none" : "model"}
               size="second"
+              label={t.newSnow24h}
+              value={fresh === null ? null : estimatedCm(fresh)}
+              unit=" cm"
+              source={record.newSnowSource}
+              at={record.newSnowAsOf}
+              estimate
+              onSky
+            />
+            <HeroStat
+              size="line"
               label={t.summitWord}
-              value={now?.tempC == null ? null : minus(now.tempC)}
+              value={
+                record.temperatureC === null ? null : minus(record.temperatureC)
+              }
               unit="°"
-              source={days?.hoursSource}
-              at={days?.hoursAsOf}
+              source={record.temperatureSource}
+              at={record.temperatureAsOf}
               onSky
             />
           </div>
         </>
+      }
+      slope={
+        slope ? (
+          <ForecastProfile
+            forecast={full ? days?.profileForecast : null}
+            now={now}
+            profile={slope}
+            pins={
+              full
+                ? slopePins({
+                    slope,
+                    snow: record,
+                    weather,
+                    baseM: null,
+                    summitM: null,
+                    now,
+                    locale,
+                    t,
+                  }).map((pin) =>
+                    // of several areas the pin has them all, as the number at the top
+                    pin.key === "depth"
+                      ? { ...pin, value: `${depth} cm` }
+                      : pin,
+                  )
+                : undefined
+            }
+          />
+        ) : (
+          lifted &&
+          profile.isPending && (
+            <div
+              aria-hidden="true"
+              className={cn(
+                "bg-linear-to-b from-[#2a63a5] to-[#7fb0dd]",
+                full ? "h-[230px]" : "h-[74px]",
+              )}
+            />
+          )
+        )
       }
     >
       <div className="flex flex-col gap-6 px-5 pt-4 pb-5">
@@ -131,6 +215,24 @@ export function JapanResortCard({
             {noTable === "slow" ? t.tableTooSlow : t.tableFailed}
           </p>
         )}
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2.5">
+            {save}
+            {onFullChange && (
+              <button
+                type="button"
+                aria-expanded={full}
+                onClick={() => onFullChange(!full)}
+                className="min-h-12 flex-auto rounded-[14px] bg-[#e3edf9] px-3 font-bold whitespace-nowrap max-[359px]:text-sm text-[#134c9f] hover:bg-[#d3e2f6]"
+              >
+                {full ? t.lessWord : t.fullReport}
+              </button>
+            )}
+          </div>
+          {full && slope && (
+            <SlopeNotes snow={record} slope={slope} weather={weather} />
+          )}
+        </div>
         {hasTerrain(resort) ? (
           <p className="m-0 flex flex-wrap gap-2">
             {onTable && (
@@ -165,84 +267,108 @@ export function JapanResortCard({
             {t.reportsFailed}
           </p>
         )}
-        {report && report.spots.length > 1 && (
-          <Areas resort={resort} report={report} />
-        )}
-        {days?.days[0] ? (
-          <SkiDayStrip day={days.days[0]} />
-        ) : forecast.isError ? (
+        {!days && forecast.isError && (
           <p role="alert" className="m-0 text-sm text-mute">
             {t.forecastFailed}
           </p>
-        ) : (
-          forecast.isPending && (
-            <output
-              // room for what comes: Open-Meteo can take ten seconds
-              className="block h-[170px] text-sm text-mute"
-            >
-              {t.forecastLoading}
-            </output>
-          )
         )}
-        {days && <HourStrip days={days} />}
-        <section className="flex flex-col gap-2">
-          <h3 className="m-0 text-[17px] leading-tight font-bold">
-            {t.aboutMountain}
-          </h3>
-          <dl
-            data-resort-stats
-            className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm"
-          >
-            <Row label={t.verticalDrop}>
-              {base !== null && top !== null
-                ? `${top - base} m (${base}–${top} m)`
-                : "—"}
-            </Row>
-            <Row label={t.downhillRuns}>
-              {km > 0 ? `${km.toFixed(1)} km` : "—"}
-              {km > 0 && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="mt-1 mb-0.5 flex h-2 overflow-hidden rounded-full"
-                  >
-                    {bands.map((b) => (
-                      <span
-                        key={b.label}
-                        style={{
-                          width: `${(b.km / km) * 100}%`,
-                          background: b.colour,
-                        }}
-                      />
-                    ))}
-                  </span>
-                  <span className="sr-only">
-                    {bands
-                      .map((b) => `${t[`run${b.label}`]} ${b.km.toFixed(1)} km`)
-                      .join(", ")}
-                  </span>
-                </>
-              )}
-            </Row>
-            <Row label={t.mappedLifts}>
-              {lifts.length > 0
-                ? lifts
-                    .map(([type, n]) => {
-                      const name = liftName(type);
-                      return `${t.skiWords[name] ?? name} × ${n}`;
-                    })
-                    .join(", ")
-                : "—"}
-            </Row>
-          </dl>
-          <p className="m-0 text-xs text-mute">{t.fromOpenSkiMap}</p>
-          <p className="m-0 flex flex-wrap gap-x-4 text-sm">
-            {resort.website && (
-              <Away href={resort.website}>{t.officialSite}</Away>
+        {report && report.spots.length > 1 && (
+          <Areas resort={resort} report={report} />
+        )}
+        {full && (
+          <>
+            <section data-lift-status="unknown">
+              <h3 className="m-0 text-[17px] leading-tight font-bold">
+                {t.liftsRunning}
+              </h3>
+              <p className="m-0 mt-1 text-sm text-mute">
+                {resort.spots.length > 0
+                  ? t.liftsNotReported
+                  : t.liftsNotListed}
+              </p>
+            </section>
+            <SnowHistory
+              resortId={record.resortId}
+              snow={record}
+              days={days ?? null}
+              estimates={pastEstimates(days)}
+            />
+            {days?.days[0] ? (
+              <SkiDayStrip day={days.days[0]} />
+            ) : (
+              forecast.isPending && (
+                <output
+                  // room for what comes: Open-Meteo can take ten seconds
+                  className="block h-[170px] text-sm text-mute"
+                >
+                  {t.forecastLoading}
+                </output>
+              )
             )}
-            <Away href={mapsLink(resort)}>{t.openInGoogleMaps}</Away>
-          </p>
-        </section>
+            {days && <HourStrip days={days} />}
+            <section className="flex flex-col gap-2">
+              <h3 className="m-0 text-[17px] leading-tight font-bold">
+                {t.aboutMountain}
+              </h3>
+              <dl
+                data-resort-stats
+                className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm"
+              >
+                <Row label={t.verticalDrop}>
+                  {base !== null && top !== null
+                    ? `${top - base} m (${base}–${top} m)`
+                    : "—"}
+                </Row>
+                <Row label={t.downhillRuns}>
+                  {km > 0 ? `${km.toFixed(1)} km` : "—"}
+                  {km > 0 && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="mt-1 mb-0.5 flex h-2 overflow-hidden rounded-full"
+                      >
+                        {bands.map((b) => (
+                          <span
+                            key={b.label}
+                            style={{
+                              width: `${(b.km / km) * 100}%`,
+                              background: b.colour,
+                            }}
+                          />
+                        ))}
+                      </span>
+                      <span className="sr-only">
+                        {bands
+                          .map(
+                            (b) =>
+                              `${t[`run${b.label}`]} ${b.km.toFixed(1)} km`,
+                          )
+                          .join(", ")}
+                      </span>
+                    </>
+                  )}
+                </Row>
+                <Row label={t.mappedLifts}>
+                  {lifts.length > 0
+                    ? lifts
+                        .map(([type, n]) => {
+                          const name = liftName(type);
+                          return `${t.skiWords[name] ?? name} × ${n}`;
+                        })
+                        .join(", ")
+                    : "—"}
+                </Row>
+              </dl>
+              <p className="m-0 text-xs text-mute">{t.fromOpenSkiMap}</p>
+              <p className="m-0 flex flex-wrap gap-x-4 text-sm">
+                {resort.website && (
+                  <Away href={resort.website}>{t.officialSite}</Away>
+                )}
+                <Away href={mapsLink(resort)}>{t.openInGoogleMaps}</Away>
+              </p>
+            </section>
+          </>
+        )}
       </div>
     </MapCard>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PanelMode } from "@/components/ModePanel";
 import type { TripStop } from "@/components/TripPanel";
 import type { BusOption, Coord, Resort, Suggestion } from "@/lib/api";
+import { japanIdOf } from "@/lib/japan";
 import { stopMatchName } from "@/lib/nav/bus-place";
 import {
   kindFromSuggestion,
@@ -486,7 +487,10 @@ function applyEdit(
     }
     case "savedTapped": {
       const place = world.placingStop
-        ? world.savedPlaces.find((p) => p.id === event.id)
+        ? // no trip leads to a resort outside the valley
+          world.savedPlaces.find(
+            (p) => p.id === event.id && japanIdOf(p.id) === null,
+          )
         : undefined;
       return place
         ? { trip: fillOpenStop(trip, place) }

@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import httpx
@@ -35,25 +36,28 @@ def repo(tmp_path: Path) -> Path:
 def test_every_blind_set_is_the_file_that_was_frozen() -> None:
     assert blindsets.changed() == []
     for s in SETS.values():
+        if s["state"] == "sealed":
+            assert not s["openings"]
+            # Emit the event directly so guard failure still cannot read a file.
+            with pytest.raises(blindsets.NotSealed, match="blocked before open"):
+                sys.audit("open", str(blindsets.ROOT / s["path"]), "r", 0)
+            with pytest.raises(blindsets.NotSealed):
+                blindsets.refuse_sealed(blindsets.ROOT / s["path"])
+            continue
         if s["state"] == "missing":
             continue
         data = json.loads((blindsets.ROOT / s["path"]).read_text())
         assert len(data["cases"] if isinstance(data, dict) else data) == s["cases"], s["id"]
-        assert (s["state"] == "sealed") <= (not s["openings"]), s["id"]
 
 
-def test_no_place_set_can_become_training_data() -> None:
-    frozen = {blindsets.ROOT / s["path"] for s in SETS.values() if s["kind"] == "place-search"}
-    assert frozen <= set(HELD_OUT)
-    # meili_eval.py runs without this package and knows a sealed file by its name
-    sealed = [s for s in SETS.values() if s["kind"] == "place-search" and s["state"] == "sealed"]
-    assert all("eval_blind" in s["path"] for s in sealed)
+def test_only_opened_place_sets_are_used_for_leakage_checks() -> None:
+    for s in SETS.values():
+        if s["kind"] == "place-search" and s["path"]:
+            assert ((blindsets.ROOT / s["path"]) in HELD_OUT) == (s["state"] == "opened")
 
 
-def test_the_sealed_place_set_repeats_no_earlier_query() -> None:
-    sealed = blindsets.ROOT / SETS["place-v6"]["path"]
-    earlier = [c["q"] for f in HELD_OUT if f != sealed for c in json.loads(f.read_text())["cases"]]
-    assert near_copies([c["q"] for c in json.loads(sealed.read_text())["cases"]], earlier) == []
+def test_hash_checks_ignore_a_sealed_file_even_if_unavailable(repo: Path) -> None:
+    assert blindsets.changed(repo / "sets.json", repo / "unavailable") == []
 
 
 def test_a_near_copy_is_seen_through_case_width_and_typos() -> None:

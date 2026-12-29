@@ -159,15 +159,20 @@ def over_http(app: Any) -> Ask:
 def fit(
     entries: list[Entry], embedder: BiEncoder, cross: CrossScorer, name: str
 ) -> tuple[PlattCalibrator, dict[str, Any]]:
-    """Platt numbers from a validation set, without its cases that training or a blind set
+    """Platt numbers from a validation set, without its cases that training or an opened set
     also has, and the record of what they were fitted on."""
     from hakuba_search.calibrate_platt import check_fitting_set
     from hakuba_search.cases import matches
     from hakuba_search.synth import make_pairs
 
+    blindsets.refuse_sealed(EVALS / name)
     cases = json.loads((EVALS / name).read_text(encoding="utf-8"))["cases"]
     queries = [c["q"] for c in cases]
-    sets = [s for s in blindsets.load().values() if s["kind"] == "place-search"]
+    sets = [
+        s
+        for s in blindsets.load().values()
+        if s["kind"] == "place-search" and s["state"] == "opened"
+    ]
     blind = [
         c["q"]
         for s in sets
@@ -196,6 +201,7 @@ def fit(
 
 
 def main() -> None:
+    blindsets.protect()
     from hakuba_api.places.suggest import load_index
 
     parser = argparse.ArgumentParser(description=__doc__)
