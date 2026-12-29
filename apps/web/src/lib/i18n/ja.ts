@@ -818,11 +818,12 @@ export const ja: Messages = {
     Shimane: "島根県",
     Okayama: "岡山県",
     Hiroshima: "広島県",
+    Yamaguchi: "山口県",
     Tokushima: "徳島県",
     Ehime: "愛媛県",
     Saga: "佐賀県",
-    Kumamoto: "熊本県",
     Oita: "大分県",
+    Miyazaki: "宮崎県",
   },
   dateTimeText: (value) => {
     // read as UTC and written as UTC: the value is already Hakuba wall-clock time
