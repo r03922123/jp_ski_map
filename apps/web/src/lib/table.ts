@@ -341,13 +341,18 @@ const WARM_UP_FRAMES = 2; // the first ones load tiles and compile shaders
  */
 export const STRIKES_OUT = 2;
 
-/** The strikes against a moving map for its typical frame; null while there are too few to say. */
+/**
+ * The strikes against a moving map for its typical frame; null while there are too few to say.
+ * Hopeless is a map with no frame quicker than that: four long pauses of a loading resort fill a
+ * second too, and the typical one of those says nothing of the device.
+ */
 export function strikes(frameMs: number[]): 0 | 1 | 2 | null {
   const steady = frameMs.slice(WARM_UP_FRAMES).sort((a, b) => a - b);
   const total = steady.reduce((sum, ms) => sum + ms, 0);
   if (steady.length < 3 || total < JUDGE_AFTER_MS) return null;
   const typical = steady[Math.floor(steady.length / 2)];
-  return typical > HOPELESS_FRAME_MS ? 2 : typical > SLOW_FRAME_MS ? 1 : 0;
+  if (steady[0] > HOPELESS_FRAME_MS) return 2;
+  return typical > SLOW_FRAME_MS ? 1 : 0;
 }
 
 /**

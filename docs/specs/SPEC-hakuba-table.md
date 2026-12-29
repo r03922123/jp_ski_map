@@ -73,9 +73,10 @@ approval under Survey Act article 30 and is not used; no file made from it enter
 - The home panel steps back for the table: its low state on a phone, a small card with "Show all of today" from 768 px.
 - **3D or not**: `hakuba:table-look` in localStorage. `full` and `flat` are the person's choice (the layers panel's
   "3D"); `slow` is the frame guard's, and lasts one day. The guard times the frames of the map's own moves, a
-  second at a time. A typical frame over 200 ms, or a whole move that slow, flattens the table to the shaded 2D map at
-  once. One over 50 ms does so the second time in a row: on an iPhone 12 a resort loads as the flight lands and stalls
-  that second, and the next one is on time (measured 2026-12-29).
+  second at a time. A second with no frame under 200 ms, or a whole move that slow on average, flattens the table to
+  the shaded 2D map at once. A typical frame over 50 ms does so the second time in a row: on an iPhone 12 a resort
+  loads as the flight lands and stalls that second, and the next one is on time (measured 2026-12-29). That stall can
+  be a few pauses of 143 to 466 ms, so a typical frame over 200 ms is not enough to call a device hopeless.
 - The entry plays once per browser. Reduced motion never plays it and jumps instead of flying.
 
 ## T3: the projections
