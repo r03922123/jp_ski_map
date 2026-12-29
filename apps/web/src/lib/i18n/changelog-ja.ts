@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  '**"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.':
+    "**にわか雪を「雨の見込み」と表示しなくなりました**。気象モデルがにわか雨に含めて数えるため、−15 °Cでも雨と出ることがありました。",
   "**Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.":
     "**白馬以外のスキー場にも詳しいレポート**を用意しました。0 °Cの高さを示す斜面の断面、過去とこれからの新雪、時間ごとの予報に加え、保存と共有もできます。新雪の発表がないため気象モデルの推定値を使い、そう明記しています。",
   "**Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.":
