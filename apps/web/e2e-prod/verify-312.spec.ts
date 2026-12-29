@@ -27,7 +27,8 @@ test(lang+' valley',async({page})=>{
 test(lang+' area',async({page})=>{
  await page.addInitScript(l=>localStorage.setItem('hakuba:locale',l),lang);
  await page.goto('/parchment?open=1&resort=kashimayari');
- const sheet=page.locator('.pm-sheet');
+ const sheet=page.locator('section.pm-sheet[data-level]');
+ await expect(page.locator('html')).toHaveAttribute('lang',lang);
  await expect(sheet).toHaveAttribute('data-settled','true');
  await expect(sheet).toHaveAttribute("data-level","resort"); await page.locator('[data-go-level=area]').click();
  await expect(sheet).toHaveAttribute('data-level','area');
