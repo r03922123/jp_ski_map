@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
+- **Leave by** shows when to start walking to the first stop on a selected bus trip.
 - **A Hotels switch** in the flat map's layers. Hotel dots start smaller, and bus lines carry a white stripe that no run has.
 - **How to pay for the shuttle** in the bus panel, and a link to the morning brief on the home panel.
 - **Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.

@@ -248,6 +248,7 @@ export const en = {
     "Type a place above, or long-press the map, to set your starting point.",
 
   // Bus Panel
+  leaveBy: "Leave by",
   leaveAfter: "Leave after",
   freePassOnly: "Free shuttles only",
   nightBus: "Night bus",

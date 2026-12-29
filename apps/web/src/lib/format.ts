@@ -13,6 +13,12 @@ export function formatDuration(
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
+/** Round the initial walk up to agree with the latest safe whole departure minute. */
+export function boardingWalk(seconds: number, locale: "en" | "ja") {
+  if (seconds < 60) return locale === "ja" ? "1分未満" : "<1 min";
+  return formatDuration(Math.ceil(seconds / 60) * 60, locale);
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters)} m`;
   return `${(Math.round(meters / 100) / 10).toFixed(1)} km`; // 1650 → 1.7, not 1.6

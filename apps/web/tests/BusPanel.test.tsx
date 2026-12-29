@@ -129,6 +129,9 @@ describe("BusPanel", () => {
     renderPanel({ selected: option });
 
     const journey = screen.getByRole("list", { name: "Journey" });
+    expect(screen.getByText("Leave by").parentElement).toHaveTextContent(
+      "08:11",
+    );
     expect(journey).toHaveTextContent(/Board 08:11/);
     expect(journey).toHaveTextContent(/Line V2 · 3 stops · 28 min/);
     expect(journey).toHaveTextContent(/Arrive 08:39/);
@@ -170,6 +173,7 @@ describe("BusPanel", () => {
     const option = data.resorts.find((r) => r.resortId === "hakuba47")
       ?.options[0];
     if (!option) throw new Error("fixture has no Hakuba47 option");
+    option.walkS = 181;
     option.departureTimeSource = "estimated";
     option.arrivalTimeSource = "estimated";
     renderPanel({ result: { status: "success", data }, selected: option });
@@ -177,8 +181,10 @@ describe("BusPanel", () => {
     const card = screen.getByRole("region", {
       name: "Hakuba47 Mountain Resort",
     });
+    expect(within(card).getByText("≈08:07")).toBeVisible();
     expect(within(card).getByText("≈08:11 → ≈08:39")).toBeInTheDocument();
     const journey = screen.getByRole("list", { name: "Journey" });
+    expect(journey).toHaveTextContent(/Walk 4 min/);
     expect(journey).toHaveTextContent(/Board ≈08:11/);
     expect(journey).toHaveTextContent(/Arrive ≈08:39/);
     expect(journey).toHaveTextContent(/≈ estimated from road time/);
@@ -787,6 +793,7 @@ describe("BusPanel shuttles to a place (v1.11)", () => {
 
   it("gives no arrival for a trip whose times aren't published", () => {
     renderPlace(placeData, { selected: untimedRow });
+    expect(screen.queryByText("Leave by")).toBeNull();
 
     const journey = screen.getByRole("list", { name: "Journey" });
     expect(journey).toHaveTextContent(/Walk 5 min to JR Hakuba Station/);

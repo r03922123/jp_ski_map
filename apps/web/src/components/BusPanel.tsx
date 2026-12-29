@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ChangeTrips } from "@/components/ChangeTrips";
 import { DateTimeField } from "@/components/DateTimeField";
+import { LeaveBy } from "@/components/LeaveBy";
 import { type Leg, LegStrip } from "@/components/LegStrip";
 import { StopLines } from "@/components/StopLines";
 import { StopList } from "@/components/StopList";
@@ -23,7 +24,7 @@ import {
 } from "@/lib/bus-sort";
 import { changeTrips } from "@/lib/change-trips";
 import { clampDepart, departRange, type SeasonSpan } from "@/lib/depart-at";
-import { formatDuration } from "@/lib/format";
+import { boardingWalk, formatDuration } from "@/lib/format";
 import { type I18nValue, type Locale, useI18n } from "@/lib/i18n";
 import { busLineColor, MODE_COLORS } from "@/lib/mode-colors";
 import { alightIndexOf } from "@/lib/nav/bus-journey";
@@ -167,7 +168,9 @@ function Journey({
       aria-label={t.journeyLabel}
       className="ml-1 flex flex-col gap-0.5 border-l-2 border-teal-700 pl-3 text-xs"
     >
-      <li>🚶 {t.walkTo(walk(option.walkS, locale), option.boardStopName)}</li>
+      <li>
+        🚶 {t.walkTo(boardingWalk(option.walkS, locale), option.boardStopName)}
+      </li>
       <li>
         🚏 {t.boardAt} {timeOf(option.departsAt, option.departureTimeSource)} ·{" "}
         {t.waitLabel} {walk(option.waitS, locale)}
@@ -244,7 +247,7 @@ function TripTotal({
       mode: "walk",
       seconds: option.walkS,
       color: MODE_COLORS.walk.hex,
-      label: walk(option.walkS, locale),
+      label: boardingWalk(option.walkS, locale),
     },
     {
       key: "ride",
@@ -267,10 +270,17 @@ function TripTotal({
     });
   return (
     <div className="flex flex-col gap-1.5 pt-1 pb-2">
+      {option.timed && option.departureTimeSource !== "unknown" && (
+        <LeaveBy
+          departure={option.departsAt}
+          walkS={option.walkS}
+          estimated={option.departureTimeSource === "estimated"}
+        />
+      )}
       {total != null && (
         <p
           data-trip-total
-          className="m-0 text-[32px] leading-none font-extrabold text-ink tabular-nums"
+          className="m-0 text-lg leading-tight font-semibold text-ink tabular-nums"
         >
           {formatDuration(total, locale)}
         </p>
@@ -370,7 +380,7 @@ function OptionButton({
           </span>
           {/* wraps: where to get on is what the row is for */}
           <span data-board className="text-xs text-mute">
-            {t.walkLabel} {walk(option.walkS, locale)} · {t.boardAt}{" "}
+            {t.walkLabel} {boardingWalk(option.walkS, locale)} · {t.boardAt}{" "}
             {option.boardStopName}
           </span>
           {/* to a place: where you get off decides the walk left */}

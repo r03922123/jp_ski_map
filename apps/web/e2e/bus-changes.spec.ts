@@ -36,6 +36,11 @@ for (const [lang, words] of Object.entries({
     await expect(trips).toBeVisible({ timeout: 20_000 });
     await expect(trips).toContainText("V2›V1");
     await expect(trips).toContainText("10:10 → 12:28");
+    const leave = trips.locator("[data-leave-by]");
+    await expect(leave).toContainText(
+      lang === "ja" ? "出発の目安" : "Leave by",
+    );
+    await expect(leave.locator("time")).toHaveCSS("font-size", "36px");
     await expect(trips).toContainText(words.change);
     await expect(page.getByText(words.none)).toHaveCount(0);
   });
