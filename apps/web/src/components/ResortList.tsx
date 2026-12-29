@@ -80,7 +80,10 @@ export function ResortList({
   const totals = new Map(
     resorts.map((r) => [
       r.resortId,
-      threeDays(skiDays.data?.find((d) => d.resortId === r.resortId)),
+      threeDays(
+        skiDays.data?.find((d) => d.resortId === r.resortId),
+        now,
+      ),
     ]),
   );
   // one scale for the whole column, at least 5 cm: 0.3 cm must not look like a storm

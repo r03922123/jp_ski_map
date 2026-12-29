@@ -94,9 +94,12 @@ test("the table: another layer, a coming day and its snowiest resort, a press ea
     await top("[data-snow-day]"),
     await top("[data-layer-tab]"),
   ];
-  await legend.locator("[data-snow-day]").nth(1).tap();
+  await legend.locator("[data-snow-day='2026-12-24']").tap();
   await expect(legend).toContainText("lowest to highest forecast");
-  // the 24th at the first resort: a night of 10 or 20 and a daytime of 5
+  // Happo-One on the 24th has a night of 10 or 20 and a daytime of 5.
+  await expect(
+    page.locator("[data-resort-marker='happo-one'] [data-projected='snow']"),
+  ).toHaveText("15–25 cm");
   await expect(labels.filter({ hasText: "15–25 cm" })).toHaveCount(1);
 
   expect(await top("[data-snow-day]")).toBe(dayAt);

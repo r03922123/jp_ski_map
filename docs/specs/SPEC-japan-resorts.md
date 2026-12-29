@@ -15,7 +15,7 @@ everything it had. Shuttle buses, trips, the ranking, `/today` and the MCP tools
 `python -m hakuba_api.japan.refresh [folder]` writes both, by hand, once a season (openskidata.org allows one automated
 download a day; it is about 1 GB):
 
-- `data/japan_resorts.json`: 489 resorts in 32 prefectures, outside the ten of Hakuba Valley. A resort is a named
+- `data/japan_resorts.json`: 488 resorts in 32 prefectures, outside the ten of Hakuba Valley. A resort is a named
   OpenSkiMap area marked operating that has a downhill run or a lift on the map, or that Weathernews lists.
 - `data/japan_ski_lines/<JP-xx>.json`: their runs and lifts, by prefecture. The web app loads a prefecture when it is in view.
 
@@ -61,8 +61,9 @@ In search results and map dots their ids start with `jp:`. The page's link is `?
   to the resort's site and Google Maps. Every number has its source and time.
 - **New snow is an estimate** everywhere: nobody reports it for these resorts. It is Open-Meteo's, at the summit, marked "est.", and
   its bars go from midnight to midnight (today's are the past 24 hours). It never becomes ink on the parchment.
-- **Lifts running aren't published** for them. The card says so. The table's light on lifts is Weathernews' word on the
-  runs: green for all, amber for most or some, dark for none, dim for unknown. It isn't about single lifts.
+- **Lifts running aren't published** for them. The card says so, and it and the parchment sheet lead to the resort's own site for
+  lift status, cameras and a trail map, where the catalogue has one (421 of 488). Nothing is read from those
+  sites. The table's light on lifts is Weathernews' word on the runs: green for all, amber for most or some, dark for none, dim for unknown. It isn't about single lifts.
 - **Save** keeps `jp:<id>` in the reader's lists. In Saved it leads to its card, and it can't be My hotel, a start or a stop.
 - **Share** gives the page's address. There is no picture: the share pictures are Hakuba's.
 - **Relief on the flat map:** from zoom 11 the shaded ground of the blocks in view (the 3D table's own pictures, 20 at most) lies
@@ -81,13 +82,13 @@ The link is `?view=table&jp=<id>`.
   a steep mountain). So the table's frame, light and camera are Hakuba's, moved and scaled: `apps/web/src/lib/block.ts`,
   `block-stage.ts` and `use-japan-table.ts`. Heights count from the block's floor.
 - **Files:** `python -m hakuba_pipeline.resort_blocks` (`pipeline/`, 6 minutes on 4 cores, 56 source files downloaded by hand)
-  writes two pictures a resort to `apps/web/public/map/resorts/v1/`: heights 30 m apart in whole metres, and the
-  shaded ground at 15 m. All 489 are 25 MB, about 50 KB a resort, loaded when that resort is opened. They are **not in the offline pack**.
+  writes two files a resort to `apps/web/public/map/resorts/v1/`: heights 30 m apart in whole metres (`.bin`), and a picture of
+  the shaded ground at 15 m. All 488 are 26 MB, about 54 KB a resort, loaded when that resort is opened. They are **not in the offline pack**.
   `apps/web/src/lib/resort-blocks.json` says where each block lies (12 KB gzip, loaded with the first one).
 - **Low hills are drawn higher.** A block whose relief is under 0.09 of its width is smoothed and its heights are drawn up to
-  three times, more the lower it is: 86 of the 489. The factor is the fifth number of its line in the index and in its
-  pictures' address. The heights printed on the table's edge stay the true ones, and the parchment says the factor. The other
-  403, and Hakuba's own block, are byte for byte what they were (`pipeline/tests/test_resort_blocks.py`).
+  three times, more the lower it is: 86 of the 488. The factor is the fifth number of its line in the index and in its
+  files' address. The heights printed on the table's edge stay the true ones, and the parchment says the factor. The other
+  402, and Hakuba's own block, are byte for byte what they were (`pipeline/tests/test_resort_blocks.py`).
 - **No terrain, no entry.** A resort flagged `no_terrain` has no "See it in 3D" or "Parchment map"; its card says why, and an old
   link to its table opens the flat map.
 - **On it:** the names and reported depths of every resort on the block, their runs and lifts, a beam as high as the lowest
@@ -96,7 +97,11 @@ The link is `?view=table&jp=<id>`.
 - **"This resort now" and the projections** are the valley's (SPEC-hakuba-table T3, T7), of the opened resort: weather, new snow
   (and the ski days to come), sunlight by the hour, and "Runs open now" in place of lifts running. A neighbour on the block has
   "—" for what is asked for the opened resort alone. No shuttles and no live cameras: those are the valley's.
-- **Without its file** (offline, or a failed load) the resort is on the flat map, with its card.
+- **The heights are no picture.** Some browsers change the pixels a page reads back from a canvas, to stop tracking. A height
+  would be 256 m off, so until 2026-12-29 the page refused it, and such a browser had no table and no parchment slopes. Now the
+  page unpacks them itself (`block.ts` `heightsOf`). The light on Hakuba's own table still needs a true canvas, and stays away.
+- **Without its file** (offline, or a failed load) the resort is on the flat map, and its card says why. So it does when the
+  device drew the table too slowly.
 
 ## On parchment
 

@@ -337,6 +337,38 @@ describe("ResortCard", () => {
     expect(text(root, "[data-hour-strip] li")).toBe("07:000°—16 m/s");
   });
 
+  it("once the night is under way gives the hours still to come, and all of it apart", () => {
+    const overnight = {
+      ...segment(21.1, "Open-Meteo model estimate"),
+      ahead: {
+        start: "2026-01-11T20:00:00+09:00",
+        estimates: [
+          { source: "Weathernews forecast", snowCm: 41.9, asOf: at },
+          { source: "Open-Meteo model estimate", snowCm: 15, asOf: at },
+        ],
+      },
+    };
+    const root = page({
+      skiDays: { ...skiDays, days: [{ ...skiDays.days[0], overnight }] },
+    });
+    expect(text(root, "[data-ski-day-segment=overnight]")).toBe(
+      "Overnight15–42 cm20:00–06:00",
+    );
+    const lines = (kind: string) =>
+      [...root.querySelectorAll(`[data-ski-day-${kind}=overnight]`)].map(
+        (e) => e.textContent,
+      );
+    expect(lines("estimate")).toEqual([
+      expect.stringMatching(/^Overnight 42 cm:Forecast · Weathernews/),
+      expect.stringMatching(/^Overnight 15 cm:Model estimate · Open-Meteo/),
+    ]);
+    expect(lines("all")).toEqual([
+      expect.stringMatching(
+        /^Overnight, all of 16:00–06:00 21 cm:Model estimate · Open-Meteo/,
+      ),
+    ]);
+  });
+
   it("gives a part from the lowest forecast to the highest, and says which says what", () => {
     const daytime = {
       ...segment(30, "Weathernews forecast"),

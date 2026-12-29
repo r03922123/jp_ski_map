@@ -6,8 +6,9 @@ ski in the morning.
 
 One provider answers for a whole segment and is named on it: Weathernews when its forecast
 covers every hour, else Open-Meteo. Weathernews starts at the current hour, so a segment
-already under way is Open-Meteo's. Values of the two are never added together. They can differ by
-half, so a segment also gives what each of them says.
+already under way is Open-Meteo's as a whole; its hours still to come are summed apart (`ahead`),
+where both have a say. Values of the two are never added together. They can differ by half, so a
+segment also gives what each of them says.
 """
 
 from collections.abc import Callable
@@ -74,11 +75,19 @@ Flag = Literal["strong_wind", "night_freeze", "day_thaw"]
 
 
 class SnowEstimate(ApiModel):
-    """One provider's snowfall for a whole segment."""
+    """One provider's snowfall for every hour of a segment, or of what is ahead of it."""
 
     source: str
     snow_cm: float  # at the summit
     as_of: datetime
+
+
+class SnowAhead(ApiModel):
+    """The hours of a segment under way that are still to come, the current one included: the ones
+    the hourly strip shows."""
+
+    start: datetime
+    estimates: list[SnowEstimate]  # as the segment's
 
 
 class SkiDaySegment(ApiModel):
@@ -91,6 +100,7 @@ class SkiDaySegment(ApiModel):
     as_of: datetime | None  # when that source was read: a saved model run can be hours old
     # every provider that covers the segment, the one above first; empty when none does
     estimates: list[SnowEstimate]
+    ahead: SnowAhead | None = None  # None before the segment begins and once it is over
 
 
 class SkiDay(ApiModel):
@@ -169,13 +179,21 @@ def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -
     # Freezing height is instantaneous. Rain and showers are amounts for the preceding hour.
     rain = known(base.times, base.rain) if base.rain is not None else {}
     showers = known(base.times, base.showers) if base.showers is not None else {}
+    base_c = known(base.times, base.temperature_c)
+
+    def frozen(t: datetime) -> bool:
+        """Below 0 degrees from one end of the hour to the other: the model counts snow showers
+        among its showers."""
+        ends = [base_c[x] for x in (t - HOUR, t) if x in base_c]
+        return len(ends) == 2 and max(ends) < FREEZING_C
+
     return Hours(
         source=OPEN_METEO,
         freezing_m=known(base.times, base.freezing_level_height)
         if base.freezing_level_height is not None
         else {},
         rain_likely={
-            t - HOUR: rain.get(t, 0) > 0 or showers.get(t, 0) > 0
+            t - HOUR: (rain.get(t, 0) > 0 or showers.get(t, 0) > 0) and not frozen(t)
             for t in rain.keys() | showers.keys()
             if (t in rain and t in showers) or rain.get(t, 0) > 0 or showers.get(t, 0) > 0
         },
@@ -183,7 +201,7 @@ def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -
         # its snowfall at t fell in the hour that ends at t
         snow_cm={t - HOUR: v for t, v in snow.items()},
         summit_c=known(summit.times, summit.temperature_c),
-        base_c=known(base.times, base.temperature_c),
+        base_c=base_c,
     )
 
 
@@ -205,16 +223,22 @@ def _covering(
     return next((p for p in providers if all(h in values(p) for h in hours)), None)
 
 
-def _segment(providers: list[Hours], start: datetime, end: datetime) -> SkiDaySegment:
+def _estimates(providers: list[Hours], hours: list[datetime]) -> list[SnowEstimate]:
+    return [
+        SnowEstimate(
+            source=p.source, snow_cm=round(sum(p.snow_cm[h] for h in hours), 1), as_of=p.as_of
+        )
+        for p in providers
+        if all(h in p.snow_cm for h in hours)
+    ]
+
+
+def _segment(
+    providers: list[Hours], start: datetime, end: datetime, now: datetime
+) -> SkiDaySegment:
     hours = _hours(start, end)
     p = _covering(providers, hours, lambda p: p.snow_cm)
-    estimates = [
-        SnowEstimate(
-            source=q.source, snow_cm=round(sum(q.snow_cm[h] for h in hours), 1), as_of=q.as_of
-        )
-        for q in providers
-        if all(h in q.snow_cm for h in hours)
-    ]
+    estimates = _estimates(providers, hours)
     temps = [p.summit_c[h] for h in hours if h in p.summit_c] if p else []
     return SkiDaySegment(
         start=start,
@@ -225,6 +249,9 @@ def _segment(providers: list[Hours], start: datetime, end: datetime) -> SkiDaySe
         source=p.source if p else None,
         as_of=p.as_of if p else None,
         estimates=estimates,
+        ahead=SnowAhead(start=now, estimates=_estimates(providers, _hours(now, end)))
+        if start < now < end
+        else None,
     )
 
 
@@ -257,8 +284,8 @@ def _ski_day(providers: list[Hours], day: date, now: datetime) -> SkiDay:
         flags.append("day_thaw")
     return SkiDay(
         date=day,
-        overnight=_segment(providers, eve, dawn),
-        daytime=_segment(providers, dawn, dusk),
+        overnight=_segment(providers, eve, dawn, now),
+        daytime=_segment(providers, dawn, dusk, now),
         wind_max_ms=wind,
         flags=flags,
     )

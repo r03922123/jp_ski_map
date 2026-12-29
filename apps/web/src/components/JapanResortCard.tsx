@@ -31,6 +31,9 @@ const LOOK =
 const mapsLink = ({ coord: { lat, lng } }: JapanResort) =>
   `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
+/** Why the 3D table gave way to the flat map: its ground didn't load, or it drew too slowly. */
+export type NoTable = "failed" | "slow";
+
 /**
  * A resort outside Hakuba Valley (SPEC-japan-resorts): what it reports, the snow to come, and
  * what OpenStreetMap has of its lifts and runs. What nobody reports is said to be unknown.
@@ -41,6 +44,7 @@ export function JapanResortCard({
   snowFailed = false,
   onClose,
   onTable,
+  noTable = null,
   save,
   full = false,
   onFullChange,
@@ -53,6 +57,7 @@ export function JapanResortCard({
   onClose: () => void;
   /** shows the resort on the 3D table; absent while it is there */
   onTable?: () => void;
+  noTable?: NoTable | null;
   save?: ReactNode;
   /** the whole report, as on a Hakuba resort's page, or its half */
   full?: boolean;
@@ -201,6 +206,16 @@ export function JapanResortCard({
       }
     >
       <div className="flex flex-col gap-6 px-5 pt-4 pb-5">
+        {noTable && hasTerrain(resort) && (
+          <p
+            // "slow" holds for a day: no alert again on each resort
+            role={noTable === "failed" ? "alert" : undefined}
+            data-no-table={noTable}
+            className="m-0 text-sm text-mute"
+          >
+            {noTable === "slow" ? t.tableTooSlow : t.tableFailed}
+          </p>
+        )}
         <div className="flex flex-col gap-2">
           <div className="flex gap-2.5">
             {save}
@@ -272,6 +287,11 @@ export function JapanResortCard({
                   ? t.liftsNotReported
                   : t.liftsNotListed}
               </p>
+              {resort.website && (
+                <p className="m-0 text-sm">
+                  <Away href={resort.website}>{t.lookOnOfficialSite}</Away>
+                </p>
+              )}
             </section>
             <SnowHistory
               resortId={record.resortId}
@@ -347,9 +367,6 @@ export function JapanResortCard({
               </dl>
               <p className="m-0 text-xs text-mute">{t.fromOpenSkiMap}</p>
               <p className="m-0 flex flex-wrap gap-x-4 text-sm">
-                {resort.website && (
-                  <Away href={resort.website}>{t.officialSite}</Away>
-                )}
                 <Away href={mapsLink(resort)}>{t.openInGoogleMaps}</Away>
               </p>
             </section>

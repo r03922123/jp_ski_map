@@ -17,11 +17,18 @@ import type { InkLines, Place } from "@/components/parchment/ink-data";
 import { pointsOf } from "@/components/parchment/ink-data";
 import { type Name, placeNames } from "@/components/parchment/labels";
 import { ParchmentMap } from "@/components/parchment/ParchmentMap";
-import { ORIGIN, SHEET, toSheet } from "@/components/parchment/project";
+import {
+  ORIGIN,
+  type Point,
+  SHEET,
+  toSheet,
+} from "@/components/parchment/project";
 import { inkOf } from "@/components/parchment/snow-ink";
 import {
   clampView,
+  type Frame,
   fit,
+  fitClear,
   levelOf,
   minK,
   toScreen,
@@ -495,6 +502,39 @@ it("zooms about a point, and never shows past the sheet", () => {
   expect(toScreen({ x: 700, y: 1000 }, v, frame).x).toBeGreaterThanOrEqual(19);
   expect(toScreen({ x: 700, y: 1200 }, v, frame).y).toBeLessThanOrEqual(275);
   expect([0.2, 0.5, 1].map(levelOf)).toEqual(["valley", "area", "resort"]);
+});
+
+it("keeps a resort's pin out of the zoom buttons' corner, on a frame of any size", () => {
+  const room = { left: 26, right: 26, top: 40, bottom: 40 };
+  const corner = { width: 90, height: 200 };
+  const under = (p: Point, f: Frame) =>
+    p.x > f.width - corner.width && p.y > f.height - corner.height;
+  const covered: string[] = [];
+  let moved = 0;
+  for (const box of [
+    { left: 700, right: 1000, top: 700, bottom: 1300 },
+    { left: 711.3, right: 1108.7, top: 903.1, bottom: 1207.9 },
+  ])
+    for (let width = 296; width <= 406; width += 5)
+      for (let height = 420; height <= 720; height += 1) {
+        const f = { width, height };
+        const foot = { x: box.right, y: box.bottom }; // the lowest lift's, at a corner of the runs
+        const plain = fit(box, f, room);
+        const v = fitClear(box, foot, f, room, corner);
+        if (under(toScreen(foot, v, f), f)) covered.push(`${width}x${height}`);
+        if (!under(toScreen(foot, plain, f), f)) expect(v).toEqual(plain);
+        else {
+          moved += 1;
+          // the closer of the two ways out
+          const ways = [
+            { ...room, right: corner.width + 10 },
+            { ...room, bottom: corner.height + 10 },
+          ].map((r) => fit(box, f, r).k);
+          expect(v.k).toBe(Math.max(...ways));
+        }
+      }
+  expect(moved).toBeGreaterThan(1000);
+  expect(covered).toEqual([]);
 });
 
 it("lays no name on another, and drops the one there is no room for", () => {

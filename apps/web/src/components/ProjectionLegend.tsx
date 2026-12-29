@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NewSnow } from "@/components/NewSnow";
-import { fmtForecast } from "@/components/SkiDayStrip";
+import { fmtForecast, hhmm } from "@/components/SkiDayStrip";
 import { SourceLabel } from "@/components/SourceLabel";
 import {
   busMapQuery,
@@ -164,7 +164,11 @@ export function ProjectionLegend({
           )}
           {ahead && (
             <p className="text-mute">
-              {t.snowAheadNote(ahead.part, ahead.from.length > 1)}
+              {t.snowAheadNote(
+                ahead.part,
+                ahead.from.length > 1,
+                ahead.since && hhmm(ahead.since),
+              )}
             </p>
           )}
           <Sources

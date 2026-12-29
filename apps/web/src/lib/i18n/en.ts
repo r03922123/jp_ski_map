@@ -104,6 +104,10 @@ export const en = {
   viewField: "Field",
   toTable: "3D table of the valley",
   seeIn3D: "See it in 3D",
+  tableFailed:
+    "The 3D table didn't open: its terrain couldn't be loaded. Check your connection and try again.",
+  tableTooSlow:
+    "This device draws the 3D table too slowly, so you see the flat map.",
   flatMap: "Flat map",
   wholeValley: "Whole valley",
   toField: "Flat field map",
@@ -139,8 +143,12 @@ export const en = {
   snowWhen: "When",
   mostSnow: "Most snow",
   forecastFor: (day: string) => `Snow forecast for ${day}`,
-  snowAheadNote: (part: "whole" | "daytime", several: boolean) =>
-    `${part === "whole" ? "Night and day together" : "Today's daytime only"}, ${several ? "lowest to highest forecast. The colour is the middle." : "from the one forecast that covers all of it."}`,
+  snowAheadNote: (
+    part: "whole" | "daytime",
+    several: boolean,
+    since: string | null,
+  ) =>
+    `${part === "whole" ? "Night and day together" : "Today's daytime only"}${since ? ` (the part under way from ${since})` : ""}, ${several ? "lowest to highest forecast. The colour is the middle." : "from the one forecast that covers all of it."}`,
   liftLight: {
     all: "All",
     some: "Some",
@@ -246,8 +254,7 @@ export const en = {
   noResortsInView: "No ski resort in view.",
   liftsNotReported:
     "Nobody we read publishes how many lifts run here. The badge at the top is what Weathernews says of the runs.",
-  liftsNotListed:
-    "Nobody we read publishes how many lifts run here. Check its website before you go.",
+  liftsNotListed: "Nobody we read publishes how many lifts run here.",
   shareResort: "Share this resort",
   tableHere: "This resort now",
   runsOpenNow: "Runs open now",
@@ -269,14 +276,15 @@ export const en = {
   noTerrainHere:
     "No 3D table or parchment map: the terrain data shows no slope here, as at an indoor ski slope.",
   noReportsHere:
-    "Weathernews doesn't list this resort, so its snow depth and whether it is open are not known. Check its website before you go.",
+    "Weathernews doesn't list this resort, so its snow depth and whether it is open are not known.",
   reportsFailed: "Couldn't load the snow reports.",
   forecastLoading: "Loading the forecast…",
   forecastFailed: "Couldn't load the forecast.",
   mappedLifts: "Lifts",
   fromOpenSkiMap:
     "Heights, runs and lifts as mapped on OpenStreetMap (OpenSkiMap); some may be missing.",
-  officialSite: "Official site",
+  lookOnOfficialSite:
+    "Look for lift status, cameras and a trail map on the official site",
   openInGoogleMaps: "Google Maps",
   // open this season, at an hour when nobody tells us whether a lift runs
   inSeason: "In season",
@@ -360,6 +368,7 @@ export const en = {
   skiDayOf: (day: string) => `Snowfall forecast, ${day}`,
   overnight: "Overnight",
   daytime: "Daytime",
+  allOfPart: (part: string, hours: string) => `${part}, all of ${hours}`,
   hourByHour: "Hour by hour",
   atTheSummit: "At the summit",
   flags: {

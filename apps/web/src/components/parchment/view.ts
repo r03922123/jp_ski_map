@@ -68,6 +68,37 @@ export const toScreen = (p: Point, view: View, frame: Frame): Point => ({
   y: (p.y - view.y) * view.k + frame.height / 2,
 });
 
+/** A chosen pin is 9 px round, and a little more keeps the sum clear of rounding. */
+const PIN_PX = 10;
+
+/** As `fit`, with more room at the right or the bottom, whichever stays closer, where the pin would
+ * lie in the frame's lower right corner: the zoom buttons are there. */
+export function fitClear(
+  box: Box,
+  pin: Point,
+  frame: Frame,
+  room: Room,
+  corner: Frame,
+  limits?: { min?: number; max?: number },
+): View {
+  const clear = (v: View) => {
+    const p = toScreen(pin, v, frame);
+    return (
+      p.x <= frame.width - corner.width || p.y <= frame.height - corner.height
+    );
+  };
+  const plain = fit(box, frame, room, limits);
+  if (clear(plain)) return plain;
+  const others = [
+    { ...room, right: corner.width + PIN_PX },
+    { ...room, bottom: corner.height + PIN_PX },
+  ]
+    .map((r) => fit(box, frame, r, limits))
+    .filter(clear)
+    .sort((a, b) => b.k - a.k);
+  return others[0] ?? plain;
+}
+
 /** `factor` times closer, with the sheet's point under `at` staying there. */
 export function zoomAt(
   view: View,

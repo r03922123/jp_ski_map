@@ -109,6 +109,9 @@ Picked in the layers panel, on the table only. The number on each resort's label
 - **Back to the whole valley** (physical tests, 2026-12-23): the Table button and removing the destination both show the
   whole valley, closing any card, on the flat look too. Before, the button kept the route's zoom, and a removed
   destination left its start alone on the field map. The start stays; the next destination opens the field map again.
+- **When the table gives way to the flat map** (production, 2026-12-29; a slow device, or the 3D button) with nothing picked
+  and the camera not moved by hand, the flat map is framed anew, as a reload shows it. Before, it kept the room the table
+  leaves for its panels: "ホテル" was then asked from 9 km south of the village on a phone.
 - A resort's card, however it was opened, takes the table to that resort's **region** (the owner, 2026-12-22). "Go
   here" is the choice that opens the field map. Navigation is always on the field map.
 - A region (`lib/region.ts`) is worked out from the data, never set per resort: the extent of the resort's own runs and
@@ -333,10 +336,10 @@ eye, and one layer had to be closed to open another.
   night and its daytime added **within one forecast**; the lowest and highest forecast are then the range
   (`apps/web/src/lib/snow-ahead.ts`). Labels show the range, and the colour is its middle.
   Where the forecasts agree or only one is left, the number is marked "est.", as a model's snow is elsewhere.
-- **Today** is its daytime alone, and the note says so, when more forecasts cover that than the
+- **Today** is its daytime alone, and the note says so, once its night is over, and before that when more forecasts cover that than the
   whole day. Weathernews keeps no hours that are over: on 2026-12-29 the whole day left one forecast, 6 cm for a resort
   Weathernews gave 21 cm in the daytime. The evening before, the day stays whole: tonight's snow matters most.
-  Known limit: from about 07:00 Weathernews lacks part of the daytime too, so today is the other forecast's, "est.".
+  Of a night or daytime under way only the hours still to come count, as on a resort's card, and the note says from when.
 - **The same forecasts for every resort.** Only sources that cover all resorts are used; if none does, the one that covers
   most. A resort with one forecast fewer would otherwise rank by who forecast it.
 - **The three with the most**, each a press from its card. The past 24 hours rank reports alone once there is one, so an

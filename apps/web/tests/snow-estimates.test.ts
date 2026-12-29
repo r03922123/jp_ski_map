@@ -5,11 +5,13 @@ import { snowRange, threeDays } from "@/lib/snow-estimates";
 const MODEL = "Open-Meteo model estimate";
 const NEWS = "Weathernews forecast";
 const AT = "2026-12-29T03:00:00+09:00";
+const DAWN = "2026-12-29T06:00:00+09:00";
+const NIGHT = new Date(AT);
 
 /** A segment from what each forecast says, the preferred one first. */
 const part = (says: [string, number][]): SkiDay["overnight"] => ({
   start: AT,
-  end: AT,
+  end: DAWN,
   snowCm: says[0]?.[1] ?? null,
   summitMinC: null,
   summitMaxC: null,
@@ -23,7 +25,7 @@ const day = (
 ): SkiDay => ({
   date: "2026-12-29",
   overnight: part(night),
-  daytime: part(daytime),
+  daytime: { ...part(daytime), end: "2026-12-29T16:00:00+09:00" },
   windMaxMs: null,
   flags: [],
 });
@@ -70,12 +72,52 @@ describe("threeDays", () => {
         day(both(38, 14), both(3, 1)),
         day(both(0, 0), both(1, 2)),
       ),
+      NIGHT,
     );
     expect(got).toEqual({ source: MODEL, asOf: AT, cm: [25, 15, 2] });
   });
 
+  it("counts what is under way as the card does: the hours still to come", () => {
+    const running = day([[MODEL, 21]], [[NEWS, 3]]);
+    running.overnight.ahead = {
+      start: AT,
+      estimates: part([[NEWS, 42]]).estimates,
+    };
+    expect(threeDays(resort(running), NIGHT)).toEqual({
+      source: NEWS,
+      asOf: AT,
+      cm: [45, null, null],
+    });
+  });
+
+  it("leaves out a night that is over: its snow has fallen", () => {
+    const today = resort(
+      day(
+        [[MODEL, 21]],
+        [
+          [NEWS, 15],
+          [MODEL, 9],
+        ],
+      ),
+    );
+    expect(threeDays(today, new Date(DAWN))).toEqual({
+      source: NEWS,
+      asOf: AT,
+      cm: [15, null, null],
+    });
+  });
+
+  it("has nothing for a day that is over, in an answer kept since before", () => {
+    const today = resort(day([[MODEL, 21]], [[NEWS, 15]]));
+    expect(threeDays(today, new Date("2026-12-29T16:00:00+09:00")).cm).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+
   it("is unknown when no one forecast has a whole day", () => {
-    const got = threeDays(resort(day([[MODEL, 12]], [[NEWS, 30]])));
+    const got = threeDays(resort(day([[MODEL, 12]], [[NEWS, 30]])), NIGHT);
     expect(got).toEqual({ source: null, asOf: null, cm: [null, null, null] });
   });
 
@@ -84,10 +126,10 @@ describe("threeDays", () => {
       [NEWS, 4],
       [MODEL, 2],
     ];
-    expect(threeDays(resort(day(says, says))).source).toBe(NEWS);
+    expect(threeDays(resort(day(says, says)), NIGHT).source).toBe(NEWS);
   });
 
   it("is unknown before the answer is here", () => {
-    expect(threeDays(undefined).cm).toEqual([null, null, null]);
+    expect(threeDays(undefined, NIGHT).cm).toEqual([null, null, null]);
   });
 });

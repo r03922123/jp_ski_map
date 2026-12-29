@@ -521,7 +521,12 @@ export function MapShell() {
     onTable: in3D ? japanArea : null,
     locale,
   });
+  /** the resort elsewhere whose block couldn't be loaded for the table */
+  const [noTable, setNoTable] = useState<string | null>(null);
+  // its card has said so: the reason goes with that card
+  const [toldNoTable, setToldNoTable] = useState(false);
   const showJapanTable = () => {
+    setNoTable(null);
     if (tableLook === "slow" || tableLook === "flat") setTableLook("full");
     setPickedView(planning ? null : "table");
     setFolded(planning);
@@ -533,6 +538,14 @@ export function MapShell() {
     snowByResort,
     piloting,
     onJapanTable: in3D ? undefined : showJapanTable,
+    whyNoTable: (id) =>
+      in3D
+        ? null
+        : noTable === id
+          ? "failed"
+          : mapView === "table" && tableLook === "slow"
+            ? "slow"
+            : null,
     onResortDirections: (id) => {
       // its page may stand over the same resort's search result
       setExplorePlace(null);
@@ -730,7 +743,18 @@ export function MapShell() {
         ? null
         : knownJapan(japanArea)))
     : null;
-  if (linkRead && wantedJapan !== japanArea) setJapanArea(wantedJapan);
+  // no card takes another's place
+  const sayNoTable = (id: string) => {
+    if (card.onMap) return;
+    setSavedOpen(false);
+    card.openJapan(id);
+  };
+  if (linkRead && wantedJapan !== japanArea) {
+    // the device turned out too slow for the table: the card says so, also if it was closed
+    if (japanArea && mapView === "table" && tableLook === "slow")
+      sayNoTable(japanArea);
+    setJapanArea(wantedJapan);
+  }
   const { table: japanTable, failed: noGround } = useJapanTable({
     id: japanArea,
     resorts: japan.resorts,
@@ -740,8 +764,18 @@ export function MapShell() {
     locale,
   });
   const toFlatMap = () => setPickedView(planning ? "field" : null);
-  // no file, or no line to load it on
-  if (japanArea && noGround) toFlatMap();
+  // no file, or no line to load it on: its card says so
+  if (japanArea && noGround) {
+    toFlatMap();
+    setNoTable(japanArea);
+    setToldNoTable(false);
+    sayNoTable(japanArea);
+  } else if (noTable) {
+    const open = cardJapan === noTable;
+    // it did open since, or the card that said it is gone
+    if (japanTable?.id === noTable || (toldNoTable && !open)) setNoTable(null);
+    else if (open && !toldNoTable) setToldNoTable(true);
+  }
   // also when a slow device has the flat map in the table's place: the link says which it is
   if (mapView === "table" && noBlock(cardJapan)) toFlatMap();
   const leaveJapan = () => {
@@ -813,6 +847,19 @@ export function MapShell() {
     handMoved.current = false;
     setValleyAsked((n) => n + 1);
   };
+  // the table gave way to the flat map (a slow device, or its button): the whole valley again,
+  // framed for that map, as a reload would show it
+  const valleyOnTable = useRef(false);
+  const gaveWay = mapView === "table" && !in3D;
+  const atValley =
+    planning && atHome && !closeUp && !card.view && !explorePlace;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the change of map asks
+  useEffect(() => {
+    if (gaveWay && valleyOnTable.current && atValley && !handMoved.current)
+      frameValley();
+    // not before the link is read: until then every device has the server's table
+    valleyOnTable.current = in3D && linkRead;
+  }, [gaveWay, in3D, linkRead]);
   const panelsBack = useRef<HTMLButtonElement>(null);
   const heldFocus = useRef(false);
   // a view asked for once the panel is up, unless the hand, a resort or the field comes first

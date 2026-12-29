@@ -6,7 +6,17 @@ import pytest
 
 from hakuba_api.common import Coord
 from hakuba_api.japan.catalog import resorts_by_id
-from hakuba_api.japan.refresh import build, keep_flags, km_to, match_spots, names_of, slug
+from hakuba_api.japan.refresh import (
+    CLOSED,
+    PREFECTURE_FIXES,
+    WEBSITE_FIXES,
+    build,
+    keep_flags,
+    km_to,
+    match_spots,
+    names_of,
+    slug,
+)
 from hakuba_api.japan.snow import SpotRow
 from hakuba_api.skiruns.refresh import OPENSKIMAP_NAMES
 
@@ -152,3 +162,64 @@ def test_a_refresh_keeps_the_flags(tmp_path: Path) -> None:
     fresh = [old.model_copy(update={"flags": []}), resorts_by_id()["nozawa-onsen"].model_copy()]
     keep_flags(fresh, catalogue)
     assert [r.flags for r in fresh] == [["no_terrain"], []]
+
+
+def test_a_dead_website_is_replaced_or_left_out() -> None:
+    gone = ["http://gone.example/"]
+    moved, lost = (
+        "a979ef78bba30eaf069af736536a7717dac2863c",
+        "ede194a9fb04358d5589f87c9f34e5a0c6a2852b",
+    )
+    areas = [
+        area(i, n, (140.6, 39.2), websites=gone) for i, n in ((moved, "A"), (lost, "B"), ("c", "C"))
+    ]
+    resorts, _, _ = build(
+        iter([*HAKUBA, *areas]),
+        iter([]),
+        iter([lift(a["properties"]["name"], a) for a in areas]),
+        [],
+        known={},
+    )
+    assert {r.id: r.website for r in resorts} == {
+        "a": "https://tengamori.com/ski/",
+        "b": None,
+        "c": "http://gone.example/",
+    }
+
+
+def test_the_committed_data_has_the_website_fixes() -> None:
+    got = {r.openskimap_id: r.website for r in resorts_by_id().values()}
+    assert {i: got[i] for i in WEBSITE_FIXES} == WEBSITE_FIXES
+
+
+def test_a_resort_on_a_border_is_in_the_prefecture_of_its_address() -> None:
+    kuriko = "b8707ce6012e2f74b0b83a08604fe24a17e6c842"
+    places = [
+        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-07"},
+        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-06"},
+    ]
+    there = area(kuriko, "Kuriko", (140.3, 37.9), places=places)
+    resorts, lines, _ = build(
+        iter([*HAKUBA, there]), iter([]), iter([lift("l1", there)]), [], known={}
+    )
+    assert [r.prefecture.code for r in resorts] == ["JP-06"]
+    assert list(lines) == ["JP-06"]
+
+
+def test_the_committed_data_has_the_prefecture_fixes() -> None:
+    got = {r.openskimap_id: r.prefecture.code for r in resorts_by_id().values()}
+    assert {i: got[i] for i in PREFECTURE_FIXES} == PREFECTURE_FIXES
+
+
+def test_a_resort_closed_for_good_is_left_out_with_its_lines() -> None:
+    shut, open_ = area(next(iter(CLOSED)), "Shut", (131.1, 32.6)), area("o", "Open", (131.2, 32.6))
+    resorts, lines, _ = build(
+        iter([*HAKUBA, shut, open_]),
+        iter([]),
+        iter([lift("l1", shut), lift("l2", open_)]),
+        [],
+        known={},
+    )
+    assert [r.id for r in resorts] == ["open"]
+    assert [f.properties.id for ls in lines.values() for f in ls.features] == ["l2"]
+    assert not CLOSED.keys() & {r.openskimap_id for r in resorts_by_id().values()}

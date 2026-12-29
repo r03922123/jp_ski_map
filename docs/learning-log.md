@@ -2,6 +2,26 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Keep terrain heights accurate in tracking-protected browsers
+
+- **Keep heights as numbers.** A browser can change a pixel to prevent tracking.
+  That could move a point on the mountain by 256 metres. The map now reads heights
+  directly from a binary file and keeps the shading as a picture.
+- **Check the whole mountain.** A familiar outline can hide a wrong elevation.
+  We compared every height in all 488 grids with the old files.
+- **Use the old index like a packing list.** A rebuild can retire obsolete terrain
+  files it recognises in its own folder. A custom folder may also hold the source
+  data, so the rebuild leaves cleanup there to its owner.
+
+## 2026-12-30 · tidy: Count the resorts behind the snow reports
+
+- **Count each resort once.** Niseko United has four reporting areas. Counting spots
+  like separate resorts would add three to [nationwide coverage](research/japan-detail-inventory.md).
+- **Keep the daily report together.** A map lists the lifts on a mountain. The day's
+  report may cover fewer. Mixing those totals makes the share running look smaller.
+- **Keep the source's time.** Checking yesterday's bulletin at midnight doesn't make
+  it today's report. If a source gives no update time, say when we checked it.
+
 ## 2026-12-19 · tidy: Let visitors use Hakuba from their own AI chat
 
 - **Give the public service a separate address.** A public timetable needs

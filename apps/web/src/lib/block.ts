@@ -6,7 +6,6 @@ import {
   type Heights,
   heightAt,
   mercator,
-  readsTrue,
 } from "@/lib/table-light/heights";
 
 /**
@@ -38,8 +37,6 @@ export const EARTH_M = 40_075_016.686;
 const HAKUBA_M = 25_480;
 const VERSION = "v1"; // resort_blocks.py
 const FOLDER = `/map/resorts/${VERSION}`;
-/** The heights' step in the picture, m (resort_blocks.py STEP_M). */
-const STEP_M = 1;
 export const TILE = 256;
 /** The ground is made smooth between its heights up to here: 8 m a pixel. */
 export const BLOCK_ZOOM = 14;
@@ -78,9 +75,9 @@ export function blockOf(
 export const realHeight = ({ floorM, lift }: Block, m: number) =>
   floorM + m / lift;
 
-/** A picture of a block. Browsers keep it for good, so a lifted one has an address of its own. */
-const picture = (name: string, lift: number) =>
-  `${FOLDER}/${name}.webp${lift === 1 ? "" : `?lift=${lift}`}`;
+/** A file of a block. Browsers keep it for good, so a lifted one has an address of its own. */
+const fileOf = (name: string, lift: number) =>
+  `${FOLDER}/${name}${lift === 1 ? "" : `?lift=${lift}`}`;
 
 /** A place in the block's own units: 0 to 1 from its west edge, and from its north edge. */
 export function inBlock(b: Block, at: LngLat): [number, number] {
@@ -113,15 +110,34 @@ export function moved<T>(b: Block, coordinates: T): T {
 
 export type Ground = { block: Block; heights: Heights };
 
-/** The heights out of the picture's pixels, m above the floor as drawn (`lift`). */
-export function heightsOf(
-  data: ArrayLike<number>,
-  width: number,
-  height: number,
-): Heights {
-  const m = new Float32Array(width * height);
-  for (let i = 0; i < m.length; i++)
-    m[i] = (data[4 * i] * 256 + data[4 * i + 1]) * STEP_M;
+/**
+ * The heights out of a resort's file, m above the floor as drawn (`lift`); resort_blocks.py
+ * `encode` says how they are packed. No canvas on the way: some browsers change what a page reads
+ * back from one, to stop tracking, and had no 3D table or parchment slopes.
+ */
+export async function heightsOf(file: ArrayBuffer): Promise<Heights> {
+  const head = new DataView(file);
+  const [width, height] = [head.getUint16(0, true), head.getUint16(2, true)];
+  const n = width * height;
+  const packed = new Response(new Uint8Array(file, 4)).body as ReadableStream<
+    Uint8Array<ArrayBuffer>
+  >;
+  const unpacked = packed.pipeThrough(new DecompressionStream("deflate"));
+  const bytes = new Uint8Array(await new Response(unpacked).arrayBuffer());
+  if (n === 0 || bytes.length !== 2 * n)
+    throw new Error(`${bytes.length} bytes for ${width} x ${height} heights`);
+  const m = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const zigzag = bytes[i] + bytes[n + i] * 256;
+    const off = zigzag & 1 ? -(zigzag + 1) / 2 : zigzag / 2;
+    const west = i % width > 0;
+    const north = i >= width;
+    m[i] =
+      off +
+      (west ? m[i - 1] : 0) +
+      (north ? m[i - width] : 0) -
+      (west && north ? m[i - width - 1] : 0);
+  }
   return { width, height, m };
 }
 
@@ -130,23 +146,9 @@ async function loadGround(id: string, signal?: AbortSignal): Promise<Ground> {
   const line = (index.default as Record<string, number[]>)[id];
   if (!line) throw new Error(`no ground for ${id}`);
   const block = blockOf(id, line);
-  const file = await fetch(picture(id, block.lift), { signal });
+  const file = await fetch(fileOf(`${id}.bin`, block.lift), { signal });
   if (!file.ok) throw new Error(`no ground for ${id}: ${file.status}`);
-  const image = await createImageBitmap(await file.blob(), {
-    colorSpaceConversion: "none",
-    premultiplyAlpha: "none",
-  });
-  const canvas = document.createElement("canvas");
-  const { width, height } = image;
-  canvas.width = Math.max(64, width);
-  canvas.height = Math.max(64, height);
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx || !readsTrue(ctx))
-    throw new Error("the browser changes what a canvas holds");
-  ctx.drawImage(image, 0, 0);
-  image.close();
-  const { data } = ctx.getImageData(0, 0, width, height);
-  return { block, heights: heightsOf(data, width, height) };
+  return { block, heights: await heightsOf(await file.arrayBuffer()) };
 }
 
 const grounds = new Map<string, Promise<Ground>>();
@@ -168,7 +170,8 @@ export const groundQuery = (id: string) =>
     retry: 1,
   });
 
-export const shadeUrl = ({ id, lift }: Block) => picture(`${id}-shade`, lift);
+export const shadeUrl = ({ id, lift }: Block) =>
+  fileOf(`${id}-shade.webp`, lift);
 
 /** One pixel's height in Terrarium's colours. */
 const paint = (out: Uint8ClampedArray, i: number, metres: number) => {
