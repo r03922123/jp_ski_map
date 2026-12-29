@@ -61,6 +61,33 @@ NAME_FIXES = {
     "Geto Kogen": LocalizedName(en="Geto Kogen", ja="夏油高原スキー場"),
 }
 
+# OpenSkiMap's address for these is gone (looked up 2026-12-30). The new one is the resort's, or its
+# town's page about it; None where no page was found, so that no link leads nowhere
+WEBSITE_FIXES: dict[str, str | None] = {
+    # Hiruzen Bear Valley Ski Resort
+    "faf2135fc04f308f990ad1b9f2cb4d6690429f75": "https://sites.google.com/view/hiruzen-bearvalleyski/",
+    # Miyagi Zao Shichikashuku
+    "f82fc2272cf0d77f9a589101bfbdeb2ead1c7065": "https://ski-shichikashuku.com/",
+    # Tochio Family Ski Area
+    "953e679bef23e436ce15780cff9e6761f7bb2e25": "https://www.tochio.jp/ski/",
+    # Memuro
+    "05bd878cd5d266f19193853883ca22b0c9ecb712": "https://www.memuro.net/administration/soshiki/kankyoudoboku/shin-arashiyama/",
+    # Gosannen Ski Area
+    "cfb263f246c8e93b42ca4f2059e23ad31bac1ef8": "https://www.town.misato.akita.jp/archive/contents-1171",
+    # Tengamori Ski Area
+    "a979ef78bba30eaf069af736536a7717dac2863c": "https://tengamori.com/ski/",
+    # Shirakaba Kogen Kokusai Ski
+    "f83d2841beb7a3aa4ebbb69ebf0f448637ebb3cc": "https://whitebirch.co.jp/winter-season/kokusai/",
+    # Kokusetsu Horotachi Ski Area
+    "7d39f9f123a11c4bb7588bb01fc7142b9d2ab993": None,
+    # Ani Yuguchinai Ski Area
+    "a89aed0b95af5c92cfb4053e547916bb019f1517": None,
+    # Suishozan Ski Area
+    "ede194a9fb04358d5589f87c9f34e5a0c6a2852b": None,
+    # Hijiri Kogen Ski Resort
+    "a3a068ad5e81289fe42fec733f75f603c1e88bd0": None,
+}
+
 PREFECTURES = {
     "JP-01": ("Hokkaido", "北海道"), "JP-02": ("Aomori", "青森県"), "JP-03": ("Iwate", "岩手県"),
     "JP-04": ("Miyagi", "宮城県"), "JP-05": ("Akita", "秋田県"), "JP-06": ("Yamagata", "山形県"),
@@ -256,7 +283,7 @@ def _resort(
         coord=coord,
         coord_source=coord_source,
         bounds=_bounds(lines),
-        website=sites[0] if sites else None,
+        website=WEBSITE_FIXES.get(area.properties.id, sites[0] if sites else None),
         base_elevation_m=min(lows, default=None),
         top_elevation_m=max(highs, default=None),
         lifts=dict(sorted(lifts.items())),

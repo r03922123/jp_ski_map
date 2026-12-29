@@ -62,8 +62,8 @@ In search results and map dots their ids start with `jp:`. The page's link is `?
 - **New snow is an estimate** everywhere: nobody reports it for these resorts. It is Open-Meteo's, at the summit, marked "est.", and
   its bars go from midnight to midnight (today's are the past 24 hours). It never becomes ink on the parchment.
 - **Lifts running aren't published** for them. The card says so, and it and the parchment sheet lead to the resort's own site for
-  lift status, cameras and a trail map, where the catalogue has one (426 of 489). Nothing is read from those sites. The table's light on lifts is Weathernews' word on the
-  runs: green for all, amber for most or some, dark for none, dim for unknown. It isn't about single lifts.
+  lift status, cameras and a trail map, where the catalogue has one (422 of 489). Nothing is read from those
+  sites. The table's light on lifts is Weathernews' word on the runs: green for all, amber for most or some, dark for none, dim for unknown. It isn't about single lifts.
 - **Save** keeps `jp:<id>` in the reader's lists. In Saved it leads to its card, and it can't be My hotel, a start or a stop.
 - **Share** gives the page's address. There is no picture: the share pictures are Hakuba's.
 - **Relief on the flat map:** from zoom 11 the shaded ground of the blocks in view (the 3D table's own pictures, 20 at most) lies

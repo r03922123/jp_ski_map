@@ -6,7 +6,15 @@ import pytest
 
 from hakuba_api.common import Coord
 from hakuba_api.japan.catalog import resorts_by_id
-from hakuba_api.japan.refresh import build, keep_flags, km_to, match_spots, names_of, slug
+from hakuba_api.japan.refresh import (
+    WEBSITE_FIXES,
+    build,
+    keep_flags,
+    km_to,
+    match_spots,
+    names_of,
+    slug,
+)
 from hakuba_api.japan.snow import SpotRow
 from hakuba_api.skiruns.refresh import OPENSKIMAP_NAMES
 
@@ -152,3 +160,31 @@ def test_a_refresh_keeps_the_flags(tmp_path: Path) -> None:
     fresh = [old.model_copy(update={"flags": []}), resorts_by_id()["nozawa-onsen"].model_copy()]
     keep_flags(fresh, catalogue)
     assert [r.flags for r in fresh] == [["no_terrain"], []]
+
+
+def test_a_dead_website_is_replaced_or_left_out() -> None:
+    gone = ["http://gone.example/"]
+    moved, lost = (
+        "a979ef78bba30eaf069af736536a7717dac2863c",
+        "ede194a9fb04358d5589f87c9f34e5a0c6a2852b",
+    )
+    areas = [
+        area(i, n, (140.6, 39.2), websites=gone) for i, n in ((moved, "A"), (lost, "B"), ("c", "C"))
+    ]
+    resorts, _, _ = build(
+        iter([*HAKUBA, *areas]),
+        iter([]),
+        iter([lift(a["properties"]["name"], a) for a in areas]),
+        [],
+        known={},
+    )
+    assert {r.id: r.website for r in resorts} == {
+        "a": "https://tengamori.com/ski/",
+        "b": None,
+        "c": "http://gone.example/",
+    }
+
+
+def test_the_committed_data_has_the_website_fixes() -> None:
+    got = {r.openskimap_id: r.website for r in resorts_by_id().values()}
+    assert {i: got[i] for i in WEBSITE_FIXES} == WEBSITE_FIXES
