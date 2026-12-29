@@ -260,7 +260,8 @@ def flagged(rows: str, without: set[str]) -> str:
 def encode(heights: Array, floor: float) -> bytes:
     """Columns and rows as two little-endian 16-bit numbers, then zlib over what each height, row
     by row, is off the plane through its west, north and north-west neighbours (0 beyond the edge):
-    zigzag, all low bytes, then all high ones. apps/web/src/lib/block.ts `heightsOf` reads it."""
+    zigzag, all low bytes, then all high ones. apps/web/src/lib/block.ts `heightsOf` reads it, and
+    takes STEP_M to be 1 m."""
     steps = np.round((heights - floor) / STEP_M)
     if steps.min() < 1 or steps.max() > 32767:
         raise ValueError(f"heights {heights.min():g} to {heights.max():g} m over {floor:g} m")

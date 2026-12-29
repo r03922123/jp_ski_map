@@ -208,7 +208,8 @@ export function JapanResortCard({
       <div className="flex flex-col gap-6 px-5 pt-4 pb-5">
         {noTable && hasTerrain(resort) && (
           <p
-            role="alert"
+            // "slow" is known from before: no alert again on each resort
+            role={noTable === "failed" ? "alert" : undefined}
             data-no-table={noTable}
             className="m-0 text-sm text-mute"
           >

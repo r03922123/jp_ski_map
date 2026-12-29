@@ -741,7 +741,12 @@ export function MapShell() {
         ? null
         : knownJapan(japanArea)))
     : null;
-  if (linkRead && wantedJapan !== japanArea) setJapanArea(wantedJapan);
+  if (linkRead && wantedJapan !== japanArea) {
+    // the device turned out too slow for the table: the card says so, also if it was closed
+    if (japanArea && mapView === "table" && tableLook === "slow" && !card.onMap)
+      card.openJapan(japanArea);
+    setJapanArea(wantedJapan);
+  }
   const { table: japanTable, failed: noGround } = useJapanTable({
     id: japanArea,
     resorts: japan.resorts,
@@ -755,6 +760,9 @@ export function MapShell() {
   if (japanArea && noGround) {
     toFlatMap();
     setNoTable(japanArea);
+    if (!card.onMap) card.openJapan(japanArea);
+  } else if (noTable && (japanTable?.id === noTable || cardJapan !== noTable)) {
+    setNoTable(null); // it did open since, or the card that said it is gone
   }
   // also when a slow device has the flat map in the table's place: the link says which it is
   if (mapView === "table" && noBlock(cardJapan)) toFlatMap();

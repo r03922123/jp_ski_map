@@ -2121,6 +2121,47 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     expect(await card()).not.toHaveTextContent("didn't open");
   });
 
+  it("drops the reason with the card that gave it", async () => {
+    ground.mockRejectedValue(new Error("404"));
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(await card()).toHaveTextContent("didn't open");
+    ground.mockResolvedValue({
+      block: blockOf("niseko-united", [140.59, 42.948, 0.1668, -238]),
+      heights: { width: 2, height: 2, m: new Float32Array(4).fill(500) },
+    });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onMap()).toBeNull());
+    act(() => map().onChooseDot?.("jp:niseko-united"));
+    expect(await card()).not.toHaveTextContent("didn't open");
+  });
+
+  it("opens the card to give the reason when it was closed", async () => {
+    let fail = (_: Error) => {};
+    ground.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    renderShell("?view=table&jp=niseko-united");
+    await card();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onMap()).toBeNull());
+    await act(async () => fail(new Error("404")));
+    expect(await card()).toHaveTextContent("didn't open");
+    expect(map().table).toBe(false);
+  });
+
+  it("opens the card to say that the device turned out too slow", async () => {
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() => expect(map().elsewhere?.id).toBe("niseko-united"));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onMap()).toBeNull());
+    act(() => setTableLook("slow"));
+    expect(await card()).toHaveTextContent("too slowly");
+    act(() => resetTableLookForTests());
+  });
+
   it("says that the device is too slow for the table it asked for", async () => {
     act(() => setTableLook("slow"));
     renderShell("?view=table&jp=niseko-united");
