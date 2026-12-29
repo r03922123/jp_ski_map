@@ -804,6 +804,18 @@ export function MapShell() {
     handMoved.current = false;
     setValleyAsked((n) => n + 1);
   };
+  // the table gave way to the flat map (a slow device, or its button): the whole valley again,
+  // framed for that map, as a reload would show it
+  const valleyOnTable = useRef(false);
+  const gaveWay = mapView === "table" && !in3D;
+  const atValley =
+    planning && atHome && !closeUp && !card.view && !explorePlace;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the change of map asks
+  useEffect(() => {
+    if (gaveWay && valleyOnTable.current && atValley && !handMoved.current)
+      frameValley();
+    valleyOnTable.current = in3D;
+  }, [gaveWay, in3D]);
   const panelsBack = useRef<HTMLButtonElement>(null);
   const heldFocus = useRef(false);
   // a view asked for once the panel is up, unless the hand, a resort or the field comes first
