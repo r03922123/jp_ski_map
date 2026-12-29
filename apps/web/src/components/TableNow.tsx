@@ -17,6 +17,7 @@ import { estimatedCm } from "@/components/NewSnow";
 import { Waiting } from "@/components/Waiting";
 import type { ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import type { RunsOpen } from "@/lib/japan";
 import type { Projection } from "@/lib/projection";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { isStale, isToday, readSource } from "@/lib/snow-source";
@@ -50,6 +51,7 @@ export function TableNow({
   snow,
   weatherWaiting = false,
   snowWaiting = false,
+  runsOpen,
   onShow,
 }: {
   now: Date;
@@ -59,6 +61,8 @@ export function TableNow({
   snow: ResortSnow[];
   weatherWaiting?: boolean;
   snowWaiting?: boolean;
+  /** a resort outside the valley: how much of it is open, for nobody counts its lifts there */
+  runsOpen?: { status: RunsOpen | null; at: string | null };
   onShow: (projection: Projection) => void;
 }) {
   const { t } = useI18n();
@@ -105,14 +109,21 @@ export function TableNow({
     },
     {
       shows: "lifts",
-      old: old(snow.map((s) => s.lifts?.asOf)),
+      old: old(runsOpen ? [runsOpen.at] : snow.map((s) => s.lifts?.asOf)),
       parts: [
-        {
-          Icon: CableCar,
-          name: t.projectionTitle.lifts,
-          value: v.lifts ? String(v.lifts.open) : "—",
-          unit: v.lifts ? `/ ${v.lifts.total}` : "",
-        },
+        runsOpen
+          ? {
+              Icon: CableCar,
+              name: t.runsOpenNow,
+              value: runsOpen.status ? t.runsOpenShort[runsOpen.status] : "—",
+              unit: "",
+            }
+          : {
+              Icon: CableCar,
+              name: t.projectionTitle.lifts,
+              value: v.lifts ? String(v.lifts.open) : "—",
+              unit: v.lifts ? `/ ${v.lifts.total}` : "",
+            },
       ],
     },
     {
@@ -145,7 +156,7 @@ export function TableNow({
     value === "—" && (snowWaiting || (shows === "air" && weatherWaiting));
   return (
     <section
-      aria-label={t.valleyNow}
+      aria-label={runsOpen ? t.tableHere : t.valleyNow}
       data-table-now
       className="table-glass pointer-events-auto rounded-md text-[#eafcff] in-data-immersed:[@media(max-height:479px)]:flex in-data-immersed:[@media(max-height:479px)]:whitespace-nowrap"
     >

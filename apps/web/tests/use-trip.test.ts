@@ -458,6 +458,17 @@ describe("stops and map taps", () => {
     expect(shown.trip).toBe(placing);
     expect(shown.opens).toEqual({ panel: "saved", id: onsen.id });
   });
+
+  it("no stop is a resort outside the valley: its saved mark opens Saved", () => {
+    const niseko = { ...onsen, id: "jp:niseko-united" };
+    const saved = send(
+      placing,
+      { type: "savedTapped", id: niseko.id },
+      { placingStop: true, savedPlaces: [onsen, niseko] },
+    );
+    expect(saved.trip).toBe(placing);
+    expect(saved.opens).toEqual({ panel: "saved", id: niseko.id });
+  });
 });
 
 describe("restoring from the link", () => {

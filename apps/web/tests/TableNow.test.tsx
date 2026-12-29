@@ -84,4 +84,22 @@ describe("the valley's line on the table (SPEC-hakuba-table T7)", () => {
       expect(cell(id)).toHaveAccessibleName(/Loading…/);
     }
   });
+
+  it("on another resort's table says how much is open, for nobody counts its lifts", () => {
+    const onShow = line({
+      runsOpen: { status: "mostly_open", at: AT },
+      snow: snow.slice(1),
+    });
+    expect(
+      screen.getByRole("region", { name: "This resort now" }),
+    ).toBeVisible();
+    expect(cell("lifts")).toHaveAccessibleName(/Runs open now Most/);
+    fireEvent.click(cell("lifts"));
+    expect(onShow).toHaveBeenCalledWith("lifts");
+  });
+
+  it("says nothing of runs nobody reports on", () => {
+    line({ runsOpen: { status: null, at: null } });
+    expect(cell("lifts")).toHaveAccessibleName(/Runs open now —/);
+  });
 });

@@ -25,7 +25,7 @@ import {
   type WeatherSnapshot,
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
-import { frameOf } from "@/lib/japan";
+import { frameOf, JAPAN_PREFIX } from "@/lib/japan";
 import type { CameraWishes } from "@/lib/map-camera";
 import { spotsOf } from "@/lib/region";
 import { routeBounds } from "@/lib/route-geo";
@@ -202,7 +202,7 @@ export function useMapCard({
   // the resort page: half the screen, or all of it (Back returns to the half)
   const [full, setFull] = useState(false);
   const onResort = picked?.kind === "resort";
-  if (full && !onResort) setFull(false);
+  if (full && !onResort && picked?.kind !== "japan") setFull(false);
   useBackToClose(full, () => setFull(false));
   const profiles = useQuery({ ...elevationProfilesQuery, enabled: onResort });
   const skiDays = useQuery({ ...skiDaysQuery, enabled: onResort });
@@ -352,6 +352,20 @@ export function useMapCard({
               snow={japan.snow.data}
               snowFailed={japan.snow.isError && !japan.snow.data}
               onTable={onJapanTable}
+              full={full}
+              onFullChange={setFull}
+              save={
+                <SaveButton
+                  place={{
+                    id: `${JAPAN_PREFIX}${resort.id}`,
+                    kind: "resort",
+                    name: resort.name.en,
+                    nameJa: resort.name.ja,
+                    coord: resort.coord,
+                  }}
+                  className="size-12 rounded-[14px] bg-[#e3edf9] text-xl"
+                />
+              }
               focusOnOpen={card.fromCard}
               onClose={close}
             />
@@ -389,8 +403,12 @@ export function useMapCard({
     openResort: (resortId: string, fromCard = false) =>
       setPicked({ kind: "resort", resortId, fromCard }),
     /** the card of a resort outside the valley */
-    openJapan: (resortId: string, fromCard = false) =>
-      setPicked({ kind: "japan", resortId, fromCard }),
+    openJapan: (resortId: string, fromCard = false) => {
+      // another resort's page opens as a half again
+      if (picked?.kind !== "japan" || picked.resortId !== resortId)
+        setFull(false);
+      setPicked({ kind: "japan", resortId, fromCard });
+    },
     openCam: (resortId: string) => setPicked({ kind: "cam", resortId }),
     selectBusStop: (stop: BusStopPick) => setPicked({ kind: "busStop", stop }),
     /** a bus stop's card is open (it closes with the bus layer) */

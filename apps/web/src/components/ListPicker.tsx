@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBackToClose } from "@/lib/back-close";
 import { useI18n } from "@/lib/i18n";
+import { japanIdOf } from "@/lib/japan";
 import {
   addList,
   findPlace,
@@ -101,27 +102,30 @@ export function ListPicker({
               </label>
             </li>
           ))}
-          <li className="mt-1 border-t pt-1">
-            <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 hover:bg-muted">
-              <input
-                type="checkbox"
-                className="size-4"
-                checked={current?.label === "hotel"}
-                onChange={(e) =>
-                  savedStore.update((s) =>
-                    setHotel(s, e.target.checked ? place : null),
-                  )
-                }
-              />
-              <span aria-hidden="true">🏨</span>
-              <span className="text-sm">
-                {t.chipMyHotel}
-                <span className="block text-xs text-muted-foreground">
-                  {t.hotelIsStart}
+          {/* a trip starts from My hotel, and there are trips only in the valley */}
+          {japanIdOf(place.id) === null && (
+            <li className="mt-1 border-t pt-1">
+              <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 hover:bg-muted">
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={current?.label === "hotel"}
+                  onChange={(e) =>
+                    savedStore.update((s) =>
+                      setHotel(s, e.target.checked ? place : null),
+                    )
+                  }
+                />
+                <span aria-hidden="true">🏨</span>
+                <span className="text-sm">
+                  {t.chipMyHotel}
+                  <span className="block text-xs text-muted-foreground">
+                    {t.hotelIsStart}
+                  </span>
                 </span>
-              </span>
-            </label>
-          </li>
+              </label>
+            </li>
+          )}
         </ul>
 
         <form

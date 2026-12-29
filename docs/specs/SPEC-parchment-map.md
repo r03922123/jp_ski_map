@@ -99,7 +99,14 @@ links there, and the sheet links to its 3D table and to the valley's sheet. What
   `pipeline/src/hakuba_pipeline/parchment.py`), with a finer set near the runs once zoomed in. Nothing is stored for them.
 - **Ink is the depth here.** Nobody reports new snow for these resorts, so a resort is darker the deeper its least covered
   area is, up to 200 cm. No report, or an old one, is pale and broken. The key says so.
-- **Not on it:** peaks, water, huts, trails, roads, buses and trips. The page says so.
+- **Peaks, huts, lakes, rivers, streams, railway and paths** are OpenStreetMap's, out of the vector tiles the home page's map shows
+  (`land.ts`, `lib/vector-tile.ts`). The browser asks OpenFreeMap for the zoom-14 tiles under its sheet: some 20 to 30, about 200 KB,
+  for nine resorts in ten, and 99, 750 KB, for the widest. They come after the sheet, and one that fails is said, not left as a hole. They are
+  not collected ahead: OpenFreeMap's robots.txt asks automated collectors to leave the tiles alone. A path is any mapped one, not a chosen trail as
+  in the valley, and is drawn with the streams once zoomed in.
+- **The report beside it** has the depth, new snow as an estimate, the summit's temperature, the snow of the coming ski day, that
+  lifts running aren't published, and a link to share.
+- **Not on it:** roads, buses and trips. The page says so.
 - A name in two languages is shown in the reader's. A neighbouring resort's label leads to its own sheet.
 - An id we don't have is told so, with the way to the valley's sheet.
 

@@ -11,10 +11,15 @@ import { type Point, SHEET } from "./project";
 const tall = (b: Block) => (b.height / b.width) * SHEET.width;
 const cut = (b: Block) => (tall(b) - SHEET.height) / 2;
 
-export const onSheet = (b: Block, lng: number, lat: number): Point => {
-  const [u, v] = inBlock(b, [lng, lat]);
-  return { x: u * SHEET.width, y: v * tall(b) - cut(b) };
-};
+const place = (b: Block, u: number, v: number): Point => ({
+  x: u * SHEET.width,
+  y: v * tall(b) - cut(b),
+});
+export const onSheet = (b: Block, lng: number, lat: number): Point =>
+  place(b, ...inBlock(b, [lng, lat]));
+/** From a place on the Web Mercator world, 0 to 1 each way. */
+export const onSheetFromWorld = (b: Block, x: number, y: number): Point =>
+  place(b, (x - b.x) / b.width, (y - b.y) / b.height);
 
 /** The ground under one unit of the sheet, m (Hakuba's sheet has 10). */
 export const metresAUnit = (b: Block) => {

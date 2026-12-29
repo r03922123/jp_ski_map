@@ -1,4 +1,4 @@
-import type { JapanResort, JapanSnow } from "@/lib/api";
+import type { JapanForecast, JapanResort, JapanSnow } from "@/lib/api";
 
 const hokkaido = { code: "JP-01", name: { en: "Hokkaido", ja: "北海道" } };
 export const niseko: JapanResort = {
@@ -57,3 +57,51 @@ export const japanSnow: JapanSnow = {
     },
   ],
 };
+const at = "2026-12-29T20:00:00+09:00";
+const part = {
+  snowCm: 9,
+  source: "Weathernews forecast",
+  asOf: at,
+  estimates: [{ source: "Weathernews forecast", snowCm: 9, asOf: at }],
+};
+export const japanForecast = {
+  resortId: "niseko-united",
+  days: [30, 31].map((d) => ({
+    date: `2026-12-${d}`,
+    overnight: {
+      ...part,
+      start: `2026-12-${d - 1}T16:00:00+09:00`,
+      end: `2026-12-${d}T06:00:00+09:00`,
+    },
+    daytime: {
+      ...part,
+      start: `2026-12-${d}T06:00:00+09:00`,
+      end: `2026-12-${d}T16:00:00+09:00`,
+    },
+    flags: [],
+  })),
+  hours: [
+    {
+      at,
+      tempC: -13,
+      snowCm: 0.8,
+      windMs: 5,
+      weatherCode: 200,
+      sun: { azimuthDeg: 281, altitudeDeg: -46 },
+    },
+  ],
+  hoursSource: "Weathernews forecast",
+  hoursAsOf: at,
+  profileForecast: null,
+  newSnow: { snowCm: 17.3, source: "Open-Meteo model estimate", asOf: at },
+  pastDays: [
+    { date: "2026-12-26", snowCm: 4 },
+    { date: "2026-12-27", snowCm: 0 },
+    { date: "2026-12-28", snowCm: 22.4 },
+  ],
+  pastSource: "Open-Meteo model estimate",
+  pastAsOf: at,
+  wind: { speedMs: 5, fromDeg: 270, source: "Weathernews forecast", asOf: at },
+  baseTemp: { tempC: -8, source: "Weathernews forecast", asOf: at },
+  waiting: false,
+} as unknown as JapanForecast;

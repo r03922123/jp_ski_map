@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { SnowHistory } from "@/components/SnowHistory";
 import * as api from "@/lib/api";
+import { pastEstimates, snowRecord } from "@/lib/japan-snow";
 import { modelSnow } from "./fixtures/snow";
+import { japanForecast, japanSnow, niseko } from "./japan-fixture";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -76,4 +78,34 @@ it("keeps measured zero, missing days, estimates and ski forecasts apart in JST"
     />,
   );
   expect(bars()[5]).toHaveTextContent("—");
+});
+
+it("outside the valley shows the model's past days as estimates, and asks nobody for reports", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-29T20:40:00+09:00"));
+  const asked = vi.spyOn(api, "fetchHistory");
+  const { container } = render(
+    <SnowHistory
+      snow={snowRecord(niseko, japanSnow, japanForecast)}
+      days={japanForecast}
+      estimates={pastEstimates(japanForecast)}
+    />,
+  );
+  const bars = [...container.querySelectorAll("[data-snow-bar]")];
+  expect(bars.map((b) => b.getAttribute("data-cm"))).toEqual([
+    "4",
+    "0",
+    "22.4",
+    "17.3",
+    "18",
+    "18",
+    null,
+  ]);
+  expect(bars.slice(0, 4).map((b) => b.getAttribute("data-snow-bar"))).toEqual(
+    Array(4).fill("estimate"),
+  );
+  expect(asked).not.toHaveBeenCalled();
+  expect(container).not.toHaveTextContent(/hakubavalley/);
+  fireEvent.click(screen.getByRole("button", { name: "Est." }));
+  expect(screen.getByText(/midnight to midnight/)).toBeVisible();
 });

@@ -11,7 +11,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as Late
 from contextvars import copy_context
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
 import httpx
@@ -21,8 +21,10 @@ from hakuba_api.japan.catalog import JapanResort, load_japan_resorts
 from hakuba_api.snow.reported import WEATHERNEWS_REPORT
 from hakuba_api.snow.router import HourlyFetcher, slot_of
 from hakuba_api.snow.ski_day import (
+    OPEN_METEO,
     Hours,
     ResortSkiDays,
+    SnowEstimate,
     build_ski_days,
     from_open_meteo,
     from_weathernews,
@@ -47,6 +49,7 @@ STATUS: dict[str, Status] = {
 # Once Weathernews has answered, a card waits this much longer for the model and no more:
 # connecting to Open-Meteo sometimes hangs for 15 s (measured 2026-12-29)
 MODEL_WAIT_S = 2.5
+PAST_DAYS = 3  # as many as the model is asked for (openmeteo.py past_days)
 NO_REPORT_CM = 999  # its "no depth reported"
 
 
@@ -69,7 +72,32 @@ class ResortReport(ApiModel):
     spots: list[SpotSnow]
 
 
+class PastSnow(ApiModel):
+    date: date  # from midnight to midnight, unlike a ski day
+    snow_cm: float | None  # at the summit; None when an hour is missing, never 0
+
+
+class SummitWind(ApiModel):
+    speed_ms: float | None
+    from_deg: float
+    source: str
+    as_of: datetime
+
+
+class BaseTemp(ApiModel):
+    temp_c: float
+    source: str
+    as_of: datetime
+
+
 class JapanForecast(ResortSkiDays):
+    # Nobody reports new snow for these resorts, so both of these are the model's estimate
+    new_snow: SnowEstimate | None = None  # over the past 24 hours
+    past_days: list[PastSnow] = []  # oldest first; empty while the model hasn't answered
+    past_source: str | None = None
+    past_as_of: datetime | None = None
+    wind: SummitWind | None = None  # this hour's; None where Weathernews doesn't list the resort
+    base_temp: BaseTemp | None = None  # this hour's
     # a provider was too slow for this answer and is still being asked: ask again in a moment
     waiting: bool = False
 
@@ -178,6 +206,47 @@ def _ask(read: Callable[[], Hours]) -> Future[Hours]:
     return _asking.submit(copy_context().run, read)  # the context has the request's timings
 
 
+def _past(providers: list[Hours], hour: datetime) -> dict[str, Any]:
+    """The snow that fell already, which only the model has."""
+    model = next((p for p in providers if p.source == OPEN_METEO), None)
+    if model is None:
+        return {}
+
+    def fell(start: datetime) -> float | None:
+        hours = [start + timedelta(hours=i) for i in range(24)]
+        if any(h not in model.snow_cm for h in hours):
+            return None
+        return round(sum(model.snow_cm[h] for h in hours), 1)
+
+    past24h = fell(hour - timedelta(hours=24))
+    midnight = hour.replace(hour=0)
+    before = [midnight - timedelta(days=n) for n in range(PAST_DAYS, 0, -1)]
+    return {
+        "new_snow": None
+        if past24h is None
+        else SnowEstimate(source=model.source, snow_cm=past24h, as_of=model.as_of),
+        "past_days": [PastSnow(date=d.date(), snow_cm=fell(d)) for d in before],
+        "past_source": model.source,
+        "past_as_of": model.as_of,
+    }
+
+
+def _this_hour(providers: list[Hours], hour: datetime) -> dict[str, Any]:
+    windy = next((p for p in providers if hour in p.wind_from), None)
+    base = next((p for p in providers if hour in p.base_c), None)
+    return {
+        "wind": windy
+        and SummitWind(
+            speed_ms=windy.wind_ms.get(hour),
+            from_deg=windy.wind_from[hour],
+            source=windy.source,
+            as_of=windy.as_of,
+        ),
+        "base_temp": base
+        and BaseTemp(temp_c=base.base_c[hour], source=base.source, as_of=base.as_of),
+    }
+
+
 def forecast(
     resort: JapanResort, fetch: HourlyFetcher, now: datetime
 ) -> tuple[JapanForecast, bool]:
@@ -211,4 +280,6 @@ def forecast(
         raise failed
     at = (resort.coord.lat, resort.coord.lng)
     days = build_ski_days(resort.id, providers, now, sun_over=at)
-    return JapanForecast(**dict(days), waiting=waiting), complete
+    hour = now.replace(minute=0, second=0, microsecond=0)
+    more = _past(providers, hour) | _this_hour(providers, hour)
+    return JapanForecast(**dict(days), **more, waiting=waiting), complete
