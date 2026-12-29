@@ -34,6 +34,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
+- **Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.
+- **Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.
+- **Their parchment maps have peaks, huts, lakes, rivers and paths**, and new snow and the coming ski day in the report.
+- **The flat map shades the mountains** round every ski resort in Japan, not only Hakuba's.
 - **Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.
 - **Low ski hills stand out on their 3D table and parchment map**: their heights are drawn up to three times, and the parchment says so. An indoor slope no longer offers either map.
 - **The dots of all Japan by keyboard**: Tab to the list of resorts in view, choose with the arrow keys and open with Enter.

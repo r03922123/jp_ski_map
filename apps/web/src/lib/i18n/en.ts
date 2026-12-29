@@ -244,6 +244,28 @@ export const en = {
   runsOpenUnknown: "Not known if open",
   resortsInView: "Ski resorts in view. Arrow keys to choose, Enter to open.",
   noResortsInView: "No ski resort in view.",
+  liftsNotReported:
+    "Nobody we read publishes how many lifts run here. The badge at the top is what Weathernews says of the runs.",
+  liftsNotListed:
+    "Nobody we read publishes how many lifts run here. Check its website before you go.",
+  shareResort: "Share this resort",
+  tableHere: "This resort now",
+  runsOpenNow: "Runs open now",
+  runsOpenShort: {
+    open: "All",
+    mostly_open: "Most",
+    partly_open: "Some",
+    closed: "Closed",
+    before_opening: "Not yet",
+    season_over: "Over",
+  },
+  runsLight: { all: "All", some: "Some", none: "None", unknown: "No report" },
+  runsOpenNote:
+    "How much of a resort is open, as Weathernews lists it. Not which runs or lifts.",
+  snowElsewhereNote:
+    "Nobody reports new snow for resorts outside Hakuba: this is a weather model's estimate, for the resort on the table.",
+  airElsewhereNote:
+    "The forecast for this hour at the summit. Wind is drawn only where its direction is known.",
   noTerrainHere:
     "No 3D table or parchment map: the terrain data shows no slope here, as at an indoor ski slope.",
   noReportsHere:

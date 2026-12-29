@@ -6,6 +6,7 @@ import {
   pointsOf,
   type Strokes,
 } from "./ink-data";
+import type { Land } from "./land";
 import type { Point } from "./project";
 import { GHOST_OPACITY, NO_INK, type SnowInk } from "./snow-ink";
 import type { Level } from "./view";
@@ -51,6 +52,89 @@ export const InkGround = memo(function InkGround({
   );
 });
 
+function WaterPattern({ px }: { px: number }) {
+  return (
+    <pattern
+      id="parchment-water"
+      width={40 * px}
+      height={3.2 * px}
+      patternUnits="userSpaceOnUse"
+    >
+      <rect width="100%" height="100%" fill="#d8cfae" />
+      <path
+        d={`M0 ${1.6 * px}h${40 * px}`}
+        stroke={WATER}
+        strokeWidth={0.6 * px}
+        opacity={0.55}
+      />
+    </pattern>
+  );
+}
+
+function InkRail({ d, px }: { d: string; px: number }) {
+  return (
+    <>
+      <path d={d} stroke={INK} strokeWidth={0.9 * px} opacity={0.7} />
+      <path
+        d={d}
+        stroke={INK}
+        strokeWidth={3.6 * px}
+        strokeDasharray={`${0.9 * px} ${6 * px}`}
+        strokeLinecap="butt"
+        opacity={0.7}
+      />
+    </>
+  );
+}
+
+/** Water, railway and paths round a resort outside the valley (land.ts). */
+export const InkLand = memo(function InkLand({
+  land,
+  close,
+  px,
+}: {
+  land: Land;
+  /** streams and paths would be a tangle from further off */
+  close: boolean;
+  px: number;
+}) {
+  return (
+    <g
+      data-ink-land=""
+      fill="none"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <WaterPattern px={px} />
+      <g stroke={WATER}>
+        {close && (
+          <path d={land.stream} strokeWidth={0.8 * px} opacity={0.55} />
+        )}
+        <path
+          d={land.river}
+          stroke={PAPER}
+          strokeWidth={5 * px}
+          opacity={0.8}
+        />
+        <path d={land.river} strokeWidth={2 * px} opacity={0.9} />
+        <path d={land.water} fill="url(#parchment-water)" stroke="none" />
+        <path d={land.shore} strokeWidth={1.3 * px} />
+      </g>
+      <InkRail d={land.rail} px={px} />
+      {close && (
+        <path
+          data-way="path"
+          d={land.paths}
+          stroke="#5f4527"
+          strokeWidth={1.2 * px}
+          strokeDasharray={`${3.5 * px} ${3.5 * px}`}
+          opacity={0.8}
+        />
+      )}
+    </g>
+  );
+});
+
 export const InkWater = memo(function InkWater({
   lines,
   level,
@@ -62,20 +146,7 @@ export const InkWater = memo(function InkWater({
 }) {
   return (
     <g fill="none" strokeLinejoin="round" strokeLinecap="round">
-      <pattern
-        id="parchment-water"
-        width={40 * px}
-        height={3.2 * px}
-        patternUnits="userSpaceOnUse"
-      >
-        <rect width="100%" height="100%" fill="#d8cfae" />
-        <path
-          d={`M0 ${1.6 * px}h${40 * px}`}
-          stroke={WATER}
-          strokeWidth={0.6 * px}
-          opacity={0.55}
-        />
-      </pattern>
+      <WaterPattern px={px} />
       <g stroke={WATER}>
         {lines.rivers.map((r) => {
           const main = r.long > 2000;
@@ -109,15 +180,7 @@ export const InkWater = memo(function InkWater({
           strokeWidth={1.3 * px}
         />
       ))}
-      <path d={lines.rail} stroke={INK} strokeWidth={0.9 * px} opacity={0.7} />
-      <path
-        d={lines.rail}
-        stroke={INK}
-        strokeWidth={3.6 * px}
-        strokeDasharray={`${0.9 * px} ${6 * px}`}
-        strokeLinecap="butt"
-        opacity={0.7}
-      />
+      <InkRail d={lines.rail} px={px} />
     </g>
   );
 });

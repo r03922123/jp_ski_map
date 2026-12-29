@@ -43,6 +43,7 @@ function setup() {
     <SavedPanel
       onStartFrom={onStartFrom}
       onGoHere={onGoHere}
+      onSeeJapan={vi.fn()}
       onClose={onClose}
       canGoHere
     />,
@@ -126,6 +127,7 @@ describe("SavedPanel", () => {
         focusId={ramen.id}
         onStartFrom={vi.fn()}
         onGoHere={vi.fn()}
+        onSeeJapan={vi.fn()}
         onClose={vi.fn()}
         canGoHere
       />,
@@ -141,6 +143,7 @@ describe("SavedPanel", () => {
       <SavedPanel
         onStartFrom={vi.fn()}
         onGoHere={vi.fn()}
+        onSeeJapan={vi.fn()}
         onClose={vi.fn()}
         canGoHere
         notice="Added 2 places to “Crew”"
@@ -154,5 +157,39 @@ describe("SavedPanel", () => {
   it("says where the data lives", () => {
     setup();
     expect(screen.getByText(/stored on this device/i)).toBeInTheDocument();
+  });
+
+  it("a resort outside the valley leads to its card, not to a trip", () => {
+    savedStore.update((s) =>
+      toggleInList(
+        s,
+        {
+          id: "jp:niseko-united",
+          kind: "resort",
+          name: "Niseko United",
+          coord: { lat: 42.86, lng: 140.7 },
+        },
+        "favorites",
+      ),
+    );
+    const onSeeJapan = vi.fn();
+    render(
+      <SavedPanel
+        focusId="jp:niseko-united"
+        onStartFrom={vi.fn()}
+        onGoHere={vi.fn()}
+        onSeeJapan={onSeeJapan}
+        onClose={vi.fn()}
+        canGoHere
+      />,
+    );
+    const item = screen.getByRole("listitem", { name: "Niseko United" });
+    expect(within(item).queryByRole("button", { name: /Go here/ })).toBeNull();
+    fireEvent.click(
+      within(item).getByRole("button", {
+        name: "See Niseko United on the map",
+      }),
+    );
+    expect(onSeeJapan).toHaveBeenCalledWith("niseko-united");
   });
 });

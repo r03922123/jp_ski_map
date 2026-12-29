@@ -206,3 +206,43 @@ def test_a_model_that_is_down_is_replaced_by_its_last_answer_which_says_its_age(
     assert later.json()["hoursAsOf"] == "2027-01-20T07:00:00+09:00"
     assert later.json()["hours"][0]["at"] == "2027-01-20T08:00:00+09:00"
     assert later.headers["cache-control"] == "public, max-age=0, s-maxage=60"
+
+
+@respx.mock
+def test_snow_that_fell_already_is_the_models_and_the_wind_is_weathernews() -> None:
+    spot = nozawa()["spots"][0]["id"]
+    respx.get(FCST_V2_URL.format(spot_id=spot)).respond(json=forecast_file())
+    body = api.get("/api/japan/resorts/nozawa-onsen/forecast").json()
+    at = "2027-01-20T07:00:00+09:00"
+    assert body["newSnow"] == {"source": OPEN_METEO, "snowCm": 24.0, "asOf": at}
+    assert body["pastDays"] == [{"date": f"2027-01-{day}", "snowCm": 24.0} for day in (17, 18, 19)]
+    assert (body["pastSource"], body["pastAsOf"]) == (OPEN_METEO, at)
+    assert body["wind"] == {"speedMs": 4.0, "fromDeg": 90.0, "source": WEATHERNEWS, "asOf": at}
+    assert body["baseTemp"] == {"tempC": -5.0, "source": WEATHERNEWS, "asOf": at}
+
+
+@respx.mock
+def test_without_the_model_past_snow_is_unknown_not_0() -> None:
+    spot = nozawa()["spots"][0]["id"]
+    respx.get(FCST_V2_URL.format(spot_id=spot)).respond(json=forecast_file())
+
+    def down(_: list[Point]) -> list[HourlySeries]:
+        raise UpstreamError("open-meteo", "down")
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: down
+    body = api.get("/api/japan/resorts/nozawa-onsen/forecast").json()
+    assert (body["newSnow"], body["pastDays"], body["pastSource"]) == (None, [], None)
+
+
+def test_an_hour_the_model_leaves_out_makes_its_day_unknown() -> None:
+    def gap(points: list[Point]) -> list[HourlySeries]:
+        got = series(points)
+        for s in got:
+            s.snowfall_cm[30] = None  # the 18th, 05:00 to 06:00
+        return got
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: gap
+    body = api.get("/api/japan/resorts/mitsumata-area/forecast").json()
+    assert [d["snowCm"] for d in body["pastDays"]] == [24.0, None, 24.0]
+    assert body["newSnow"]["snowCm"] == 24.0
+    assert body["wind"] is None  # nobody gives one there

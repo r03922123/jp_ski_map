@@ -3,6 +3,14 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.":
+    "**白馬以外のスキー場にも詳しいレポート**を用意しました。0 °Cの高さを示す斜面の断面、過去とこれからの新雪、時間ごとの予報に加え、保存と共有もできます。新雪の発表がないため気象モデルの推定値を使い、そう明記しています。",
+  "**Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.":
+    "**白馬以外の3D模型にも白馬と同じ表示**を加えました。天気、新雪、滑走状況、時間ごとの日当たりと、スキー場の今の様子が見られます。風は向きが分かる場合に描きます。",
+  "**Their parchment maps have peaks, huts, lakes, rivers and paths**, and new snow and the coming ski day in the report.":
+    "**白馬以外の羊皮紙の地図に山頂、山小屋、湖、川、小道**を描きました。レポートには新雪と次の滑走日の予報も載せています。",
+  "**The flat map shades the mountains** round every ski resort in Japan, not only Hakuba's.":
+    "**平面の地図で全国のスキー場の山に陰影**を付けました。これまでは白馬だけでした。",
   "**Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.":
     "**日本全国のスキー場**を地図に追加しました（新たに489か所）。検索と予報に加え、情報源にある場合はコース、リフト、積雪の発表値も表示します。**全国**ボタンで一覧できます。経路とバスは引き続き白馬バレーのみです。",
   "**Low ski hills stand out on their 3D table and parchment map**: their heights are drawn up to three times, and the parchment says so. An indoor slope no longer offers either map.":
