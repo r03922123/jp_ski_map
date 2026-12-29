@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.":
+    "**オフライン保存**で地形とデータのサイズや保存日時を確認できます。地図レイヤーから開いて再保存できます。",
   "**Bus fares** show the adult price for each ride and when a pass or transfer applies.":
     "**バス運賃**に、各乗車の大人料金とリフト券や乗り換えの適用条件を表示します。",
   "**Leave by** shows when to start walking to the first stop on a selected bus trip.":

@@ -938,3 +938,12 @@ timetable, including free services and any pass exemption. Omit unavailable pric
 responses. Do not sum ride prices. The [operator](https://www.hakubavalley.com/en/access_en/shuttlebus_en/#shuttle_pay)
 confirms cashless V1/V2 payment, with transfers within an hour of online payment on presentation of
 the confirmation or receipt. Tap payments cover one ride. Checked 2026-12-29.
+
+## v1.48: Offline pack (2026-12-29, issue #312 S3)
+
+Map layers links to `/offline`. Show the size of the two validated terrain archives and seven fixed
+data responses on this device, with their individual save dates in JST. Older files without a
+timestamp say so. These dates do not replace provider times. The total excludes the app, browsing
+history, street tiles and personal trips. Save again refreshes the public files, repairing missing
+or truncated terrain. Failed downloads retain earlier copies and surface a warning. Ask visitors
+to check the map in airplane mode at the hotel.
