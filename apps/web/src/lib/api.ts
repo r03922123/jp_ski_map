@@ -231,20 +231,24 @@ export const japanLinesQuery = (prefecture: string) =>
   });
 
 const WAIT_MS = 4000;
+/** How often a query had been answered when its last whole forecast came. */
+const wholeAt = new WeakMap<object, number>();
 /** When a forecast is asked for again: soon while a source is late for it, a few times, and
  * otherwise as the weather is, while the page is in view. */
-export const forecastAgain = ({
-  state,
-}: {
+export const forecastAgain = (query: {
   state: {
     data?: JapanForecast;
     dataUpdateCount: number;
     errorUpdateCount: number;
   };
-}) =>
-  state.data?.waiting && state.dataUpdateCount + state.errorUpdateCount < 5
+}) => {
+  const { data, dataUpdateCount, errorUpdateCount } = query.state;
+  const answers = dataUpdateCount + errorUpdateCount;
+  if (!data?.waiting) wholeAt.set(query, answers);
+  return data?.waiting && answers - (wholeAt.get(query) ?? 0) < 5
     ? WAIT_MS
     : 10 * 60_000;
+};
 /** One resort's snow by ski day and its next 24 hours. While a source is late, the answer comes
  * without it, and it is asked again a few times. */
 export const japanForecastQuery = (resortId: string) =>

@@ -37,3 +37,21 @@ it("asks for a whole forecast again after ten minutes, while the page is in view
     2,
   );
 });
+
+it("asks quickly again each time a source is late, however long the page has been open", async () => {
+  // the sixth answer, after fifty minutes, comes without the model
+  let n = 0;
+  const fetch = vi.fn(async () => Response.json({ waiting: ++n === 6 }));
+  vi.stubGlobal("fetch", fetch);
+  const client = new QueryClient();
+  const stop = new QueryObserver(
+    client,
+    japanForecastQuery("niseko-united"),
+  ).subscribe(() => {});
+  await vi.advanceTimersByTimeAsync(50 * 60_000 + 1000);
+  expect(fetch).toHaveBeenCalledTimes(6);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(fetch).toHaveBeenCalledTimes(7);
+  stop();
+  client.clear();
+});
