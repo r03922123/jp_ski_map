@@ -8,6 +8,7 @@ import {
   japanResortsQuery,
   japanSnowQuery,
 } from "@/lib/api";
+import { type Block, blocksQuery } from "@/lib/block";
 import type { Locale } from "@/lib/i18n";
 import {
   FAR_ZOOM,
@@ -16,6 +17,7 @@ import {
   prefecturesIn,
   type ResortDot,
 } from "@/lib/japan";
+import { blocksIn, RELIEF_ZOOM } from "@/lib/japan-relief";
 
 /** How long the pointer or the keyboard stays on a resort before its forecast is asked for. */
 const DWELL_MS = 200;
@@ -50,7 +52,12 @@ export function useForecastAhead(): (placeId: string | null) => void {
 const NO_LINES: SkiLineFeature[] = [];
 
 /** What MapView draws of the resorts outside the valley. */
-export type JapanOnMap = { dots: ResortDot[]; lines: SkiLineFeature[] };
+export type JapanOnMap = {
+  dots: ResortDot[];
+  lines: SkiLineFeature[];
+  /** whose slopes are shaded */
+  relief: Block[];
+};
 
 /**
  * The resorts of all Japan for the flat map (SPEC-japan-resorts): their dots, and the runs and
@@ -97,9 +104,17 @@ export function useJapan({
     () => japanDots(resorts ?? [], snow.data, locale),
     [resorts, snow.data, locale],
   );
+  const blocks = useQuery({
+    ...blocksQuery,
+    enabled: on && view !== null && view.zoom >= RELIEF_ZOOM,
+  }).data;
+  const relief = useMemo(
+    () => (on && blocks ? blocksIn(blocks.values(), view) : []),
+    [on, blocks, view],
+  );
   const onMap = useMemo<JapanOnMap | null>(
-    () => (on ? { dots, lines } : null),
-    [on, dots, lines],
+    () => (on ? { dots, lines, relief } : null),
+    [on, dots, lines, relief],
   );
   return { resorts, snow, lines, linesWaiting: waiting, far, onMap };
 }

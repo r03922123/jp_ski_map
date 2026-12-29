@@ -70,6 +70,9 @@ def fetch_japan() -> list[OvertureRow]:
 
 
 def main() -> None:
+    from hakuba_search import blindsets
+
+    blindsets.protect()
     import pyarrow as pa
     import pyarrow.parquet as pq
     from sentence_transformers import SentenceTransformer

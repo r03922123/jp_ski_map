@@ -2,8 +2,9 @@
 
 import struct
 import zlib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -11,6 +12,7 @@ import respx
 from fastapi.testclient import TestClient
 
 from hakuba_api.main import app
+from hakuba_api.terrain import profile
 from hakuba_api.terrain.dem import SIZE, TILE_URL, ZOOM, decode_terrarium, sample, tiles_for
 from hakuba_api.terrain.profile import STATED_SOURCE, TERRAIN_SOURCE, clear_tiles
 
@@ -164,3 +166,89 @@ def test_tsugaikes_sightseeing_ropeway_is_not_its_summit() -> None:
     tsugaike = next(p for p in r.json() if p["resortId"] == "tsugaike")
     assert "cable_car" not in {lift["liftType"] for lift in tsugaike["lifts"]}
     assert max(lift["topElevationM"] for lift in tsugaike["lifts"]) < 1720
+
+
+def japan_profile(resort_id: str, metres: Callable[[int, int], int] | None) -> Any:
+    def tile(request: httpx.Request) -> httpx.Response:
+        x, y = map(int, request.url.path.removesuffix(".png").split("/")[-2:])
+        return httpx.Response(200, content=flat(metres(x, y))) if metres else httpx.Response(503)
+
+    with respx.mock() as mock:
+        mock.get(url__startswith=TILE_URL.split("{")[0]).mock(side_effect=tile)
+        return TestClient(app).get(f"/api/japan/resorts/{resort_id}/profile")
+
+
+def test_a_resort_elsewhere_has_a_profile_from_its_lowest_lift_to_its_highest() -> None:
+    r = japan_profile("nozawa-onsen", lambda x, y: x - y)
+    body = r.json()
+    assert (body["resortId"], body["shape"], body["source"]) == (
+        "nozawa-onsen",
+        "terrain",
+        TERRAIN_SOURCE,
+    )
+    assert [len(x) for x in (body["points"], *body["ridges"])] == [61, 61, 61]
+    assert 1000 < body["points"][-1]["distanceM"] < 8000
+    assert body["lifts"]
+    assert "s-maxage=86400" in r.headers["cache-control"]
+
+
+def test_without_tiles_a_resort_elsewhere_is_drawn_between_its_mapped_heights() -> None:
+    r = japan_profile("nozawa-onsen", None)
+    resorts = TestClient(app).get("/api/japan/resorts").json()
+    nozawa = next(x for x in resorts if x["id"] == "nozawa-onsen")
+    assert r.json()["shape"] == "straight"
+    assert [p["elevationM"] for p in r.json()["points"]] == [
+        nozawa["baseElevationM"],
+        nozawa["topElevationM"],
+    ]
+    assert "s-maxage=60" in r.headers["cache-control"]
+
+
+def test_a_resort_without_a_mapped_lift_has_no_profile() -> None:
+    resorts = TestClient(app).get("/api/japan/resorts").json()
+    bare = next(x for x in resorts if not x["lifts"])
+    r = TestClient(app).get(f"/api/japan/resorts/{bare['id']}/profile")
+    assert (r.status_code, r.json()) == (200, None)
+    assert TestClient(app).get("/api/japan/resorts/happo-one/profile").status_code == 404
+
+
+def test_only_so_many_tiles_are_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(profile, "MOST_TILES", 1)
+    assert japan_profile("nozawa-onsen", lambda _x, _y: 500).status_code == 200
+    kept = profile._tiles  # pyright: ignore[reportPrivateUsage]
+    first = set(kept)
+    assert first
+    assert japan_profile("niseko-united", lambda _x, _y: 500).status_code == 200
+    assert kept and not first & set(kept)
+
+
+def test_a_lift_whose_ends_read_the_same_height_still_has_a_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lifts = profile.ski_lifts("happo-one", profile.load_ski_lines())[:1]
+
+    def level(_tiles: Any, _lat: float, _lng: float) -> float:
+        return 500.0
+
+    monkeypatch.setattr(profile, "sample", level)
+    with respx.mock:
+        respx.get(url__startswith=TILE_URL.split("{")[0]).respond(content=flat(500))
+        found = profile.profile_of("x", lifts, profile.Stated(None, None, "x"))
+    assert found and found.points[-1].distance_m > 0
+
+
+def test_tiles_kept_while_a_neighbour_fails_stay_within_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fetch(tile: Any, _client: httpx.Client) -> Any:
+        if tile == max(wanted):
+            raise profile.UpstreamError("terrain-tiles", "down")
+        return decode_terrarium(flat(500))
+
+    points = [profile.Coord(lat=36.0 + i / 5, lng=137.8) for i in range(6)]
+    wanted = tiles_for([(p.lat, p.lng) for p in points])
+    monkeypatch.setattr(profile, "fetch_tile", fetch)
+    monkeypatch.setattr(profile, "MOST_TILES", 2)
+    with pytest.raises(profile.UpstreamError):
+        profile._need(points)  # pyright: ignore[reportPrivateUsage]
+    assert len(profile._tiles) <= 2  # pyright: ignore[reportPrivateUsage]

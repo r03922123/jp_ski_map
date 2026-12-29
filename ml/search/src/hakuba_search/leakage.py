@@ -117,6 +117,9 @@ def digest(triples: Sequence[Triple]) -> str:
 
 
 def read(path: Path) -> list[Triple]:
+    from hakuba_search.blindsets import refuse_sealed
+
+    refuse_sealed(path)
     rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
     return [Triple(r["query"], r["positive"], r.get("negative")) for r in rows]
 
@@ -166,6 +169,9 @@ def registry_problems(datasets: Iterable[dict[str, Any]]) -> list[str]:
 
 
 def main() -> None:
+    from hakuba_search import blindsets
+
+    blindsets.protect()
     from hakuba_api.places.suggest import load_index
 
     from hakuba_search.synth import held_out

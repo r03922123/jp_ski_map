@@ -67,7 +67,12 @@ import { quietPosition } from "@/lib/nav/proximity";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
 import { usePilotSession } from "@/lib/nav/use-pilot-session";
 import { shownName, startName } from "@/lib/place-name";
-import { firstSunnyHour, type Projection } from "@/lib/projection";
+import {
+  firstSunnyHour,
+  JAPAN_PROJECTIONS,
+  PROJECTIONS,
+  type Projection,
+} from "@/lib/projection";
 import { useRegion } from "@/lib/region";
 import {
   hotelOf,
@@ -766,12 +771,16 @@ export function MapShell() {
   const forecast =
     skiDays.data?.find((d) => d.resortId === SUN_RESORT) ?? skiDays.data?.[0];
   // an answer kept offline from before the API sent the sun has none
-  const hours = (forecast?.hours ?? []).filter((h) => h.sun);
+  const valleyHours = (forecast?.hours ?? []).filter((h) => h.sun);
+  // on another resort's table everything is that resort's (SPEC-japan-resorts "In 3D")
+  const hours = japanArea ? (japanTable?.hours ?? []) : valleyHours;
+  const dayList = japanArea ? japanTable?.days : skiDays.data;
+  const thrown = japanArea && projection === "buses" ? null : projection;
   const hour = Math.min(pickedHour ?? firstSunnyHour(hours), hours.length - 1);
-  const turn = now.getTime() > 0 ? lastTurn(skiDays.data ?? [], now) : null;
+  const turn = now.getTime() > 0 ? lastTurn(dayList ?? [], now) : null;
   const snowDays = useMemo(
-    () => (turn === null ? [] : snowAhead(skiDays.data ?? [], new Date(turn))),
-    [skiDays.data, turn],
+    () => (turn === null ? [] : snowAhead(dayList ?? [], new Date(turn))),
+    [dayList, turn],
   );
   // a day that ends while the page is open goes, and the past 24 hours come back
   const snowDay = snowDays.find((d) => d.date === pickedSnowDay) ?? null;
@@ -779,7 +788,7 @@ export function MapShell() {
     () => (weatherOld ? [] : (weather.data?.resorts ?? [])),
     [weatherOld, weather.data],
   );
-  const sun = in3D ? sunNow(hours, now) : null;
+  const sun = in3D ? sunNow(valleyHours, now) : null;
 
   // the model has the whole screen while the panels are folded away (T7), as they are when the
   // app opens (T9); any other work unfolds them for good
@@ -865,8 +874,12 @@ export function MapShell() {
   // the legend says what the numbers are (new snow is an estimate): under a card it is gone,
   // and so are they
   const legend =
-    in3D && !japanArea && !card.view && !savedOpen && !explorePlace
-      ? projection
+    in3D &&
+    (!japanArea || japanTable) &&
+    !card.view &&
+    !savedOpen &&
+    !explorePlace
+      ? thrown
       : null;
   const line =
     in3D &&
@@ -875,7 +888,8 @@ export function MapShell() {
     atHome &&
     !explorePlace &&
     !card.view &&
-    !closeUp;
+    // another resort's table is all there is to see: its line is its own
+    (!closeUp || japanTable !== null);
 
   const switchView = () => {
     if (!in3D && cardJapan && !noBlock(cardJapan)) return showJapanTable();
@@ -942,7 +956,7 @@ export function MapShell() {
       data-map-view={in3D ? "table" : "field"}
       data-map-mode={mapView}
       data-table-look={tableLook}
-      data-projection={(in3D && projection) || undefined}
+      data-projection={(in3D && thrown) || undefined}
       data-route-points={routeData?.geometry.coordinates.length ?? 0}
       data-route-layers={routeLayers}
       data-lodging-pins={lodgingPins.length}
@@ -1177,6 +1191,10 @@ export function MapShell() {
         >
           {savedOpen ? (
             <SavedPanel
+              onSeeJapan={(id) => {
+                setSavedOpen(false);
+                openJapan(id);
+              }}
               focusId={savedFocus}
               canGoHere={mode !== "bus"}
               onStartFrom={(place) => {
@@ -1438,8 +1456,8 @@ export function MapShell() {
           if (mayFold && !card.view && !closeUp) foldAway();
         }}
         // under the sunlight projection, the hour picked there
-        sun={projection === "sun" ? (hours[hour]?.sun ?? null) : sun}
-        sunHours={hours.map((h) => h.sun)}
+        sun={thrown === "sun" ? (hours[hour]?.sun ?? null) : sun}
+        sunHours={valleyHours.map((h) => h.sun)}
         airNow={airNow}
         onSelectSkiLine={card.selectLine}
         onChooseSkiLine={card.chooseLine}
@@ -1452,7 +1470,7 @@ export function MapShell() {
         // a link may open on a trip: no table until it is read
         table={in3D && linkRead}
         tableLook={tableLook}
-        projection={japanArea ? null : projection}
+        projection={thrown}
         snowAhead={snowDay}
         projectionNamed={legend !== null}
         sunHour={hours[hour] ?? null}
@@ -1483,9 +1501,12 @@ export function MapShell() {
           layers={layers}
           onLayers={changeLayers}
           in3D={in3D}
-          projections={in3D && !japanArea}
+          projections={
+            in3D ? (japanArea ? JAPAN_PROJECTIONS : PROJECTIONS) : []
+          }
+          elsewhere={japanArea !== null}
           parchment={noBlock(cardJapan) ? null : (japanArea ?? cardJapan)}
-          projection={projection}
+          projection={thrown}
           onProjection={setProjection}
           onLook={() => {
             setTableLook(in3D ? "flat" : "full");
@@ -1569,7 +1590,7 @@ export function MapShell() {
           !!explorePlace ||
           immersed ||
           japanArea !== null ||
-          (in3D && projection !== null)
+          (in3D && thrown !== null)
         }
         onRoute={(place, at) => {
           card.close();
@@ -1582,7 +1603,7 @@ export function MapShell() {
           setMeeting(at ? { at, name: place.name } : null);
         }}
       />
-      {line && !projection && (
+      {line && !thrown && (
         <div
           className={cn(
             "pointer-events-none fixed z-[4] max-md:right-15 max-md:left-2 max-md:bottom-[calc(var(--safe-bottom)+0.75rem)] md:bottom-14",
@@ -1594,12 +1615,29 @@ export function MapShell() {
         >
           <TableNow
             now={now}
-            sun={sun}
-            weather={weather.data?.resorts ?? []}
-            weatherAt={weatherAt}
-            weatherWaiting={weather.isPending}
-            snow={[...snowByResort.values()]}
-            snowWaiting={snowWaiting}
+            {...(japanTable
+              ? {
+                  sun: japanTable.sun,
+                  weather: japanTable.weather,
+                  weatherAt: japanTable.hoursAsOf,
+                  weatherWaiting: japanTable.waiting,
+                  snow: [japanTable.record],
+                  snowWaiting: japanTable.waiting,
+                  runsOpen: {
+                    status:
+                      japanTable.labels.find((l) => l.id === japanTable.id)
+                        ?.open ?? null,
+                    at: japanTable.openSource?.at ?? null,
+                  },
+                }
+              : {
+                  sun,
+                  weather: weather.data?.resorts ?? [],
+                  weatherAt,
+                  weatherWaiting: weather.isPending,
+                  snow: [...snowByResort.values()],
+                  snowWaiting,
+                })}
             onShow={(p) => {
               setProjection(p);
               // its card stands where the button was
@@ -1621,8 +1659,16 @@ export function MapShell() {
           <ProjectionLegend
             shown={legend}
             onShow={setProjection}
-            resorts={resorts.data ?? []}
+            resorts={
+              japanArea
+                ? (japan.resorts?.filter((r) => r.id === japanArea) ?? [])
+                : (resorts.data ?? [])
+            }
             onSelectResort={(id) => {
+              if (japanArea) {
+                openedFrom.current = `[data-most-snow="${id}"]`;
+                return card.openJapan(id, true);
+              }
               if (placingStop) return edit({ type: "resortTapped", id });
               // the legend goes with the button pressed: focus goes to the card, and back
               openedFrom.current = `[data-most-snow="${id}"]`;
@@ -1631,16 +1677,31 @@ export function MapShell() {
             snowDays={snowDays}
             snowDay={snowDay?.date ?? null}
             onSnowDay={setSnowDay}
-            snow={[...snowByResort.values()]}
-            weather={weather.data?.resorts ?? []}
-            weatherAt={weatherAt}
-            weatherOld={weatherOld}
+            {...(japanTable
+              ? {
+                  snow: [{ ...japanTable.record, resortId: japanTable.id }],
+                  weather: japanTable.weather,
+                  weatherAt: japanTable.hoursAsOf,
+                  weatherOld: isStale(japanTable.hoursAsOf, now),
+                  hoursSource: japanTable.hoursSource,
+                  hoursAsOf: japanTable.hoursAsOf,
+                  hoursAt: japan.resorts?.find((r) => r.id === japanTable.id),
+                  elsewhere: japanTable,
+                }
+              : {
+                  snow: [...snowByResort.values()],
+                  weather: weather.data?.resorts ?? [],
+                  weatherAt,
+                  weatherOld,
+                  hoursSource: forecast?.hoursSource ?? null,
+                  hoursAsOf: forecast?.hoursAsOf ?? null,
+                  hoursAt: resorts.data?.find(
+                    (r) => r.id === forecast?.resortId,
+                  ),
+                })}
             hours={hours}
             hour={hour}
             onHour={setPickedHour}
-            hoursSource={forecast?.hoursSource ?? null}
-            hoursAsOf={forecast?.hoursAsOf ?? null}
-            hoursAt={resorts.data?.find((r) => r.id === forecast?.resortId)}
             onClose={() => {
               const was = projection;
               setProjection(null);

@@ -9,7 +9,9 @@ Only a sealed set can decide a promotion, and `gate.py` is the only code that op
 
 import hashlib
 import json
+import os
 import sys
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -29,12 +31,26 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+@cache
+def protect() -> None:
+    """Install before collection or training. Python raises the open event before file I/O."""
+    sealed = {(ROOT / s["path"]).resolve() for s in load().values() if s["state"] == "sealed"}
+
+    def guard(event: str, args: tuple[Any, ...]) -> None:
+        if event == "open" and isinstance(args[0], str | bytes):
+            file = Path(os.fsdecode(args[0]))
+            if file.resolve() in sealed:
+                raise NotSealed(f"blocked before open: {file}")
+
+    sys.addaudithook(guard)
+
+
 def changed(path: Path = SETS, root: Path = ROOT) -> list[str]:
-    """Sets whose file is gone or is not the one that was frozen."""
+    """Unsealed sets whose file is gone or is not the one that was frozen."""
     return [
         s["id"]
         for s in load(path).values()
-        if s["state"] != "missing"
+        if s["state"] not in {"missing", "sealed"}
         and not ((f := root / s["path"]).is_file() and digest(f) == s["sha256"])
     ]
 
@@ -54,12 +70,13 @@ def open_set(set_id: str, candidate: str, date: str, path: Path = SETS, root: Pa
     found = next((s for s in doc["sets"] if s["id"] == set_id), None)
     if found is None:
         raise NotSealed(f"no blind set {set_id}")
-    if set_id in changed(path, root):
-        raise NotSealed(f"{set_id} is not the file that was frozen")
     last = found["openings"][-1] if found["openings"] else None
     retry = last and last["candidate"] == candidate and last["report"] is None
     if found["state"] != "sealed" and not retry:
         raise NotSealed(f"{set_id} is {found['state']}: {found['note']}")
+    target = root / found["path"]
+    if not target.is_file() or digest(target) != found["sha256"]:
+        raise NotSealed(f"{set_id} is not the file that was frozen")
     if not retry:
         found["state"] = "opened"
         found["openings"].append({"date": date, "candidate": candidate, "report": None})

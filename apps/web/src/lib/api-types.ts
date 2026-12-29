@@ -599,6 +599,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/japan/resorts/{resort_id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Japan Profile
+         * @description The resort's side view, as /api/elevation-profiles has Hakuba's; null where no ski lift
+         *     is mapped.
+         */
+        get: operations["japan_profile_api_japan_resorts__resort_id__profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -674,6 +695,18 @@ export interface components {
             coord: components["schemas"]["Coord"];
             /** Coordsource */
             coordSource: string;
+        };
+        /** BaseTemp */
+        BaseTemp: {
+            /** Tempc */
+            tempC: number;
+            /** Source */
+            source: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
         };
         /** Bounds */
         Bounds: {
@@ -1011,6 +1044,18 @@ export interface components {
             hoursSource: string | null;
             /** Hoursasof */
             hoursAsOf: string | null;
+            newSnow?: components["schemas"]["SnowEstimate"] | null;
+            /**
+             * Pastdays
+             * @default []
+             */
+            pastDays: components["schemas"]["PastSnow"][];
+            /** Pastsource */
+            pastSource?: string | null;
+            /** Pastasof */
+            pastAsOf?: string | null;
+            wind?: components["schemas"]["SummitWind"] | null;
+            baseTemp?: components["schemas"]["BaseTemp"] | null;
             /**
              * Waiting
              * @default false
@@ -1413,6 +1458,16 @@ export interface components {
          * @enum {string}
          */
         OpenStatus: "open" | "closed";
+        /** PastSnow */
+        PastSnow: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Snowcm */
+            snowCm: number | null;
+        };
         /** PathRequest */
         PathRequest: {
             /**
@@ -2256,6 +2311,20 @@ export interface components {
             asOf?: string | null;
             /** Summitelevationm */
             summitElevationM?: number | null;
+        };
+        /** SummitWind */
+        SummitWind: {
+            /** Speedms */
+            speedMs: number | null;
+            /** Fromdeg */
+            fromDeg: number;
+            /** Source */
+            source: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
         };
         /** Sun */
         Sun: {
@@ -3255,6 +3324,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JapanForecast"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    japan_profile_api_japan_resorts__resort_id__profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElevationProfile"] | null;
                 };
             };
             /** @description Validation Error */

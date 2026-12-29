@@ -1,19 +1,32 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JapanResortCard } from "@/components/JapanResortCard";
 import type { JapanResort, JapanSnow } from "@/lib/api";
-import { indoor, japanSnow, niseko, unlisted } from "./japan-fixture";
+import {
+  indoor,
+  japanForecast,
+  japanSnow,
+  niseko,
+  unlisted,
+} from "./japan-fixture";
 
+const onFullChange = vi.fn();
 function show(
   resort: JapanResort,
   snow: JapanSnow | undefined,
   failed = false,
+  { full = false, answers = {} as Record<string, unknown> } = {},
 ) {
-  // the forecast: its own source, which here is down
+  // the forecast and the slope: down unless answered here
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response("{}", { status: 502 })),
+    vi.fn(async (url: string) => {
+      const found = Object.entries(answers).find(([end]) => url.endsWith(end));
+      return found
+        ? Response.json(found[1])
+        : new Response("{}", { status: 502 });
+    }),
   );
   return render(
     <QueryClientProvider
@@ -27,6 +40,8 @@ function show(
         snowFailed={failed}
         onClose={() => {}}
         onTable={() => {}}
+        full={full}
+        onFullChange={onFullChange}
       />
     </QueryClientProvider>,
   );
@@ -38,7 +53,7 @@ const status = () =>
 
 describe("JapanResortCard", () => {
   it("gives each area's runs and depth, with the source of the number", () => {
-    show(niseko, japanSnow);
+    show(niseko, japanSnow, false, { full: true });
     expect(status()).toBe("open");
     expect(screen.getByText("150–270")).toBeInTheDocument();
     expect(screen.getByText("Annupuri").closest("li")).toHaveTextContent(
@@ -55,7 +70,7 @@ describe("JapanResortCard", () => {
   });
 
   it("a resort nobody reports on is unknown, not closed and not 0 cm", () => {
-    show(unlisted, japanSnow);
+    show(unlisted, japanSnow, false, { full: true });
     expect(status()).toBe("unknown");
     expect(screen.getByText("Not known if open")).toBeInTheDocument();
     expect(document.querySelector("[data-no-reports]")).not.toBeNull();
@@ -101,10 +116,59 @@ describe("JapanResortCard", () => {
   });
 
   it("says that the forecast failed", async () => {
-    show(niseko, japanSnow);
+    show(niseko, japanSnow, false, { full: true });
     expect(screen.getByText("Loading the forecast…")).toBeInTheDocument();
     expect(
       await screen.findByText("Couldn't load the forecast."),
     ).toBeInTheDocument();
+  });
+
+  const slope = {
+    resortId: "niseko-united",
+    points: [
+      { distanceM: 0, elevationM: 261 },
+      { distanceM: 2000, elevationM: 700 },
+      { distanceM: 4000, elevationM: 1183 },
+    ],
+    lifts: [],
+    source: "terrain",
+    baseElevationM: 257,
+    topElevationM: 1186,
+    elevationSource: "Elevations from OpenSkiMap",
+  };
+  const answers = { "/forecast": japanForecast, "/profile": slope };
+
+  it("gives new snow as an estimate, and opens to a full report as Hakuba's do", async () => {
+    show(niseko, japanSnow, false, { answers });
+    expect(await screen.findByText("17")).toBeInTheDocument();
+    const fresh = document.querySelector("[data-snow-new]");
+    expect(fresh).toHaveAttribute("data-snow-new", "model");
+    expect(fresh).toHaveTextContent(/est\..*Open-Meteo/);
+    expect(document.querySelector("[data-snow-bar]")).toBeNull(); // the half
+    fireEvent.click(screen.getByRole("button", { name: "Full report" }));
+    expect(onFullChange).toHaveBeenCalledWith(true);
+  });
+
+  it("the full report has the slope, the days before and what nobody publishes", async () => {
+    show(niseko, japanSnow, false, { full: true, answers });
+    expect(await screen.findByText(/Summit 1183 m/)).toBeInTheDocument();
+    // the pin has both ends of the areas' depths, as the number at the top
+    expect(screen.getByText("150–270 cm")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-snow-bar]")).toHaveLength(7);
+    expect(document.querySelector("[data-lift-status]")).toHaveTextContent(
+      "Nobody we read publishes how many lifts run here",
+    );
+    expect(document.querySelector("[data-ski-day]")).not.toBeNull();
+  });
+
+  it("shares the address of the resort", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    show(niseko, japanSnow);
+    fireEvent.click(screen.getByRole("button", { name: "Share this resort" }));
+    expect(await screen.findByText(/copied/i)).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(
+      `Niseko United · Reported depth 150–270 cm\n${window.location.origin}/?jp=niseko-united`,
+    );
   });
 });

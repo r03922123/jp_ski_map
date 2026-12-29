@@ -90,8 +90,9 @@ export function MapControls({
   layers,
   onLayers,
   in3D,
-  projections = in3D,
+  projections = in3D ? PROJECTIONS : [],
   parchment = null,
+  elsewhere = false,
   projection,
   onProjection,
   onLook,
@@ -108,8 +109,10 @@ export function MapControls({
   layers: MapLayers;
   onLayers: (change: Partial<MapLayers>) => void;
   in3D: boolean;
-  /** whether the table has projections to offer: only the valley's does */
-  projections?: boolean;
+  /** what can be thrown onto the table that is up; none on the flat map */
+  projections?: Projection[];
+  /** the table is of a resort outside the valley */
+  elsewhere?: boolean;
   /** the resort outside the valley whose own sheet the link opens */
   parchment?: string | null;
   projection: Projection | null;
@@ -143,7 +146,7 @@ export function MapControls({
   const layerCount =
     Number(layers.bus) +
     Number(layers.cams) +
-    Number(projections && !!projection);
+    Number(projection !== null && projections.includes(projection));
   return (
     // only the buttons take pointers: the rest of the column's box (the room beside the
     // narrower buttons) is map, which a touch there should pan or long-press
@@ -211,9 +214,9 @@ export function MapControls({
           >
             <legend className="sr-only">{t.mapLayers}</legend>
             <div className="grid min-h-0 gap-2 overflow-auto overscroll-contain p-3">
-              {projections && (
+              {projections.length > 0 && (
                 <LayerGroup name={t.projection}>
-                  {PROJECTIONS.map((p) => (
+                  {projections.map((p) => (
                     <button
                       type="button"
                       key={p}
@@ -225,7 +228,9 @@ export function MapControls({
                       }}
                       className={LAYER_BUTTON}
                     >
-                      {t.projections[p]}
+                      {elsewhere && p === "lifts"
+                        ? t.runsOpenNow
+                        : t.projections[p]}
                     </button>
                   ))}
                 </LayerGroup>

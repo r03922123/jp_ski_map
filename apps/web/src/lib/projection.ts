@@ -14,6 +14,9 @@ export const PROJECTIONS: Projection[] = [
   "sun",
 ];
 
+/** On another resort's block: there are no shuttles (SPEC-japan-resorts "In 3D"). */
+export const JAPAN_PROJECTIONS = PROJECTIONS.filter((p) => p !== "buses");
+
 /** The dimmest: nothing known must not look like something. */
 export const NO_DATA = "#3f4756";
 

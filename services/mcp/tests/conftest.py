@@ -1,9 +1,12 @@
 from collections.abc import Iterator
 
 import pytest
+from hakuba_search import blindsets
 
 from hakuba_mcp import server
 from hakuba_mcp.errors import breaker
+
+blindsets.protect()
 
 
 @pytest.fixture(autouse=True)
