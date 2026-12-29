@@ -3,8 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
-  "**Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map add up the same numbers.":
-    "**今夜の降雪量が時間ごとの予報と一致します**。夜間や日中の時間帯に入ると、スキー場のカードにこれから降る量と対象の時間を表示し、夜間全体の量は小さく添えます。スキー場の一覧、積雪の棒グラフ、3D マップも同じ数値を合計します。",
+  "**Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map count only the snow still to come.":
+    "**今夜の降雪量が時間ごとの予報と一致します**。夜間や日中の時間帯に入ると、スキー場のカードにこれから降る量と対象の時間を表示し、夜間全体の量は小さく添えます。スキー場の一覧、積雪の棒グラフ、3D マップも、これから降る量だけを数えます。",
   "**A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.":
     "**白馬以外のスキー場から公式サイトへ**すぐに移動できます（サイトが分かっている場合）。リフトの運行状況・ライブカメラ・コースマップは、参照している情報源にないためです。リンクは詳しいレポートと羊皮紙の地図にあります。",
   '**"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.':

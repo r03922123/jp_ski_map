@@ -25,7 +25,7 @@ const day = (
 ): SkiDay => ({
   date: "2026-12-29",
   overnight: part(night),
-  daytime: part(daytime),
+  daytime: { ...part(daytime), end: "2026-12-29T16:00:00+09:00" },
   windMaxMs: null,
   flags: [],
 });
@@ -105,6 +105,15 @@ describe("threeDays", () => {
       asOf: AT,
       cm: [15, null, null],
     });
+  });
+
+  it("has nothing for a day that is over, in an answer kept since before", () => {
+    const today = resort(day([[MODEL, 21]], [[NEWS, 15]]));
+    expect(threeDays(today, new Date("2026-12-29T16:00:00+09:00")).cm).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 
   it("is unknown when no one forecast has a whole day", () => {

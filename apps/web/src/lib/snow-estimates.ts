@@ -46,7 +46,11 @@ export function threeDays(
   asOf: string | null;
   cm: (number | null)[];
 } {
-  const three = [0, 1, 2].map((i) => days?.days[i]);
+  const three = [0, 1, 2].map((i) => {
+    const d = days?.days[i];
+    // an answer kept since before: that day has no snow to come
+    return d && Date.parse(d.daytime.end) <= now.getTime() ? undefined : d;
+  });
   const all = three.flatMap((d) =>
     d
       ? (nightIsOver(d, now) ? [d.daytime] : [d.overnight, d.daytime]).flatMap(
