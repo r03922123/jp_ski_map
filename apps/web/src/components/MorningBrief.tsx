@@ -286,7 +286,15 @@ export function MorningBrief({
           );
         })}
       </ol>
-      <div className="mt-5">{map}</div>
+      <div className="mt-5 grid gap-2">
+        <Link
+          href="/cameras"
+          className="flex min-h-12 items-center justify-center rounded-[14px] bg-[#7fefff] px-4 font-bold text-black"
+        >
+          {t.cameras}
+        </Link>
+        {map}
+      </div>
       <p className="mt-4 mb-0 text-[11px] text-[#a9bdd0]">
         {t.runsLiftsCredit} © OpenStreetMap contributors, OpenSkiMap.{" "}
         {t.terrainCredit}{" "}

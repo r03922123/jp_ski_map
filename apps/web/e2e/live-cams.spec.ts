@@ -52,3 +52,20 @@ for (const kind of ["silent", "blocked"] as const)
     ).toBeVisible();
     await expectFailed(page, 25_000);
   });
+
+test("the cameras directory loads only the selected stream", async ({
+  page,
+}) => {
+  await streams(page, "live");
+  await page.goto("/cameras");
+  await expect(page.locator("[data-camera-resort]")).toHaveCount(10);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  const feeds = page.locator("[data-camera-resort=goryu] button");
+  await feeds.first().click();
+  await expect(page.getByText("Live now")).toBeVisible();
+  await feeds.nth(1).click();
+  await expect(page.locator("iframe")).toHaveCount(1);
+  await expect(feeds.first()).toHaveAttribute("aria-expanded", "false");
+  await feeds.nth(1).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+});

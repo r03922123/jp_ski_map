@@ -64,6 +64,7 @@ export const ja: Messages = {
   // Map controls & layers
   mapLayers: "地図レイヤー",
   parchmentMap: "羊皮紙の地図",
+  cameras: "ライブカメラ",
   offlinePack: "オフライン保存",
   changelog: "更新履歴",
   layersOn: (n: number) => `${n}件のレイヤーを表示中`,
