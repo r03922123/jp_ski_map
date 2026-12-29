@@ -825,7 +825,6 @@ export const ja: Messages = {
     Ehime: "愛媛県",
     Saga: "佐賀県",
     Oita: "大分県",
-    Miyazaki: "宮崎県",
   },
   dateTimeText: (value) => {
     // read as UTC and written as UTC: the value is already Hakuba wall-clock time
