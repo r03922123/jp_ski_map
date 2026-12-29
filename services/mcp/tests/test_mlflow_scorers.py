@@ -463,3 +463,20 @@ def test_remote_tracking_needs_explicit_opt_in(monkeypatch: pytest.MonkeyPatch) 
     with pytest.raises(SystemExit) as error:
         run_eval.main()
     assert error.value.code == 2
+
+
+def test_gate_rejects_incomplete_replay(monkeypatch: pytest.MonkeyPatch) -> None:
+    root = Path(run_eval.__file__).parent
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "run_eval.py",
+            "--grade-only",
+            str(root / "fixtures/ci_trajectories.jsonl"),
+            "--expected-cases",
+            "4",
+        ],
+    )
+    with pytest.raises(SystemExit) as error:
+        run_eval.main()
+    assert error.value.code == 2

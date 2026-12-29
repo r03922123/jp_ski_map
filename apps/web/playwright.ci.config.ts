@@ -18,6 +18,7 @@ const ON_THE_TABLE = [
   "whole-valley.spec.ts",
 ];
 const ON_AN_IPHONE = [
+  "four-maps-phone.spec.ts",
   "iphone.spec.ts",
   "live-cams-phone.spec.ts",
   "parchment-phone.spec.ts",

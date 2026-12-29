@@ -8,7 +8,7 @@ from hakuba_api.bus.models import Timetable
 from timetable_vlm.paths import GOLD_DIR, PRINTED
 
 
-def to_target(t: Timetable) -> dict:
+def to_target(t: Timetable) -> dict[str, Any]:
     """The app record as a target: the label of the old method, kept to compare against."""
     return {
         "directions": [
