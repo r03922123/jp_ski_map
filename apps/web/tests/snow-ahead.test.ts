@@ -124,8 +124,23 @@ describe("today, in Hakuba", () => {
     expect(snowAhead(today, dawn)[0].since).toBeNull();
   });
 
-  it("changes only when a day begins or its daytime ends, not each minute", () => {
+  it("leaves out a night that is over: its snow has fallen", () => {
+    const [r] = [resort("a", ["2026-12-29", { o: 21 }, { o: 15 }])];
+    const at = (t: string) =>
+      snowAhead([r], new Date(`2026-12-29T${t}:00+09:00`));
+    expect(at("05:59")[0].byResort.get("a")).toEqual({ low: 36, high: 36 });
+    expect(at("06:00")[0].byResort.get("a")).toEqual({ low: 15, high: 15 });
+    r.days[0].daytime.ahead = part({ o: 9 }, "2026-12-29T10:00:00+09:00", "");
+    const [day] = at("10:10");
+    expect(day.byResort.get("a")).toEqual({ low: 9, high: 9 });
+    expect(day.part).toBe("daytime");
+  });
+
+  it("changes only when a night or day begins or ends, not each minute", () => {
     expect(lastTurn(today, dawn)).toBe(Date.parse("2026-12-29T00:00:00+09:00"));
+    expect(lastTurn(today, new Date("2026-12-29T06:30:00+09:00"))).toBe(
+      Date.parse("2026-12-29T06:00:00+09:00"),
+    );
     expect(lastTurn(today, new Date("2026-12-29T16:00:00+09:00"))).toBe(
       Date.parse("2026-12-29T16:00:00+09:00"),
     );

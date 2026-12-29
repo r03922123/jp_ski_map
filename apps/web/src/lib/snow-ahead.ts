@@ -1,6 +1,6 @@
 import type { ResortSkiDays } from "@/lib/api";
 import { headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
-import { estimatesOf, shownOf } from "@/lib/snow-estimates";
+import { estimatesOf, nightIsOver, shownOf } from "@/lib/snow-estimates";
 
 export type CmRange = { low: number; high: number };
 
@@ -40,7 +40,11 @@ export function snowAhead(all: ResortSkiDays[], now: Date): SnowAhead[] {
     ),
   ].sort();
   return dates.slice(0, DAYS).flatMap((date) => {
-    const whole = compared(all, date, "whole");
+    // a night that is over has no snow to come
+    const over = all.some((r) =>
+      r.days.some((d) => d.date === date && nightIsOver(d, now)),
+    );
+    const whole = over ? null : compared(all, date, "whole");
     const begun = midnight(date) <= now.getTime();
     const daytime = begun ? compared(all, date, "daytime") : null;
     const best =
@@ -96,7 +100,7 @@ function compared(
 }
 
 /**
- * When a day last began or its daytime last ended, 0 before the first: `snowAhead` says the same from
+ * When a day last began, or its night or daytime last ended, 0 before the first: `snowAhead` says the same from
  * one such turn to the next, so the table needn't be drawn again each minute.
  */
 export const lastTurn = (all: ResortSkiDays[], now: Date): number =>
@@ -104,7 +108,11 @@ export const lastTurn = (all: ResortSkiDays[], now: Date): number =>
     0,
     ...all
       .flatMap((r) =>
-        r.days.flatMap((d) => [midnight(d.date), Date.parse(d.daytime.end)]),
+        r.days.flatMap((d) => [
+          midnight(d.date),
+          Date.parse(d.overnight.end),
+          Date.parse(d.daytime.end),
+        ]),
       )
       .filter((at) => at <= now.getTime()),
   );

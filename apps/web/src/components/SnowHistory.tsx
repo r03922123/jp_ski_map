@@ -32,7 +32,7 @@ const words = {
     estimatesHelp:
       "Open-Meteo estimates snowfall at summit elevation: past days from midnight to midnight, today the previous 24 hours. Nobody measured these figures, and no one reports new snow for this resort.",
     forecastHelp:
-      "Each forecast covers one ski day, from 16:00 the day before to 16:00 JST. Before 16:00 the first forecast overlaps today. A night or day under way counts only the hours still to come.",
+      "Each forecast covers one ski day, from 16:00 the day before to 16:00 JST. Before 16:00 the first forecast overlaps today. The forecast counts only snow still to come: nothing of a night that is over, and of a night or day under way the hours that are left.",
   },
   ja: {
     title: "新雪 · cm",
@@ -49,7 +49,7 @@ const words = {
     estimatesHelp:
       "Open-Meteo が山頂の標高で推定した降雪量です。過去の日は0時から24時まで、今日は過去24時間です。実測値ではなく、このスキー場には新雪の発表がありません。",
     forecastHelp:
-      "予報は前日の16時から当日の16時（日本時間）までの降雪量です。16時までは最初の予報が今日と重なります。進行中の夜間・日中は、これからの時間だけを数えます。",
+      "予報は前日の16時から当日の16時（日本時間）までの降雪量です。16時までは最初の予報が今日と重なります。数えるのはこれから降る雪だけです。終わった夜間は含まず、進行中の夜間・日中は残りの時間の分だけです。",
   },
 };
 
@@ -116,7 +116,7 @@ export function SnowHistory({
       snow.newSnowSource === "Open-Meteo model estimate")
       ? fresh
       : null;
-  const forecast = threeDays(days ?? undefined);
+  const forecast = threeDays(days ?? undefined, now);
   const before = elsewhere ? 3 : 5;
   const bars: {
     date: string;
