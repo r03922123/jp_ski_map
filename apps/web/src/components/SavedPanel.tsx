@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { LIST_ICONS } from "@/components/ListPicker";
 import { useI18n } from "@/lib/i18n";
+import { japanIdOf } from "@/lib/japan";
+import { shownName } from "@/lib/place-name";
 import {
   deleteList,
   findPlace,
@@ -19,6 +21,8 @@ import { encodeList, shareUrl } from "@/lib/saved-share";
 type Props = {
   onStartFrom: (place: SavedPlace) => void;
   onGoHere: (place: SavedPlace) => void;
+  /** a resort outside the valley: its card, for no trip leads there */
+  onSeeJapan: (resortId: string) => void;
   onClose: () => void;
   /** "Go here" needs walk mode; shuttles only serve resorts. */
   canGoHere: boolean;
@@ -32,6 +36,7 @@ type Props = {
 export function SavedPanel({
   onStartFrom,
   onGoHere,
+  onSeeJapan,
   onClose,
   canGoHere,
   focusId = null,
@@ -43,7 +48,7 @@ export function SavedPanel({
   const focused = focusId ? findPlace(state, focusId) : undefined;
   const list = state.lists.find((l) => l.id === openList);
   const hotel = hotelOf(state);
-  const actions = { onStartFrom, onGoHere, canGoHere };
+  const actions = { onStartFrom, onGoHere, onSeeJapan, canGoHere };
   const [shared, setShared] = useState<string | null>(null);
 
   async function share(listId: string, name: string) {
@@ -212,6 +217,7 @@ function PlaceItem({
   place,
   onStartFrom,
   onGoHere,
+  onSeeJapan,
   canGoHere,
   removeLabel,
   onRemove,
@@ -219,11 +225,13 @@ function PlaceItem({
   place: SavedPlace;
   onStartFrom: (p: SavedPlace) => void;
   onGoHere: (p: SavedPlace) => void;
+  onSeeJapan: (resortId: string) => void;
   canGoHere: boolean;
   removeLabel?: string;
   onRemove?: () => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const japanId = japanIdOf(place.id);
   const [note, setNoteText] = useState(place.note ?? "");
   return (
     <li
@@ -255,24 +263,34 @@ function PlaceItem({
         onChange={(e) => setNoteText(e.target.value)}
         onBlur={() => savedStore.update((s) => setNote(s, place.id, note))}
       />
-      <div className="flex gap-2">
+      {japanId !== null ? (
         <button
           type="button"
-          className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted"
-          onClick={() => onStartFrom(place)}
+          className="self-start rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"
+          onClick={() => onSeeJapan(japanId)}
         >
-          {t.startFromHere}
+          {t.seeOnMap(shownName(place, locale, t))}
         </button>
-        <button
-          type="button"
-          disabled={!canGoHere}
-          title={canGoHere ? undefined : t.switchToWalk}
-          className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50"
-          onClick={() => onGoHere(place)}
-        >
-          {t.goHere}
-        </button>
-      </div>
+      ) : (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted"
+            onClick={() => onStartFrom(place)}
+          >
+            {t.startFromHere}
+          </button>
+          <button
+            type="button"
+            disabled={!canGoHere}
+            title={canGoHere ? undefined : t.switchToWalk}
+            className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50"
+            onClick={() => onGoHere(place)}
+          >
+            {t.goHere}
+          </button>
+        </div>
+      )}
     </li>
   );
 }

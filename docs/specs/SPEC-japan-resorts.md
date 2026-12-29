@@ -35,7 +35,8 @@ The validator checks ids, names, that each place is in Japan, and that every lin
 | `GET /api/japan/resorts` | the catalogue |
 | `GET /api/japan/ski-lines/{JP-xx}` | runs and lifts of a prefecture |
 | `GET /api/japan/snow` | reported depth and how much is open, per Weathernews spot, from one request to its list |
-| `GET /api/japan/resorts/{id}/forecast` | ski days, built as for Hakuba from Weathernews and Open-Meteo |
+| `GET /api/japan/resorts/{id}/forecast` | ski days, built as for Hakuba from Weathernews and Open-Meteo; the model's snow of the past 24 hours and the three days before; this hour's wind with its direction, and the base's temperature, where Weathernews lists the resort |
+| `GET /api/japan/resorts/{id}/profile` | the slope from top to base, as for Hakuba; null where no lift is mapped |
 | `GET /api/places/suggest?japan=true` | search with these resorts in it ([SPEC-place-search](SPEC-place-search.md) v1.19) |
 
 **How long a forecast takes.** Weathernews and Open-Meteo are asked at once. Once Weathernews has answered, the model gets
@@ -54,8 +55,18 @@ In search results and map dots their ids start with `jp:`. The page's link is `?
   Below zoom 8 Hakuba is one button ([SPEC-web-app](SPEC-web-app.md) v1.52). Runs and lifts are drawn from zoom 10.
 - **By keyboard** the dots are one stop for Tab: a menu of the resorts in view, north to south, seen while it has the focus. The
   arrow keys go through it and ring the dot, Enter opens the card, and closing the card leads back to the list (`DotList.tsx`).
-- **A card** has what is open, the reported depth (a span when the areas differ) with its source and time, each area, the
-  forecast, heights, lifts and runs, and links to the resort's site and Google Maps.
+- **A card** is Hakuba's (`JapanResortCard.tsx`, `lib/japan-snow.ts`). Its half has what is open, the reported depth (a span when
+  the areas differ), new snow, the summit's temperature, the slope, each area, and Save, Share, 3D and parchment. **Full report** adds
+  the slope with its pins and 0 °C line, the days of snow before and after, the forecast, heights, lifts and runs, and links
+  to the resort's site and Google Maps. Every number has its source and time.
+- **New snow is an estimate** everywhere: nobody reports it for these resorts. It is Open-Meteo's, at the summit, marked "est.", and
+  its bars go from midnight to midnight (today's are the past 24 hours). It never becomes ink on the parchment.
+- **Lifts running aren't published** for them. The card says so. The table's light on lifts is Weathernews' word on the
+  runs: green for all, amber for most or some, dark for none, dim for unknown. It isn't about single lifts.
+- **Save** keeps `jp:<id>` in the reader's lists. In Saved it leads to its card, and it can't be My hotel, a start or a stop.
+- **Share** gives the page's address. There is no picture: the share pictures are Hakuba's.
+- **Relief on the flat map:** from zoom 11 the shaded ground of the blocks in view (the 3D table's own pictures, 20 at most) lies
+  under the streets, its edges faded, as strong as the look asks (`JapanRelief.tsx`, `block-tiles.ts`).
 - **Unknown is said, never guessed.** No report is "Not known if open" and "—", not closed and not 0 cm. A failed source
   is named as failed and leaves the rest of the card.
 - **No trips.** The From and To boxes neither offer nor ask for these resorts.
@@ -80,8 +91,11 @@ The link is `?view=table&jp=<id>`.
 - **No terrain, no entry.** A resort flagged `no_terrain` has no "See it in 3D" or "Parchment map"; its card says why, and an old
   link to its table opens the flat map.
 - **On it:** the names and reported depths of every resort on the block, their runs and lifts, a beam as high as the lowest
-  depth a resort reports, the sun, and this hour's snowfall from the forecast. No wind streaks: the forecast has no wind direction. No
-  projections, shuttles, live cameras or "now" line: those are the valley's.
+  depth a resort reports, the sun, and this hour's snowfall from the forecast. Wind streaks where Weathernews gives the direction, for
+  the hour of the answer.
+- **"This resort now" and the projections** are the valley's (SPEC-hakuba-table T3, T7), of the opened resort: weather, new snow
+  (and the ski days to come), sunlight by the hour, and "Runs open now" in place of lifts running. A neighbour on the block has
+  "—" for what is asked for the opened resort alone. No shuttles and no live cameras: those are the valley's.
 - **Without its file** (offline, or a failed load) the resort is on the flat map, with its card.
 
 ## On parchment
@@ -97,15 +111,19 @@ The link is `?view=table&jp=<id>`.
 - [x] The evals, the MCP tools and the From and To boxes get the answers they got before.
 - [x] No test calls a live source.
 - [x] Every resort has a block with its own point on it, and the files, the index and the catalogue name the same resorts.
+- [x] A card opens to a full report; new snow is marked as an estimate wherever it stands, and a missing number is "—".
+- [x] The table's projections and "now" line are the opened resort's, never the valley's.
 - [x] A card leads to the resort's 3D table and parchment sheet, and back, on desktop and phone.
 
 ## Known limits
 
 - The forecast needs the resort's mapped heights for Open-Meteo. Without them only Weathernews answers, if it lists the resort.
-- Snow surface (SURF&SNOW) and lift-by-lift status aren't read. The flat map's relief shading covers Hakuba only.
+- Snow surface (SURF&SNOW) and lift-by-lift status aren't read. Reported new snow, how many lifts run, live cameras and trail maps
+  have no source here that covers them: each would need one, or a link chosen by hand for each resort.
+- Wind needs a Weathernews report: the 127 resorts it doesn't list have its speed from Open-Meteo, no direction, and no streaks.
 - After a refresh of the catalogue the blocks are built again; a changed file needs a new version (`v1`) in its address.
 - The source's heights are 30 m apart and include trees and buildings: a small hill is smoothed and still not exact, and Sayama's indoor slope is not there.
-- These resorts can't be saved, and aren't in the offline pack.
+- These resorts aren't in the offline pack.
 
 ## Boundaries
 

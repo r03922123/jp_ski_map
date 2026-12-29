@@ -497,7 +497,7 @@ function straightProfile(
 }
 
 /** The numbers that belong to a height, each pinned there. */
-function slopePins({
+export function slopePins({
   slope,
   snow,
   weather,
@@ -571,7 +571,7 @@ function slopePins({
 }
 
 /** The depth's own source and time, and what about the drawing isn't measured. */
-function SlopeNotes({
+export function SlopeNotes({
   snow,
   slope,
   weather,

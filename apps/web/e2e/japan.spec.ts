@@ -112,6 +112,51 @@ for (const [name, use] of [
       expect(failed).toEqual([]);
     });
 
+    test("its full report has the slope and what nobody publishes, and it can be saved", async ({
+      page,
+    }) => {
+      await open(page, `/?view=field&jp=${RESORT}`);
+      const card = page.getByRole("group", { name: "Niseko United" });
+      await card.getByRole("button", { name: "Full report" }).click();
+      await expect(card.locator("[data-lift-status]")).toBeAttached();
+      await expect(
+        card.getByText("Couldn't load the forecast."),
+      ).toBeAttached();
+      await expect(card.locator("[data-resort-stats]")).toBeAttached();
+      await card.getByRole("button", { name: /^Save/ }).click();
+      await page.getByRole("checkbox", { name: /Favorites/ }).check();
+      await expect(page.getByText("My hotel")).toHaveCount(0);
+      expect(
+        await page.evaluate(() => localStorage.getItem("hakuba:saved")),
+      ).toContain(`jp:${RESORT}`);
+    });
+
+    test("its 3D table says how much is open, and lights its lifts by it", async ({
+      page,
+    }) => {
+      await page.addInitScript(() =>
+        localStorage.setItem("hakuba:table-look", "full"),
+      );
+      const failed: string[] = [];
+      page.on("pageerror", (e) => failed.push(String(e)));
+      await open(page, `/?view=table&jp=${RESORT}`);
+      const card = page.getByRole("group", { name: "Niseko United" });
+      await card.getByRole("button", { name: "Close", exact: true }).click();
+      const now = page.getByRole("region", { name: "This resort now" });
+      await expect(now).toBeVisible({ timeout: 30_000 });
+      await now.locator("[data-now='lifts']").click();
+      const legend = page.locator("[data-projection-legend]");
+      await expect(legend).toContainText("Runs open now");
+      await expect(legend).toContainText("Weathernews");
+      await expect(
+        legend.getByRole("button", { name: "Shuttles" }),
+      ).toHaveCount(0);
+      await expect(
+        page.locator(`[data-resort-marker='jp:${RESORT}']`),
+      ).toContainText("Most");
+      expect(failed).toEqual([]);
+    });
+
     test("an indoor slope has no 3D table and no parchment map to open", async ({
       page,
     }) => {
@@ -161,6 +206,14 @@ for (const [name, use] of [
       await expect(
         page.locator(`[data-parchment-resort='jp:${RESORT}']`),
       ).toContainText("180 cm");
+      // peaks and water of the map's own tiles, or word that they failed
+      await expect(
+        page
+          .locator("[data-ink-land]")
+          .or(
+            page.getByText("Couldn't load the peaks, huts, water and paths."),
+          ),
+      ).toBeAttached({ timeout: 30_000 });
       const drawn = page.locator("[data-ink-ground] path");
       await expect.poll(() => drawn.count()).toBeGreaterThan(20);
       await expect(

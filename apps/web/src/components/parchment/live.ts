@@ -5,18 +5,19 @@ import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import {
   ApiError,
   type Coord,
+  type JapanForecast,
   type JapanResort,
   type JapanSnow,
   type JourneyResult,
   type Resort,
-  type ResortSkiDays,
   type ResortSnow,
   type WeatherSnapshot,
 } from "@/lib/api";
 import type { components } from "@/lib/api-types";
-import { groundQuery } from "@/lib/block";
+import { type Block, groundQuery } from "@/lib/block";
 import type { BusRuns } from "@/lib/bus-runs";
 import { nowInHakuba } from "@/lib/depart-at";
+import { landOf, loadTiles } from "./land";
 
 export type LineStops = components["schemas"]["LineStops"];
 
@@ -94,7 +95,7 @@ export const useLiveJapanLines = (prefecture: string | null) =>
     false,
   );
 export const useLiveForecast = (id: string) =>
-  useLive<ResortSkiDays>(
+  useLive<JapanForecast>(
     `forecast-${id}`,
     `/api/japan/resorts/${encodeURIComponent(id)}/forecast`,
     TEN_MINUTES,
@@ -102,6 +103,17 @@ export const useLiveForecast = (id: string) =>
 /** The ground doesn't change with the day. */
 export const useGround = (id: string | null) =>
   useQuery({ ...groundQuery(id ?? ""), enabled: id !== null });
+
+/** Nor do its peaks and water; asked for once the sheet itself is there. */
+export const useLand = (block: Block | null) =>
+  useQuery({
+    queryKey: ["parchment", "land", block?.id],
+    queryFn: async ({ signal }) =>
+      block && landOf(block, await loadTiles(block, signal)),
+    enabled: block !== null,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: 1,
+  });
 
 /** The day's timetable, bus by bus; null: no day yet. */
 export function useLiveBusRuns(day: string | null) {

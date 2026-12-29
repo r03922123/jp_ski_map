@@ -17,7 +17,7 @@ import {
   ResortSheet,
 } from "@/components/parchment/ResortSheet";
 import { blockOf, fromBlock } from "@/lib/block";
-import { japanSnow, niseko, unlisted } from "./japan-fixture";
+import { japanForecast, japanSnow, niseko, unlisted } from "./japan-fixture";
 
 // SPEC-parchment-map "Every resort in Japan"
 vi.mock("@/components/parchment/fonts", () => ({
@@ -186,6 +186,26 @@ describe("a resort's own sheet", () => {
         document.querySelectorAll("[data-ink-ground] path").length,
       ).toBeGreaterThan(0),
     );
+  });
+
+  it("has the new snow as an estimate, the ski day, and a link to share", async () => {
+    show("niseko-united", {
+      "/api/japan/resorts": [niseko],
+      "/api/japan/snow": japanSnow,
+      "/api/japan/resorts/niseko-united/forecast": japanForecast,
+    });
+    await waitFor(() =>
+      expect(document.querySelector("[data-snow-new]")).toHaveTextContent(
+        /17 cm.*est\..*Open-Meteo/,
+      ),
+    );
+    expect(document.querySelector("[data-ski-day]")).not.toBeNull();
+    expect(document.querySelector("[data-lift-status]")).toHaveTextContent(
+      "Nobody we read publishes how many lifts run here",
+    );
+    expect(
+      screen.getByRole("button", { name: "Share this resort" }),
+    ).toBeInTheDocument();
   });
 
   it("says what failed, and what isn't there", async () => {

@@ -297,6 +297,18 @@ export const withoutOldStatus = (
     : weather;
 
 /** Every resort's slope, base to summit; the ground doesn't change. */
+/** One resort's outside the valley; null where no lift is mapped. */
+export const japanProfileQuery = (resortId: string) =>
+  queryOptions({
+    queryKey: ["japan-profile", resortId],
+    queryFn: () =>
+      getJson<ElevationProfile | null>(
+        `/api/japan/resorts/${encodeURIComponent(resortId)}/profile`,
+      ),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: 1,
+  });
+
 export const elevationProfilesQuery = queryOptions({
   queryKey: ["elevation-profiles"],
   queryFn: () => getJson<ElevationProfile[]>("/api/elevation-profiles"),

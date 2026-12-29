@@ -13,7 +13,7 @@ import {
   shadeUrl,
 } from "@/lib/block";
 
-const SHADE = "block-shade";
+export const BLOCK_SHADE = "block-shade";
 /** As the layer `table-top` has it (style.json). */
 const ROOM_FLOOR = "#07090d";
 /** Drawn by the ground's height: on a smaller model the same looks lie lower. */
@@ -94,7 +94,7 @@ export function layBlock(map: MapLibreMap, block: Block): () => void {
   for (const [layer, name] of BY_ZOOM)
     repaint(layer, name, (z) => z - Math.log2(scale));
 
-  map.addSource(SHADE, {
+  map.addSource(BLOCK_SHADE, {
     type: "image",
     url: shadeUrl(block),
     coordinates: [
@@ -106,17 +106,17 @@ export function layBlock(map: MapLibreMap, block: Block): () => void {
   });
   map.addLayer(
     {
-      id: SHADE,
+      id: BLOCK_SHADE,
       type: "raster",
-      source: SHADE,
+      source: BLOCK_SHADE,
       // as the valley's, which lies at 0.8 over a white ground
       paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.2 },
     },
     "shade-far",
   );
   undo.push(() => {
-    map.removeLayer(SHADE);
-    map.removeSource(SHADE);
+    map.removeLayer(BLOCK_SHADE);
+    map.removeSource(BLOCK_SHADE);
   });
   // the floor's tiles come after the block: a white ground would flash through until then
   const ground = map.getPaintProperty("background", "background-color");

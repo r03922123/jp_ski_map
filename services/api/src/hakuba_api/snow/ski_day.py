@@ -144,6 +144,8 @@ class Hours:
     freezing_m: dict[datetime, float] = field(default_factory=dict[datetime, float])
     rain_likely: dict[datetime, bool] = field(default_factory=dict[datetime, bool])
     weather: dict[datetime, int] = field(default_factory=dict[datetime, int])
+    # degrees the wind comes from; Weathernews gives it, and we read it for the current hour only
+    wind_from: dict[datetime, float] = field(default_factory=dict[datetime, float])
 
 
 def from_weathernews(fcst: WeathernewsFcst, as_of: datetime) -> Hours:
@@ -155,6 +157,7 @@ def from_weathernews(fcst: WeathernewsFcst, as_of: datetime) -> Hours:
         base_c=fcst.base_temps,
         wind_ms=fcst.summit_wind,
         weather=fcst.summit_weather,
+        wind_from={as_of: fcst.wind_dir_deg} if fcst.wind_dir_deg is not None else {},
     )
 
 

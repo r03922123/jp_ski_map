@@ -32,6 +32,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import {
   compassPoint,
+  JAPAN_PROJECTIONS,
   LIFT_LIGHTS,
   type LiftLight,
   NO_DATA,
@@ -77,12 +78,13 @@ export function ProjectionLegend({
   hoursSource,
   hoursAsOf,
   hoursAt,
+  elsewhere = null,
   onClose,
 }: {
   shown: Projection;
   /** another layer, without closing this one first */
   onShow: (projection: Projection) => void;
-  resorts: Resort[];
+  resorts: Pick<Resort, "id" | "name">[];
   onSelectResort: (id: string) => void;
   /** the coming ski days new snow can be shown for, and the date chosen; null is the past 24 h */
   snowDays: SnowAhead[];
@@ -100,7 +102,9 @@ export function ProjectionLegend({
   hoursSource: string | null;
   hoursAsOf: string | null;
   /** the resort whose forecast the hour's weather is */
-  hoursAt?: Resort;
+  hoursAt?: Pick<Resort, "name">;
+  /** another resort's table (SPEC-japan-resorts): who says how much of it is open */
+  elsewhere?: { openSource: { source: string; at: string } | null } | null;
   onClose: () => void;
 }) {
   const { locale, t } = useI18n();
@@ -119,13 +123,20 @@ export function ProjectionLegend({
   }, [plays]);
   const { kind, windMs } = valleyNow(weather, snow);
   const ahead = snowDays.find((d) => d.date === snowDay) ?? null;
+  const layers = elsewhere ? JAPAN_PROJECTIONS : PROJECTIONS;
+  const nameOf = (p: Projection) =>
+    elsewhere && p === "lifts" ? t.runsOpenNow : t.projections[p];
   return (
     <section
-      aria-label={t.projections[shown]}
+      aria-label={nameOf(shown)}
       data-projection-legend={shown}
       className="surface pointer-events-auto w-full rounded-2xl bg-card p-3 text-xs text-ink"
     >
-      <h2 className="text-sm font-semibold">{t.projectionTitle[shown]}</h2>
+      <h2 className="text-sm font-semibold">
+        {elsewhere && shown === "lifts"
+          ? t.runsOpenNow
+          : t.projectionTitle[shown]}
+      </h2>
       {shown === "snow" && (
         <>
           <MostSnow
@@ -148,6 +159,9 @@ export function ProjectionLegend({
               { color: NO_DATA, label: "—" },
             ]}
           />
+          {elsewhere && !ahead && (
+            <p className="mt-1.5 text-mute">{t.snowElsewhereNote}</p>
+          )}
           {ahead && (
             <p className="text-mute">
               {t.snowAheadNote(ahead.part, ahead.from.length > 1)}
@@ -172,15 +186,23 @@ export function ProjectionLegend({
           <Swatches
             items={(Object.keys(LIFT_LIGHTS) as LiftLight[]).map((k) => ({
               color: LIFT_LIGHTS[k],
-              label: t.liftLight[k],
+              label: (elsewhere ? t.runsLight : t.liftLight)[k],
             }))}
           />
-          <p className="mt-1.5 text-mute">{t.liftLightNote}</p>
+          <p className="mt-1.5 text-mute">
+            {elsewhere ? t.runsOpenNote : t.liftLightNote}
+          </p>
           <Sources
-            of={snow.map((s) => ({
-              source: s.lifts?.source,
-              at: s.lifts?.asOf,
-            }))}
+            of={
+              elsewhere
+                ? elsewhere.openSource
+                  ? [elsewhere.openSource]
+                  : []
+                : snow.map((s) => ({
+                    source: s.lifts?.source,
+                    at: s.lifts?.asOf,
+                  }))
+            }
           />
         </>
       )}
@@ -191,11 +213,16 @@ export function ProjectionLegend({
               .filter(Boolean)
               .join(" · ") || "—"}
           </p>
-          <p className="mt-1 text-mute">{t.airNote}</p>
+          <p className="mt-1 text-mute">
+            {elsewhere ? t.airElsewhereNote : t.airNote}
+          </p>
           <Sources
             of={[
               // what `weatherCode` and the wind of /api/weather are: Weathernews's fcst_v2
-              { source: "Weathernews forecast", at: weatherAt },
+              {
+                source: elsewhere ? null : "Weathernews forecast",
+                at: weatherAt,
+              },
               ...snow.map((s) => ({
                 source: s.temperatureSource,
                 at: s.temperatureAsOf,
@@ -273,16 +300,16 @@ export function ProjectionLegend({
           aria-label={t.projection}
           className="m-0 flex min-w-0 border-0 p-0"
         >
-          {PROJECTIONS.map((p) => {
+          {layers.map((p) => {
             const Icon = LAYER_ICONS[p];
             return (
               <button
                 key={p}
                 type="button"
                 data-layer-tab={p}
-                aria-label={t.projections[p]}
+                aria-label={nameOf(p)}
                 aria-pressed={p === shown}
-                title={t.projections[p]}
+                title={nameOf(p)}
                 onClick={() => onShow(p)}
                 className="grid size-11 place-items-center rounded-full text-mute hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
               >
@@ -359,7 +386,7 @@ function MostSnow({
 }: {
   snow: ResortSnow[];
   ahead: SnowAhead | null;
-  resorts: Resort[];
+  resorts: Pick<Resort, "id" | "name">[];
   onSelect: (id: string) => void;
 }) {
   const { locale, t } = useI18n();

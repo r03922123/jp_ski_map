@@ -203,4 +203,21 @@ export function groundTile(
   return out;
 }
 
+/** The blocks of these resorts, without their heights. */
+export const blocksQuery = queryOptions({
+  queryKey: ["blocks"],
+  queryFn: async () => {
+    const index = await import("./resort-blocks.json");
+    return new Map(
+      Object.entries(index.default as Record<string, number[]>).map(
+        ([id, line]) => [id, blockOf(id, line)],
+      ),
+    );
+  },
+  staleTime: Number.POSITIVE_INFINITY,
+});
+
+/** `shadeUrl`'s picture with a soft edge (block-tiles.ts). */
+export const reliefUrl = (block: Block) => `relief://${shadeUrl(block)}`;
+
 export const groundTiles = (id: string) => `ground://${id}/{z}/{x}/{y}`;
