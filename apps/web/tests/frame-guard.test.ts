@@ -83,15 +83,17 @@ describe("guardFrames", () => {
     expect(verdict()).toBeNull();
   });
 
-  it("flattens the table when flights are over before enough frames were drawn", () => {
-    const flight = () => {
-      map.fire("movestart");
-      frames(2, 600);
-      map.fire("moveend");
-    };
-    flight();
+  it("flattens the table at once when it stands still", () => {
+    map.fire("movestart");
+    frames(7, 300);
+    expect(verdict()).toContain("slow");
+  });
+
+  it("flattens it after one flight with too few frames to call one typical", () => {
+    map.fire("movestart");
+    frames(2, 600);
     expect(verdict()).toBeNull();
-    flight();
+    map.fire("moveend");
     expect(verdict()).toContain("slow");
   });
 
@@ -101,16 +103,6 @@ describe("guardFrames", () => {
     expect(verdict()).toBeNull();
     frames(8, 180);
     expect(verdict()).toContain("slow");
-  });
-
-  it("counts one slow flight once, however it was found out", () => {
-    map.fire("movestart");
-    frames(3, 300); // too short and too few to judge
-    map.fire("moveend");
-    map.fire("movestart");
-    frames(4, 600); // now enough, and a flight of few frames as well
-    map.fire("moveend");
-    expect(verdict()).toBeNull();
   });
 
   it("judges a move that was under way before it listened", () => {
@@ -165,14 +157,10 @@ describe("guardFrames", () => {
     expect(count).toBeLessThan(30);
   });
 
-  it("forgets a slow second from before the light gave way", () => {
+  it("counts a slow second from before the light gave way with one after", () => {
     map.fire("movestart");
     frames(9, 180);
-    map.fire("moveend");
-    map.fire("movestart");
-    frames(50, 17); // fast, but too short to say so
     map.fire(LIGHT_CHANGED);
-    frames(9, 180);
     expect(verdict()).toBeNull();
     frames(9, 180);
     expect(verdict()).toContain("slow");

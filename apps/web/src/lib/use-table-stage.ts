@@ -5,14 +5,14 @@ import { BASE_SOURCE } from "@/lib/map-config";
 import { safeInsets } from "@/lib/safe-insets";
 import {
   type Box,
+  hopelessMove,
   LIGHT_CHANGED,
-  moveTooSlow,
   placeFieldLabels,
   placeLabels,
-  SLOW_IN_A_ROW,
+  STRIKES_OUT,
   setTableLook,
+  strikes,
   type TableLook,
-  tooSlow,
 } from "@/lib/table";
 
 /** The table's own layers in style.json; `table-redraw` is ProjectionLayers' to flip. */
@@ -203,14 +203,14 @@ export function guardFrames(map: MapLibreMap): () => void {
   let judging = map.isMoving();
   // the light gave way and took the frames so far with it: a verdict is due, moving or not
   let owed = false;
-  let slowInARow = 0;
-  const judge = (slow: boolean) => {
-    slowInARow = slow ? slowInARow + 1 : 0;
+  let inARow = 0;
+  const judge = (found: number) => {
+    inARow = found && inARow + found;
     // the next verdict needs frames of its own
     frames = [];
     began = performance.now();
     drawn = 0;
-    if (slowInARow >= SLOW_IN_A_ROW) setTableLook("slow");
+    if (inARow >= STRIKES_OUT) setTableLook("slow");
   };
   // a hand on the map draws only when it moves, so only the map's own moves are timed
   const start = (e: { originalEvent?: unknown }) => {
@@ -225,16 +225,17 @@ export function guardFrames(map: MapLibreMap): () => void {
     if (last) frames.push(now - last);
     last = now;
     drawn++;
-    const slow = tooSlow(frames);
-    if (slow !== null) {
-      judge(slow);
+    const found = strikes(frames);
+    if (found !== null) {
+      judge(found);
       // one slow second is no answer yet: the map draws on for the next
-      owed &&= slow && slowInARow < SLOW_IN_A_ROW;
+      owed &&= found > 0 && inARow < STRIKES_OUT;
     }
     if (owed) map.triggerRepaint();
   };
   const end = () => {
-    if (judging && moveTooSlow(performance.now() - began, drawn)) judge(true);
+    if (judging && hopelessMove(performance.now() - began, drawn))
+      judge(STRIKES_OUT);
     judging = false;
   };
   // in another app or tab no frame is drawn while the clock runs on
@@ -246,7 +247,6 @@ export function guardFrames(map: MapLibreMap): () => void {
   // The flight may be too short to tell again, so the map draws on until there is an answer.
   const lighter = () => {
     owed = true;
-    slowInARow = 0;
     map.triggerRepaint();
     frames = [];
     last = 0;

@@ -331,29 +331,32 @@ export const entryStart = (to: TableCamera): TableCamera => ({
 export const LIGHT_CHANGED = "table-light-changed";
 
 const SLOW_FRAME_MS = 50; // under 20 frames a second a moving map stutters
+const HOPELESS_FRAME_MS = 200; // under 5 it stands still
 const JUDGE_AFTER_MS = 1000; // of movement, however few frames that is
 const WARM_UP_FRAMES = 2; // the first ones load tiles and compile shaders
-const FEWEST_FRAMES = 3; // after those, to call one of them typical
 /**
- * Slow verdicts in a row that flatten the table. One is a resort loading as the flight lands: an
- * iPhone 12 stalls for that second and is on time again in the next.
+ * Strikes in a row that flatten the table. A slow second is one: a resort that loads as the flight
+ * lands stalls an iPhone 12 for that long (56 to 83 ms a frame), and the next second is on time.
+ * A hopeless one is both.
  */
-export const SLOW_IN_A_ROW = 2;
+export const STRIKES_OUT = 2;
 
-/** Whether a moving map's frames were too slow; null while there are too few to say. */
-export function tooSlow(frameMs: number[]): boolean | null {
+/** The strikes against a moving map for its typical frame; null while there are too few to say. */
+export function strikes(frameMs: number[]): 0 | 1 | 2 | null {
   const steady = frameMs.slice(WARM_UP_FRAMES).sort((a, b) => a - b);
   const total = steady.reduce((sum, ms) => sum + ms, 0);
-  if (steady.length < FEWEST_FRAMES || total < JUDGE_AFTER_MS) return null;
-  return steady[Math.floor(steady.length / 2)] > SLOW_FRAME_MS;
+  if (steady.length < 3 || total < JUDGE_AFTER_MS) return null;
+  const typical = steady[Math.floor(steady.length / 2)];
+  return typical > HOPELESS_FRAME_MS ? 2 : typical > SLOW_FRAME_MS ? 1 : 0;
 }
 
 /**
- * The same for one whole camera move that was over before enough frames were drawn. With enough
- * of them only `tooSlow` judges: a few long pauses make a slow average of a fast flight.
+ * Whether a whole camera move was hopeless, which may be over before enough frames were drawn to
+ * call one typical. Not for a move that is merely slow: a few long pauses make a slow average of a
+ * fast flight.
  */
-export const moveTooSlow = (ms: number, frames: number): boolean =>
-  ms >= JUDGE_AFTER_MS && frames < WARM_UP_FRAMES + FEWEST_FRAMES;
+export const hopelessMove = (ms: number, frames: number): boolean =>
+  ms >= JUDGE_AFTER_MS && ms / Math.max(1, frames) > HOPELESS_FRAME_MS;
 
 // --- the look this device gets, remembered ---
 
