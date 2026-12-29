@@ -332,6 +332,8 @@ export const en = {
   allLinesAtStop: "All lines at this stop",
 
   // What a number is, said the same way everywhere (SPEC-snow-presentation)
+  kindChecked: "Checked",
+  snowSurfaceHeading: "Snow surface",
   kindReported: "Reported",
   // before a report's time: resorts revise their numbers during the day
   kindUpdated: "Updated",

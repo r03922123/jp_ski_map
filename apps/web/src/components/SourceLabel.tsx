@@ -20,17 +20,20 @@ export function StaleClock() {
 
 /**
  * Where a number comes from, in one form everywhere and always right under it:
- * "Updated · Weathernews · 07:00", or "Reported · SURF&SNOW" without a time. Older than 90 minutes gets a clock (DESIGN.md).
+ * "Checked · Japan Ski Guide · 07:00" when only the read time is known. Older than 90 minutes gets a clock (DESIGN.md).
  */
 export function SourceLabel({
   source,
-  at,
+  at: publishedAt,
+  checkedAt,
   until,
   onSky = false,
   className,
 }: {
   source: string | null | undefined;
   at: string | null | undefined;
+  /** Used only when the report has no publication time. */
+  checkedAt?: string;
   /** the newest value's time, when the label stands for many */
   until?: string;
   onSky?: boolean;
@@ -40,8 +43,13 @@ export function SourceLabel({
   const now = useNow(60_000);
   const from = readSource(source);
   if (!from) return null;
+  const at = publishedAt ?? checkedAt;
   const kind = {
-    reported: at ? t.kindUpdated : t.kindReported,
+    reported: publishedAt
+      ? t.kindUpdated
+      : checkedAt
+        ? t.kindChecked
+        : t.kindReported,
     model: t.kindModel,
     forecast: t.kindForecast,
   }[from.kind];

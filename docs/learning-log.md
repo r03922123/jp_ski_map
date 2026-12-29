@@ -2,6 +2,15 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Keep a snow report with its source
+
+- **Name the page that answered.** Like a byline, the source travels with the words.
+  Goryu can use Japan Ski Guide one day and fall back to SURF&SNOW the next.
+- **Keep the original words.** Both 乾雪 and 粉雪 can translate to “Dry Snow”.
+  Keeping the Japanese text lets the reader see a distinction the translation lost.
+- **Separate the two times.** Checking a bulletin at 08:08 tells us when we read it.
+  Only its publisher can tell us when the conditions were updated.
+
 ## 2026-12-30 · tidy: Count the resorts behind the snow reports
 
 - **Count each resort once.** Niseko United has four reporting areas. Counting spots

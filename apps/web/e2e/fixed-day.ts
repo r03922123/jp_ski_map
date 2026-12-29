@@ -59,6 +59,15 @@ const weather = {
     weatherCode: 400,
     surface: i < 5 ? "powder" : null,
     surfaceSource: i < 5 ? "Reported (SURF&SNOW)" : null,
+    surfaceReport:
+      i < 5
+        ? {
+            text: "乾雪",
+            source: "Reported (SURF&SNOW)",
+            asOf: null,
+            fetchedAt: AS_OF,
+          }
+        : null,
   })),
 };
 // both forecasts cover every part and agree, so that a part is one number and the list has bars

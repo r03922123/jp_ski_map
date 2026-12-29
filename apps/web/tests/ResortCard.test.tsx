@@ -120,6 +120,12 @@ describe("ResortCard", () => {
     baseTempC: -2.4,
     surface: "powder",
     surfaceSource: "Reported (SURF&SNOW)",
+    surfaceReport: {
+      text: "乾雪",
+      source: "Reported (SURF&SNOW)",
+      asOf: null,
+      fetchedAt: at,
+    },
   } as ResortWeather;
   const segment = (snowCm: number | null, source: string | null) => ({
     start: "2026-01-11T16:00:00+09:00",
@@ -334,6 +340,10 @@ describe("ResortCard", () => {
     expect(text(root, "[data-ski-day-segment=daytime]")).toContain("—");
     expect(text(root, "[data-ski-day-flag=strong_wind]")).toBe("Strong wind");
     expect(text(root, "[data-condition-chip]")).toBe("Powder");
+    expect(text(root, "[data-surface-report]")).toContain("乾雪");
+    expect(text(root, "[data-surface-report] [data-source-kind]")).toBe(
+      "Checked · SURF&SNOW · 07:00",
+    );
     expect(text(root, "[data-hour-strip] li")).toBe("07:000°—16 m/s");
   });
 
@@ -392,10 +402,11 @@ describe("ResortCard", () => {
 
   it("makes no chip without a report, and draws two points without terrain", () => {
     const root = page({
-      weather: { ...weather, surface: null },
+      weather: { ...weather, surface: null, surfaceReport: null },
       profile: null,
       snow: null,
     });
+    expect(root.querySelector("[data-surface-report]")).toBeNull();
     expect(root.querySelector("[data-condition-chip]")).toBeNull();
     expect(
       root.querySelector("[data-elevation-profile=straight]"),
@@ -446,12 +457,45 @@ describe("ResortCard", () => {
     ]);
   });
 
-  it("gives SURF&SNOW's word no time: its page has none that we read", () => {
-    const root = page();
-    const label = [...root.querySelectorAll("[data-source-kind]")].find((e) =>
-      e.textContent?.includes("SURF&SNOW"),
+  it("shows the original words and check time even without a forecast", () => {
+    const root = page({
+      skiDays: null,
+      weather: {
+        ...weather,
+        surfaceSource: "Reported (Japan Ski Guide)",
+        surfaceReport: {
+          text: "Dry Snow",
+          source: "Reported (Japan Ski Guide)",
+          asOf: null,
+          fetchedAt: at,
+        },
+      },
+    });
+    expect(text(root, "[data-condition-chip]")).toBe("Powder");
+    expect(text(root, "[data-surface-report]")).toContain("Dry Snow");
+    expect(text(root, "[data-surface-report] [data-source-kind]")).toBe(
+      "Checked · Japan Ski Guide · 07:00",
     );
-    expect(label).toHaveTextContent(/^Reported · SURF&SNOW$/);
+  });
+
+  it("shows unmapped original words with the report's own time and no chip", () => {
+    const root = page({
+      weather: {
+        ...weather,
+        surface: null,
+        surfaceReport: {
+          text: "硬め",
+          source: "Reported (SURF&SNOW)",
+          asOf: "2026-01-12T06:42:00+09:00",
+          fetchedAt: at,
+        },
+      },
+    });
+    expect(root.querySelector("[data-condition-chip]")).toBeNull();
+    expect(text(root, "[data-surface-report]")).toContain("硬め");
+    expect(text(root, "[data-surface-report] [data-source-kind]")).toBe(
+      "Updated · SURF&SNOW · 06:42",
+    );
   });
 
   it("opens to the full page and back", () => {

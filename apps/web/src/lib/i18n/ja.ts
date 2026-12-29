@@ -321,6 +321,8 @@ export const ja: Messages = {
   allLinesAtStop: "このバス停の路線一覧",
 
   // Resort details & Snow contract (T1)
+  kindChecked: "確認",
+  snowSurfaceHeading: "雪質",
   kindReported: "スキー場報告",
   kindUpdated: "更新",
   kindModel: "モデル推定",
