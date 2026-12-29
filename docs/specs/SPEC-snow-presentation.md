@@ -114,3 +114,17 @@ their day once it has passed, and countdowns become the saved clock times, marke
 ## Checks
 - `services/api/tests/snow/test_ski_day.py`, `services/api/tests/snow/test_lifts_and_surface.py`,
   `services/api/tests/terrain/test_profile.py`, on pages and tiles recorded 2026-12-22.
+
+## Hourly freezing level (S5, 2026-12-29)
+
+The full resort profile draws a dashed 0 °C line across the slope for the selected JST hour.
+The slider starts at the current hour. Show a level outside the terrain range in words without
+pinning it to an invented position. Missing values show a dash. Rain below and snow above are
+a guide when there is precipitation.
+
+`/api/snow/ski-days` can include a separate `profileForecast` with its own Open-Meteo model
+source, asOf and 24 hours. Use the access point's freezing_level_height at the start of the hour.
+Show "Rain likely" with the first remaining hour for which the lower point has positive modelled
+rain or showers. Those two amounts are stamped at the end of the hour. Temperature alone never
+triggers this flag. The extra fields travel with the existing batch and leave Weathernews priority,
+resort reports and snow totals unchanged.

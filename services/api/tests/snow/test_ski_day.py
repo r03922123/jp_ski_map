@@ -238,3 +238,31 @@ def test_each_hour_says_where_the_sun_is_halfway_through_it() -> None:
     got = build_ski_days("happo-one", [hours()], SEVEN).hours
     assert [h.sun for h in got] == [sun_at(h.at + HOUR / 2, *VALLEY) for h in got]
     assert got[0].sun.altitude_deg > 0 > got[12].sun.altitude_deg  # 07:30 and 19:30
+
+
+def test_profile_keeps_model_time_and_does_not_replace_weathernews() -> None:
+    data = {
+        "hourly": {
+            "time": ["2027-01-20T07:00", "2027-01-20T08:00", "2027-01-20T09:00"],
+            "temperature_2m": [5, 5, 5],
+            "snowfall": [0, 0, 0],
+            "snow_depth": [None] * 3,
+            "freezing_level_height": [0, 1250, None],
+            "rain": [1, 0, 0],
+            "showers": [0, 0, 0.1],
+        }
+    }
+    [series] = parse_hourly(data)
+    model = from_open_meteo(series, series, D)
+    primary = hours(WEATHERNEWS)
+    result = build_ski_days("happo-one", [primary, model], SEVEN)
+    assert result.hours_source == WEATHERNEWS
+    forecast = result.profile_forecast
+    assert forecast and forecast.source == OPEN_METEO and forecast.as_of == D
+    assert len(forecast.hours) == 24
+    assert [(h.freezing_m, h.rain_likely) for h in forecast.hours[:3]] == [
+        (0, False),
+        (1250, True),
+        (None, None),
+    ]
+    assert build_ski_days("happo-one", [primary], SEVEN).profile_forecast is None

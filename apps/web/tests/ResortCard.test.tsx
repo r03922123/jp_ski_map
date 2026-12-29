@@ -179,6 +179,48 @@ describe("ResortCard", () => {
   const text = (root: ParentNode, selector: string) =>
     root.querySelector(selector)?.textContent;
 
+  it("moves the forecast independently of the reported pins and labels off-scale or missing levels", () => {
+    const root = page({
+      skiDays: {
+        ...skiDays,
+        profileForecast: {
+          source: "Open-Meteo model estimate",
+          asOf: at,
+          hours: [900, 1500, 2100, null, 0].map((freezingM, i) => ({
+            at: new Date(Date.parse(at) + i * 3600000).toISOString(),
+            freezingM,
+            rainLikely: i === 1,
+          })),
+        },
+      },
+    });
+    const slider = screen.getByRole("slider", { name: /level forecast/ });
+    const pick = (value: number) =>
+      fireEvent.change(slider, { target: { value } });
+    const y = () =>
+      root.querySelector("[data-freezing-line]")?.getAttribute("y1");
+    const first = y();
+    expect(first).toBeDefined();
+    expect(text(root, "[data-freezing-profile]")).toContain(
+      "Open-Meteo · 07:00",
+    );
+    expect(text(root, "[data-rain-likely]")).toContain("Rain likely");
+    pick(1);
+    expect(Number(y())).toBeLessThan(Number(first));
+    pick(2);
+    expect(y()).toBeUndefined();
+    expect(text(root, "[data-freezing-profile]")).toContain(
+      "Above the profile",
+    );
+    pick(3);
+    expect(text(root, "[data-freezing-profile]")).toContain("—");
+    pick(4);
+    expect(text(root, "[data-freezing-profile]")).toContain("0 m");
+    expect(text(root, "[data-freezing-profile]")).toContain(
+      "Below the profile",
+    );
+  });
+
   it("leads with the depth its map label shows and the summit's temperature, each over its own source", () => {
     const root = page({ full: false, onDirections: () => {} });
     expect(text(root, "[data-snow-depth]")).toBe(

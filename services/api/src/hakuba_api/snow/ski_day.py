@@ -110,7 +110,20 @@ class HourForecast(ApiModel):
     sun: Sun  # halfway through the hour, over the valley; computed, not a forecast
 
 
+class ProfileHour(ApiModel):
+    at: datetime
+    freezing_m: float | None
+    rain_likely: bool | None
+
+
+class ProfileForecast(ApiModel):
+    source: str
+    as_of: datetime
+    hours: list[ProfileHour]
+
+
 class ResortSkiDays(ApiModel):
+    profile_forecast: ProfileForecast | None = None
     resort_id: str
     days: list[SkiDay]  # the current ski day first
     hours: list[HourForecast]  # summit, from the current hour
@@ -128,6 +141,8 @@ class Hours:
     summit_c: dict[datetime, float] = field(default_factory=dict[datetime, float])
     base_c: dict[datetime, float] = field(default_factory=dict[datetime, float])
     wind_ms: dict[datetime, float] = field(default_factory=dict[datetime, float])
+    freezing_m: dict[datetime, float] = field(default_factory=dict[datetime, float])
+    rain_likely: dict[datetime, bool] = field(default_factory=dict[datetime, bool])
     weather: dict[datetime, int] = field(default_factory=dict[datetime, int])
 
 
@@ -148,8 +163,19 @@ def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -
         return {t: v for t, v in zip(times, values, strict=True) if v is not None}
 
     snow = known(summit.times, summit.snowfall_cm)
+    # Freezing height is instantaneous. Rain and showers are amounts for the preceding hour.
+    rain = known(base.times, base.rain) if base.rain is not None else {}
+    showers = known(base.times, base.showers) if base.showers is not None else {}
     return Hours(
         source=OPEN_METEO,
+        freezing_m=known(base.times, base.freezing_level_height)
+        if base.freezing_level_height is not None
+        else {},
+        rain_likely={
+            t - HOUR: rain.get(t, 0) > 0 or showers.get(t, 0) > 0
+            for t in rain.keys() | showers.keys()
+            if (t in rain and t in showers) or rain.get(t, 0) > 0 or showers.get(t, 0) > 0
+        },
         as_of=as_of,
         # its snowfall at t fell in the hour that ends at t
         snow_cm={t - HOUR: v for t, v in snow.items()},
@@ -240,7 +266,20 @@ def build_ski_days(resort_id: str, providers: list[Hours], now: datetime) -> Res
     hour = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
     first = ski_day_of(now)
     strip = next((p for p in providers if hour in p.summit_c), None)
+    model = next((p for p in providers if p.source == OPEN_METEO), None)
     return ResortSkiDays(
+        profile_forecast=ProfileForecast(
+            source=model.source,
+            as_of=model.as_of,
+            hours=[
+                ProfileHour(
+                    at=h, freezing_m=model.freezing_m.get(h), rain_likely=model.rain_likely.get(h)
+                )
+                for h in _hours(hour, hour + HOUR * STRIP_HOURS)
+            ],
+        )
+        if model and (model.freezing_m or model.rain_likely)
+        else None,
         resort_id=resort_id,
         days=[_ski_day(providers, first + timedelta(days=i), hour) for i in range(DAYS)],
         hours=[
