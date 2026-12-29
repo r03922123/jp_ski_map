@@ -438,3 +438,20 @@ test("a trip chosen on the page is framed, whatever resort the address had", asy
   await expect(wait).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the Area label for Kashimayari stays inside the sheet", async ({
+  page,
+}) => {
+  await page.goto("/parchment?open=1&resort=kashimayari");
+  await at(page, "resort");
+  await page.locator("[data-go-level=area]").click();
+  await at(page, "area");
+  await page.evaluate(() => document.fonts.ready);
+  const name = page.locator("[data-parchment-resort=kashimayari]");
+  await expect(name).toBeVisible();
+  const frame = await sheet(page).boundingBox();
+  const box = await name.boundingBox();
+  if (!frame || !box) throw new Error("missing label or frame");
+  expect(box.x - frame.x).toBeGreaterThanOrEqual(5);
+  expect(frame.x + frame.width - box.x - box.width).toBeGreaterThanOrEqual(5);
+});

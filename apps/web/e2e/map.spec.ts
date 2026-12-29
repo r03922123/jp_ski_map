@@ -191,3 +191,24 @@ test("resort labels draw above the idle hero", async ({ page }) => {
     .evaluate(z);
   expect(chip).toBeGreaterThan(hero);
 });
+
+test("at country scale one valley button brings back all resort labels", async ({
+  page,
+}) => {
+  devOnly("sets a country view with the dev map handle");
+  await fixDay(page);
+  await page.goto("/");
+  await expect(page.locator("main[data-map-loaded=true]")).toBeAttached({
+    timeout: 30000,
+  });
+  const labels = page.locator("[data-resort-marker]");
+  await expect(labels).toHaveCount(10);
+  await page.evaluate(() => {
+    (
+      window as unknown as { __hakubaMap: { setZoom: (zoom: number) => void } }
+    ).__hakubaMap.setZoom(5);
+  });
+  await expect(labels).toHaveCount(0);
+  await page.locator("[data-valley-marker]").click();
+  await expect(labels).toHaveCount(10);
+});

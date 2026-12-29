@@ -374,6 +374,7 @@ function OneMap({
   const { t } = useI18n();
   const navigating = showBusLines || routes.length > 0 || !!ride;
   const mapRef = useRef<MapRef>(null);
+  const [farOut, setFarOut] = useState(false);
   // routes can arrive before the map instance exists (shared URL); fit once it has
   const [mapReady, setMapReady] = useState(false);
   const [pinsReady, setPinsReady] = useState(false);
@@ -583,7 +584,11 @@ function OneMap({
 
   const active = routes[activeRoute] ?? null;
 
+  const visibleIds =
+    showBusLines && routeFilter && !shownResortIds ? [] : shownResortIds;
+  const countryZoom = 8;
   function reportView(map: MapLibreMap) {
+    setFarOut(map.getZoom() < countryZoom);
     const b = map.getBounds();
     onViewChange?.({
       bbox: {
@@ -672,6 +677,7 @@ function OneMap({
           gestures.endHold(); // nor a long-press: turning the phone drops no pin
         }
       }}
+      onZoom={(e) => setFarOut(e.viewState.zoom < countryZoom)}
       onMoveEnd={(e: ViewStateChangeEvent) => reportView(e.target)}
       onStyleData={(e) => {
         keepRouteLayerOrder(e.target);
@@ -820,11 +826,36 @@ function OneMap({
         highlight={highlight}
       />
       <RideStops stops={ride?.stops} color={ride?.color} />
+      {farOut &&
+        resorts.some((r) => !visibleIds || visibleIds.includes(r.id)) && (
+          <Marker
+            latitude={HAKUBA_VIEW.latitude}
+            longitude={HAKUBA_VIEW.longitude}
+            anchor="center"
+            style={{ zIndex: 5 }}
+          >
+            <button
+              type="button"
+              data-valley-marker
+              disabled={piloting}
+              className="min-h-11 rounded-full border-2 border-white bg-primary px-4 text-sm font-bold whitespace-nowrap text-primary-foreground shadow-md"
+              onClick={(e) => {
+                e.stopPropagation();
+                const view = flatValley(window.innerWidth, window.innerHeight);
+                mapRef.current?.easeTo({
+                  center: [view.longitude, view.latitude],
+                  zoom: view.zoom,
+                  duration: 600,
+                });
+              }}
+            >
+              {t.hakubaValley} +
+            </button>
+          </Marker>
+        )}
       <ResortMarkers
-        resorts={resorts}
-        shownResortIds={
-          showBusLines && routeFilter && !shownResortIds ? [] : shownResortIds
-        }
+        resorts={farOut ? [] : resorts}
+        shownResortIds={visibleIds}
         selectedResortId={selectedResortId}
         openResortId={card?.kind === "resort" ? card.id : null}
         piloting={piloting}
@@ -839,7 +870,7 @@ function OneMap({
       />
       <LiveCamMarkers
         resorts={resorts}
-        visible={showCams}
+        visible={showCams && !farOut}
         selectedResortId={selectedResortId}
         piloting={piloting}
         onSelectCam={(id) => onSelectCam?.(id)}
