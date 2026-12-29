@@ -72,6 +72,8 @@ export type BusPanelProps = {
   onSelect: (option: BusOption) => void;
   /** optional routeId -> hex color map for line badges */
   lineColors?: Record<string, string>;
+  /** the same trip the other way round; absent when it can't be turned */
+  onPlanReturn?: () => void;
   /** Guide the chosen journey step by step (SPEC-pilot "bus pilot"). */
   onStart?: () => void;
   /** why Start didn't start (e.g. far from the stop) */
@@ -827,6 +829,9 @@ function SeasonNotice({
   );
 }
 
+const CHIP =
+  "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 whitespace-nowrap has-checked:border-primary has-checked:bg-accent has-disabled:opacity-50 md:min-h-9";
+
 export function BusPanel(props: BusPanelProps) {
   const { locale, t } = useI18n();
   const { departAt, onDepartAtChange, showNight, onShowNightChange, night } =
@@ -856,15 +861,18 @@ export function BusPanel(props: BusPanelProps) {
   }, [range.min, range.max]);
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-        {/* v1.26: label beside the box, one row fewer before the options */}
-        <div className="flex items-center gap-2">
+      {/* v1.45.1: on a phone one row that scrolls sideways, so that the buses come first */}
+      <fieldset
+        aria-label={t.busOptions}
+        className="-mx-4 my-0 flex min-w-0 items-center gap-2 border-0 px-4 py-0.5 text-sm max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap"
+      >
+        <div className="flex shrink-0 items-center gap-2">
           <label htmlFor="depart-at" className="font-medium">
             {t.leaveAfter}
           </label>
           <DateTimeField
             id="depart-at"
-            className="rounded-md border bg-background px-2 py-1"
+            className="min-h-11 rounded-md border bg-background px-2 py-1 md:min-h-9"
             value={draftDepart}
             min={range.min}
             max={range.max}
@@ -888,7 +896,16 @@ export function BusPanel(props: BusPanelProps) {
             }}
           />
         </div>
-        <label className="flex items-center gap-2">
+        {props.onPlanReturn && !showNight && (
+          <button
+            type="button"
+            className={cn(CHIP, "font-semibold text-primary")}
+            onClick={props.onPlanReturn}
+          >
+            {t.planReturn}
+          </button>
+        )}
+        <label className={CHIP}>
           <input
             type="checkbox"
             checked={showNight}
@@ -896,7 +913,7 @@ export function BusPanel(props: BusPanelProps) {
           />
           {t.nightBus}
         </label>
-        <label className="flex items-center gap-2">
+        <label className={CHIP}>
           <input
             type="checkbox"
             checked={props.freeOnly}
@@ -907,13 +924,13 @@ export function BusPanel(props: BusPanelProps) {
           {t.freePassOnly}
         </label>
         {!showNight && (
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <label htmlFor="bus-sort" className="font-medium">
               {t.sortWord}
             </label>
             <select
               id="bus-sort"
-              className="rounded-md border bg-background px-2 py-1"
+              className="min-h-11 rounded-md border bg-background px-2 py-1 md:min-h-9"
               value={sort}
               onChange={(e) => setSort(e.target.value as BusSort)}
             >
@@ -922,7 +939,7 @@ export function BusPanel(props: BusPanelProps) {
             </select>
           </div>
         )}
-      </div>
+      </fieldset>
 
       {showNight ? (
         night.status === "success" && night.data.departures.length > 0 ? (

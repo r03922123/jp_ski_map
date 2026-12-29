@@ -10,6 +10,7 @@ import {
   type WeatherSnapshot,
 } from "@/lib/api";
 import type { components } from "@/lib/api-types";
+import type { BusRuns } from "@/lib/bus-runs";
 import { nowInHakuba } from "@/lib/depart-at";
 
 export type LineStops = components["schemas"]["LineStops"];
@@ -69,6 +70,22 @@ export const useLiveWeather = () =>
   useLive<WeatherSnapshot>("weather", "/api/weather", TEN_MINUTES);
 export const useLiveBusMap = () =>
   useLive<{ features: BusFeature[] }>("bus-map", "/api/bus/map", false);
+
+/** The day's timetable, bus by bus; null: no day yet. */
+export function useLiveBusRuns(day: string | null) {
+  const { data, isError } = useQuery({
+    queryKey: ["parchment", "bus-runs", day],
+    enabled: day !== null,
+    queryFn: () =>
+      fetchLive<BusRuns>(
+        `/api/bus/runs?at=${encodeURIComponent(`${day}T12:00:00+09:00`)}`,
+      ),
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: 1,
+  });
+  return { data: isError ? undefined : data };
+}
 
 /** One line's stops in order on a day; null when it doesn't run then. */
 async function fetchLine(routeId: string, at: string) {

@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", ...lanHosts],
   cacheComponents: true,
   partialPrefetching: true,
+  // Vercel hands a build the cache of another deployment, and Turbopack took an old globals.css
+  // from it (2026-12-29, a preview of PR 336): white words on white, with every check green
+  experimental: { turbopackFileSystemCacheForBuild: false },
   // the share cards' terrain and fonts, read by name at run time (src/lib/share/render.ts)
   outputFileTracingIncludes: { "/card/*": ["./src/assets/card/*"] },
   turbopack: {

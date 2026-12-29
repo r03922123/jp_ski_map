@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **"Open" only by day.** From 17:00 to 06:00 a resort's badge says "In season": it read the season's dates, not the hour.
 - **After the last bus** the home panel and a stop's card give the next first one.
 - **A trip's total starts when you leave for the bus**, not at the time typed in. A row warns when the walk leaves under three minutes to spare.
+- **The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.
+- **Change layers on the 3D table with one tap**, without closing the one that is open.
+- **The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.
 - **Tags in the trip lists** are on one row each. "Easiest", which was on all the others, is gone.
 - **The hints in the search, From and To boxes** are back, the stop to get on at is no longer cut, and a line chosen under the parchment brings the map back into view.
 - **A browser without WebGL 2** is told so, instead of "Loading the mountains…" for ever.
@@ -37,6 +40,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A Hotels switch** in the flat map's layers. Hotel dots start smaller, and bus lines carry a white stripe that no run has.
 - **How to pay for the shuttle** in the bus panel, and a link to the morning brief on the home panel.
 - **Shuttles on the 3D table**: the shuttle layer now shows each bus where the timetable puts it at this minute, with its line's name, and when the next one leaves if none is out. It is not GPS, so a late bus is somewhere else.
+- **Coming snow on the 3D table**: the snow layer now has the next ski days beside the past 24 hours. Each resort shows the lowest and highest forecast, and the three with the most are one tap away.
+- **Buses on the parchment map**: a dot for each bus where the timetable puts it now, with its line's name from closer up. It is not GPS.
 - **Shuttle trips on the parchment map**: pick From and To and see the trip in ink, with each ride, the change stop and the wait. The words beside it give the times, the fare of each ride and the source.
 - **The parchment map in detail** (`/parchment`): every lift, run, station, hut and shuttle stop is drawn, with the peaks, lakes and rivers, hachures from the real terrain, and the paths the map data can prove. It zooms from the valley to one resort. The ink is darkest where most new snow was reported today, and stays pale where nothing was reported ([SPEC-parchment-map](docs/specs/SPEC-parchment-map.md)).
 - **The MCP tools say why they have no answer**: one of six codes and what to do next, instead of an empty result. The last bus having gone is told apart from a day without buses, and a trip from Nagano is refused rather than routed ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).

@@ -18,6 +18,7 @@ import {
   type Projection,
   snowColor,
 } from "@/lib/projection";
+import { middleOf, type SnowAhead } from "@/lib/snow-ahead";
 import type { ResortSnow } from "@/lib/snow-contract";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
 import { useNow } from "@/lib/use-now";
@@ -60,12 +61,15 @@ export function ProjectionLayers({
   shown,
   resorts,
   snowByResort,
+  snowAhead = null,
   hour,
 }: {
   mapRef: RefObject<MapRef | null>;
   shown: Projection | null;
   resorts: Resort[];
   snowByResort?: Map<string, ResortSnow>;
+  /** a ski day to come, instead of the past 24 hours */
+  snowAhead?: SnowAhead | null;
   /** the hour whose sun lights the table */
   hour: HourForecast | null;
 }) {
@@ -76,9 +80,9 @@ export function ProjectionLayers({
   useEffect(() => {
     const map = used ? mapRef.current?.getMap() : null;
     // whichever changed, the drape shows it
-    if (map?.getTerrain() && (shown || hour || snowByResort))
+    if (map?.getTerrain() && (shown || hour || snowByResort || snowAhead))
       return redrawDrape(map);
-  }, [mapRef, used, shown, hour, snowByResort]);
+  }, [mapRef, used, shown, hour, snowByResort, snowAhead]);
   const on = (p: Projection, value: number) => (shown === p ? value : 0);
   const sun = hour?.sun;
   const up = sun != null && sun.altitudeDeg > 0;
@@ -133,7 +137,12 @@ export function ProjectionLayers({
             paint={{
               "line-color": byResort(
                 resorts,
-                (id) => snowColor(snowByResort?.get(id)?.newSnowCm),
+                (id) =>
+                  snowColor(
+                    snowAhead
+                      ? middleOf(snowAhead.byResort.get(id))
+                      : snowByResort?.get(id)?.newSnowCm,
+                  ),
                 snowColor(null),
               ),
               "line-width": ground(1500),

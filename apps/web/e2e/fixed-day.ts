@@ -73,7 +73,7 @@ const part = (start: string, end: string, snowCm: number, source: string) => ({
   asOf: AS_OF,
   estimates: ESTIMATED_BY.map((by) => ({ source: by, snowCm, asOf: AS_OF })),
 });
-const skiDays = RESORTS.map((resortId, i) => ({
+export const skiDays = RESORTS.map((resortId, i) => ({
   resortId,
   hoursSource: "Weathernews forecast",
   hoursAsOf: AS_OF,

@@ -16,6 +16,7 @@ import { shortResortName } from "@/lib/resort-name";
 import { fmtCm } from "@/lib/snow-contract";
 import { isStale, readSource, sourceTime } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
+import { BusDots, BusDotsKey } from "./BusDots";
 import { BusLines, Footprints, type RoutePath } from "./BusInk";
 import { CompassRose } from "./CompassRose";
 import { InkGround, InkSki, InkSymbols, InkWater, InkWays } from "./InkLayers";
@@ -29,6 +30,7 @@ import {
   useInkPlaces,
 } from "./ink-data";
 import { type Name, placeNames, type Rect, type Side } from "./labels";
+import type { BusFeature } from "./live";
 import { boxOf, type Point, pointOf, SHEET, toSheet } from "./project";
 import { GHOST_OPACITY, inkOf } from "./snow-ink";
 import { parchmentWords } from "./strings";
@@ -113,6 +115,7 @@ export function SheetMap({
   chosenStops,
   trip,
   stops,
+  buses,
   still,
 }: {
   resorts: Resort[];
@@ -126,6 +129,8 @@ export function SheetMap({
   chosenStops: Point[] | null;
   trip: DrawnTrip | null;
   stops: Stop[];
+  /** the bus map, for the buses' roads */
+  buses: BusFeature[];
   still: boolean;
 }) {
   const { locale, t } = useI18n();
@@ -444,12 +449,15 @@ export function SheetMap({
     }
     const corner = frame.width < 480 ? 58 : 84;
     const spots = placeNames(all, frame, [
-      [
-        frame.width - 56,
-        frame.height - corner - 100,
-        frame.width,
-        frame.height,
-      ],
+      // the zoom buttons: over a phone's card they stand at the top (parchment.css)
+      cardOver(frame, selectedId !== null) > 0
+        ? [frame.width - 60, 0, frame.width, 108]
+        : [
+            frame.width - 56,
+            frame.height - corner - 100,
+            frame.width,
+            frame.height,
+          ],
       [frame.width - corner, frame.height - corner, frame.width, frame.height],
       // the levels stand in the frame's corner on a wide screen
       ...(frame.width >= 480
@@ -459,6 +467,7 @@ export function SheetMap({
     return { all: all.filter((n) => n.kind !== "resort"), spots };
   }, [
     placed,
+    selectedId,
     trip,
     shownPlaces,
     lines,
@@ -493,225 +502,250 @@ export function SheetMap({
   const walkPx = 2 ** (-Math.round(Math.log2(Math.min(2, drawn.k)) * 2) / 2);
 
   return (
-    <figure className="pm-figure">
-      <section
-        ref={frameRef}
-        aria-label={words.mapLabel}
-        aria-describedby="parchment-moves"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move the map
-        tabIndex={0}
-        className="pm-sheet"
-        data-level={level}
-        data-scale={view.k.toFixed(3)}
-        data-settled={view === drawn || undefined}
-        onKeyDown={onKeyDown}
-        {...gestures}
-      >
-        <div
-          aria-hidden="true"
-          className="pm-ink"
-          style={{
-            transform: `translate(${(drawn.x - view.x) * view.k}px, ${(drawn.y - view.y) * view.k}px) scale(${view.k / drawn.k})`,
-          }}
+    <>
+      {/* above the frame: on a map this full a key would hide a name */}
+      <p className="pm-depth-key" data-depth-key>
+        <span>{words.depthKey}</span>
+        {placed.some(({ resort: { id } }) => {
+          const s = snowByResort.get(id);
+          return s?.reportedDepthCm != null && isStale(s.asOf, now);
+        }) && <span>{words.oldKey}</span>}
+        <BusDotsKey
+          features={buses}
+          only={chosen?.routeId ?? null}
+          still={still}
+        />
+      </p>
+      <figure className="pm-figure">
+        <section
+          ref={frameRef}
+          aria-label={words.mapLabel}
+          aria-describedby="parchment-moves"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move the map
+          tabIndex={0}
+          className="pm-sheet"
+          data-level={level}
+          data-scale={view.k.toFixed(3)}
+          data-settled={view === drawn || undefined}
+          onKeyDown={onKeyDown}
+          {...gestures}
         >
-          <svg
+          <div
             aria-hidden="true"
-            viewBox={viewBox}
-            className="absolute inset-0 size-full"
+            className="pm-ink"
+            style={{
+              transform: `translate(${(drawn.x - view.x) * view.k}px, ${(drawn.y - view.y) * view.k}px) scale(${view.k / drawn.k})`,
+            }}
           >
-            {ground && (
-              <InkGround
-                away={ground.away}
-                near={drawnLevel !== "valley" && close ? close : ground.near}
-                level={drawnLevel}
-                px={px}
-              />
-            )}
-            {lines && (
-              <>
-                <InkWater lines={lines} level={drawnLevel} px={px} />
-                <InkSki
-                  ski={ski}
-                  inkByResort={inkByResort}
+            <svg
+              aria-hidden="true"
+              viewBox={viewBox}
+              className="absolute inset-0 size-full"
+            >
+              {ground && (
+                <InkGround
+                  away={ground.away}
+                  near={drawnLevel !== "valley" && close ? close : ground.near}
                   level={drawnLevel}
                   px={px}
                 />
-                <InkWays lines={lines} level={drawnLevel} px={px} />
-              </>
-            )}
-            <BusLines
-              routes={routes}
-              chosen={chosen}
-              stops={chosenStops}
-              faded={trip !== null}
-              px={px}
-            />
-            {legs && <TripInk legs={legs} px={px} />}
-            <InkSymbols
-              places={shownPlaces}
-              stops={stops}
-              level={drawnLevel}
-              px={px}
-            />
-            {placed.map(({ resort, at }) => {
-              const on = resort.id === selectedId;
-              return (
-                <g
-                  key={resort.id}
-                  transform={`translate(${at.x} ${at.y}) scale(${px})`}
-                >
-                  <circle
-                    r={on ? 9 : 7}
-                    fill={on ? "#8c3b2a" : "#f2e3c0"}
-                    stroke="#3b2a18"
-                    strokeWidth={2.2}
-                  />
-                  <path
-                    d="M-3.6 2.4l3.6 -5.4l3.6 5.4z"
-                    fill={on ? "#f2e3c0" : "#3b2a18"}
-                  />
-                </g>
-              );
-            })}
-          </svg>
-          {trip && tripLegs && !still && (
-            <Footprints
-              key={trip.key}
-              id="trip"
-              legs={tripLegs}
-              rounds={2}
-              viewBox={viewBox}
-              px={walkPx}
-            />
-          )}
-          {chosen && lineLegs && !still && (
-            // a key of its own: another line or direction starts from its first step
-            <Footprints
-              key={`${chosen.routeId} ${chosen.points.length} ${chosen.points[0]?.x}`}
-              id={chosen.routeId}
-              legs={lineLegs}
-              viewBox={viewBox}
-              px={walkPx}
-            />
-          )}
-        </div>
-        {names.all.map((n) => {
-          const spot = names.spots.get(n.key);
-          if (!spot) return null;
-          const p = toScreen(n.on, view, frame);
-          return (
-            <span
-              key={n.key}
-              data-name={n.kind}
-              lang={CJK.test(n.text) ? "ja" : undefined}
-              className="pm-name"
-              style={{
-                left: p.x,
-                top: p.y,
-                fontSize: n.size,
-                transform: `translate(calc(${SHIFT[spot.side]} + ${spot.dx}px), calc(-50% + ${spot.dy}px))`,
-              }}
-            >
-              {n.text}
-              {n.sub && <small> {n.sub}</small>}
-            </span>
-          );
-        })}
-        {placed.map(({ resort: r, at }) => {
-          const p = toScreen(at, view, frame);
-          const spot = names.spots.get(`resort:${r.id}`);
-          const s = snowByResort.get(r.id);
-          const closed = weatherByResort.get(r.id)?.isOpen === false;
-          const from = readSource(s?.source);
-          const provenance =
-            from && s
-              ? `${{ reported: t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[from.kind]} · ${from.provider} · ${sourceTime(s.asOf, now, locale)}`
-              : undefined;
-          return (
-            <button
-              key={r.id}
-              type="button"
-              data-parchment-resort={r.id}
-              // a map label: it keeps its size, and pm-label::after gives the finger its room
-              data-touch-exempt=""
-              data-closed={closed || undefined}
-              aria-pressed={r.id === selectedId}
-              title={provenance}
-              aria-label={[
-                locale === "ja" ? r.name.ja : r.name.en,
-                closed && t.closedNow,
-                s && `${t.snowReportedDepth} ${fmtCm(s.reportedDepthCm)}`,
-                provenance,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              className="pm-label"
-              style={{
-                left: p.x,
-                top: p.y,
-                // out of the frame, and out of the way of the Tab key
-                visibility: spot ? undefined : "hidden",
-                transform:
-                  spot &&
-                  // Clamp the rendered width, including the current depth and font, to the sheet.
-                  `translate(clamp(${6 - p.x}px, calc(${SHIFT[spot.side]} + ${spot.dx}px), calc(${frame.width - p.x - 6}px - 100%)), calc(-50% + ${spot.dy}px))`,
-              }}
-              onClick={() => onSelect(r.id)}
-            >
-              <span>{shortResortName(r.name, locale)}</span>
-              {s ? (
-                <span
-                  data-parchment-depth={s.reportedDepthCm ?? ""}
-                  data-stale={isStale(s.asOf, now) || undefined}
-                  className="pm-depth"
-                >
-                  {fmtCm(s.reportedDepthCm)}
-                </span>
-              ) : (
-                snowWaiting && <Waiting className="w-5" />
               )}
+              {lines && (
+                <>
+                  <InkWater lines={lines} level={drawnLevel} px={px} />
+                  <InkSki
+                    ski={ski}
+                    inkByResort={inkByResort}
+                    level={drawnLevel}
+                    px={px}
+                  />
+                  <InkWays lines={lines} level={drawnLevel} px={px} />
+                </>
+              )}
+              <BusLines
+                routes={routes}
+                chosen={chosen}
+                stops={chosenStops}
+                faded={trip !== null}
+                px={px}
+              />
+              {legs && <TripInk legs={legs} px={px} />}
+              <InkSymbols
+                places={shownPlaces}
+                stops={stops}
+                level={drawnLevel}
+                px={px}
+              />
+              {placed.map(({ resort, at }) => {
+                const on = resort.id === selectedId;
+                return (
+                  <g
+                    key={resort.id}
+                    transform={`translate(${at.x} ${at.y}) scale(${px})`}
+                  >
+                    <circle
+                      r={on ? 9 : 7}
+                      fill={on ? "#8c3b2a" : "#f2e3c0"}
+                      stroke="#3b2a18"
+                      strokeWidth={2.2}
+                    />
+                    <path
+                      d="M-3.6 2.4l3.6 -5.4l3.6 5.4z"
+                      fill={on ? "#f2e3c0" : "#3b2a18"}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+            {trip && tripLegs && !still && (
+              <Footprints
+                key={trip.key}
+                id="trip"
+                legs={tripLegs}
+                rounds={2}
+                viewBox={viewBox}
+                px={walkPx}
+              />
+            )}
+            {chosen && lineLegs && !still && (
+              // a key of its own: another line or direction starts from its first step
+              <Footprints
+                key={`${chosen.routeId} ${chosen.points.length} ${chosen.points[0]?.x}`}
+                id={chosen.routeId}
+                legs={lineLegs}
+                viewBox={viewBox}
+                px={walkPx}
+              />
+            )}
+          </div>
+          {names.all.map((n) => {
+            const spot = names.spots.get(n.key);
+            if (!spot) return null;
+            const p = toScreen(n.on, view, frame);
+            return (
+              <span
+                key={n.key}
+                data-name={n.kind}
+                lang={CJK.test(n.text) ? "ja" : undefined}
+                className="pm-name"
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  fontSize: n.size,
+                  transform: `translate(calc(${SHIFT[spot.side]} + ${spot.dx}px), calc(-50% + ${spot.dy}px))`,
+                }}
+              >
+                {n.text}
+                {n.sub && <small> {n.sub}</small>}
+              </span>
+            );
+          })}
+          <BusDots
+            features={buses}
+            view={view}
+            frame={frame}
+            only={chosen?.routeId ?? null}
+            named={level !== "valley" || chosen !== null}
+            still={still}
+          />
+          {placed.map(({ resort: r, at }) => {
+            const p = toScreen(at, view, frame);
+            const spot = names.spots.get(`resort:${r.id}`);
+            const s = snowByResort.get(r.id);
+            const closed = weatherByResort.get(r.id)?.isOpen === false;
+            const from = readSource(s?.source);
+            const provenance =
+              from && s
+                ? `${{ reported: t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[from.kind]} · ${from.provider} · ${sourceTime(s.asOf, now, locale)}`
+                : undefined;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                data-parchment-resort={r.id}
+                // a map label: it keeps its size, and pm-label::after gives the finger its room
+                data-touch-exempt=""
+                data-closed={closed || undefined}
+                aria-pressed={r.id === selectedId}
+                title={provenance}
+                aria-label={[
+                  locale === "ja" ? r.name.ja : r.name.en,
+                  closed && t.closedNow,
+                  s && `${t.snowReportedDepth} ${fmtCm(s.reportedDepthCm)}`,
+                  provenance,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                className="pm-label"
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  // out of the frame, and out of the way of the Tab key
+                  visibility: spot ? undefined : "hidden",
+                  transform:
+                    spot &&
+                    // Clamp the rendered width, including the current depth and font, to the sheet.
+                    `translate(clamp(${6 - p.x}px, calc(${SHIFT[spot.side]} + ${spot.dx}px), calc(${frame.width - p.x - 6}px - 100%)), calc(-50% + ${spot.dy}px))`,
+                }}
+                onClick={() => onSelect(r.id)}
+              >
+                <span>{shortResortName(r.name, locale)}</span>
+                {s ? (
+                  <span
+                    data-parchment-depth={s.reportedDepthCm ?? ""}
+                    data-stale={isStale(s.asOf, now) || undefined}
+                    className="pm-depth"
+                  >
+                    {fmtCm(s.reportedDepthCm)}
+                  </span>
+                ) : (
+                  snowWaiting && <Waiting className="w-5" />
+                )}
+              </button>
+            );
+          })}
+          <div aria-hidden="true" className="pm-border" />
+          <CompassRose />
+          <div className="pm-zoom">
+            <button
+              type="button"
+              aria-label={words.closer}
+              onClick={() => nudge((v, f) => zoomAt(v, f, centreOf(f), 1.7))}
+            >
+              <Plus aria-hidden="true" className="size-5" />
             </button>
-          );
-        })}
-        <div aria-hidden="true" className="pm-border" />
-        <CompassRose />
-        <div className="pm-zoom">
-          <button
-            type="button"
-            aria-label={words.closer}
-            onClick={() => nudge((v, f) => zoomAt(v, f, centreOf(f), 1.7))}
-          >
-            <Plus aria-hidden="true" className="size-5" />
-          </button>
-          <button
-            type="button"
-            aria-label={words.further}
-            onClick={() => nudge((v, f) => zoomAt(v, f, centreOf(f), 1 / 1.7))}
-          >
-            <Minus aria-hidden="true" className="size-5" />
-          </button>
-        </div>
-      </section>
-      <fieldset aria-label={words.level} className="pm-levels">
-        {LEVELS.map((l) => (
-          <button
-            key={l}
-            type="button"
-            data-go-level={l}
-            aria-pressed={l === level}
-            onClick={() => goTo(l)}
-          >
-            {words.levels[l]}
-          </button>
-        ))}
-      </fieldset>
-      <figcaption className="pm-key">
-        <p id="parchment-moves" className="m-0 italic">
-          {words.moveMap}
-        </p>
-        <MapKey words={words} />
-      </figcaption>
-    </figure>
+            <button
+              type="button"
+              aria-label={words.further}
+              onClick={() =>
+                nudge((v, f) => zoomAt(v, f, centreOf(f), 1 / 1.7))
+              }
+            >
+              <Minus aria-hidden="true" className="size-5" />
+            </button>
+          </div>
+        </section>
+        <fieldset aria-label={words.level} className="pm-levels">
+          {LEVELS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              data-go-level={l}
+              aria-pressed={l === level}
+              onClick={() => goTo(l)}
+            >
+              {words.levels[l]}
+            </button>
+          ))}
+        </fieldset>
+        <figcaption className="pm-key">
+          <p id="parchment-moves" className="m-0 italic">
+            {words.moveMap}
+          </p>
+          <MapKey words={words} />
+        </figcaption>
+      </figure>
+    </>
   );
 }
 
