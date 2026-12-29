@@ -86,6 +86,10 @@ their day once it has passed, and countdowns become the saved clock times, marke
   next day's ski day is the current one.
 - One provider per segment: Weathernews if its forecast covers every hour, else Open-Meteo. Weathernews starts at the
   current hour, so a segment already under way is Open-Meteo's. The two are never added together.
+- A segment under way also has `ahead`: `{start, estimates}` for its hours still to come, from the current one, which are
+  those of `hours`. The card leads with it and prints its hours ("20:00–06:00"), and gives the whole segment in a small
+  line under it. Before 2026-12-30 the card led with the whole night: 21 cm for GALA Yuzawa over listed hours that made 42.
+  Lists, the snow history and the table still compare whole days, each from one forecast.
 - `estimates` has every provider that covers the segment, the one above first: `{source, snowCm, asOf}`. The two can
   differ by half (on 2026-12-29 Goryu's daytime was 30 cm to one of them), and too few reports are scored to say which
   is nearer ([scorecard](SPEC-model-registry.md)). So the resort's page gives a night or a day from the lowest to the

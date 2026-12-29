@@ -10,6 +10,13 @@ export const estimatesOf = (s: Segment): SnowEstimate[] =>
     ? [{ source: s.source, snowCm: s.snowCm, asOf: s.asOf }]
     : []);
 
+/**
+ * What a card says of a night or a day: once it is under way the hours still to come, which are
+ * the ones the hourly strip lists; else all of it. An answer saved before 2026-12-30 has only all.
+ */
+export const shownOf = (s: Segment): Segment =>
+  s.ahead ? { ...s, ...s.ahead } : s;
+
 /** From the lowest forecast to the highest; null when nobody covers it. */
 export function snowRange(s: Segment): { low: number; high: number } | null {
   const cm = estimatesOf(s).map((e) => e.snowCm);

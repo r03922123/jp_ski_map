@@ -101,6 +101,42 @@ def test_a_part_gives_each_forecast_that_covers_it_apart() -> None:
     assert [e.source for e in today.daytime.estimates] == [OPEN_METEO]
 
 
+def test_a_night_under_way_also_says_what_is_still_to_come() -> None:
+    """GALA at 20:00 on 2026-12-29: 21.1 cm for the night, over hours that made 41.9."""
+    eight = D - 4 * HOUR
+    news = hours(WEATHERNEWS, start=eight, n=72, snow=4.19)
+    model = hours(snow=1.5)
+    got = build_ski_days("gala", [news, model], eight + timedelta(minutes=40))
+    night = got.days[0].overnight
+    assert (night.source, night.snow_cm) == (OPEN_METEO, 21)  # all of it, still one forecast's
+    assert night.ahead is not None
+    assert night.ahead.start == eight
+    assert [(e.source, e.snow_cm) for e in night.ahead.estimates] == [
+        (WEATHERNEWS, 41.9),
+        (OPEN_METEO, 15),
+    ]
+    shown = sum(h.snow_cm or 0 for h in got.hours if h.at < night.end)
+    assert night.ahead.estimates[0].snow_cm == round(shown, 1)
+    assert got.days[0].daytime.ahead is None  # not begun: its sum is all ahead
+
+
+@pytest.mark.parametrize(
+    ("hour", "night", "day"), [(-8, None, None), (5, 5, None), (6, None, None), (15, None, 15)]
+)
+def test_only_a_part_under_way_has_an_ahead(hour: int, night: int | None, day: int | None) -> None:
+    today = build_ski_days("x", [hours(snow=1)], D + hour * HOUR).days[0]
+    got = [s.ahead and s.ahead.start for s in (today.overnight, today.daytime)]
+    assert got == [None if h is None else D + h * HOUR for h in (night, day)]
+
+
+def test_an_hour_missing_ahead_leaves_that_forecast_out() -> None:
+    news = hours(WEATHERNEWS, start=D, n=72, snow=2)
+    del news.snow_cm[D + 3 * HOUR]
+    ahead = build_ski_days("x", [news, hours(snow=1)], D).days[0].overnight.ahead
+    assert ahead is not None
+    assert [e.source for e in ahead.estimates] == [OPEN_METEO]
+
+
 def test_a_part_no_forecast_covers_has_no_estimates() -> None:
     h = hours(snow=1)
     del h.snow_cm[D + 3 * HOUR]
