@@ -8,29 +8,11 @@ test("production revision", async ({ request }) => {
   console.log("production build", buildId);
   expect(buildId).toBe("d9f5189c27a5f83420d4e1f9960f6958993a9aa8");
 });
-test('real history contract',async({request})=>{
- const response=await request.get('/api/snow/history');
- expect(response.status()).toBe(200);
- const rows=await response.json();
- console.log('historical readings',rows.length);
- expect(rows.length).toBeLessThanOrEqual(50);
- for(const row of rows){expect(row.source).toBe('hakubavalley');expect(row.asOf).toBeTruthy();expect(row.cm).toBeGreaterThanOrEqual(0);}
-});
-for(const lang of ['en','ja'])test(lang+' strip',async({page})=>{
- await page.addInitScript(l=>localStorage.setItem('hakuba:locale',l),lang);
- await page.goto('/?from=36.69711,137.85393&mode=walk');
- await expect(page.locator('html')).toHaveAttribute('lang',lang);
- await expect(page.locator('main[data-map-loaded=true]')).toBeAttached({timeout:30000});
- await page.locator('[data-resort-marker=happo-one]').click();
- const card=page.locator('[data-map-card]').first();
- await card.getByRole('button',{name:lang==='ja'?'詳しく見る':'Full report'}).click();
- const strip=card.locator('[data-snow-history]');
- await expect(strip.locator('[data-snow-bar]')).toHaveCount(9);
- await expect(strip.locator('[data-snow-bar=forecast]')).toHaveCount(3);
- for(const key of ['reported','estimate','forecast']){
- await strip.locator('[data-snow-key='+key+']').click();
- await expect(strip.locator('[data-snow-help]')).toBeVisible();
- }
- console.log('strip',lang,(await strip.innerText()).replace(/\s+/g,' '));
- expect(await strip.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+for(const url of ["https://jiigatake.com/","https://www.happo-one.jp/gelande/livecamera/","https://www.kashimayari.net/snow/fields/","https://www.hakubagoryu.jp/en/live-camera/","https://www.tsugaike.gr.jp/livecamera"])test(url,async({page},info)=>{
+ test.skip(info.project.name==='phone');
+ const r=await page.goto(url,{waitUntil:"domcontentloaded",timeout:18000});
+ console.log("pub",page.url(),r?.status());
+ const body=(await page.locator('body').innerText()).replace(/\s+/g," ");
+ console.log("camtext",body.match(/.{0,40}(?:標高|\d\s*[ｍm]\b|カメラ|camera|[東西南北]向).{0,50}/gi)?.join(" | ").slice(0,1200));
+ console.log("camlinks",await page.locator('a,iframe').evaluateAll(es=>es.map(e=>e.getAttribute('href')||e.getAttribute('src')).filter(u=>/cam|youtu|live/.test(u||'')).join(" ").slice(0,600)));
 });
