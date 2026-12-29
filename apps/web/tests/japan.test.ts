@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Resort, ResortReport } from "@/lib/api";
+import type { ResortReport } from "@/lib/api";
 import {
   canSki,
   depthText,
@@ -8,7 +8,6 @@ import {
   japanIdOf,
   prefecturesIn,
   runsOpenOf,
-  valleyDots,
 } from "@/lib/japan";
 import { japanSnow, niseko, unlisted } from "./japan-fixture";
 
@@ -55,23 +54,7 @@ describe("the dots", () => {
     });
     expect(b.properties).toMatchObject({ depth: "", ski: "unknown", lifts: 0 });
     expect(japanIdOf(a.properties.id)).toBe("niseko-united");
-  });
-
-  it("the valley's own keep their ids, which are not outside it", () => {
-    const happo = {
-      id: "happo-one",
-      name: { en: "Hakuba Happo-One Snow Resort", ja: "白馬八方尾根スキー場" },
-      accessPoints: [{ coord: { lat: 36.7, lng: 137.8 } }],
-      stats: { gondolas: 1, chairLifts: 22 },
-    } as unknown as Resort;
-    const [d] = valleyDots([happo], new Map(), [], "en");
-    expect(d.properties).toMatchObject({
-      id: "happo-one",
-      name: "Happo-One",
-      ski: "unknown",
-      lifts: 23,
-    });
-    expect(japanIdOf(d.properties.id)).toBeNull();
+    expect(japanIdOf("happo-one")).toBeNull();
   });
 });
 

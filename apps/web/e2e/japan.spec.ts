@@ -70,9 +70,13 @@ for (const [name, use] of [
   });
 }
 
-test("with all Japan in view the ten labels are dots", async ({ page }) => {
+test("with all Japan in view the valley is one button, which leads back", async ({
+  page,
+}) => {
   await open(page);
   await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
   await page.getByRole("button", { name: "All ski resorts in Japan" }).click();
   await expect(page.locator("[data-resort-marker]")).toHaveCount(0);
+  await page.locator("[data-valley-marker]").click();
+  await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
 });

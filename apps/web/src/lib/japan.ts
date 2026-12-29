@@ -1,14 +1,5 @@
-import type {
-  Bbox,
-  JapanResort,
-  JapanSnow,
-  Resort,
-  ResortReport,
-  ResortSnow,
-  ResortWeather,
-} from "@/lib/api";
+import type { Bbox, JapanResort, JapanSnow, ResortReport } from "@/lib/api";
 import type { Locale } from "@/lib/i18n";
-import { shortResortName } from "@/lib/resort-name";
 import type { LngLat } from "@/lib/route-geo";
 
 /** How search names a resort outside Hakuba Valley: the API's RESORT_PREFIX. */
@@ -22,8 +13,8 @@ export const JAPAN_BOUNDS: [LngLat, LngLat] = [
   [145, 45.5],
 ];
 
-/** Below this the ten Hakuba labels lie on top of each other: they are dots like the rest. */
-export const FAR_ZOOM = 8.5;
+/** Below this the ten Hakuba labels lie on top of each other: one button stands for them. */
+export const FAR_ZOOM = 8;
 /** From here the runs and lifts are drawn (SkiLinesLayer). */
 export const LINES_ZOOM = 10;
 
@@ -138,26 +129,6 @@ export function japanDots(
       depthText(report),
       canSki(runsOpenOf(report)),
       Object.values(r.lifts).reduce((sum, n) => sum + n, 0),
-    );
-  });
-}
-
-/** The valley's ten as dots, for a view too wide for their labels. */
-export function valleyDots(
-  resorts: Resort[],
-  snow: Map<string, ResortSnow>,
-  weather: ResortWeather[],
-  locale: Locale,
-): ResortDot[] {
-  return resorts.map((r) => {
-    const cm = snow.get(r.id)?.reportedDepthCm;
-    return dot(
-      r.id,
-      shortResortName(r.name, locale),
-      r.accessPoints[0].coord,
-      cm == null ? null : `${Math.round(cm)}`,
-      weather.find((w) => w.resortId === r.id)?.isOpen ?? null,
-      (r.stats.gondolas ?? 0) + (r.stats.chairLifts ?? 0),
     );
   });
 }

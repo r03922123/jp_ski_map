@@ -2069,9 +2069,6 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
         zoom: 4.5,
       }),
     );
-    // the valley's labels give way to dots
-    await waitFor(() => expect(map().japan?.dots).toHaveLength(2));
-    expect(map().shownResortIds).toEqual([]);
     const asked = map().valleyAsked ?? 0;
     fireEvent.click(
       screen.getByRole("button", { name: "Back to Hakuba Valley" }),
@@ -2104,12 +2101,12 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     expect(map().destination).toBeNull();
   });
 
-  it("a dot opens its resort, a Hakuba one its own card", async () => {
+  it("a dot opens its resort, and a Hakuba label takes over from it", async () => {
     renderShell("?view=field");
     await waitFor(() => expect(map().japan?.dots).toHaveLength(1));
     act(() => map().onSelectDot?.("jp:niseko-united"));
     expect(await card()).toBeInTheDocument();
-    act(() => map().onSelectDot?.("happo-one"));
+    act(() => map().onSelectResort("happo-one"));
     expect(onMap()).toMatchObject({ kind: "resort", id: "happo-one" });
     expect(query().get("jp")).toBeNull();
   });

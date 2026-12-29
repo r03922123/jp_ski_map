@@ -60,6 +60,7 @@ import type {
 import { watchContext } from "@/lib/context-loss";
 import { ICONS, type Pose } from "@/lib/game/sprites";
 import { useI18n } from "@/lib/i18n";
+import { FAR_ZOOM } from "@/lib/japan";
 import { type CameraMemory, NOTHING_SERVED } from "@/lib/map-camera";
 import {
   BASE_SOURCE,
@@ -603,9 +604,8 @@ function OneMap({
 
   const visibleIds =
     showBusLines && routeFilter && !shownResortIds ? [] : shownResortIds;
-  const countryZoom = 8;
   function reportView(map: MapLibreMap) {
-    setFarOut(map.getZoom() < countryZoom);
+    setFarOut(map.getZoom() < FAR_ZOOM);
     const b = map.getBounds();
     onViewChange?.({
       bbox: {
@@ -695,7 +695,7 @@ function OneMap({
           gestures.endHold(); // nor a long-press: turning the phone drops no pin
         }
       }}
-      onZoom={(e) => setFarOut(e.viewState.zoom < countryZoom)}
+      onZoom={(e) => setFarOut(e.viewState.zoom < FAR_ZOOM)}
       onMoveEnd={(e: ViewStateChangeEvent) => reportView(e.target)}
       onStyleData={(e) => {
         keepRouteLayerOrder(e.target);
@@ -863,7 +863,8 @@ function OneMap({
           <Marker
             latitude={HAKUBA_VIEW.latitude}
             longitude={HAKUBA_VIEW.longitude}
-            anchor="center"
+            // over the sea: centred, it hid the resorts of Nagano and Niigata
+            anchor="bottom-right"
             style={{ zIndex: 5 }}
           >
             <button

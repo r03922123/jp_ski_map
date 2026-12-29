@@ -6,9 +6,6 @@ import {
   japanLinesQuery,
   japanResortsQuery,
   japanSnowQuery,
-  type Resort,
-  type ResortSnow,
-  type ResortWeather,
 } from "@/lib/api";
 import type { Locale } from "@/lib/i18n";
 import {
@@ -16,11 +13,9 @@ import {
   japanDots,
   prefecturesIn,
   type ResortDot,
-  valleyDots,
 } from "@/lib/japan";
 
 const NO_LINES: SkiLineFeature[] = [];
-const NO_WEATHER: ResortWeather[] = [];
 
 /** What MapView draws of the resorts outside the valley. */
 export type JapanOnMap = { dots: ResortDot[]; lines: SkiLineFeature[] };
@@ -33,9 +28,6 @@ export function useJapan({
   on,
   view,
   opened,
-  valley,
-  valleySnow,
-  valleyWeather = NO_WEATHER,
   locale,
 }: {
   /** the flat map is up */
@@ -43,9 +35,6 @@ export function useJapan({
   view: { bbox: Bbox; zoom: number } | null;
   /** the resort whose card is open: its lines are wanted before the map gets there */
   opened: string | null;
-  valley: Resort[] | undefined;
-  valleySnow: Map<string, ResortSnow>;
-  valleyWeather?: ResortWeather[];
   locale: Locale;
 }) {
   const wanted = on || opened !== null;
@@ -64,13 +53,8 @@ export function useJapan({
     combine: joined,
   });
   const dots = useMemo(
-    () => [
-      ...japanDots(resorts ?? [], snow.data, locale),
-      ...(far
-        ? valleyDots(valley ?? [], valleySnow, valleyWeather, locale)
-        : []),
-    ],
-    [resorts, snow.data, locale, far, valley, valleySnow, valleyWeather],
+    () => japanDots(resorts ?? [], snow.data, locale),
+    [resorts, snow.data, locale],
   );
   const onMap = useMemo<JapanOnMap | null>(
     () => (on ? { dots, lines } : null),

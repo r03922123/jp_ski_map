@@ -103,7 +103,6 @@ import { useViewUrl } from "@/lib/use-view-url";
 
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
 const SUN_RESORT = "happo-one";
-const NO_IDS: string[] = [];
 /** The flat map's middle this far from the valley's is somewhere else; ~45 km. */
 const AWAY_DEG = 0.45;
 const NO_PINS: ReturnType<typeof useLodging> = [];
@@ -510,9 +509,6 @@ export function MapShell() {
     on: linkRead && !in3D,
     view,
     opened: japanOpen,
-    valley: resorts.data,
-    valleySnow: snowByResort,
-    valleyWeather: weatherShown?.resorts,
     locale,
   });
   const card = useMapCard({
@@ -1322,16 +1318,12 @@ export function MapShell() {
         snowWaiting={snowWaiting}
         resorts={resorts.data ?? []}
         // an open stop box is choosing again, and a resort can be tapped as the stop
-        // with all Japan in view they are dots like the others
-        shownResortIds={
-          japan.far ? NO_IDS : placingStop ? undefined : shownResortIds
-        }
+        shownResortIds={placingStop ? undefined : shownResortIds}
         japan={japan.onMap}
         japanAsked={japanAsked}
         onSelectDot={(id) => {
           const elsewhere = japanIdOf(id);
           if (elsewhere) card.openJapan(elsewhere);
-          else edit({ type: "resortTapped", id });
         }}
         selectedResortId={selectedResortId}
         origin={origin}
@@ -1387,7 +1379,7 @@ export function MapShell() {
         showBusLines={layers.bus}
         onSelectBusStop={card.selectBusStop}
         onSelectCam={card.openCam}
-        showCams={layers.cams && !japan.far}
+        showCams={layers.cams}
         showSkiLines={layers.lifts}
         // a link may open on a trip: no table until it is read
         table={in3D && linkRead}
