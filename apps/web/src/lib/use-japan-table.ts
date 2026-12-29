@@ -281,5 +281,7 @@ export function useJapanTable({
           waiting: asked.isPending,
         }
       : null;
-  return { table, failed: ground.isError };
+  // offline its second try waits for the connection, and nobody should with it
+  const failed = ground.isError || (ground.isPaused && ground.failureCount > 0);
+  return { table, failed };
 }

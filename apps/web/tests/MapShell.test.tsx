@@ -2110,7 +2110,89 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     ground.mockRejectedValue(new Error("404"));
     renderShell("?view=table&jp=niseko-united");
     await waitFor(() => expect(map().table).toBe(false));
-    expect(await card()).toBeInTheDocument();
+    expect(await card()).toHaveTextContent("The 3D table didn't open");
+    // asked again, and there this time
+    ground.mockResolvedValue({
+      block: blockOf("niseko-united", [140.59, 42.948, 0.1668, -238]),
+      heights: { width: 2, height: 2, m: new Float32Array(4).fill(500) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "See it in 3D" }));
+    await waitFor(() => expect(map().elsewhere?.id).toBe("niseko-united"));
+    expect(await card()).not.toHaveTextContent("didn't open");
+  });
+
+  it("drops the reason with the card that gave it", async () => {
+    ground.mockRejectedValue(new Error("404"));
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(await card()).toHaveTextContent("didn't open");
+    ground.mockResolvedValue({
+      block: blockOf("niseko-united", [140.59, 42.948, 0.1668, -238]),
+      heights: { width: 2, height: 2, m: new Float32Array(4).fill(500) },
+    });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onMap()).toBeNull());
+    act(() => map().onChooseDot?.("jp:niseko-united"));
+    expect(await card()).not.toHaveTextContent("didn't open");
+  });
+
+  it("opens the card to give the reason when it was closed", async () => {
+    let fail = (_: Error) => {};
+    ground.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    renderShell("?view=table&jp=niseko-united");
+    await card();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onMap()).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Saved places" }));
+    await act(async () => fail(new Error("404")));
+    expect(await card()).toHaveTextContent("didn't open");
+    expect(screen.queryByRole("region", { name: "Saved" })).toBeNull();
+    expect(map().table).toBe(false);
+  });
+
+  it("keeps the reason for the resort's card while another card is open", async () => {
+    let fail = (_: Error) => {};
+    ground.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    renderShell("?view=table&jp=niseko-united");
+    await card();
+    act(() => map().onDropPin?.({ lat: 42.9, lng: 140.7 }, null));
+    await act(async () => fail(new Error("404")));
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(onMap()?.kind).toBe("pin");
+    const asked = ground.mock.calls.length;
+    act(() => map().onChooseDot?.("jp:niseko-united"));
+    expect(await card()).toHaveTextContent("didn't open");
+    expect(ground.mock.calls.length).toBe(asked);
+  });
+
+  it("opens the card to say that the device turned out too slow", async () => {
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() => expect(map().elsewhere?.id).toBe("niseko-united"));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(onMap()).toBeNull());
+    act(() => setTableLook("slow"));
+    expect(await card()).toHaveTextContent("too slowly");
+    act(() => resetTableLookForTests());
+  });
+
+  it("says that the device is too slow for the table it asked for", async () => {
+    act(() => setTableLook("slow"));
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() =>
+      expect(document.querySelector("[data-no-table]")).toHaveTextContent(
+        "too slowly",
+      ),
+    );
+    expect(map().table).toBe(false);
+    act(() => resetTableLookForTests());
   });
 
   it("an indoor slope stays on the flat map, by a link and by the button", async () => {

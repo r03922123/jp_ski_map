@@ -2,6 +2,17 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Keep terrain heights accurate in tracking-protected browsers
+
+- **Keep heights as numbers.** A browser can change a pixel to prevent tracking.
+  That could move a point on the mountain by 256 metres. The map now reads heights
+  directly from a binary file and keeps the shading as a picture.
+- **Check the whole mountain.** A familiar outline can hide a wrong elevation.
+  We compared every height in all 488 grids with the old files.
+- **Use the old index like a packing list.** A rebuild can retire obsolete terrain
+  files it recognises in its own folder. A custom folder may also hold the source
+  data, so the rebuild leaves cleanup there to its owner.
+
 ## 2026-12-30 · tidy: Keep a snow report with its source
 
 - **Name the page that answered.** Like a byline, the source travels with the words.

@@ -104,6 +104,10 @@ export const ja: Messages = {
   viewField: "平面",
   toTable: "谷全体の立体模型",
   seeIn3D: "3Dで見る",
+  tableFailed:
+    "3Dテーブルを開けませんでした。地形データを読み込めませんでした。接続を確認して、もう一度お試しください。",
+  tableTooSlow:
+    "この端末では3Dテーブルの描画が遅いため、平面の地図を表示しています。",
   flatMap: "平面の地図",
   wholeValley: "谷全体へ戻る",
   toField: "平面の地図",

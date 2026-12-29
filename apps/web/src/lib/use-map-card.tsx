@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { BusStopCard } from "@/components/BusStopCard";
 import { CheckInButton } from "@/components/CheckInButton";
 import { HotelButton } from "@/components/HotelButton";
-import { JapanResortCard } from "@/components/JapanResortCard";
+import { JapanResortCard, type NoTable } from "@/components/JapanResortCard";
 import { LiveCamCard } from "@/components/LiveCamCard";
 import { type BusStopPick, lineColors } from "@/components/map/BusLinesLayer";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
@@ -180,6 +180,7 @@ export function useMapCard({
   onBusStop,
   japan,
   onJapanTable,
+  whyNoTable,
 }: {
   resorts: Resort[] | undefined;
   weather?: WeatherSnapshot | null;
@@ -190,6 +191,8 @@ export function useMapCard({
   onResortDirections?: (resortId: string) => void;
   /** shows a resort outside the valley on the 3D table; absent on it */
   onJapanTable?: () => void;
+  /** why the flat map is there when the table was asked for */
+  whyNoTable: (japanId: string) => NoTable | null;
   /** the resorts outside the valley, what they report, and the lines loaded so far */
   japan: Pick<ReturnType<typeof useJapan>, "resorts" | "snow" | "lines">;
 }) {
@@ -352,6 +355,7 @@ export function useMapCard({
               snow={japan.snow.data}
               snowFailed={japan.snow.isError && !japan.snow.data}
               onTable={onJapanTable}
+              noTable={whyNoTable(resort.id)}
               full={full}
               onFullChange={setFull}
               save={
