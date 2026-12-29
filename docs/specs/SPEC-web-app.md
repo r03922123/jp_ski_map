@@ -963,3 +963,12 @@ another is chosen or the visitor closes it. Reuse the map card's live indication
 Only show heights or directions explicitly paired with the camera on the resort's own page.
 The published heights were checked on 29 December at [Happo](https://www.happo-one.jp/gelande/livecamera/),
 [Goryu](https://www.hakubagoryu.jp/en/live-camera/) and [Tsugaike](https://www.tsugaike.gr.jp/snow/livecamera/).
+
+## v1.51: Pin details and resort shortcuts (2026-12-29, issue #312 S6)
+
+A dropped pin reads the native zoom 12 pixel from the Copernicus GLO-30 terrain archive.
+Missing or unreadable coverage gives a dash. Show straight-line distance from the trip start,
+or from the nearest resort access point when no start is set. No location permission is needed.
+Today's snow puts resorts in the existing Starred list first, keeping closed and zero-lift
+resorts marked and last within each group. Full resort cards link out to official trail maps.
+No map images or files are copied into the app.
