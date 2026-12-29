@@ -74,6 +74,19 @@ describe("threeDays", () => {
     expect(got).toEqual({ source: MODEL, asOf: AT, cm: [25, 15, 2] });
   });
 
+  it("counts what is under way as the card does: the hours still to come", () => {
+    const running = day([[MODEL, 21]], [[NEWS, 3]]);
+    running.overnight.ahead = {
+      start: AT,
+      estimates: part([[NEWS, 42]]).estimates,
+    };
+    expect(threeDays(resort(running))).toEqual({
+      source: NEWS,
+      asOf: AT,
+      cm: [45, null, null],
+    });
+  });
+
   it("is unknown when no one forecast has a whole day", () => {
     const got = threeDays(resort(day([[MODEL, 12]], [[NEWS, 30]])));
     expect(got).toEqual({ source: null, asOf: null, cm: [null, null, null] });

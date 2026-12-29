@@ -1,6 +1,6 @@
 import type { ResortSkiDays } from "@/lib/api";
 import { headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
-import { estimatesOf } from "@/lib/snow-estimates";
+import { estimatesOf, shownOf } from "@/lib/snow-estimates";
 
 export type CmRange = { low: number; high: number };
 
@@ -9,6 +9,8 @@ export type SnowAhead = {
   date: string;
   /** night and day together, or today's daytime alone */
   part: "whole" | "daytime";
+  /** a night or day under way counts from here, as on the card; null when none is */
+  since: string | null;
   byResort: Map<string, CmRange>;
   from: { source: string; at: string }[];
 };
@@ -56,11 +58,14 @@ function compared(
   part: SnowAhead["part"],
 ): SnowAhead | null {
   const bySource = new Map<string, { at: string; cm: Map<string, number> }>();
+  let since: string | null = null;
   for (const { resortId, days } of all) {
     const day = days.find((d) => d.date === date);
     if (!day) continue;
-    const nights = estimatesOf(day.overnight);
-    for (const { source, asOf, snowCm } of estimatesOf(day.daytime)) {
+    const running = part === "whole" ? day.overnight.ahead : null;
+    since ??= (running ?? day.daytime.ahead)?.start ?? null;
+    const nights = estimatesOf(shownOf(day.overnight));
+    for (const { source, asOf, snowCm } of estimatesOf(shownOf(day.daytime))) {
       const night = nights.find((e) => e.source === source);
       if (part === "whole" && !night) continue; // half a day is not the smaller sum
       const column = bySource.get(source) ?? { at: asOf, cm: new Map() };
@@ -79,6 +84,7 @@ function compared(
   return {
     date,
     part,
+    since,
     byResort: new Map(
       [...used[0][1].cm.keys()].map((id) => {
         const cm = used.map(([, c]) => c.cm.get(id) as number);

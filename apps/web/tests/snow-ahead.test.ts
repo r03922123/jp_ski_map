@@ -111,6 +111,19 @@ describe("today, in Hakuba", () => {
     expect(day.from.map((f) => f.source)).toEqual(["o"]);
   });
 
+  it("counts what is under way as the card does: the hours still to come", () => {
+    const [r] = [resort("a", ["2026-12-29", { o: 21 }, { w: 3, o: 5 }])];
+    r.days[0].overnight.ahead = part(
+      { w: 42, o: 12 },
+      "2026-12-28T20:00:00+09:00",
+      "",
+    );
+    const [day] = snowAhead([r], new Date("2026-12-28T20:10:00+09:00"));
+    expect(day.byResort.get("a")).toEqual({ low: 17, high: 45 });
+    expect(day.since).toBe("2026-12-28T20:00:00+09:00");
+    expect(snowAhead(today, dawn)[0].since).toBeNull();
+  });
+
   it("changes only when a day begins or its daytime ends, not each minute", () => {
     expect(lastTurn(today, dawn)).toBe(Date.parse("2026-12-29T00:00:00+09:00"));
     expect(lastTurn(today, new Date("2026-12-29T16:00:00+09:00"))).toBe(

@@ -18,7 +18,7 @@ const clock = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   hour12: false,
 });
-const hhmm = (iso: string) => clock.format(new Date(iso));
+export const hhmm = (iso: string) => clock.format(new Date(iso));
 
 export const fmtSnow = (cm: number) =>
   Number.isInteger(cm) || cm >= 10 ? `${Math.round(cm)}` : cm.toFixed(1);

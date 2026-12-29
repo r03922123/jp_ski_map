@@ -28,7 +28,7 @@ const words = {
     estimateHelp:
       "Open-Meteo estimates the previous 24 hours of snowfall at summit elevation. No resort measured this figure.",
     forecastHelp:
-      "Each forecast covers one ski day, from 16:00 the day before to 16:00 JST. Before 16:00 the first forecast overlaps today.",
+      "Each forecast covers one ski day, from 16:00 the day before to 16:00 JST. Before 16:00 the first forecast overlaps today. A night or day under way counts only the hours still to come.",
   },
   ja: {
     title: "新雪 · cm",
@@ -43,7 +43,7 @@ const words = {
     estimateHelp:
       "Open-Meteo が山頂の標高で過去24時間の降雪量を推定した値です。スキー場の実測値ではありません。",
     forecastHelp:
-      "予報は前日の16時から当日の16時（日本時間）までの降雪量です。16時までは最初の予報が今日と重なります。",
+      "予報は前日の16時から当日の16時（日本時間）までの降雪量です。16時までは最初の予報が今日と重なります。進行中の夜間・日中は、これからの時間だけを数えます。",
   },
 };
 

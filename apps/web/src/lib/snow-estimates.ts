@@ -11,8 +11,9 @@ export const estimatesOf = (s: Segment): SnowEstimate[] =>
     : []);
 
 /**
- * What a card says of a night or a day: once it is under way the hours still to come, which are
- * the ones the hourly strip lists; else all of it. An answer saved before 2026-12-30 has only all.
+ * What the app says of a night or a day, on a card or in a sum: once it is under way the hours
+ * still to come, which are the ones the hourly strip lists; else all of it. An answer saved before
+ * 2026-12-30 has only all.
  */
 export const shownOf = (s: Segment): Segment =>
   s.ahead ? { ...s, ...s.ahead } : s;
@@ -24,13 +25,13 @@ export function snowRange(s: Segment): { low: number; high: number } | null {
 }
 
 const cmFrom = (s: Segment, source: string) =>
-  estimatesOf(s).find((e) => e.source === source);
+  estimatesOf(shownOf(s)).find((e) => e.source === source);
 
 /**
  * Three ski days, night and day together, all from one forecast: the one that covers the most
  * of them. Two forecasts can differ by half, so a night from one and a day from the other, or
  * two bars from two of them, would compare the forecasts and not the days. A day it doesn't
- * cover whole is null, never the smaller sum.
+ * cover whole is null, never the smaller sum. What is under way counts as on the card (`shownOf`).
  */
 export function threeDays(days: ResortSkiDays | undefined): {
   source: string | null;
@@ -39,7 +40,7 @@ export function threeDays(days: ResortSkiDays | undefined): {
 } {
   const three = [0, 1, 2].map((i) => days?.days[i]);
   const all = three.flatMap((d) =>
-    d ? [...estimatesOf(d.overnight), ...estimatesOf(d.daytime)] : [],
+    d ? [d.overnight, d.daytime].flatMap((s) => estimatesOf(shownOf(s))) : [],
   );
   const columns = [...new Set(all.map((e) => e.source))].map((source) => ({
     source,
