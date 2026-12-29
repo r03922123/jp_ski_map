@@ -246,6 +246,7 @@ export function guardFrames(map: MapLibreMap): () => void {
   // The flight may be too short to tell again, so the map draws on until there is an answer.
   const lighter = () => {
     owed = true;
+    slowInARow = 0;
     map.triggerRepaint();
     frames = [];
     last = 0;

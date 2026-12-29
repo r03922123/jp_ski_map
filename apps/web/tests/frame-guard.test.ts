@@ -84,11 +84,22 @@ describe("guardFrames", () => {
   });
 
   it("flattens the table when flights are over before enough frames were drawn", () => {
-    for (let flight = 0; flight < 2; flight++) {
+    const flight = () => {
       map.fire("movestart");
       frames(2, 600);
       map.fire("moveend");
-    }
+    };
+    flight();
+    expect(verdict()).toBeNull();
+    flight();
+    expect(verdict()).toContain("slow");
+  });
+
+  it("waits for a second slow second after the first", () => {
+    map.fire("movestart");
+    frames(12, 180);
+    expect(verdict()).toBeNull();
+    frames(8, 180);
     expect(verdict()).toContain("slow");
   });
 
@@ -109,12 +120,14 @@ describe("guardFrames", () => {
   });
 
   it("does not judge a flight the user left for another app", () => {
-    map.fire("movestart");
-    frames(20, 16);
-    document.dispatchEvent(new Event("visibilitychange"));
-    now += 60_000;
-    frames(1, 16);
-    map.fire("moveend");
+    for (let flight = 0; flight < 2; flight++) {
+      map.fire("movestart");
+      frames(3, 16);
+      document.dispatchEvent(new Event("visibilitychange"));
+      now += 60_000;
+      frames(1, 16);
+      map.fire("moveend");
+    }
     expect(verdict()).toBeNull();
   });
 
@@ -147,7 +160,21 @@ describe("guardFrames", () => {
     frames(2, 180);
     land();
     expect(verdict()).toBeNull();
-    askedFrames(180);
+    const count = askedFrames(180);
+    expect(verdict()).toContain("slow");
+    expect(count).toBeLessThan(30);
+  });
+
+  it("forgets a slow second from before the light gave way", () => {
+    map.fire("movestart");
+    frames(9, 180);
+    map.fire("moveend");
+    map.fire("movestart");
+    frames(50, 17); // fast, but too short to say so
+    map.fire(LIGHT_CHANGED);
+    frames(9, 180);
+    expect(verdict()).toBeNull();
+    frames(9, 180);
     expect(verdict()).toContain("slow");
   });
 
