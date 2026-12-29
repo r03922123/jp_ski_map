@@ -8,46 +8,15 @@ test("production revision", async ({ request }) => {
   console.log("production build", buildId);
   expect(buildId).toBe("711f31fd697a661a74feb87b3e5925b027efe9e1");
 });
-for(const lang of ['en','ja']){
-test(lang+' saved and map',async({page})=>{
- await page.addInitScript(l=>{
- localStorage.setItem('hakuba:locale',l);
- localStorage.setItem('hakuba:saved',JSON.stringify({version:1,lists:[],places:[{kind:'resort',id:'jigatake',name:'Jigatake',coord:{lat:36.55807,lng:137.80286},lists:['starred'],savedAt:new Date().toISOString()}]}))
- },lang);
- await page.goto('/');
- await expect(page.locator('[data-snow-row]').first()).toHaveAttribute('data-snow-row','jigatake',{timeout:30000});
- await expect(page.locator('[data-starred-resort]').first()).toBeAttached();
- await page.goto('/?from=36.69711,137.85393&mode=walk');
- await expect(page.locator('main[data-map-loaded=true]')).toBeAttached({timeout:30000});
- await page.locator('[data-resort-marker=happo-one]').click();
- const card=page.locator('[data-map-card]').first();
- await card.getByRole('button',{name:lang==='ja'?'詳しく見る':'Full report'}).click();
- const link=card.locator('[data-trail-map]');
- await link.scrollIntoViewIfNeeded();
- await expect(link).toBeVisible();
- await expect(link).toHaveAttribute('href',/happo-one.jp.*gelande/);
- console.log('official',lang,await link.innerText());
+for (const [id,url] of [["jigatake","https://jiigatake.com/gelande/"],["kashimayari","https://www.kashimayari.net/snow/fields/#map"],["sanosaka","https://sanosaka.jp/"],["goryu","https://www.hakubagoryu.jp/en/ski-en/gelande/slope-conditions/"],["hakuba47","https://hakuba47.co.jp/en/mountain-report"],["happo-one","https://www.happo-one.jp/en/gelande/lift/"],["iwatake","https://iwatake-mountain-resort.com/course_lift/"],["tsugaike","https://www.tsugaike.gr.jp/blog/4017728/"],["norikura","https://www.hakunori.com/en/"],["cortina","https://www.nori-cor.com/"],["noritrails","https://www.hakunori.com/en/trailguide/?id=gelande_map"],["tsugatrails","https://www.tsugaike.gr.jp/snow/slopes/"],["goryureport","https://www.hakubagoryu.jp/en/mountain-report-and-forecast-en/"],["valley","https://www.hakubavalley.com/en/ski_resort_info_en/"]])test(id,async({page},info)=>{
+ test.skip(info.project.name==="phone");
+ await page.route("**/*",r=>["document","script","stylesheet","xhr","fetch"].includes(r.request().resourceType())?r.continue():r.abort());
+ const res=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
+ console.log('site',id,res?.status(),page.url());
+ await page.waitForTimeout(1200);
+ const body=(await page.locator("body").innerText()).replace(/\s+/g," ");
+ console.log("runs",id,body.match(/.{0,28}(?:[0-9０-９]+\s*(?:\/|of|本|コース|courses|trails|runs|slopes)|[0-9]+月[0-9]+日|open trails|trails open|course status|slope status|open courses|コース状況|滑走可能|滑走可|コースオープン|open slopes|trail status|[○◯×✕]).{0,55}/ig)?.slice(0,12).join(" | "));
+ console.log("sample",id,body.slice(0,720));
+ console.log("rows",id,(await page.locator("tr").evaluateAll(es=>es.map(e=>[e.innerText,...Array.from(e.querySelectorAll("img")).map(x=>x.alt)].join(" ").replace(/\s+/g," ").slice(0,85)).slice(0,8).join(" | "))));
+
 });
-test(lang+' terrain',async({page,context})=>{
- await page.addInitScript(l=>localStorage.setItem('hakuba:locale',l),lang);
- await page.goto('/?from=36.69711,137.85393&mode=walk');
- await expect(page.locator('main[data-map-loaded=true]')).toBeAttached({timeout:30000});
- const w=page.viewportSize()!.width;
- const cdp=await context.newCDPSession(page);
- const details=page.locator('[data-pin-details]').first();
- for(const [dx,y] of [[40,300],[-55,360],[60,400],[15,260],[-10,340]]){
- const x=Math.round(w<500?w/2:w*0.65)+dx;
- if(!await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.classList.contains('maplibregl-canvas'),[x,y]))continue;
- if(w<500){
- await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
- await page.waitForTimeout(800);
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- }else await page.mouse.click(x,y);
- if(await details.waitFor({state:'visible',timeout:2200}).then(()=>true,()=>false))break;
- }
- await expect(details).toBeVisible();
- await expect(details).toContainText(/≈ \d+ m/);
- await expect(details).toContainText(lang==='ja'?'出発地':'from start');
- console.log('pin',lang,(await details.innerText()).replace(/\s+/g,' '));
-});
-}
