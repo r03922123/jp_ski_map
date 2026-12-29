@@ -14,7 +14,7 @@ import {
   type ResortReport,
 } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { canSki, depthText, runsOpenOf } from "@/lib/japan";
+import { canSki, depthText, hasTerrain, runsOpenOf } from "@/lib/japan";
 import { liftName, runBands } from "@/lib/ski-stats";
 
 const LOOK =
@@ -117,24 +117,30 @@ export function JapanResortCard({
       }
     >
       <div className="flex flex-col gap-6 px-5 pt-4 pb-5">
-        <p className="m-0 flex flex-wrap gap-2">
-          {onTable && (
-            <button
-              type="button"
-              data-on-table
-              onClick={onTable}
-              className={LOOK}
-            >
-              <MountainSnow size={18} aria-hidden />
-              {t.seeIn3D}
-            </button>
-          )}
-          {/* a whole page load, as in the layers panel */}
-          <a href={`/parchment?resort=jp:${resort.id}`} className={LOOK}>
-            <Scroll size={18} aria-hidden />
-            {t.parchmentMap}
-          </a>
-        </p>
+        {hasTerrain(resort) ? (
+          <p className="m-0 flex flex-wrap gap-2">
+            {onTable && (
+              <button
+                type="button"
+                data-on-table
+                onClick={onTable}
+                className={LOOK}
+              >
+                <MountainSnow size={18} aria-hidden />
+                {t.seeIn3D}
+              </button>
+            )}
+            {/* a whole page load, as in the layers panel */}
+            <a href={`/parchment?resort=jp:${resort.id}`} className={LOOK}>
+              <Scroll size={18} aria-hidden />
+              {t.parchmentMap}
+            </a>
+          </p>
+        ) : (
+          <p data-no-terrain className="m-0 text-sm text-mute">
+            {t.noTerrainHere}
+          </p>
+        )}
         {resort.spots.length === 0 && (
           <p data-no-reports className="m-0 text-sm text-mute">
             {t.noReportsHere}

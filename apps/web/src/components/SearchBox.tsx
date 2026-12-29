@@ -18,6 +18,7 @@ import { shownName } from "@/lib/place-name";
 import { loadRecent, rememberRecent } from "@/lib/recent-searches";
 import { savedMatches, useSaved } from "@/lib/saved-places";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useForecastAhead } from "@/lib/use-japan";
 
 import { findGuide } from "@/lib/village";
 
@@ -225,6 +226,7 @@ export function SearchBox({
       setOpen(false);
   }, [controlledCategory]);
   const [active, setActive] = useState(-1);
+  const ahead = useForecastAhead();
   const [recent, setRecent] = useState<Suggestion[]>([]);
   // only typed text is a query: text the app puts in the box (a label, a pick) is not, or
   // every page with a destination would search for its name (found by the resilience
@@ -378,9 +380,11 @@ export function SearchBox({
       e.preventDefault();
       setOpen(true);
       setActive((i) => Math.min(i + 1, rows.length - 1));
+      ahead(rows[Math.min(active + 1, rows.length - 1)]?.id ?? null);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((i) => Math.max(i - 1, 0));
+      ahead(rows[Math.max(active - 1, 0)]?.id ?? null);
     } else if (
       e.key === "Enter" &&
       open &&
@@ -583,6 +587,8 @@ export function SearchBox({
                     tabIndex={-1}
                     aria-selected={i === active}
                     className="cursor-pointer px-3 py-2 text-sm aria-selected:bg-muted hover:bg-muted"
+                    onPointerEnter={() => ahead(s.id)}
+                    onPointerLeave={() => ahead(null)}
                     onClick={() => {
                       setCategory(null);
                       choose(s);

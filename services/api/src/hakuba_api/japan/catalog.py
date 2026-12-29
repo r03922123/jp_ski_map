@@ -5,6 +5,7 @@ checked prices, access points and cameras of the ten in Hakuba Valley.
 """
 
 from functools import cache
+from typing import Literal
 
 from pydantic import TypeAdapter
 
@@ -14,6 +15,12 @@ from hakuba_api.skiruns.models import Difficulty, LiftType, SkiLines
 # Hokkaido's Rebun to Kyushu's Kagoshima; Okinawa has no snow
 JAPAN_BBOX = {"south": 31.0, "west": 129.0, "north": 45.6, "east": 146.0}
 RESORT_PREFIX = "jp:"  # how a search result and a link name one of these
+
+
+# What is wrong or missing about a resort; such a row is marked, not removed (SPEC-japan-resorts).
+# no_terrain: nothing to show on a 3D table or a parchment map, as for an indoor slope. Set by
+# pipeline/src/hakuba_pipeline/resort_blocks.py.
+Flag = Literal["no_terrain"]
 
 
 class Prefecture(ApiModel):
@@ -53,6 +60,7 @@ class JapanResort(ApiModel):
     run_km: dict[Difficulty, float]
     spots: list[Spot]  # empty: Weathernews doesn't list it, so nothing reports for it
     openskimap_id: str
+    flags: list[Flag]
 
 
 _resorts = TypeAdapter(list[JapanResort])

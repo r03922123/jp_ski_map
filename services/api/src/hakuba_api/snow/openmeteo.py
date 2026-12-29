@@ -18,6 +18,10 @@ from hakuba_api.timing import timed
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 
+# A connection that isn't there after 3 s won't come: another try is quicker than waiting
+TIMEOUT = httpx.Timeout(15, connect=3)
+
+
 # (lat, lng, elevation_m)
 Point = tuple[float, float, int]
 
@@ -99,13 +103,25 @@ def parse_hourly(data: Any) -> list[HourlySeries]:
     ]
 
 
+def _ask(params: dict[str, str | int]) -> httpx.Response:
+    headers = {"User-Agent": USER_AGENT}
+    return httpx.get(OPEN_METEO_URL, params=params, headers=headers, timeout=TIMEOUT)
+
+
+def _get(params: dict[str, str | int]) -> httpx.Response:
+    try:
+        return _ask(params)
+    except httpx.ConnectTimeout:  # nothing was sent, so nothing is asked twice
+        return _ask(params)
+
+
 def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
     """One batched call for every point; `elevation` is set explicitly so values are
     downscaled to that height instead of the grid cell's average terrain.
 
     The response is checked before it is returned, so a malformed or partial payload is
     an UpstreamError like an outage, not a KeyError deep in snow/report.py."""
-    params = {
+    params: dict[str, str | int] = {
         "latitude": ",".join(str(p[0]) for p in points),
         "longitude": ",".join(str(p[1]) for p in points),
         "elevation": ",".join(str(p[2]) for p in points),
@@ -118,12 +134,7 @@ def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
     try:
         # only the request itself: a call our own budget refused was never made
         with timed("open-meteo"):
-            response = httpx.get(
-                OPEN_METEO_URL,
-                params=params,
-                headers={"User-Agent": USER_AGENT},
-                timeout=15,
-            )
+            response = _get(params)
         response.raise_for_status()
     except httpx.HTTPError as e:
         raise UpstreamError("open-meteo", str(e)) from e

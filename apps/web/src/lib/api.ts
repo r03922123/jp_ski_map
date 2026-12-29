@@ -42,6 +42,7 @@ export type Suggestion = components["schemas"]["Suggestion"];
 /** A resort outside Hakuba Valley (SPEC-japan-resorts). */
 export type JapanResort = components["schemas"]["JapanResort"];
 export type JapanSnow = components["schemas"]["JapanSnow"];
+export type JapanForecast = components["schemas"]["JapanForecast"];
 export type ResortReport = components["schemas"]["ResortReport"];
 export type SortKey = NonNullable<
   NonNullable<
@@ -229,15 +230,21 @@ export const japanLinesQuery = (prefecture: string) =>
     retry: 1,
   });
 
-/** One resort's snow by ski day and its next 24 hours. */
+const WAIT_MS = 4000;
+/** One resort's snow by ski day and its next 24 hours. While a source is late, the answer comes
+ * without it, and it is asked again a few times. */
 export const japanForecastQuery = (resortId: string) =>
   queryOptions({
     queryKey: ["japan-forecast", resortId],
     queryFn: () =>
-      getJson<ResortSkiDays>(
+      getJson<JapanForecast>(
         `/api/japan/resorts/${encodeURIComponent(resortId)}/forecast`,
       ),
     staleTime: 10 * 60_000,
+    refetchInterval: ({ state }) =>
+      state.data?.waiting && state.dataUpdateCount + state.errorUpdateCount < 5
+        ? WAIT_MS
+        : false,
     retry: 1,
   });
 

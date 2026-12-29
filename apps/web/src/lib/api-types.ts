@@ -998,6 +998,25 @@ export interface components {
             weatherCode: number | null;
             sun: components["schemas"]["Sun"];
         };
+        /** JapanForecast */
+        JapanForecast: {
+            profileForecast?: components["schemas"]["ProfileForecast"] | null;
+            /** Resortid */
+            resortId: string;
+            /** Days */
+            days: components["schemas"]["SkiDay"][];
+            /** Hours */
+            hours: components["schemas"]["HourForecast"][];
+            /** Hourssource */
+            hoursSource: string | null;
+            /** Hoursasof */
+            hoursAsOf: string | null;
+            /**
+             * Waiting
+             * @default false
+             */
+            waiting: boolean;
+        };
         /**
          * JapanResort
          * @description Unknown values are None or empty, never guessed.
@@ -1031,6 +1050,8 @@ export interface components {
             spots: components["schemas"]["Spot"][];
             /** Openskimapid */
             openskimapId: string;
+            /** Flags */
+            flags: "no_terrain"[];
         };
         /**
          * JapanSnow
@@ -3218,7 +3239,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResortSkiDays"];
+                    "application/json": components["schemas"]["JapanForecast"];
                 };
             };
             /** @description Validation Error */

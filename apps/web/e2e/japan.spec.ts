@@ -56,10 +56,13 @@ for (const [name, use] of [
       await expect(card).toContainText("180");
       await expect(page).toHaveURL(/jp=niseko-united/);
       expect((await lines).ok()).toBe(true);
+      // the map is there: it doesn't set off for a card closed within 250 ms (SHEET_SETTLE_MS)
+      const back = page.getByRole("button", { name: "Back to Hakuba Valley" });
+      await expect(back).toBeVisible();
 
       await card.getByRole("button", { name: "Close", exact: true }).click();
       await expect(page).not.toHaveURL(/jp=/);
-      await page.getByRole("button", { name: "Back to Hakuba Valley" }).click();
+      await back.click();
       await expect(
         page.getByRole("button", { name: "All ski resorts in Japan" }),
       ).toBeVisible();
@@ -109,6 +112,46 @@ for (const [name, use] of [
       expect(failed).toEqual([]);
     });
 
+    test("an indoor slope has no 3D table and no parchment map to open", async ({
+      page,
+    }) => {
+      await open(page, "/?view=table&jp=sayama-ski-area"); // an old link to its table
+      const card = page.getByRole("group", { name: "Sayama Ski Area" });
+      await expect(card.locator("[data-no-terrain]")).toBeVisible();
+      await expect(page).toHaveURL(/view=field/);
+      await expect(
+        card.getByRole("button", { name: "See it in 3D" }),
+      ).toHaveCount(0);
+      await expect(
+        card.getByRole("link", { name: "Parchment map" }),
+      ).toHaveCount(0);
+      await page.goto("/parchment?open=1&resort=jp:sayama-ski-area");
+      await expect(page.locator(".pm-sheet [data-no-terrain]")).toBeVisible();
+    });
+
+    test("a low hill stands higher on its table than it is", async ({
+      page,
+    }) => {
+      const id = "oshamambe-choei-ski-area";
+      // asked for by hand, so that a slow machine keeps the table
+      await page.addInitScript(() =>
+        localStorage.setItem("hakuba:table-look", "full"),
+      );
+      const ground = page.waitForResponse((r) =>
+        r.url().endsWith(`/${id}.webp?lift=3`),
+      );
+      await open(page, `/?jp=${id}`);
+      await page.getByRole("button", { name: "See it in 3D" }).click();
+      expect((await ground).ok()).toBe(true);
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-map-view",
+        "table",
+      );
+      await expect(page.locator(`[data-resort-marker='jp:${id}']`)).toBeVisible(
+        { timeout: 30_000 },
+      );
+    });
+
     test("its card leads to its own parchment map", async ({ page }) => {
       const failed: string[] = [];
       page.on("pageerror", (e) => failed.push(String(e)));
@@ -147,4 +190,35 @@ test("with all Japan in view the valley is one button, which leads back", async 
   await expect(page.locator("[data-resort-marker]")).toHaveCount(0);
   await page.locator("[data-valley-marker]").click();
   await expect(page.locator("[data-resort-marker]")).toHaveCount(10);
+});
+
+test("the keyboard reaches the dots: Tab, arrows, Enter, and back from the card", async ({
+  page,
+}) => {
+  await open(page, "/?view=field");
+  await page.getByRole("button", { name: "All ski resorts in Japan" }).click();
+  const list = page.locator("[data-dot-list]");
+  await expect
+    .poll(() => list.getByRole("menuitem").count())
+    .toBeGreaterThan(300);
+  // by Tab alone, from the search box on
+  await page.getByRole("combobox", { name: /search/i }).focus();
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    if (await list.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(list).toBeFocused();
+  await expect(list).toBeInViewport();
+  const chosen = list.locator("[role=menuitem][data-active]");
+  const first = await chosen.textContent();
+  await page.keyboard.press("ArrowDown");
+  await expect(chosen).not.toHaveText(first ?? "");
+  const name = await chosen.locator("span").first().textContent();
+  await page.keyboard.press("Enter");
+  const card = page.getByRole("group", { name: name ?? "", exact: true });
+  const close = card.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(card).toHaveCount(0);
+  await expect(list).toBeFocused();
 });

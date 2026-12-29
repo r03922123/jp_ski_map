@@ -242,6 +242,10 @@ export const en = {
     season_over: "Season over",
   },
   runsOpenUnknown: "Not known if open",
+  resortsInView: "Ski resorts in view. Arrow keys to choose, Enter to open.",
+  noResortsInView: "No ski resort in view.",
+  noTerrainHere:
+    "No 3D table or parchment map: the terrain data shows no slope here, as at an indoor ski slope.",
   noReportsHere:
     "Weathernews doesn't list this resort, so its snow depth and whether it is open are not known. Check its website before you go.",
   reportsFailed: "Couldn't load the snow reports.",

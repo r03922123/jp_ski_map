@@ -96,7 +96,7 @@ export function layBlock(map: MapLibreMap, block: Block): () => void {
 
   map.addSource(SHADE, {
     type: "image",
-    url: shadeUrl(id),
+    url: shadeUrl(block),
     coordinates: [
       [west, north],
       [east, north],

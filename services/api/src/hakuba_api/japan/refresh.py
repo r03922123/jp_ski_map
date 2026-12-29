@@ -266,6 +266,7 @@ def _resort(
             Spot(id=s, name=SPOT_NAMES.get(s) if len(spots) > 1 else None) for s in sorted(spots)
         ],
         openskimap_id=area.properties.id,
+        flags=[],
     )
 
 
@@ -378,6 +379,16 @@ def _known(catalogue: Path) -> dict[str, str]:
     return {r["openskimapId"]: r["id"] for r in rows}
 
 
+def keep_flags(resorts: list[JapanResort], catalogue: Path) -> None:
+    """The flags of the last catalogue: OpenSkiMap has none of them."""
+    if not catalogue.exists():
+        return
+    before = TypeAdapter(list[JapanResort]).validate_json(catalogue.read_bytes())
+    flags = {r.openskimap_id: r.flags for r in before}
+    for r in resorts:
+        r.flags = flags.get(r.openskimap_id, [])
+
+
 def main(argv: list[str]) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(argv[0]) if argv else Path(tmp)
@@ -392,6 +403,7 @@ def main(argv: list[str]) -> None:
             spots=parse_spot_list(spot_list.json()),
             known=before,
         )
+    keep_flags(resorts, catalogue)
     if errors := validate_japan(resorts, lines):
         raise SystemExit("\n".join(errors))
     rows = [

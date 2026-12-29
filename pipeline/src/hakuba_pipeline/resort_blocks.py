@@ -7,9 +7,13 @@ camera serve it at another place and size. For each resort two small pictures:
   (R * 256 + G) * STEP_M. The page makes the 3D ground and the parchment map's slopes of them.
 - `<id>-shade.webp`: the same ground as a picture, shaded as Hakuba's (terrain.py `ground`).
 
-and one line in `apps/web/src/lib/resort-blocks.json`: where the block lies and how high its
-floor is. Browsers keep the pictures for good, so changed ones need a new VERSION here and in
-apps/web/src/lib/block.ts.
+and one line in `apps/web/src/lib/resort-blocks.json`: where the block lies, how high its floor is
+and, on a low block, how many times its heights are drawn (`lift_of`). Browsers keep the pictures
+for good, so changed ones need a new VERSION here and in apps/web/src/lib/block.ts. A low block's
+address already carries its factor.
+
+A resort with nothing mapped and no hill at its place, such as an indoor slope, gets the flag
+`no_terrain` in the catalogue: the app offers no 3D table and no parchment map of it.
 
 The source is Copernicus GLO-30 (DATA-LICENSES.md, "Terrain"), one GeoTIFF a square degree,
 downloaded by hand. From pipeline/:
@@ -44,7 +48,7 @@ from hakuba_pipeline.terrain import (
 )
 
 Json = dict[str, Any]
-Line = tuple[float, float, float, float]  # of the index
+Line = tuple[float, ...]  # of the index: west, north, width, floor and, if not 1, the lift
 REPO = data_dir().parent
 VERSION = "v1"
 PICTURES = REPO / "apps/web/public/map/resorts" / VERSION
@@ -62,6 +66,12 @@ CELL_M = 30  # as the source
 SHADE_M = 15
 STEP_M = 1.0
 RANGE_M = (-60.0, 3800.0)  # Mt. Fuji is 3,776 m
+LOW = 0.09  # highest to lowest over the width; four blocks in five have more, and stay as they are
+MOST_LIFT = 3.0
+SMOOTH_M = 20.0  # on a low block trees and houses are as high as the slopes
+NO_HILL_M = 100  # lower than this within HILL_M of a resort without a mapped run: no terrain
+HILL_M = 300
+NO_TERRAIN = "no_terrain"  # as hakuba_api.japan.catalog has it
 
 
 @dataclass(frozen=True)
@@ -189,6 +199,60 @@ def block_of(resort: Json, grid: Grid) -> tuple[Square, float]:
         width = min(most, width * 1.08)
 
 
+def lift_of(heights: Array, metres: float) -> float:
+    """How many times a block's heights are drawn, so that a low hill can be seen on it: 1 from a
+    relief of LOW over its width, more below, MOST_LIFT at most."""
+    relief = float(heights.max() - heights.min()) / metres
+    return round(min(MOST_LIFT, max(1.0, LOW / max(relief, 1e-6))), 2)
+
+
+def blur(heights: Array, sigma: float) -> Array:
+    """Gaussian, sigma in cells; the edge goes on as it ends."""
+    reach = math.ceil(3 * sigma)
+    if reach < 1:
+        return heights
+    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
+    weights /= weights.sum()
+    rows, cols = heights.shape
+    padded = np.pad(heights, reach, mode="edge")
+    down = np.zeros((rows, cols + 2 * reach))
+    for i, w in enumerate(weights):
+        down += w * padded[i : i + rows]
+    out = np.zeros((rows, cols))
+    for i, w in enumerate(weights):
+        out += w * down[:, i : i + cols]
+    return out
+
+
+def raised(heights: Array, floor: float, lift: float, cell_m: float) -> Array:
+    """The heights as drawn: smoother the more they are lifted, for that lifts the source's
+    roughness too. With a lift of 1, the same array."""
+    if lift == 1:
+        return heights
+    return floor + (blur(heights, SMOOTH_M * (lift - 1) / cell_m) - floor) * lift
+
+
+def has_terrain(resort: Json, grid: Grid) -> bool:
+    """Whether there is a slope to show: a mapped run or lift, or a hill at the resort's place."""
+    if resort["bounds"]:
+        return True
+    c = resort["coord"]
+    degree = HILL_M / (EARTH_M / 360)
+    y, x = np.mgrid[-1:1:21j, -1:1:21j] * degree
+    heights = sample(grid, c["lat"] + y, c["lng"] + x / math.cos(math.radians(c["lat"])))
+    return float(heights.max() - heights.min()) >= NO_HILL_M
+
+
+def flagged(rows: str, without: set[str]) -> str:
+    """The catalogue's text with the flag on those resorts alone; its other flags stay."""
+    resorts: list[Json] = json.loads(rows)
+    for r in resorts:
+        flags = [f for f in r["flags"] if f != NO_TERRAIN]
+        r["flags"] = sorted([*flags, NO_TERRAIN] if r["id"] in without else flags)
+    lines = (json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in resorts)
+    return "[\n" + ",\n".join(lines) + "\n]\n"
+
+
 def encode(heights: Array, floor: float) -> bytes:
     steps = np.round((heights - floor) / STEP_M)
     if steps.min() < 1 or steps.max() > 65535:
@@ -198,7 +262,7 @@ def encode(heights: Array, floor: float) -> bytes:
     return webp(pixels, lossless=True, quality=100)
 
 
-def build_one(folder: Path, out: Path, resort: Json) -> tuple[str, Line]:
+def build_one(folder: Path, out: Path, resort: Json) -> tuple[str, Line, bool]:
     grid = source(folder, resort)
     s, floor = block_of(resort, grid)
     lat, lng, _ = s.points(CELL_M)
@@ -206,12 +270,16 @@ def build_one(folder: Path, out: Path, resort: Json) -> tuple[str, Line]:
     lo, hi = RANGE_M
     if not np.isfinite(heights).all() or heights.min() < lo or heights.max() > hi:
         raise ValueError(f"{resort['id']}: heights missing or outside {lo:g} to {hi:g} m")
-    (out / f"{resort['id']}.webp").write_bytes(encode(heights, floor))
+    lift = lift_of(heights, s.metres)
+    drawn = raised(heights, floor, lift, CELL_M)
+    (out / f"{resort['id']}.webp").write_bytes(encode(drawn, floor))
     lat, lng, metres = s.points(SHADE_M)
-    picture = np.round(ground(sample(grid, lat, lng), metres)).astype(np.uint8)
+    drawn = raised(sample(grid, lat, lng), floor, lift, metres)
+    picture = np.round(ground(drawn, metres)).astype(np.uint8)
     (out / f"{resort['id']}-shade.webp").write_bytes(webp(picture, quality=65))
     west, north = s.x * 360 - 180, _lat(s.y)
-    return resort["id"], (round(west, 6), round(north, 6), round(s.width * 360, 6), floor)
+    line = (round(west, 6), round(north, 6), round(s.width * 360, 6), floor)
+    return resort["id"], line if lift == 1 else (*line, lift), has_terrain(resort, grid)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -221,7 +289,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", action="append", help="these resorts alone, no index written")
     parser.add_argument("--out", type=Path, default=PICTURES)
     args = parser.parse_args(argv)
-    resorts: list[Json] = json.loads((data_dir() / "japan_resorts.json").read_text())
+    catalogue = data_dir() / "japan_resorts.json"
+    resorts: list[Json] = json.loads(catalogue.read_text(encoding="utf-8"))
     if args.only:
         resorts = [r for r in resorts if r["id"] in args.only]
     if args.list:
@@ -235,15 +304,21 @@ def main(argv: list[str] | None = None) -> int:
     resorts.sort(key=lambda r: (math.floor(r["coord"]["lat"]), math.floor(r["coord"]["lng"])))
     one = partial(build_one, args.folder, args.out)
     with ProcessPoolExecutor() as pool:
-        blocks = dict(pool.map(one, resorts, chunksize=8))
+        built = list(pool.map(one, resorts, chunksize=8))
+    blocks = {k: line for k, line, _ in built}
+    without = {k for k, _, hill in built if not hill}
     if not args.only:
         lines = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(blocks.items()))
         INDEX.write_text(f"{{\n{lines}\n}}\n")
+        text = catalogue.read_text(encoding="utf-8")
+        catalogue.write_text(flagged(text, without), encoding="utf-8")
         for old in args.out.glob("*.webp"):
             if old.stem.removesuffix("-shade") not in blocks:
                 old.unlink()
     size = sum((args.out / f"{k}{s}.webp").stat().st_size for k in blocks for s in ("", "-shade"))
     print(f"{len(blocks)} blocks, {size / 1e6:.1f} MB")
+    print(f"{sum(len(v) > 4 for v in blocks.values())} low ones lifted")
+    print(f"no terrain: {', '.join(sorted(without)) or 'none'}")
     return 0
 
 

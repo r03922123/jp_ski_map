@@ -5,6 +5,12 @@
 export const changelogJa: Record<string, string> = {
   "**Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.":
     "**日本全国のスキー場**を地図に追加しました（新たに489か所）。検索と予報に加え、情報源にある場合はコース、リフト、積雪の発表値も表示します。**全国**ボタンで一覧できます。経路とバスは引き続き白馬バレーのみです。",
+  "**Low ski hills stand out on their 3D table and parchment map**: their heights are drawn up to three times, and the parchment says so. An indoor slope no longer offers either map.":
+    "**低い丘のスキー場も3D テーブルと羊皮紙の地図で見やすくなりました**。高さを最大3倍に強調し、羊皮紙の地図にはその倍率を記しています。屋内スキー場では、この2つの地図を案内しなくなりました。",
+  "**The dots of all Japan by keyboard**: Tab to the list of resorts in view, choose with the arrow keys and open with Enter.":
+    "**全国のスキー場をキーボードで選べます**。Tabで表示中のスキー場の一覧に移り、矢印キーで選んでEnterで開きます。",
+  "**A resort's forecast comes sooner**: a source that hangs no longer holds up the other one, and what it adds follows a moment later.":
+    "**スキー場の予報が早く表示されます**。応答の遅い情報源を待たずにもう一方を表示し、遅れた分はあとから加わります。",
   "**A 3D table and a parchment map for every ski resort in Japan**: a resort's card opens both. The parchment is darker where the reported snow is deeper.":
     "**日本全国のスキー場の3D テーブルと羊皮紙の地図**を追加しました。どちらもスキー場のカードから開けます。羊皮紙の地図では、発表された積雪が深いほど濃く描きます。",
   "**The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.":

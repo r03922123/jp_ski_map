@@ -15,7 +15,7 @@ import { minus } from "@/components/SkiDayStrip";
 import type { JapanResort, JapanSnow, ResortReport } from "@/lib/api";
 import { type Ground, inBlock } from "@/lib/block";
 import { type Locale, useI18n } from "@/lib/i18n";
-import { depthText, JAPAN_PREFIX, runsOpenOf } from "@/lib/japan";
+import { depthText, hasTerrain, JAPAN_PREFIX, runsOpenOf } from "@/lib/japan";
 import { isStale } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 import { CompassRose } from "./CompassRose";
@@ -141,7 +141,9 @@ export function ResortSheet({
   const resorts = useLiveJapan();
   const snow = useLiveJapanSnow();
   const resort = resorts.data?.find((r) => r.id === id);
-  const ground = useGround(resort ? id : null);
+  // an indoor slope has no ground to draw
+  const flat = resort !== undefined && !hasTerrain(resort);
+  const ground = useGround(resort && !flat ? id : null);
   const lines = useLiveJapanLines(
     resort?.bounds ? resort.prefecture.code : null,
   );
@@ -196,6 +198,10 @@ export function ResortSheet({
                       <p data-no-resort className="m-0">
                         {words.noSuchResort}
                       </p>
+                    ) : flat ? (
+                      <p data-no-terrain className="m-0">
+                        {words.noTerrain}
+                      </p>
                     ) : (
                       <output>{t.loadingWord}</output>
                     )}
@@ -219,6 +225,11 @@ export function ResortSheet({
                   {words.resortBlindSpots.map((b) => (
                     <li key={b}>{b}</li>
                   ))}
+                  {ground.data && ground.data.block.lift > 1 && (
+                    <li data-lifted>
+                      {words.liftedSlopes(ground.data.block.lift)}
+                    </li>
+                  )}
                 </ul>
               </section>
               <a href="/parchment?open=1" className="pm-link">
@@ -227,7 +238,9 @@ export function ResortSheet({
             </div>
             <ParchmentFooter
               href={
-                resort ? `/?view=table&jp=${encodeURIComponent(id)}` : undefined
+                resort
+                  ? `/?${flat ? "" : "view=table&"}jp=${encodeURIComponent(id)}`
+                  : undefined
               }
               snow="Snow: Weathernews · Weather data by Open-Meteo.com"
             />
@@ -357,6 +370,7 @@ function Sheet({
   const placed = useMemo(
     () =>
       resorts
+        .filter(hasTerrain) // a label leads to that resort's own sheet
         .map((r) => ({
           resort: r,
           at: onSheet(block, r.coord.lng, r.coord.lat),

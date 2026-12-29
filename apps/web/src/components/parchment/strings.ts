@@ -48,6 +48,10 @@ const en = {
   depthInkKey: "Snow depth reported today: the darker, the deeper",
   noDepthKey: "Pale and broken: no depth reported, which doesn't mean no snow",
   noSuchResort: "No ski resort has this address.",
+  noTerrain:
+    "Nothing to draw: the terrain data shows no slope here, as at an indoor ski slope.",
+  liftedSlopes: (times: number) =>
+    `Low hills are drawn higher than they are, or they couldn't be seen: ${times} times on this sheet.`,
   groundFailed: "Couldn't load the slopes.",
   linesFailed: "Couldn't load the runs and lifts.",
   valleySheet: "Parchment map of Hakuba Valley",
@@ -146,6 +150,10 @@ const ja: typeof en = {
   depthInkKey: "本日発表の積雪：濃いほど深い",
   noDepthKey: "薄い破線：積雪の発表がない（雪がないという意味ではありません）",
   noSuchResort: "このアドレスのスキー場はありません。",
+  noTerrain:
+    "描ける斜面がありません。屋内スキー場などのため、地形データに斜面がありません。",
+  liftedSlopes: (times: number) =>
+    `低い丘は見えるように実際より高く描いています。この地図では${times}倍です。`,
   groundFailed: "斜面を読み込めませんでした。",
   linesFailed: "コースとリフトを読み込めませんでした。",
   valleySheet: "白馬バレーの羊皮紙の地図",

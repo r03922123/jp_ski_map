@@ -1,6 +1,8 @@
-import type { ExpressionSpecification } from "maplibre-gl";
-import { Layer, Source } from "react-map-gl/maplibre";
+import type { ExpressionSpecification, MapLayerMouseEvent } from "maplibre-gl";
+import { useEffect } from "react";
+import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import type { ResortDot } from "@/lib/japan";
+import { useForecastAhead } from "@/lib/use-japan";
 
 /** Interactive: a tap on a dot opens that resort's card. */
 export const JAPAN_HIT_LAYER = "japan-resorts-hit";
@@ -30,6 +32,20 @@ export function JapanResortsLayer({
   /** the resort whose card is open */
   selectedId: string | null;
 }) {
+  const { current: map } = useMap();
+  const ahead = useForecastAhead();
+  useEffect(() => {
+    if (!map) return;
+    const over = (e: MapLayerMouseEvent) =>
+      ahead(e.features?.[0]?.properties.id ?? null);
+    const off = () => ahead(null);
+    map.on("mousemove", JAPAN_HIT_LAYER, over);
+    map.on("mouseleave", JAPAN_HIT_LAYER, off);
+    return () => {
+      map.off("mousemove", JAPAN_HIT_LAYER, over);
+      map.off("mouseleave", JAPAN_HIT_LAYER, off);
+    };
+  }, [map, ahead]);
   return (
     <Source
       id="japan-resorts"

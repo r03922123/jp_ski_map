@@ -1,5 +1,6 @@
 """A block of terrain for every resort in Japan (SPEC-japan-resorts "In 3D")."""
 
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -85,9 +86,60 @@ def test_the_index_is_the_catalogues():
     resorts = json.loads((b.REPO / "data/japan_resorts.json").read_text())
     assert set(index) == {r["id"] for r in resorts}
     for r in resorts:
-        west, north, wide, floor = index[r["id"]]
+        west, north, wide, floor, *lift = index[r["id"]]
+        assert not lift or 1 < lift[0] <= b.MOST_LIFT
         s = b.Square(*b.world(north, west), wide / 360)
         assert b.LEAST_M * 0.99 <= s.metres <= b.MOST_M * 1.01
         x, y = b.world(r["coord"]["lat"], r["coord"]["lng"])
         assert 0 < (x - s.x) / s.width < 1 and 0 < (y - s.y) / s.height < 1
         assert floor < (r["baseElevationM"] or 4000)
+
+
+def test_a_low_block_is_lifted_and_a_mountain_is_not():
+    hill = np.zeros((60, 60))
+    hill[20:40, 20:40] = 90
+    assert b.lift_of(hill, 3600) == b.MOST_LIFT  # 0.025 of the width
+    assert b.lift_of(hill * 2.4, 3600) == 1.5  # 0.06
+    assert b.lift_of(hill * 4, 3600) == 1
+    mountain = hill * 4
+    assert b.raised(mountain, -72, 1, 30) is mountain
+
+
+def test_a_lifted_block_is_smoother_and_stands_on_the_same_floor():
+    rough = 40 + 5.0 * (np.indices((60, 60)).sum(axis=0) % 2)
+    drawn = b.raised(rough, 10, 3, 30)
+    assert drawn.mean() == pytest.approx(10 + (rough.mean() - 10) * 3, abs=0.5)
+    assert np.ptp(drawn) < np.ptp(rough)  # three times as high, and still less rough
+    plain = np.full((8, 8), 25.0)
+    assert b.raised(plain, 10, 2, 30) == pytest.approx(np.full((8, 8), 40.0))
+
+
+def test_only_a_resort_with_nothing_mapped_and_no_hill_has_no_terrain():
+    step = 0.05 / 180
+    flat = Grid(np.zeros((360, 360), dtype=np.float32), 139.95, 38.05, step)
+    slope = np.linspace(0, 6000, 360, dtype=np.float32)[:, None].repeat(360, axis=1)
+    assert not b.has_terrain(resort(38.0, 140.0, None), flat)
+    assert b.has_terrain(resort(38.0, 140.0), flat)  # a low hill, but its runs are mapped
+    assert b.has_terrain(resort(38.0, 140.0, None), Grid(slope, 139.95, 38.05, step))
+
+
+def test_the_flag_is_written_and_taken_back_and_nothing_else_changes():
+    rows = b.flagged('[{"id":"a","n":"狭山","flags":[]},{"id":"b","flags":["no_terrain"]}]', {"a"})
+    assert rows == '[\n{"id":"a","n":"狭山","flags":["no_terrain"]},\n{"id":"b","flags":[]}\n]\n'
+
+
+def test_the_committed_catalogue_flags_the_indoor_slope():
+    resorts = json.loads((b.REPO / "data/japan_resorts.json").read_text())
+    assert [r["id"] for r in resorts if b.NO_TERRAIN in r["flags"]] == ["sayama-ski-area"]
+
+
+def test_hakubas_own_block_has_not_changed():
+    """Pixel for pixel: what is done to the resorts' blocks must not reach the valley's. A
+    change meant for it gets a new version in the file's name, and a new line here."""
+    built = {
+        "dem": "cf5ff4c9e4e7ae97afbdd0cd7bf4b62efef3cb62f52c76a325c95228daae6ea7",
+        "shade": "f970e8c405a95b356826a832b38d74be20e8e93307ac01cad464190ec1e0a714",
+    }
+    for name, digest in built.items():
+        data = (b.REPO / "apps/web/public/map" / f"hakuba-{name}-v1.pmtiles").read_bytes()
+        assert hashlib.sha256(data).hexdigest() == digest, name

@@ -15,11 +15,11 @@ from hakuba_api.japan.catalog import (
 )
 from hakuba_api.skiruns.models import SkiLines
 from hakuba_api.snow.router import HourlyFetcher, get_hourly_fetcher, get_now, slot_of
-from hakuba_api.snow.ski_day import ResortSkiDays
 
 router = APIRouter(prefix="/api/japan")
 
 INCOMPLETE_S = 60  # an answer a provider is missing from is asked again soon
+WAITING_S = 2  # one a provider is only late for: the page asks again after WAIT_MS (api.ts)
 
 
 def _until_slot_ends(now: datetime) -> str:
@@ -53,20 +53,24 @@ def japan_snow(response: Response, now: Annotated[datetime, Depends(get_now)]) -
 
 
 @router.get(
-    "/resorts/{resort_id}/forecast", response_model=ResortSkiDays, response_model_by_alias=True
+    "/resorts/{resort_id}/forecast",
+    response_model=snow.JapanForecast,
+    response_model_by_alias=True,
 )
 def japan_forecast(
     resort_id: str,
     response: Response,
     fetch: Annotated[HourlyFetcher, Depends(get_hourly_fetcher)],
     now: Annotated[datetime, Depends(get_now)],
-) -> ResortSkiDays:
+) -> snow.JapanForecast:
     """The three ski days and the next 24 hours of one resort, asked for when it is opened."""
     resort = resorts_by_id().get(resort_id)
     if resort is None:
         raise HTTPException(404, "unknown resort")
     days, complete = snow.forecast(resort, fetch, now)
     response.headers["Cache-Control"] = (
-        _until_slot_ends(now) if complete else cache_control("http:snow", INCOMPLETE_S)
+        _until_slot_ends(now)
+        if complete
+        else cache_control("http:snow", WAITING_S if days.waiting else INCOMPLETE_S)
     )
     return days
