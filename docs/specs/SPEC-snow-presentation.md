@@ -69,6 +69,7 @@ their day once it has passed, and countdowns become the saved clock times, marke
   the same Terrarium tiles the map draws (zoom 12, about 31 m a pixel). It isn't a run.
 - `ridges` is the real ground 0.6 and 1.2 km beside that line, at the same 61 distances, for the hills behind it.
 - Tsugaike's sightseeing ropeway doesn't count as a ski lift: it ends far above the top lift.
+  Any ropeway counts only where runs reach the heights of both its ends, within 50 m (Asahidake's does).
 - Tiles unreachable: `shape: "straight"`, two points from the resort's stated heights and no ridges, cached one minute. A tile that failed isn't asked for again
   within that minute, so a hanging host costs one 8 s wait, not one per resort.
 - All resorts in one answer, so the service worker keeps every profile for offline.

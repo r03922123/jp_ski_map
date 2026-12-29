@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**The slope drawing at resorts served by a ropeway**: Asahidake and Hakkoda Ropeway now have one, and four others show the ropeway's full height.":
+    "**ロープウェイで滑るスキー場の斜面の断面**を直しました。旭岳と八甲田ロープウェーにも断面が付き、ほかの4か所はロープウェイの高さまで描きます。",
   "**Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.":
     "**白馬以外のスキー場にも詳しいレポート**を用意しました。0 °Cの高さを示す斜面の断面、過去とこれからの新雪、時間ごとの予報に加え、保存と共有もできます。新雪の発表がないため気象モデルの推定値を使い、そう明記しています。",
   "**Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.":
