@@ -459,7 +459,7 @@ function run(
     let [n, late, was] = [0, 0, 0];
     const watch = (now: number) => {
       if (signal.aborted || generation !== current) return;
-      if (was && now - was > LATE_MS) late++;
+      if (behind || (was && now - was > LATE_MS)) late++;
       was = now;
       if (++n < LOOK_FRAMES) {
         requestAnimationFrame(watch);
