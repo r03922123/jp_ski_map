@@ -930,3 +930,11 @@ The largest text on an expanded direct or transfer trip is the first boarding ti
 to that stop, in JST. Round down to a whole minute and the displayed boarding walk up. Keep the
 date when the walk starts the day before and the ≈ for a road estimate. Omit this deadline for an
 unknown boarding time or walk. The walk, boarding time, timetable and total remain visible.
+
+## v1.47: Adult fares (2026-12-29, issue #312)
+
+Direct and night departures and each expanded transfer leg show the adult fare from the selected
+timetable, including free services and any pass exemption. Omit unavailable prices in old saved
+responses. Do not sum ride prices. The [operator](https://www.hakubavalley.com/en/access_en/shuttlebus_en/#shuttle_pay)
+confirms cashless V1/V2 payment, with transfers within an hour of online payment on presentation of
+the confirmation or receipt. Tap payments cover one ride. Checked 2026-12-29.

@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { BusFare } from "@/components/BusFare";
 import { LeaveBy } from "@/components/LeaveBy";
 import type { ChangeTrip } from "@/lib/api";
 import { arrivalOfTrip } from "@/lib/change-trips";
@@ -162,8 +163,12 @@ function Trip({
                     </>
                   )}
                 </span>
+                <BusFare ride={ride} />
               </li>
             ))}
+            {rides.filter(
+              (ride) => ride.routeId === "v1" || ride.routeId === "v2",
+            ).length > 1 && <li className="text-mute">{t.transferFare}</li>}
             {toPlace > 0 && (
               <li>
                 🚶 {t.walkTo(formatDuration(toPlace, locale), destination)}

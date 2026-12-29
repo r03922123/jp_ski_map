@@ -75,6 +75,8 @@ class JourneyRide(ApiModel):
     line_id: str
     route_id: str
     route_name: str
+    adult_jpy: int
+    free_with_pass: bool
     direction_id: str  # as in /lines/{route_id}; a shape id of /map ends with it
     trip: int  # its number in that direction; another direction may repeat it
     walk: Walk  # to the boarding stop, from the start or the last bus
@@ -164,6 +166,8 @@ def _ride(ride: raptor.Ride, walk: Walk) -> JourneyRide:
         departs=_scheduled(ride.departs_at, ride.departure_time_source),
         arrives=_scheduled(ride.arrives_at, ride.arrival_time_source),
         source_url=ride.source_url,
+        adult_jpy=ride.adult_jpy,
+        free_with_pass=ride.free_with_pass,
     )
 
 

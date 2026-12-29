@@ -29,6 +29,8 @@ class Ride(ApiModel):
     line_id: str
     route_id: str
     route_name: str
+    adult_jpy: int
+    free_with_pass: bool
     direction_id: str
     trip: int
     walk_s: int  # to the boarding stop, from the start or the last bus
@@ -313,6 +315,8 @@ def _journey(network: Network, midnight: datetime, end: _Label) -> Journey:
                 departure_time_source=printed[0],
                 arrival_time_source=printed[1],
                 source_url=run.table.source.url,
+                adult_jpy=run.table.fare.adult_jpy,
+                free_with_pass=run.table.fare.hv_pass_free,
             )
         )
         hop = hop.before

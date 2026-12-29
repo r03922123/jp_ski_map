@@ -572,6 +572,11 @@ export const en = {
   timetableNote:
     "Timetables may change without notice and buses can be full — arrive early. Source:",
   timetableSource: "Hakuba Valley shuttle timetables",
+  rideFare: (yen: string) => `Adult ¥${yen}`,
+  rideFree: "Free shuttle",
+  eligiblePass: " · free with an eligible pass",
+  transferFare:
+    "V1/V2 transfers are included within one hour of online payment. Show your confirmation or receipt. Tap payments cover one ride only.",
   fareNote:
     "No cash on the Hakuba Valley Shuttle (V1, V2): pay online or tap to pay, or show an eligible lift pass.",
   fareSource: "Fares and passes",

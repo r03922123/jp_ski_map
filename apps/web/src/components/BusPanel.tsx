@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { BusFare } from "@/components/BusFare";
 import { ChangeTrips } from "@/components/ChangeTrips";
 import { DateTimeField } from "@/components/DateTimeField";
 import { LeaveBy } from "@/components/LeaveBy";
@@ -383,6 +384,7 @@ function OptionButton({
             {t.walkLabel} {boardingWalk(option.walkS, locale)} · {t.boardAt}{" "}
             {option.boardStopName}
           </span>
+          <BusFare ride={option} />
           {/* to a place: where you get off decides the walk left */}
           {option.walkToPlaceS != null && (
             <span className="text-xs text-mute">
@@ -937,6 +939,7 @@ export function BusPanel(props: BusPanelProps) {
                     {" "}
                     · {t.walkLabel} {walk(d.walkS, locale)}
                   </span>
+                  <BusFare ride={d} />
                 </li>
               ))}
             </ol>
