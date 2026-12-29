@@ -17,6 +17,7 @@ import json
 import math
 from collections import Counter
 from statistics import mean, stdev
+from typing import Any
 
 from timetable_vlm.metric import norm_time, score, stop_key
 from timetable_vlm.paths import MANIFEST, OUT, PKG
@@ -46,10 +47,19 @@ def facts(target: dict) -> Counter:
     )
 
 
-def fact_f1(label: dict, ref: dict) -> float:
+def fact_metrics(label: dict[str, Any], ref: dict[str, Any]) -> dict[str, float]:
     a, b = facts(label), facts(ref)
     hit = sum((a & b).values())
-    return 2 * hit / (sum(a.values()) + sum(b.values())) if a or b else 1.0
+    predicted, expected = a.total(), b.total()
+    return {
+        "precision": hit / predicted if predicted else float(not expected),
+        "recall": hit / expected if expected else float(not predicted),
+        "f1": 2 * hit / (predicted + expected) if predicted or expected else 1.0,
+    }
+
+
+def fact_f1(label: dict, ref: dict) -> float:
+    return fact_metrics(label, ref)["f1"]
 
 
 def judge(label: dict, ref: dict) -> dict:

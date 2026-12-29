@@ -67,6 +67,8 @@ jobs:
         working-directory: services/mcp
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # PR merge commit and its base parent
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
@@ -78,14 +80,22 @@ jobs:
         run: uv run pyright
       - name: Tests (respx, no network)
         run: uv run pytest -q
-      - name: Eval Gate (MLflow code scorers on saved trajectories, offline)
-        env:
-          MLFLOW_TRACKING_URI: sqlite:///${{ runner.temp }}/mlflow.db
-        run: >-
-          uv run python evals/run_eval.py
-          --grade-only evals/fixtures/ci_trajectories.jsonl
-          --mlflow-scorers
-          --baseline evals/baselines/main.json
+      - name: Detect agent changes
+        if: github.event_name == 'pull_request'
+        id: paths
+        working-directory: .
+        run: |
+          if git diff --quiet --no-renames HEAD^1 HEAD -- \
+              services/mcp/ .mcp.json; then
+            exit 0
+          else
+            test "$?" = 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Offline agent gate
+        if: steps.paths.outputs.changed == 'true'
+        working-directory: .
+        run: make agent-gate
 
   pipeline:
     runs-on: ubuntu-latest
@@ -112,6 +122,8 @@ jobs:
         working-directory: ml/search
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # PR merge commit and its base parent
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
@@ -120,6 +132,27 @@ jobs:
         run: uv run ruff check && uv run ruff format --check
       - name: Tests (pure logic, no model downloads)
         run: uv run pytest -q
+      - name: Detect search changes
+        if: github.event_name == 'pull_request'
+        id: paths
+        working-directory: .
+        run: |
+          if git diff --quiet --no-renames HEAD^1 HEAD -- \
+              data/lodging_{osm,overture,aliases,readings}.json data/bus_stops.json data/resorts.json \
+              ml/search/ services/search-worker/ infra/meilisearch/ \
+              services/api/src/hakuba_api/places/ services/api/tests/places/ \
+              services/api/src/hakuba_api/japan/search.py services/api/tests/japan/test_japan_search.py \
+              apps/web/src/components/SearchBox.tsx apps/web/src/lib/recent-searches.ts \
+              apps/web/tests/SearchBox.test.tsx 'apps/web/e2e/search*.spec.ts'; then
+            exit 0
+          else
+            test "$?" = 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Offline search gate
+        if: steps.paths.outputs.changed == 'true'
+        working-directory: .
+        run: make search-gate
 
   ml-timetable-vlm:
     runs-on: ubuntu-latest
