@@ -240,7 +240,7 @@ export const ja: Messages = {
   liftsNotReported:
     "このスキー場のリフト運行数を発表している情報源はありません。上の表示はWeathernewsによるコースの滑走状況です。",
   liftsNotListed:
-    "このスキー場のリフト運行数を発表している情報源はありません。お出かけ前に公式サイトでご確認ください。",
+    "このスキー場のリフト運行数を発表している情報源はありません。",
   shareResort: "このスキー場を共有",
   tableHere: "このスキー場の今",
   runsOpenNow: "現在の滑走状況",
@@ -262,7 +262,7 @@ export const ja: Messages = {
   noTerrainHere:
     "3Dテーブルと羊皮紙の地図はありません。屋内スキー場などのため、地形データに斜面がありません。",
   noReportsHere:
-    "ウェザーニュースの一覧にないスキー場のため、積雪と営業状況は不明です。お出かけ前に公式サイトでご確認ください。",
+    "ウェザーニュースの一覧にないスキー場のため、積雪と営業状況は不明です。",
   reportsFailed: "積雪情報を読み込めませんでした。",
   forecastLoading: "予報を読み込んでいます…",
   forecastFailed: "予報を読み込めませんでした。",
@@ -270,7 +270,7 @@ export const ja: Messages = {
   fromOpenSkiMap:
     "標高・コース・リフトは OpenStreetMap（OpenSkiMap）の登録内容で、未登録のものもあります。",
   lookOnOfficialSite:
-    "リフトの運行状況・ライブカメラ・コースマップは公式サイトで確認",
+    "リフトの運行状況・ライブカメラ・コースマップは公式サイトでお探しください",
   openInGoogleMaps: "Google マップ",
   inSeason: "シーズン中",
 

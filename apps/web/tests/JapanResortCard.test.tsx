@@ -78,6 +78,7 @@ describe("JapanResortCard", () => {
     expect(document.body).not.toHaveTextContent(/\b0 cm/);
     // no website of its own: the map link still leads somewhere
     expect(screen.queryByText(/official site/i)).toBeNull();
+    expect(document.body).not.toHaveTextContent(/website/i);
     expect(screen.getByRole("link", { name: /Google Maps/ })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/search/?api=1&query=35.48,136.02",

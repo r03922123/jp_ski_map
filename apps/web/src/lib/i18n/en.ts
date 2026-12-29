@@ -246,8 +246,7 @@ export const en = {
   noResortsInView: "No ski resort in view.",
   liftsNotReported:
     "Nobody we read publishes how many lifts run here. The badge at the top is what Weathernews says of the runs.",
-  liftsNotListed:
-    "Nobody we read publishes how many lifts run here. Check its website before you go.",
+  liftsNotListed: "Nobody we read publishes how many lifts run here.",
   shareResort: "Share this resort",
   tableHere: "This resort now",
   runsOpenNow: "Runs open now",
@@ -269,7 +268,7 @@ export const en = {
   noTerrainHere:
     "No 3D table or parchment map: the terrain data shows no slope here, as at an indoor ski slope.",
   noReportsHere:
-    "Weathernews doesn't list this resort, so its snow depth and whether it is open are not known. Check its website before you go.",
+    "Weathernews doesn't list this resort, so its snow depth and whether it is open are not known.",
   reportsFailed: "Couldn't load the snow reports.",
   forecastLoading: "Loading the forecast…",
   forecastFailed: "Couldn't load the forecast.",
