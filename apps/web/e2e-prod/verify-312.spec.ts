@@ -8,7 +8,7 @@ test("production revision", async ({ request }) => {
   console.log("production build", buildId);
   expect(buildId).toBe("711f31fd697a661a74feb87b3e5925b027efe9e1");
 });
-for (const [id,url] of [["jigatake","https://jiigatake.com/gelande/"],["kashimayari","https://www.kashimayari.net/snow/fields/#map"],["sanosaka","https://sanosaka.jp/"],["goryu","https://www.hakubagoryu.jp/en/ski-en/gelande/slope-conditions/"],["hakuba47","https://hakuba47.co.jp/en/mountain-report"],["happo-one","https://www.happo-one.jp/en/gelande/lift/"],["iwatake","https://iwatake-mountain-resort.com/course_lift/"],["tsugaike","https://www.tsugaike.gr.jp/blog/4017728/"],["norikura","https://www.hakunori.com/en/"],["cortina","https://www.nori-cor.com/"],["noritrails","https://www.hakunori.com/en/trailguide/?id=gelande_map"],["tsugatrails","https://www.tsugaike.gr.jp/snow/slopes/"],["goryureport","https://www.hakubagoryu.jp/en/mountain-report-and-forecast-en/"],["valley","https://www.hakubavalley.com/en/ski_resort_info_en/"]])test(id,async({page},info)=>{
+for (const [id,url] of [["happoJA","https://www.happo-one.jp/gelande/lift/"],["happoEN","https://www.happo-one.jp/en/gelande/condition/"],["happo","https://www.happo-one.jp/en/"],["tsugaike","https://www.tsugaike.gr.jp/"],["goryu","https://www.hakubagoryu.jp/en/"],["hakuba47","https://hakuba47.co.jp/en/"],["iwatake","https://iwatake-mountain-resort.com/"],["kashimayari","https://www.kashimayari.net/snow/"],["norikura","https://www.hakunori.com/"],["cortina","https://www.hakubavalley.com/weather/detail_cortina/"]])test(id,async({page},info)=>{
  test.skip(info.project.name==="phone");
  await page.route("**/*",r=>["document","script","stylesheet","xhr","fetch"].includes(r.request().resourceType())?r.continue():r.abort());
  const res=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
@@ -18,5 +18,5 @@ for (const [id,url] of [["jigatake","https://jiigatake.com/gelande/"],["kashimay
  console.log("runs",id,body.match(/.{0,28}(?:[0-9０-９]+\s*(?:\/|of|本|コース|courses|trails|runs|slopes)|[0-9]+月[0-9]+日|open trails|trails open|course status|slope status|open courses|コース状況|滑走可能|滑走可|コースオープン|open slopes|trail status|[○◯×✕]).{0,55}/ig)?.slice(0,12).join(" | "));
  console.log("sample",id,body.slice(0,720));
  console.log("rows",id,(await page.locator("tr").evaluateAll(es=>es.map(e=>[e.innerText,...Array.from(e.querySelectorAll("img")).map(x=>x.alt)].join(" ").replace(/\s+/g," ").slice(0,85)).slice(0,8).join(" | "))));
-
+console.log('links',id,await page.locator('iframe').evaluateAll(es=>es.map(e=>e.src).filter(u=>/happo|lift|snow|ski|gelande|trail/i.test(u)).join(' ').slice(0,400)));
 });
