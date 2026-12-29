@@ -56,10 +56,13 @@ for (const [name, use] of [
       await expect(card).toContainText("180");
       await expect(page).toHaveURL(/jp=niseko-united/);
       expect((await lines).ok()).toBe(true);
+      // the map is there: it doesn't set off for a card closed within 250 ms (SHEET_SETTLE_MS)
+      const back = page.getByRole("button", { name: "Back to Hakuba Valley" });
+      await expect(back).toBeVisible();
 
       await card.getByRole("button", { name: "Close", exact: true }).click();
       await expect(page).not.toHaveURL(/jp=/);
-      await page.getByRole("button", { name: "Back to Hakuba Valley" }).click();
+      await back.click();
       await expect(
         page.getByRole("button", { name: "All ski resorts in Japan" }),
       ).toBeVisible();
