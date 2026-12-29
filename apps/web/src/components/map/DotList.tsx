@@ -8,7 +8,8 @@ import { useForecastAhead } from "@/lib/use-japan";
 /**
  * The dots of the flat map for the keyboard (SPEC-japan-resorts): MapLibre draws them on its
  * canvas, where nothing can hold the focus. One stop for Tab, seen only while it has the focus:
- * a list of the resorts in view, north to south, with the one gone to ringed on the map.
+ * the resorts in view, north to south, with the one gone to ringed on the map. A menu, not a
+ * listbox: a row opens a card, nothing stays chosen, and the page's listbox is the search's.
  */
 export function DotList({
   map,
@@ -82,7 +83,7 @@ export function DotList({
 
   return (
     <div
-      role="listbox"
+      role="menu"
       tabIndex={0}
       data-dot-list
       aria-label={t.resortsInView}
@@ -110,10 +111,10 @@ export function DotList({
           key={id}
           id={`${listId}-${i}`}
           ref={i === at ? active : undefined}
-          role="option"
-          aria-selected={i === at}
+          role="menuitem"
+          data-active={i === at || undefined}
           onClick={() => onSelect(id)}
-          className="flex items-baseline gap-2 rounded-lg px-3 py-2 text-sm text-slate-800 aria-selected:bg-primary aria-selected:text-primary-foreground"
+          className="flex items-baseline gap-2 rounded-lg px-3 py-2 text-sm text-slate-800 data-active:bg-primary data-active:text-primary-foreground"
         >
           <span className="flex-1 font-semibold">{name}</span>
           <span className="tabular-nums">

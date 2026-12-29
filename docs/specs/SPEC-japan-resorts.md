@@ -52,7 +52,7 @@ In search results and map dots their ids start with `jp:`. The page's link is `?
   3D table of a small phone (under 400 × 640) it is hidden: there is no room beside "Search · Today".
 - **Dots:** blue when some runs are open, grey when none are, hollow when nobody says. Names and depths appear as they fit.
   Below zoom 8 Hakuba is one button ([SPEC-web-app](SPEC-web-app.md) v1.52). Runs and lifts are drawn from zoom 10.
-- **By keyboard** the dots are one stop for Tab: a list of the resorts in view, north to south, seen while it has the focus. The
+- **By keyboard** the dots are one stop for Tab: a menu of the resorts in view, north to south, seen while it has the focus. The
   arrow keys go through it and ring the dot, Enter opens the card, and closing the card leads back to the list (`DotList.tsx`).
 - **A card** has what is open, the reported depth (a span when the areas differ) with its source and time, each area, the
   forecast, heights, lifts and runs, and links to the resort's site and Google Maps.

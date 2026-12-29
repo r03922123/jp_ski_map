@@ -40,9 +40,12 @@ describe("the dots for the keyboard (SPEC-japan-resorts)", () => {
         />
       </QueryClientProvider>,
     );
-    return { list: screen.getByRole("listbox"), onActive, onSelect };
+    return { list: screen.getByRole("menu"), onActive, onSelect };
   };
-  const chosen = () => screen.getByRole("option", { selected: true });
+  const chosen = () =>
+    screen
+      .getAllByRole("menuitem")
+      .find((row) => row.hasAttribute("data-active")) as HTMLElement;
 
   it("is one stop for Tab, from north to south, and Enter opens a resort", () => {
     const { list, onActive, onSelect } = show();
@@ -64,12 +67,12 @@ describe("the dots for the keyboard (SPEC-japan-resorts)", () => {
 
   it("holds the resorts in view, and says when there are none", () => {
     const { list } = show();
-    expect(screen.getAllByRole("option")).toHaveLength(3);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(3);
     south = 40;
     act(() => {
       for (const moved of handlers) moved();
     });
-    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
     south = 50;
     act(() => {
       for (const moved of handlers) moved();

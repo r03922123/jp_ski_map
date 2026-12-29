@@ -196,7 +196,7 @@ test("the keyboard reaches the dots: Tab, arrows, Enter, and back from the card"
   await page.getByRole("button", { name: "All ski resorts in Japan" }).click();
   const list = page.locator("[data-dot-list]");
   await expect
-    .poll(() => list.getByRole("option").count())
+    .poll(() => list.getByRole("menuitem").count())
     .toBeGreaterThan(300);
   // by Tab alone, from the search box on
   await page.getByRole("combobox", { name: /search/i }).focus();
@@ -206,7 +206,7 @@ test("the keyboard reaches the dots: Tab, arrows, Enter, and back from the card"
   }
   await expect(list).toBeFocused();
   await expect(list).toBeInViewport();
-  const chosen = list.getByRole("option", { selected: true });
+  const chosen = list.locator("[role=menuitem][data-active]");
   const first = await chosen.textContent();
   await page.keyboard.press("ArrowDown");
   await expect(chosen).not.toHaveText(first ?? "");
