@@ -41,7 +41,14 @@
     },
     "hakubaValleyPass": true,
     "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://jiigatake.com/price/ (checked 2026-11-06); dayTicketJpy: https://jiigatake.com/price/ (checked 2026-11-06)",
-    "liveCameras": []
+    "liveCameras": [
+      {
+        "label": "Jigatake Live Camera",
+        "url": "https://jiigatake.com/",
+        "kind": "webpage",
+        "source": "https://jiigatake.com/"
+      }
+    ]
   },
   {
     "id": "kashimayari",
@@ -207,7 +214,7 @@
     "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (checked 2026-11-06); dayTicketJpy: https://www.hakubagoryu.jp/ski/pricing/lift-tickets/ (joint with Hakuba47; main period 12/16–3/14; window ¥10,000 incl. ¥500 IC deposit; checked 2026-11-06)",
     "liveCameras": [
       {
-        "label": "Toomi Gondola Station",
+        "label": "Toomi Gondola Station · 840 m",
         "url": "https://www.youtube.com/watch?v=Bvd_ywu_GXo",
         "kind": "youtube",
         "source": "https://www.hakubagoryu.jp/en/live-camera/"
@@ -228,6 +235,18 @@
         "label": "Official Live Camera",
         "url": "https://www.hakubagoryu.jp/en/live-camera/",
         "kind": "webpage",
+        "source": "https://www.hakubagoryu.jp/en/live-camera/"
+      },
+      {
+        "label": "Parking 2 · 820 m",
+        "url": "https://www.youtube.com/watch?v=SOUN3HgDiSU",
+        "kind": "youtube",
+        "source": "https://www.hakubagoryu.jp/en/live-camera/"
+      },
+      {
+        "label": "Entrance · 820 m",
+        "url": "https://www.youtube.com/watch?v=A9Ppm0hZ9js",
+        "kind": "youtube",
         "source": "https://www.hakubagoryu.jp/en/live-camera/"
       }
     ]
@@ -345,33 +364,39 @@
     "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); dayTicketJpy: https://www.happo-one.jp/ticket/ (high season 12/19–3/22; checked 2026-11-06)",
     "liveCameras": [
       {
-        "label": "Usagidaira",
+        "label": "Usagidaira · 1,391 m",
         "url": "https://www.youtube.com/watch?v=9ej1bDX8Kd8",
         "kind": "youtube",
         "source": "https://www.happo-one.jp/gelande/livecamera/"
       },
       {
-        "label": "Panorama / Kurobishi",
+        "label": "Panorama · 1,198 m",
         "url": "https://www.youtube.com/watch?v=8xqRaPJX_N4",
         "kind": "youtube",
         "source": "https://www.happo-one.jp/gelande/livecamera/"
       },
       {
-        "label": "Gondola",
+        "label": "Gondola Shirakaba · 770 m",
         "url": "https://www.youtube.com/watch?v=hMY3VnL4Pyk",
         "kind": "youtube",
         "source": "https://www.happo-one.jp/gelande/livecamera/"
       },
       {
-        "label": "Parking 3",
+        "label": "Parking 3 · 737 m",
         "url": "https://www.youtube.com/watch?v=BHo4tHKIDow",
         "kind": "youtube",
         "source": "https://www.happo-one.jp/gelande/livecamera/"
       },
       {
-        "label": "Alpen Quad",
+        "label": "Alpen Quad · 1,678 m",
         "url": "https://www.youtube.com/watch?v=21HCv58C99o",
         "kind": "youtube",
+        "source": "https://www.happo-one.jp/gelande/livecamera/"
+      },
+      {
+        "label": "Powder meter · 1,390 m",
+        "url": "https://www.happo-one.jp/gelande/livecamera/",
+        "kind": "webpage",
         "source": "https://www.happo-one.jp/gelande/livecamera/"
       }
     ]
@@ -483,16 +508,16 @@
     "statsSource": "https://www.hakubavalley.com/en/ski_resort_info_en/ (checked 2026-10-29); nightSkiing: https://www.tsugaike.gr.jp/snow/price (checked 2026-11-06); dayTicketJpy: https://www.tsugaike.gr.jp/snow/price (main period 12/12–3/22; checked 2026-11-06)",
     "liveCameras": [
       {
-        "label": "Live Camera",
+        "label": "Central Parking",
         "url": "https://www.youtube.com/watch?v=2yuXHxRIBBY",
         "kind": "youtube",
         "source": "https://www.tsugaike.gr.jp/livecamera"
       },
       {
-        "label": "Official Live Camera",
-        "url": "https://www.tsugaike.gr.jp/livecamera",
+        "label": "Gondola · 1,580 m / Ropeway · 1,829 m / Nature Park · 1,900 m / Kane no Naru Oka · 800 m",
+        "url": "https://www.tsugaike.gr.jp/snow/livecamera/",
         "kind": "webpage",
-        "source": "https://www.tsugaike.gr.jp/livecamera"
+        "source": "https://www.tsugaike.gr.jp/snow/livecamera/"
       }
     ]
   },

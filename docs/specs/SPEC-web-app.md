@@ -954,3 +954,12 @@ Full resort reports show the previous five JST dates of reported snowfall, today
 or labelled 24-hour estimate, and the existing three forecast ski days. Retain each report's time
 and distinguish zero from an absent measurement. The three buttons explain each term and provider,
 including the overlap of today's forecast with the current date. No total joins these periods.
+
+## v1.50: Cameras (2026-12-29, issue #312 S4)
+
+Map layers and the morning brief link to `/cameras`. List all ten resorts from the shared
+catalogue. Open external viewers as links. Load a player only on request and stop it when
+another is chosen or the visitor closes it. Reuse the map card's live indication and recovery.
+Only show heights or directions explicitly paired with the camera on the resort's own page.
+The published heights were checked on 29 December at [Happo](https://www.happo-one.jp/gelande/livecamera/),
+[Goryu](https://www.hakubagoryu.jp/en/live-camera/) and [Tsugaike](https://www.tsugaike.gr.jp/snow/livecamera/).
