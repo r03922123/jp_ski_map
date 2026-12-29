@@ -369,6 +369,53 @@ test.describe("offline mid-journey, then back online", () => {
         await expect(crashed(page)).toHaveCount(0);
       });
 
+      test("recovers when the first request after the reconnect still fails", async ({
+        page,
+        context,
+      }) => {
+        let left = Number.POSITIVE_INFINITY; // requests that still get no answer
+        await page.route(PATTERN.bus, (r) =>
+          left-- > 0 ? r.abort("internetdisconnected") : r.continue(),
+        );
+        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
+        await page.goto(JOURNEY);
+        await expect(eta(page)).toBeVisible({ timeout: 25_000 });
+        await context.setOffline(true);
+        await page.getByRole("tab", { name: c.tab }).click();
+        await expect(
+          directions(page).getByText(/couldn.t load shuttle/i),
+        ).toBeAttached({ timeout: 10_000 });
+        left = 1;
+        await context.setOffline(false);
+        await expect(c.done(page)).toBeVisible({ timeout: 20_000 });
+      });
+
+      test("a request sent offline that fails after the reconnect is asked again", async ({
+        page,
+        context,
+      }) => {
+        const held: Route[] = [];
+        let holding = false;
+        let online = false;
+        await page.route(PATTERN.bus, (r) => {
+          if (online) return r.continue();
+          if (!holding) return r.abort();
+          held.push(r);
+        });
+        await page.clock.setFixedTime(new Date("2027-01-20T08:00:00+09:00"));
+        await page.goto(JOURNEY);
+        await expect(eta(page)).toBeVisible({ timeout: 25_000 });
+        await context.setOffline(true);
+        holding = true;
+        await page.getByRole("tab", { name: c.tab }).click();
+        await expect.poll(() => held.length).toBeGreaterThan(0);
+        online = true;
+        await context.setOffline(false);
+        await page.waitForFunction(() => navigator.onLine);
+        for (const r of held) await r.abort("internetdisconnected");
+        await expect(c.done(page)).toBeVisible({ timeout: 20_000 });
+      });
+
       test("offline, the saved buses show and say they are cached", async ({
         page,
         context,

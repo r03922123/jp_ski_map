@@ -456,8 +456,6 @@ for (const device of ["phone", "laptop 1440"]) {
     });
 
     test("the bus error is visible and offers Retry", async ({ page }) => {
-      // known: R — no Retry; on the phone the alert sits at the sheet's bottom edge (845–865 of 852 px)
-      test.fail(true, "known: R");
       let fail = true;
       await page.route("**/api/bus/options**", (r) =>
         fail

@@ -39,7 +39,7 @@ const FARES_PAGE = `${SHUTTLE_PAGE}#shuttle_pay`;
 type Loadable<T> =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "error" }
+  | { status: "error"; retry?: () => void }
   | { status: "success"; data: T };
 
 /** A destination that isn't a resort: the panel lists the shuttles to it (SPEC-web-app v1.11). */
@@ -504,9 +504,20 @@ function serviceNotice(
   }
   if (result.status === "error") {
     return (
-      <p role="alert" className="text-sm text-destructive">
-        {t.busLoadError}
-      </p>
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" className="text-sm text-destructive">
+          {t.busLoadError}
+        </p>
+        {result.retry && (
+          <button
+            type="button"
+            className="min-h-11 rounded-full border border-primary/40 bg-primary/5 px-4 text-sm font-medium text-primary hover:bg-primary/10"
+            onClick={result.retry}
+          >
+            {t.tryAgain}
+          </button>
+        )}
+      </div>
     );
   }
   const data = result.data;
