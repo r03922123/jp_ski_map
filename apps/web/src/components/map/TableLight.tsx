@@ -11,6 +11,7 @@ import {
   type Ground,
   HAKUBA,
   inBlock,
+  realHeight,
 } from "@/lib/block";
 import type { Projection } from "@/lib/projection";
 import { MD_BREAKPOINT_PX, SHORT_SCREEN_PX } from "@/lib/route-geo";
@@ -372,7 +373,7 @@ function run(
     heights,
     keyLight(sun.current),
     phone,
-    drawPrint(name, (m) => place.floorM + m * place.scale),
+    drawPrint(name, (m) => realHeight(place, m * place.scale)),
   );
   if (!scene) return () => {};
   const off = new AbortController();

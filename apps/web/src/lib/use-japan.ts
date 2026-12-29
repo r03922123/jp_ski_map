@@ -1,8 +1,9 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import {
   type Bbox,
+  japanForecastQuery,
   japanLinesQuery,
   japanResortsQuery,
   japanSnowQuery,
@@ -11,9 +12,40 @@ import type { Locale } from "@/lib/i18n";
 import {
   FAR_ZOOM,
   japanDots,
+  japanIdOf,
   prefecturesIn,
   type ResortDot,
 } from "@/lib/japan";
+
+/** How long the pointer or the keyboard stays on a resort before its forecast is asked for. */
+const DWELL_MS = 200;
+
+/** Asks for the forecast of the resort somebody is about to open, by its place id ("jp:…"); null
+ * when they went on. One at a time: the free sources behind it are few. */
+export function useForecastAhead(): (placeId: string | null) => void {
+  const client = useQueryClient();
+  const timer = useRef(0);
+  const last = useRef<string | null>(null);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return useCallback(
+    (placeId) => {
+      if (placeId === last.current) return;
+      last.current = placeId;
+      window.clearTimeout(timer.current);
+      const id = placeId && japanIdOf(placeId);
+      if (id)
+        timer.current = window.setTimeout(
+          () =>
+            void client.prefetchQuery({
+              ...japanForecastQuery(id),
+              retry: false,
+            }),
+          DWELL_MS,
+        );
+    },
+    [client],
+  );
+}
 
 const NO_LINES: SkiLineFeature[] = [];
 
@@ -43,6 +75,12 @@ export function useJapan({
   const wanted = on || opened !== null || onTable !== null;
   const resorts = useQuery({ ...japanResortsQuery, enabled: wanted }).data;
   const snow = useQuery({ ...japanSnowQuery, enabled: wanted });
+  // with the card, not after it: from a link the card waits for the catalogue
+  useQuery({
+    ...japanForecastQuery(opened ?? ""),
+    enabled: opened !== null,
+    notifyOnChangeProps: [],
+  });
   const far = on && view !== null && view.zoom < FAR_ZOOM;
   const own = resorts?.find((r) => r.id === (opened ?? onTable));
   const codes = [

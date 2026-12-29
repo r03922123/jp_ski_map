@@ -35,6 +35,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.
+- **Low ski hills stand out on their 3D table and parchment map**: their heights are drawn up to three times, and the parchment says so. An indoor slope no longer offers either map.
+- **The dots of all Japan by keyboard**: Tab to the list of resorts in view, choose with the arrow keys and open with Enter.
+- **A resort's forecast comes sooner**: a source that hangs no longer holds up the other one, and what it adds follows a moment later.
 - **A 3D table and a parchment map for every ski resort in Japan**: a resort's card opens both. The parchment is darker where the reported snow is deeper.
 - **New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.
 - **Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.

@@ -235,6 +235,10 @@ export const ja: Messages = {
     season_over: "今季営業終了",
   },
   runsOpenUnknown: "営業状況は不明",
+  resortsInView: "表示中のスキー場。矢印キーで選び、Enterで開きます。",
+  noResortsInView: "表示範囲にスキー場はありません。",
+  noTerrainHere:
+    "3Dテーブルと羊皮紙の地図はありません。屋内スキー場などのため、地形データに斜面がありません。",
   noReportsHere:
     "ウェザーニュースの一覧にないスキー場のため、積雪と営業状況は不明です。お出かけ前に公式サイトでご確認ください。",
   reportsFailed: "積雪情報を読み込めませんでした。",

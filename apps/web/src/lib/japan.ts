@@ -2,6 +2,10 @@ import type { Bbox, JapanResort, JapanSnow, ResortReport } from "@/lib/api";
 import type { Locale } from "@/lib/i18n";
 import type { LngLat } from "@/lib/route-geo";
 
+/** Whether there is a slope to show in 3D and on parchment: an indoor one has none. */
+export const hasTerrain = ({ flags }: JapanResort) =>
+  !flags.includes("no_terrain");
+
 /** How search names a resort outside Hakuba Valley: the API's RESORT_PREFIX. */
 export const JAPAN_PREFIX = "jp:";
 export const japanIdOf = (placeId: string): string | null =>

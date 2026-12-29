@@ -19,6 +19,7 @@ export const niseko: JapanResort = {
     { id: "31605", name: { en: "Grand Hirafu", ja: "グラン・ヒラフ" } },
   ],
   openskimapId: "o1",
+  flags: [],
 };
 /** Weathernews doesn't list it, and nothing of it is mapped. */
 export const unlisted: JapanResort = {
@@ -35,6 +36,13 @@ export const unlisted: JapanResort = {
   runs: 0,
   runKm: {},
   spots: [],
+};
+/** Indoors: the builder found no slope at its place. */
+export const indoor: JapanResort = {
+  ...unlisted,
+  id: "sayama-ski-area",
+  name: { en: "Sayama Ski Area", ja: "狭山スキー場" },
+  flags: ["no_terrain"],
 };
 export const japanSnow: JapanSnow = {
   source: "Reported depth (Weathernews)",

@@ -11,6 +11,8 @@ import {
   heightsOf,
   inBlock,
   moved,
+  realHeight,
+  shadeUrl,
 } from "@/lib/block";
 import { withStops } from "@/lib/block-stage";
 import index from "@/lib/resort-blocks.json";
@@ -136,5 +138,23 @@ describe("the committed files", () => {
       ]).some((v) => v < 0.05 || v > 0.95),
     );
     expect(lost.map((r) => r.id)).toEqual([]);
+  });
+});
+
+describe("a low block, whose heights are drawn higher than they are", () => {
+  const LOW = "oshamambe-choei-ski-area";
+  const low = blockOf(LOW, index[LOW]);
+
+  it("says how much, and still gives the true height for a height drawn", () => {
+    expect(low.lift).toBe(3);
+    expect(realHeight(low, 300)).toBe(low.floorM + 100);
+    expect(shadeUrl(low)).toBe(`/map/resorts/v1/${LOW}-shade.webp?lift=3`);
+  });
+
+  it("leaves mountains, and Hakuba's own block, as they are", () => {
+    expect(NISEKO.lift).toBe(1);
+    expect(realHeight(NISEKO, 300)).toBe(NISEKO.floorM + 300);
+    expect(shadeUrl(NISEKO)).toBe("/map/resorts/v1/niseko-united-shade.webp");
+    expect(HAKUBA).toMatchObject({ id: null, scale: 1, lift: 1, floorM: 0 });
   });
 });

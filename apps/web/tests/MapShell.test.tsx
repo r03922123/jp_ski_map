@@ -32,7 +32,7 @@ import {
 import { resetTableLookForTests, setTableLook } from "@/lib/table";
 import busFixture from "../e2e/fixtures/bus-options-2026-03-20.json";
 import walkFixture from "./fixtures/route-walk.json";
-import { japanSnow, niseko } from "./japan-fixture";
+import { indoor, japanSnow, niseko } from "./japan-fixture";
 
 const ground = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/block", async (original) => ({
@@ -232,7 +232,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     fetchLodging: vi.fn(async () => []),
     japanResortsQuery: {
       queryKey: ["japan-resorts"],
-      queryFn: async () => [niseko],
+      queryFn: async () => [niseko, indoor],
       staleTime: Number.POSITIVE_INFINITY,
     },
     japanSnowQuery: {
@@ -2065,7 +2065,7 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
 
   it("a link to one we don't have opens the map alone", async () => {
     renderShell("?jp=nowhere");
-    await waitFor(() => expect(map().japan?.dots).toHaveLength(1));
+    await waitFor(() => expect(map().japan?.dots).toHaveLength(2));
     expect(onMap()).toBeNull();
     expect(query().get("jp")).toBeNull();
   });
@@ -2111,6 +2111,25 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     renderShell("?view=table&jp=niseko-united");
     await waitFor(() => expect(map().table).toBe(false));
     expect(await card()).toBeInTheDocument();
+  });
+
+  it("an indoor slope stays on the flat map, by a link and by the button", async () => {
+    renderShell("?view=table&jp=sayama-ski-area");
+    const sayama = () =>
+      screen.findByRole("group", { name: "Sayama Ski Area" });
+    expect(await sayama()).toBeInTheDocument();
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(query().get("jp")).toBe("sayama-ski-area");
+    expect(map().elsewhere).toBeNull();
+    expect(screen.queryByRole("button", { name: "See it in 3D" })).toBeNull();
+  });
+
+  it("a dot chosen by the keyboard opens its card, which takes the focus", async () => {
+    renderShell("?view=field");
+    await waitFor(() => expect(map().japan?.dots).toHaveLength(2));
+    act(() => map().onChooseDot?.("jp:niseko-united"));
+    const close = within(await card()).getByRole("button", { name: "Close" });
+    expect(close).toHaveFocus();
   });
 
   it("a link to a table we don't have opens the valley's", async () => {
@@ -2173,7 +2192,7 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
 
   it("a dot opens its resort, and a Hakuba label takes over from it", async () => {
     renderShell("?view=field");
-    await waitFor(() => expect(map().japan?.dots).toHaveLength(1));
+    await waitFor(() => expect(map().japan?.dots).toHaveLength(2));
     act(() => map().onSelectDot?.("jp:niseko-united"));
     expect(await card()).toBeInTheDocument();
     act(() => map().onSelectResort("happo-one"));

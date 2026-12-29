@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JapanResortCard } from "@/components/JapanResortCard";
 import type { JapanResort, JapanSnow } from "@/lib/api";
-import { japanSnow, niseko, unlisted } from "./japan-fixture";
+import { indoor, japanSnow, niseko, unlisted } from "./japan-fixture";
 
 function show(
   resort: JapanResort,
@@ -26,6 +26,7 @@ function show(
         snow={snow}
         snowFailed={failed}
         onClose={() => {}}
+        onTable={() => {}}
       />
     </QueryClientProvider>,
   );
@@ -77,6 +78,20 @@ describe("JapanResortCard", () => {
     expect(
       screen.getByText("Couldn't load the snow reports."),
     ).toBeInTheDocument();
+  });
+
+  it("offers no 3D table and no parchment map where there is no slope", () => {
+    const { unmount } = show(niseko, japanSnow);
+    expect(screen.getByRole("button", { name: "See it in 3D" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Parchment map" })).toBeVisible();
+    expect(document.querySelector("[data-no-terrain]")).toBeNull();
+    unmount();
+    show(indoor, japanSnow);
+    expect(screen.queryByRole("button", { name: "See it in 3D" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Parchment map" })).toBeNull();
+    expect(document.querySelector("[data-no-terrain]")).toHaveTextContent(
+      "no slope here",
+    );
   });
 
   it("says that the forecast failed", async () => {

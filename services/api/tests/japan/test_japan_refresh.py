@@ -1,10 +1,12 @@
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from hakuba_api.common import Coord
-from hakuba_api.japan.refresh import build, km_to, match_spots, names_of, slug
+from hakuba_api.japan.catalog import resorts_by_id
+from hakuba_api.japan.refresh import build, keep_flags, km_to, match_spots, names_of, slug
 from hakuba_api.japan.snow import SpotRow
 from hakuba_api.skiruns.refresh import OPENSKIMAP_NAMES
 
@@ -140,3 +142,13 @@ def test_two_hills_with_one_name_get_two_ids() -> None:
 def test_a_renamed_hakuba_area_stops_the_refresh() -> None:
     with pytest.raises(ValueError, match="9 of the ten"):
         build(iter(HAKUBA[1:]), iter([]), iter([]), [], known={})
+
+
+def test_a_refresh_keeps_the_flags(tmp_path: Path) -> None:
+    old = resorts_by_id()["sayama-ski-area"]
+    assert old.flags == ["no_terrain"]
+    catalogue = tmp_path / "japan_resorts.json"
+    catalogue.write_text(f"[{old.model_dump_json(by_alias=True)}]", encoding="utf-8")
+    fresh = [old.model_copy(update={"flags": []}), resorts_by_id()["nozawa-onsen"].model_copy()]
+    keep_flags(fresh, catalogue)
+    assert [r.flags for r in fresh] == [["no_terrain"], []]

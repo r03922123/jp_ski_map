@@ -61,7 +61,7 @@ import {
 import { useBackToClose } from "@/lib/back-close";
 import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
-import { japanIdOf } from "@/lib/japan";
+import { hasTerrain, japanIdOf } from "@/lib/japan";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { quietPosition } from "@/lib/nav/proximity";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
@@ -712,6 +712,9 @@ export function MapShell() {
   if (linkRead && wantedArea !== area) setArea(wantedArea);
   const region = useRegion(resorts.data?.find((r) => r.id === area));
   // one resort elsewhere the same way, until its card is another resort's
+  // an indoor slope has no block: it is on the flat map only
+  const noBlock = (id: string | null) =>
+    japan.resorts?.some((r) => r.id === id && !hasTerrain(r)) ?? false;
   const knownJapan = (id: string | null) =>
     // a link may name one that isn't there
     japan.resorts?.some((r) => r.id === id) === false ? null : id;
@@ -732,7 +735,10 @@ export function MapShell() {
     locale,
   });
   const toFlatMap = () => setPickedView(planning ? "field" : null);
-  if (japanArea && noGround) toFlatMap(); // no file, or no line to load it on
+  // no file, or no line to load it on
+  if (japanArea && noGround) toFlatMap();
+  // also when a slow device has the flat map in the table's place: the link says which it is
+  if (mapView === "table" && noBlock(cardJapan)) toFlatMap();
   const leaveJapan = () => {
     toFlatMap();
     // where it is on the flat map: its card frames it
@@ -872,7 +878,7 @@ export function MapShell() {
     !closeUp;
 
   const switchView = () => {
-    if (!in3D && cardJapan) return showJapanTable();
+    if (!in3D && cardJapan && !noBlock(cardJapan)) return showJapanTable();
     const next = in3D ? "field" : "table";
     // asking for the table on a device that was given the flat map
     if (!in3D && (tableLook === "slow" || tableLook === "flat"))
@@ -891,7 +897,7 @@ export function MapShell() {
   /** Its card; on the table with its own block. */
   const openJapan = (id: string) => {
     setExplorePlace(null);
-    if (in3D) {
+    if (in3D && !noBlock(id)) {
       foldAway();
       openedFrom.current = "[data-region-back]";
     }
@@ -1375,6 +1381,12 @@ export function MapShell() {
           const elsewhere = japanIdOf(id);
           if (elsewhere) card.openJapan(elsewhere);
         }}
+        onChooseDot={(id) => {
+          const elsewhere = japanIdOf(id);
+          if (!elsewhere) return;
+          openedFrom.current = "[data-dot-list]";
+          card.openJapan(elsewhere, true);
+        }}
         selectedResortId={selectedResortId}
         origin={origin}
         destination={destinationMarker}
@@ -1472,7 +1484,7 @@ export function MapShell() {
           onLayers={changeLayers}
           in3D={in3D}
           projections={in3D && !japanArea}
-          parchment={japanArea ?? cardJapan}
+          parchment={noBlock(cardJapan) ? null : (japanArea ?? cardJapan)}
           projection={projection}
           onProjection={setProjection}
           onLook={() => {

@@ -6,6 +6,10 @@ same order as Hakuba's (snow/ski_day.py).
 """
 
 import logging
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import TimeoutError as Late
+from contextvars import copy_context
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -40,6 +44,9 @@ STATUS: dict[str, Status] = {
     "6": "before_opening",
     "7": "season_over",
 }
+# Once Weathernews has answered, a card waits this much longer for the model and no more:
+# connecting to Open-Meteo sometimes hangs for 15 s (measured 2026-12-29)
+MODEL_WAIT_S = 2.5
 NO_REPORT_CM = 999  # its "no depth reported"
 
 
@@ -60,6 +67,11 @@ class SpotSnow(ApiModel):
 class ResortReport(ApiModel):
     resort_id: str
     spots: list[SpotSnow]
+
+
+class JapanForecast(ResortSkiDays):
+    # a provider was too slow for this answer and is still being asked: ask again in a moment
+    waiting: bool = False
 
 
 class JapanSnow(ApiModel):
@@ -97,10 +109,13 @@ def parse_spot_list(data: Any) -> list[SpotRow]:
 _list = TtlCache[datetime, JapanSnow]("snow:japan-list", max_size=2)
 _forecast = TtlCache[tuple[str, datetime], Hours]("snow:japan-forecast", max_size=512)
 _model = TtlCache[tuple[str, datetime, int], Hours]("snow:japan-model", max_size=512)
+# what the model said last, for when it is slow or down; its `as_of` says how old it is
+_last_model = TtlCache[tuple[str, int], Hours]("snow:japan-last-model", max_size=512)
+_asking = ThreadPoolExecutor(max_workers=16, thread_name_prefix="japan-forecast")
 
 
 def clear_cache() -> None:
-    for cache in (_list, _forecast, _model):
+    for cache in (_list, _forecast, _model, _last_model):
         cache.clear()
 
 
@@ -152,29 +167,48 @@ def _model_hours(resort: JapanResort, fetch: HourlyFetcher, now: datetime) -> Ho
     def read() -> Hours:
         at = resort.coord
         base, summit = fetch([(at.lat, at.lng, base_m), (at.lat, at.lng, top_m)])
-        return from_open_meteo(base=base, summit=summit, as_of=hour)
+        hours = from_open_meteo(base=base, summit=summit, as_of=hour)
+        _last_model.set((resort.id, id(fetch)), hours)
+        return hours
 
     return _model.get_or_make((resort.id, hour, id(fetch)), read)
 
 
+def _ask(read: Callable[[], Hours]) -> Future[Hours]:
+    return _asking.submit(copy_context().run, read)  # the context has the request's timings
+
+
 def forecast(
     resort: JapanResort, fetch: HourlyFetcher, now: datetime
-) -> tuple[ResortSkiDays, bool]:
-    """The resort's ski days, and whether every provider it has answered. One that fails leaves
-    the other; when all fail, so does this."""
+) -> tuple[JapanForecast, bool]:
+    """The resort's ski days, and whether every provider it has gave a fresh answer. The two are
+    asked at once. One that fails leaves the other; when all fail, so does this. A model that is
+    late or down is replaced by what it said last, up to six hours ago."""
     now = now.astimezone(JST)
     providers: list[Hours] = []
     failed: UpstreamError | None = None
-    asks = [lambda: _model_hours(resort, fetch, now)]
+    waiting = False
+    model = _ask(lambda: _model_hours(resort, fetch, now))
     if resort.spots:
-        asks.insert(0, lambda: _weathernews_hours(resort.spots[0].id, now))
-    for ask in asks:
         try:
-            providers.append(ask())
+            providers.append(_ask(lambda: _weathernews_hours(resort.spots[0].id, now)).result())
         except UpstreamError as e:
             log.warning("forecast for %s: %s", resort.id, e)
             failed = e
+    last = _last_model.get((resort.id, id(fetch)))
+    try:
+        # with nothing else to show, the model has all the time its own timeout gives it
+        providers.append(model.result(MODEL_WAIT_S if providers or last else None))
+    except Late:
+        waiting = True  # it goes on, and its answer is kept for the next request
+    except UpstreamError as e:
+        log.warning("forecast for %s: %s", resort.id, e)
+        failed = e
+    complete = failed is None and not waiting
+    if last and (waiting or model.exception() is not None):
+        providers.append(last)
     if not providers and failed is not None:
         raise failed
     at = (resort.coord.lat, resort.coord.lng)
-    return build_ski_days(resort.id, providers, now, sun_over=at), failed is None
+    days = build_ski_days(resort.id, providers, now, sun_over=at)
+    return JapanForecast(**dict(days), waiting=waiting), complete

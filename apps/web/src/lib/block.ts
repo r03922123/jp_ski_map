@@ -27,6 +27,8 @@ export type Block = {
   floorM: number;
   /** its size over Hakuba's */
   scale: number;
+  /** how many times its heights are drawn: 1, or more on a low block (resort_blocks.py `lift_of`) */
+  lift: number;
 };
 
 type LngLat = [lng: number, lat: number];
@@ -55,20 +57,30 @@ export const HAKUBA: Block = {
   height: BLOCK_SPAN[1],
   floorM: 0,
   scale: 1,
+  lift: 1,
 };
 
-/** A line of resort-blocks.json: west and north edge and width, degrees, and the floor, m. */
+/** A line of resort-blocks.json: west and north edge and width, degrees, the floor, m, and the
+ * lift of a low block. */
 export function blockOf(
   id: string,
-  [west, north, wide, floorM]: readonly number[],
+  [west, north, wide, floorM, lift = 1]: readonly number[],
 ): Block {
   const [x, y] = mercator(west, north);
   const width = wide / 360;
   const height = (width * HAKUBA.height) / HAKUBA.width;
   const [, middle] = degrees(x, y + height / 2);
   const metres = width * EARTH_M * Math.cos((middle * Math.PI) / 180);
-  return { id, x, y, width, height, floorM, scale: metres / HAKUBA_M };
+  return { id, x, y, width, height, floorM, scale: metres / HAKUBA_M, lift };
 }
+
+/** The height above the sea that a height of the model stands for. */
+export const realHeight = ({ floorM, lift }: Block, m: number) =>
+  floorM + m / lift;
+
+/** A picture of a block. Browsers keep it for good, so a lifted one has an address of its own. */
+const picture = (name: string, lift: number) =>
+  `${FOLDER}/${name}.webp${lift === 1 ? "" : `?lift=${lift}`}`;
 
 /** A place in the block's own units: 0 to 1 from its west edge, and from its north edge. */
 export function inBlock(b: Block, at: LngLat): [number, number] {
@@ -101,7 +113,7 @@ export function moved<T>(b: Block, coordinates: T): T {
 
 export type Ground = { block: Block; heights: Heights };
 
-/** The heights out of the picture's pixels, m above the floor. */
+/** The heights out of the picture's pixels, m above the floor as drawn (`lift`). */
 export function heightsOf(
   data: ArrayLike<number>,
   width: number,
@@ -114,12 +126,12 @@ export function heightsOf(
 }
 
 async function loadGround(id: string, signal?: AbortSignal): Promise<Ground> {
-  const [index, file] = await Promise.all([
-    import("./resort-blocks.json"),
-    fetch(`${FOLDER}/${id}.webp`, { signal }),
-  ]);
+  const index = await import("./resort-blocks.json");
   const line = (index.default as Record<string, number[]>)[id];
-  if (!line || !file.ok) throw new Error(`no ground for ${id}: ${file.status}`);
+  if (!line) throw new Error(`no ground for ${id}`);
+  const block = blockOf(id, line);
+  const file = await fetch(picture(id, block.lift), { signal });
+  if (!file.ok) throw new Error(`no ground for ${id}: ${file.status}`);
   const image = await createImageBitmap(await file.blob(), {
     colorSpaceConversion: "none",
     premultiplyAlpha: "none",
@@ -134,7 +146,7 @@ async function loadGround(id: string, signal?: AbortSignal): Promise<Ground> {
   ctx.drawImage(image, 0, 0);
   image.close();
   const { data } = ctx.getImageData(0, 0, width, height);
-  return { block: blockOf(id, line), heights: heightsOf(data, width, height) };
+  return { block, heights: heightsOf(data, width, height) };
 }
 
 const grounds = new Map<string, Promise<Ground>>();
@@ -156,7 +168,7 @@ export const groundQuery = (id: string) =>
     retry: 1,
   });
 
-export const shadeUrl = (id: string) => `${FOLDER}/${id}-shade.webp`;
+export const shadeUrl = ({ id, lift }: Block) => picture(`${id}-shade`, lift);
 
 /** One pixel's height in Terrarium's colours. */
 const paint = (out: Uint8ClampedArray, i: number, metres: number) => {

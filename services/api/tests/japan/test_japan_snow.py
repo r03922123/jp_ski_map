@@ -1,3 +1,4 @@
+import threading
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Any
@@ -8,6 +9,7 @@ import respx
 from fastapi.testclient import TestClient
 
 from hakuba_api.common import JST, UpstreamError
+from hakuba_api.japan import snow
 from hakuba_api.japan.snow import SPOT_LIST_URL, parse_spot_list
 from hakuba_api.main import app
 from hakuba_api.snow.openmeteo import HourlySeries, Point
@@ -153,3 +155,54 @@ def test_a_resort_weathernews_does_not_list_has_the_models_forecast() -> None:
 
 def test_forecast_for_an_unknown_resort_is_404() -> None:
     assert api.get("/api/japan/resorts/happo-one/forecast").status_code == 404
+
+
+@respx.mock
+def test_a_slow_model_does_not_hold_up_the_card(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(snow, "MODEL_WAIT_S", 0.05)
+    spot = nozawa()["spots"][0]["id"]
+    respx.get(FCST_V2_URL.format(spot_id=spot)).respond(json=forecast_file())
+    asked: list[int] = []
+    go, answered = threading.Event(), threading.Event()
+
+    def slow(points: list[Point]) -> list[HourlySeries]:
+        asked.append(1)
+        assert go.wait(5)
+        answered.set()
+        return series(points)
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: slow
+    path = "/api/japan/resorts/nozawa-onsen/forecast"
+    first = api.get(path)
+    assert first.json()["waiting"] is True
+    assert first.json()["hoursSource"] == WEATHERNEWS
+    # under way before Weathernews' forecast starts: unknown, not 0
+    assert first.json()["days"][0]["daytime"]["snowCm"] is None
+    assert first.headers["cache-control"] == "public, max-age=0, s-maxage=2"
+    go.set()
+    assert answered.wait(5)
+    monkeypatch.setattr(snow, "MODEL_WAIT_S", 5)
+    second = api.get(path)
+    assert second.json()["waiting"] is False
+    assert second.json()["days"][0]["daytime"]["source"] == OPEN_METEO
+    assert second.headers["cache-control"] == "public, max-age=0, s-maxage=1200"
+    assert len(asked) == 1  # the late answer was kept
+
+
+def test_a_model_that_is_down_is_replaced_by_its_last_answer_which_says_its_age() -> None:
+    path = "/api/japan/resorts/mitsumata-area/forecast"
+    up = [True]
+
+    def fetch(points: list[Point]) -> list[HourlySeries]:
+        if not up[0]:
+            raise UpstreamError("open-meteo", "down")
+        return series(points)
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: fetch
+    assert api.get(path).json()["hoursAsOf"] == "2027-01-20T07:00:00+09:00"
+    up[0] = False
+    app.dependency_overrides[get_now] = lambda: NOW + timedelta(hours=1)
+    later = api.get(path)
+    assert later.json()["hoursAsOf"] == "2027-01-20T07:00:00+09:00"
+    assert later.json()["hours"][0]["at"] == "2027-01-20T08:00:00+09:00"
+    assert later.headers["cache-control"] == "public, max-age=0, s-maxage=60"
