@@ -105,23 +105,22 @@ def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
 
     The response is checked before it is returned, so a malformed or partial payload is
     an UpstreamError like an outage, not a KeyError deep in snow/report.py."""
+    params = {
+        "latitude": ",".join(str(p[0]) for p in points),
+        "longitude": ",".join(str(p[1]) for p in points),
+        "elevation": ",".join(str(p[2]) for p in points),
+        "hourly": "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers",
+        "past_days": 3,
+        "forecast_days": 4,
+        "timezone": "Asia/Tokyo",
+    }
     spend_upstream("open-meteo")
     try:
         # only the request itself: a call our own budget refused was never made
         with timed("open-meteo"):
             response = httpx.get(
                 OPEN_METEO_URL,
-                params={
-                    "latitude": ",".join(str(p[0]) for p in points),
-                    "longitude": ",".join(str(p[1]) for p in points),
-                    "elevation": ",".join(str(p[2]) for p in points),
-                    "hourly": (
-                        "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers"
-                    ),
-                    "past_days": 3,
-                    "forecast_days": 4,
-                    "timezone": "Asia/Tokyo",
-                },
+                params=params,
                 headers={"User-Agent": USER_AGENT},
                 timeout=15,
             )
