@@ -424,8 +424,13 @@ export function MapControls({
         </button>
       </div>
       <div
+        // beside an upright phone's strip, not under it: the home sheet starts there
         data-language
-        className={cn("flex", quiet && "max-md:hidden", menu.open && "hidden")}
+        className={cn(
+          "flex max-md:[@media(min-height:640px)]:absolute max-md:[@media(min-height:640px)]:top-0 max-md:[@media(min-height:640px)]:right-13",
+          quiet && "max-md:hidden",
+          menu.open && "hidden",
+        )}
       >
         <LanguageToggle compact />
       </div>
