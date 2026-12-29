@@ -91,7 +91,7 @@ blind report. CI runs `python -m hakuba_search.registry`'s rules on it, and test
 | `e5-hakuba` | place embedder, fine-tuned | candidate, on invalid data |
 | `reranker` | Cross-Encoder + Platt | candidate |
 | `paddleocr-vl`, `qwen3-vl` | the two timetable readers | production, run offline |
-| `open-meteo-snow` | snow estimate where a resort reports nothing | production |
+| `open-meteo-snow` | fallback snow estimate and hourly freezing level and rain forecast | production |
 
 - **Stages:** `candidate`, `production`, `archived`. One production model per job. `hakuba_search.server` loads production
   only; `--candidate` also allows a candidate, on this machine, so the gate can score it.

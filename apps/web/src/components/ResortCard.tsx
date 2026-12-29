@@ -3,7 +3,8 @@
 import { cn } from "cn";
 import { CornerUpRight, Video } from "lucide-react";
 import type { ReactNode } from "react";
-import { ElevationProfile, type SlopePin } from "@/components/ElevationProfile";
+import type { SlopePin } from "@/components/ElevationProfile";
+import { ForecastProfile } from "@/components/ForecastProfile";
 import { HeroStat } from "@/components/HeroStat";
 import { LiftStatusBar } from "@/components/LiftStatusBar";
 import { MapCard } from "@/components/MapCard";
@@ -198,7 +199,10 @@ export function ResortCard({
       }
       slope={
         slope ? (
-          <ElevationProfile
+          <ForecastProfile
+            key={slope.resortId}
+            forecast={full ? skiDays?.profileForecast : null}
+            now={now}
             profile={slope}
             pins={
               full

@@ -30,6 +30,9 @@ class HourlySeries:
     snowfall_cm: list[float | None]
     snow_depth_m: list[float | None]
     temperature_c: list[float | None]
+    freezing_level_height: list[float | None] | None = None
+    rain: list[float | None] | None = None
+    showers: list[float | None] | None = None
 
 
 # Strict: a value pydantic would only convert (the text "1.5", true, Infinity) means the
@@ -46,6 +49,9 @@ class _Hourly(BaseModel):
     snowfall: list[float | None]
     snow_depth: list[float | None]
     temperature_2m: list[float | None]
+    freezing_level_height: list[float | None] | None = None
+    rain: list[float | None] | None = None
+    showers: list[float | None] | None = None
 
     @field_validator("time")
     @classmethod
@@ -59,6 +65,9 @@ class _Hourly(BaseModel):
         n = len(self.time)
         if not len(self.snowfall) == len(self.snow_depth) == len(self.temperature_2m) == n:
             raise ValueError("hourly series differ in length")
+        for values in (self.freezing_level_height, self.rain, self.showers):
+            if values is not None and len(values) != n:
+                raise ValueError("profile series differ in length")
         return self
 
 
@@ -82,6 +91,9 @@ def parse_hourly(data: Any) -> list[HourlySeries]:
             snowfall_cm=loc.hourly.snowfall,
             snow_depth_m=loc.hourly.snow_depth,
             temperature_c=loc.hourly.temperature_2m,
+            freezing_level_height=loc.hourly.freezing_level_height,
+            rain=loc.hourly.rain,
+            showers=loc.hourly.showers,
         )
         for loc in locations
     ]
@@ -93,21 +105,22 @@ def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
 
     The response is checked before it is returned, so a malformed or partial payload is
     an UpstreamError like an outage, not a KeyError deep in snow/report.py."""
+    params = {
+        "latitude": ",".join(str(p[0]) for p in points),
+        "longitude": ",".join(str(p[1]) for p in points),
+        "elevation": ",".join(str(p[2]) for p in points),
+        "hourly": "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers",
+        "past_days": 3,
+        "forecast_days": 4,
+        "timezone": "Asia/Tokyo",
+    }
     spend_upstream("open-meteo")
     try:
         # only the request itself: a call our own budget refused was never made
         with timed("open-meteo"):
             response = httpx.get(
                 OPEN_METEO_URL,
-                params={
-                    "latitude": ",".join(str(p[0]) for p in points),
-                    "longitude": ",".join(str(p[1]) for p in points),
-                    "elevation": ",".join(str(p[2]) for p in points),
-                    "hourly": "snowfall,snow_depth,temperature_2m",
-                    "past_days": 3,
-                    "forecast_days": 4,
-                    "timezone": "Asia/Tokyo",
-                },
+                params=params,
                 headers={"User-Agent": USER_AGENT},
                 timeout=15,
             )

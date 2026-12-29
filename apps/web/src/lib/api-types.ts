@@ -1346,6 +1346,30 @@ export interface components {
             /** Resolutionm */
             resolutionM: number;
         };
+        /** ProfileForecast */
+        ProfileForecast: {
+            /** Source */
+            source: string;
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Hours */
+            hours: components["schemas"]["ProfileHour"][];
+        };
+        /** ProfileHour */
+        ProfileHour: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Freezingm */
+            freezingM: number | null;
+            /** Rainlikely */
+            rainLikely: boolean | null;
+        };
         /** ProfileLift */
         ProfileLift: {
             /** Id */
@@ -1506,6 +1530,7 @@ export interface components {
         };
         /** ResortSkiDays */
         ResortSkiDays: {
+            profileForecast?: components["schemas"]["ProfileForecast"] | null;
             /** Resortid */
             resortId: string;
             /** Days */
