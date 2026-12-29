@@ -333,18 +333,27 @@ export const LIGHT_CHANGED = "table-light-changed";
 const SLOW_FRAME_MS = 50; // under 20 frames a second a moving map stutters
 const JUDGE_AFTER_MS = 1000; // of movement, however few frames that is
 const WARM_UP_FRAMES = 2; // the first ones load tiles and compile shaders
+const FEWEST_FRAMES = 3; // after those, to call one of them typical
+/**
+ * Slow verdicts in a row that flatten the table. One is a resort loading as the flight lands: an
+ * iPhone 12 stalls for that second and is on time again in the next.
+ */
+export const SLOW_IN_A_ROW = 2;
 
 /** Whether a moving map's frames were too slow; null while there are too few to say. */
 export function tooSlow(frameMs: number[]): boolean | null {
   const steady = frameMs.slice(WARM_UP_FRAMES).sort((a, b) => a - b);
   const total = steady.reduce((sum, ms) => sum + ms, 0);
-  if (steady.length < 3 || total < JUDGE_AFTER_MS) return null;
+  if (steady.length < FEWEST_FRAMES || total < JUDGE_AFTER_MS) return null;
   return steady[Math.floor(steady.length / 2)] > SLOW_FRAME_MS;
 }
 
-/** The same for one whole camera move, which may be over before enough frames were drawn. */
+/**
+ * The same for one whole camera move that was over before enough frames were drawn. With enough
+ * of them only `tooSlow` judges: a few long pauses make a slow average of a fast flight.
+ */
 export const moveTooSlow = (ms: number, frames: number): boolean =>
-  ms >= JUDGE_AFTER_MS && ms / Math.max(1, frames) > SLOW_FRAME_MS;
+  ms >= JUDGE_AFTER_MS && frames < WARM_UP_FRAMES + FEWEST_FRAMES;
 
 // --- the look this device gets, remembered ---
 

@@ -9,6 +9,7 @@ import {
   moveTooSlow,
   placeFieldLabels,
   placeLabels,
+  SLOW_IN_A_ROW,
   setTableLook,
   type TableLook,
   tooSlow,
@@ -202,6 +203,15 @@ export function guardFrames(map: MapLibreMap): () => void {
   let judging = map.isMoving();
   // the light gave way and took the frames so far with it: a verdict is due, moving or not
   let owed = false;
+  let slowInARow = 0;
+  const judge = (slow: boolean) => {
+    slowInARow = slow ? slowInARow + 1 : 0;
+    // the next verdict needs frames of its own
+    frames = [];
+    began = performance.now();
+    drawn = 0;
+    if (slowInARow >= SLOW_IN_A_ROW) setTableLook("slow");
+  };
   // a hand on the map draws only when it moves, so only the map's own moves are timed
   const start = (e: { originalEvent?: unknown }) => {
     judging = !e.originalEvent;
@@ -216,16 +226,15 @@ export function guardFrames(map: MapLibreMap): () => void {
     last = now;
     drawn++;
     const slow = tooSlow(frames);
-    if (slow) setTableLook("slow");
     if (slow !== null) {
-      frames = [];
-      owed = false;
+      judge(slow);
+      // one slow second is no answer yet: the map draws on for the next
+      owed &&= slow && slowInARow < SLOW_IN_A_ROW;
     }
     if (owed) map.triggerRepaint();
   };
   const end = () => {
-    if (judging && moveTooSlow(performance.now() - began, drawn))
-      setTableLook("slow");
+    if (judging && moveTooSlow(performance.now() - began, drawn)) judge(true);
     judging = false;
   };
   // in another app or tab no frame is drawn while the clock runs on

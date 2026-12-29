@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.":
+    "スキー場の読み込み中に一瞬重くなるだけのスマートフォンでは、**3Dの模型がそのまま残ります**。以前は1秒重いだけで、丸一日平らな地図になっていました。",
   "**New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.":
     "スキー場の詳細に**日別の新雪量**を追加しました。過去5日間の発表値、今日の値、3日分の予報を区別して表示します。",
   "**Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.":

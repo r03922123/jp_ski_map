@@ -52,13 +52,58 @@ describe("guardFrames", () => {
 
   it("flattens the table when a flight is slow", () => {
     map.fire("movestart");
-    frames(12, 180);
+    frames(20, 180);
     map.fire("moveend");
     expect(verdict()).toContain("slow");
   });
 
+  // measured on an iPhone 12: landing on a resort loads it, and the phone stalls for a second
+  it("keeps the table through one slow second between fast ones", () => {
+    for (let flight = 0; flight < 6; flight++) {
+      map.fire("movestart");
+      frames(60, 17);
+      frames(18, 70);
+      map.fire("moveend");
+      map.fire("movestart");
+      frames(80, 17);
+      map.fire("moveend");
+    }
+    expect(verdict()).toBeNull();
+  });
+
+  it("does not call a flight slow for its pauses when its typical frame was fast", () => {
+    map.fire("movestart");
+    frames(18, 22);
+    frames(5, 200); // 23 frames in 1.4 s: over 50 ms each on average
+    map.fire("moveend");
+    map.fire("movestart");
+    frames(18, 22);
+    frames(5, 200);
+    map.fire("moveend");
+    expect(verdict()).toBeNull();
+  });
+
+  it("flattens the table when flights are over before enough frames were drawn", () => {
+    for (let flight = 0; flight < 2; flight++) {
+      map.fire("movestart");
+      frames(2, 600);
+      map.fire("moveend");
+    }
+    expect(verdict()).toContain("slow");
+  });
+
+  it("counts one slow flight once, however it was found out", () => {
+    map.fire("movestart");
+    frames(3, 300); // too short and too few to judge
+    map.fire("moveend");
+    map.fire("movestart");
+    frames(4, 600); // now enough, and a flight of few frames as well
+    map.fire("moveend");
+    expect(verdict()).toBeNull();
+  });
+
   it("judges a move that was under way before it listened", () => {
-    frames(12, 180);
+    frames(20, 180);
     map.fire("moveend");
     expect(verdict()).toContain("slow");
   });
