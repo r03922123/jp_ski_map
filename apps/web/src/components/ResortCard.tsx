@@ -30,6 +30,7 @@ import {
   reportedHeight,
 } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
+import { trailMaps } from "@/lib/trail-maps";
 import { useNow } from "@/lib/use-now";
 
 /**
@@ -88,6 +89,7 @@ export function ResortCard({
   focusOnOpen?: boolean;
 }) {
   const { locale, t } = useI18n();
+  const trailMap = resortId ? trailMaps[resortId] : undefined;
   const host = new URL(website).hostname.replace(/^www\./, "");
 
   const baseM = stats?.baseElevationM ?? summary?.lowM ?? null;
@@ -358,6 +360,19 @@ export function ResortCard({
                 <p className="m-0 text-sm text-muted-foreground">
                   {failed ? t.failedRunsLifts : t.loadingRunsLifts}
                 </p>
+              )}
+              {trailMap && (
+                <a
+                  href={trailMap}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-trail-map
+                  className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-primary underline underline-offset-2"
+                >
+                  {locale === "ja"
+                    ? "公式ゲレンデマップ ↗"
+                    : "Official trail map ↗"}
+                </a>
               )}
               {liveCamerasCount > 0 && onOpenCam && (
                 <button

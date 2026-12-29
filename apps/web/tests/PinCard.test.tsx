@@ -116,3 +116,19 @@ describe("PinCard", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+it("labels the straight distance from the trip start without inventing a height", () => {
+  render(
+    <PinCard
+      coord={AT}
+      origin={{ lat: AT.lat - 0.01, lng: AT.lng }}
+      name={null}
+      onStart={() => {}}
+      onClose={() => {}}
+    />,
+  );
+  expect(screen.getByText(/Straight line from start/)).toHaveTextContent(
+    "1.1 km",
+  );
+  expect(screen.getByText(/Copernicus/)).toHaveTextContent("—");
+});

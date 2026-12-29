@@ -14,6 +14,7 @@ import {
 import { formatDuration } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { shortResortName } from "@/lib/resort-name";
+import { useSaved } from "@/lib/saved-places";
 import { headlineNewSnow, useResortSnow } from "@/lib/snow-contract";
 import { isStale, isToday, timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
@@ -37,7 +38,7 @@ const shut = (closed: Set<string>, id: string, snow: ResortSnow | undefined) =>
 
 /**
  * Where to ski today, in the facts that settle it (SPEC-hakuba-table T9): new snow, the depth
- * on the resort's own label, its lifts, and the ride there. Deepest first, the shut ones last.
+ * on the resort's own label, its lifts, and the ride there. Starred resorts first. Within each group, deepest first and shut ones last.
  */
 export function SnowToday({
   resorts,
@@ -60,10 +61,18 @@ export function SnowToday({
       ?.resorts.filter((w) => w.isOpen === false)
       .map((w) => w.resortId),
   );
+  const starred = new Set(
+    useSaved()
+      .places.filter((p) => p.kind === "resort" && p.lists.includes("starred"))
+      .map((p) => p.id),
+  );
   const depth = (r: Resort) => byResort.get(r.id)?.reportedDepthCm ?? -1;
   const last = (r: Resort) => Number(shut(closed, r.id, byResort.get(r.id)));
   const rows = [...resorts].sort(
-    (a, b) => last(a) - last(b) || depth(b) - depth(a),
+    (a, b) =>
+      Number(starred.has(b.id)) - Number(starred.has(a.id)) ||
+      last(a) - last(b) ||
+      depth(b) - depth(a),
   );
   const snows = resorts.flatMap((r) => byResort.get(r.id) ?? []);
   const newSnowName = useNewSnowName();
@@ -131,6 +140,15 @@ export function SnowToday({
                         last(r) && "text-mute",
                       )}
                     >
+                      {starred.has(r.id) && (
+                        <span
+                          data-starred-resort
+                          aria-label={t.listNames.starred}
+                          role="img"
+                        >
+                          ★{" "}
+                        </span>
+                      )}
                       {shortResortName(r.name, locale)}
                     </span>
                     {closed.has(r.id) && (

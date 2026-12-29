@@ -164,3 +164,37 @@ export function pick(
   }
   return null;
 }
+
+/** One native-resolution Copernicus GLO-30 pixel, independent of map zoom or exaggeration. */
+export async function pinHeight(lng: number, lat: number, signal: AbortSignal) {
+  const [u, v] = inBlock(lng, lat);
+  if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) return null;
+  const [mx, my] = mercator(lng, lat);
+  const x = mx * 2 ** 12,
+    y = my * 2 ** 12;
+  const data = await loadTile(
+    `${DEM}/12/${Math.floor(x)}/${Math.floor(y)}`,
+    signal,
+  );
+  const image = await createImageBitmap(new Blob([data]), {
+    colorSpaceConversion: "none",
+    premultiplyAlpha: "none",
+  });
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = TILE;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx || !readsTrue(ctx)) return null;
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.drawImage(image, 0, 0);
+    const [r, g, b, a] = ctx.getImageData(
+      Math.floor((x % 1) * TILE),
+      Math.floor((y % 1) * TILE),
+      1,
+      1,
+    ).data;
+    return a === 255 && r >= 128 ? Math.round(metres(r, g, b)) : null;
+  } finally {
+    image.close();
+  }
+}

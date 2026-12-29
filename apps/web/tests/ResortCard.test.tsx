@@ -221,6 +221,14 @@ describe("ResortCard", () => {
     );
   });
 
+  it("links to the resort’s own trail guide", () => {
+    const root = page({ resortId: "happo-one" });
+    expect(root.querySelector("[data-trail-map]")).toHaveAttribute(
+      "href",
+      "https://www.happo-one.jp/en/gelande/",
+    );
+  });
+
   it("leads with the depth its map label shows and the summit's temperature, each over its own source", () => {
     const root = page({ full: false, onDirections: () => {} });
     expect(text(root, "[data-snow-depth]")).toBe(
