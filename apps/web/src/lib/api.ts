@@ -242,7 +242,9 @@ export const japanForecastQuery = (resortId: string) =>
       ),
     staleTime: 10 * 60_000,
     refetchInterval: ({ state }) =>
-      state.data?.waiting && state.dataUpdateCount < 5 ? WAIT_MS : false,
+      state.data?.waiting && state.dataUpdateCount + state.errorUpdateCount < 5
+        ? WAIT_MS
+        : false,
     retry: 1,
   });
 
