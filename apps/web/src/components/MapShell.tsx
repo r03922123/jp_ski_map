@@ -523,6 +523,8 @@ export function MapShell() {
   });
   /** the resort elsewhere whose block couldn't be loaded for the table */
   const [noTable, setNoTable] = useState<string | null>(null);
+  // its card has said so: the reason goes with that card
+  const [toldNoTable, setToldNoTable] = useState(false);
   const showJapanTable = () => {
     setNoTable(null);
     if (tableLook === "slow" || tableLook === "flat") setTableLook("full");
@@ -741,10 +743,16 @@ export function MapShell() {
         ? null
         : knownJapan(japanArea)))
     : null;
+  // no card takes another's place
+  const sayNoTable = (id: string) => {
+    if (card.onMap) return;
+    setSavedOpen(false);
+    card.openJapan(id);
+  };
   if (linkRead && wantedJapan !== japanArea) {
     // the device turned out too slow for the table: the card says so, also if it was closed
-    if (japanArea && mapView === "table" && tableLook === "slow" && !card.onMap)
-      card.openJapan(japanArea);
+    if (japanArea && mapView === "table" && tableLook === "slow")
+      sayNoTable(japanArea);
     setJapanArea(wantedJapan);
   }
   const { table: japanTable, failed: noGround } = useJapanTable({
@@ -760,9 +768,13 @@ export function MapShell() {
   if (japanArea && noGround) {
     toFlatMap();
     setNoTable(japanArea);
-    if (!card.onMap) card.openJapan(japanArea);
-  } else if (noTable && (japanTable?.id === noTable || cardJapan !== noTable)) {
-    setNoTable(null); // it did open since, or the card that said it is gone
+    setToldNoTable(false);
+    sayNoTable(japanArea);
+  } else if (noTable) {
+    const open = cardJapan === noTable;
+    // it did open since, or the card that said it is gone
+    if (japanTable?.id === noTable || (toldNoTable && !open)) setNoTable(null);
+    else if (open && !toldNoTable) setToldNoTable(true);
   }
   // also when a slow device has the flat map in the table's place: the link says which it is
   if (mapView === "table" && noBlock(cardJapan)) toFlatMap();

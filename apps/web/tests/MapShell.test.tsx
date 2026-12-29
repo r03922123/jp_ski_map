@@ -2147,9 +2147,30 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     await card();
     fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(onMap()).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Saved places" }));
     await act(async () => fail(new Error("404")));
     expect(await card()).toHaveTextContent("didn't open");
+    expect(screen.queryByRole("region", { name: "Saved" })).toBeNull();
     expect(map().table).toBe(false);
+  });
+
+  it("keeps the reason for the resort's card while another card is open", async () => {
+    let fail = (_: Error) => {};
+    ground.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    renderShell("?view=table&jp=niseko-united");
+    await card();
+    act(() => map().onDropPin?.({ lat: 42.9, lng: 140.7 }, null));
+    await act(async () => fail(new Error("404")));
+    await waitFor(() => expect(map().table).toBe(false));
+    expect(onMap()?.kind).toBe("pin");
+    const asked = ground.mock.calls.length;
+    act(() => map().onChooseDot?.("jp:niseko-united"));
+    expect(await card()).toHaveTextContent("didn't open");
+    expect(ground.mock.calls.length).toBe(asked);
   });
 
   it("opens the card to say that the device turned out too slow", async () => {
