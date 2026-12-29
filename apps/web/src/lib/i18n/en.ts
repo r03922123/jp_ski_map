@@ -143,8 +143,12 @@ export const en = {
   snowWhen: "When",
   mostSnow: "Most snow",
   forecastFor: (day: string) => `Snow forecast for ${day}`,
-  snowAheadNote: (part: "whole" | "daytime", several: boolean) =>
-    `${part === "whole" ? "Night and day together" : "Today's daytime only"}, ${several ? "lowest to highest forecast. The colour is the middle." : "from the one forecast that covers all of it."}`,
+  snowAheadNote: (
+    part: "whole" | "daytime",
+    several: boolean,
+    since: string | null,
+  ) =>
+    `${part === "whole" ? "Night and day together" : "Today's daytime only"}${since ? ` (the part under way from ${since})` : ""}, ${several ? "lowest to highest forecast. The colour is the middle." : "from the one forecast that covers all of it."}`,
   liftLight: {
     all: "All",
     some: "Some",
@@ -364,6 +368,7 @@ export const en = {
   skiDayOf: (day: string) => `Snowfall forecast, ${day}`,
   overnight: "Overnight",
   daytime: "Daytime",
+  allOfPart: (part: string, hours: string) => `${part}, all of ${hours}`,
   hourByHour: "Hour by hour",
   atTheSummit: "At the summit",
   flags: {

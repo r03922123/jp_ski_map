@@ -2012,6 +2012,7 @@ export interface components {
             asOf: string | null;
             /** Estimates */
             estimates: components["schemas"]["SnowEstimate"][];
+            ahead?: components["schemas"]["SnowAhead"] | null;
         };
         /** SkiLine */
         SkiLine: {
@@ -2069,6 +2070,20 @@ export interface components {
             features: components["schemas"]["SkiLine"][];
         };
         /**
+         * SnowAhead
+         * @description The hours of a segment under way that are still to come, the current one included: the ones
+         *     the hourly strip shows.
+         */
+        SnowAhead: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Estimates */
+            estimates: components["schemas"]["SnowEstimate"][];
+        };
+        /**
          * SnowDepth
          * @description One source at a time. "reported": `reported` holds the resort's figure and base and
          *     summit are None, because no page says which of the two it is. "model": the reverse.
@@ -2097,7 +2112,7 @@ export interface components {
         };
         /**
          * SnowEstimate
-         * @description One provider's snowfall for a whole segment.
+         * @description One provider's snowfall for every hour of a segment, or of what is ahead of it.
          */
         SnowEstimate: {
             /** Source */

@@ -7,6 +7,7 @@ import pytest
 from hakuba_api.common import Coord
 from hakuba_api.japan.catalog import resorts_by_id
 from hakuba_api.japan.refresh import (
+    CLOSED,
     PREFECTURE_FIXES,
     WEBSITE_FIXES,
     build,
@@ -192,19 +193,33 @@ def test_the_committed_data_has_the_website_fixes() -> None:
 
 
 def test_a_resort_on_a_border_is_in_the_prefecture_of_its_address() -> None:
-    gokase = "9b17af6c0bf33c23051ab0be73acc4f0274f0ec1"
+    kuriko = "b8707ce6012e2f74b0b83a08604fe24a17e6c842"
     places = [
-        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-43"},
-        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-45"},
+        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-07"},
+        {"iso3166_1Alpha2": "JP", "iso3166_2": "JP-06"},
     ]
-    there = area(gokase, "Gokase", (131.1, 32.6), places=places)
+    there = area(kuriko, "Kuriko", (140.3, 37.9), places=places)
     resorts, lines, _ = build(
         iter([*HAKUBA, there]), iter([]), iter([lift("l1", there)]), [], known={}
     )
-    assert [r.prefecture.code for r in resorts] == ["JP-45"]
-    assert list(lines) == ["JP-45"]
+    assert [r.prefecture.code for r in resorts] == ["JP-06"]
+    assert list(lines) == ["JP-06"]
 
 
 def test_the_committed_data_has_the_prefecture_fixes() -> None:
     got = {r.openskimap_id: r.prefecture.code for r in resorts_by_id().values()}
     assert {i: got[i] for i in PREFECTURE_FIXES} == PREFECTURE_FIXES
+
+
+def test_a_resort_closed_for_good_is_left_out_with_its_lines() -> None:
+    shut, open_ = area(next(iter(CLOSED)), "Shut", (131.1, 32.6)), area("o", "Open", (131.2, 32.6))
+    resorts, lines, _ = build(
+        iter([*HAKUBA, shut, open_]),
+        iter([]),
+        iter([lift("l1", shut), lift("l2", open_)]),
+        [],
+        known={},
+    )
+    assert [r.id for r in resorts] == ["open"]
+    assert [f.properties.id for ls in lines.values() for f in ls.features] == ["l2"]
+    assert not CLOSED.keys() & {r.openskimap_id for r in resorts_by_id().values()}

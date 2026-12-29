@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - **Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.
+- **Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map count only the snow still to come.
 - **"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.
 - **The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.
 - **The slope drawing at resorts served by a ropeway**: Asahidake and Hakkoda Ropeway now have one, and four others show the ropeway's full height.
@@ -68,6 +69,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **This changelog in the app**: at `/changelog`, in English and Japanese, linked from the foot of the layers panel.
 
 ### Changed
+- **Gokase Highland is off the map**: its own site says skiing ended for good on 8 July 2026.
 - **Bear paws on the parchment map**: the footprints that walk a shuttle line or a trip are now a bear's.
 - **The MCP tools keep reports and estimates apart**: every snow figure has its value, source, times and whether it is reported or a model's. An estimate appears only where a report is missing, in a field of its own. `search_place` takes `near`, so "closest to my hotel" starts from the hotel ([SPEC-agent-tools](docs/specs/SPEC-agent-tools.md)).
 - **`/today` says which resorts are closed**, never makes one the Powder Pick, and marks reports over 90 minutes old. Report times now read "Updated", as resorts revise their numbers during the day.
