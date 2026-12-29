@@ -3,8 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
-  "**Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.":
-    "**県境にある12のスキー場**の都道府県を住所に合わせました。軽井沢プリンスホテルは群馬県、五ヶ瀬ハイランドは熊本県になっていました。",
+  '**"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.':
+    "**にわか雪を「雨の見込み」と表示しなくなりました**。気象モデルがにわか雨に含めて数えるため、−15 °Cでも雨と出ることがありました。",
   "**Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.":
     "**白馬以外のスキー場にも詳しいレポート**を用意しました。0 °Cの高さを示す斜面の断面、過去とこれからの新雪、時間ごとの予報に加え、保存と共有もできます。新雪の発表がないため気象モデルの推定値を使い、そう明記しています。",
   "**Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.":
@@ -207,6 +207,8 @@ export const changelogJa: Record<string, string> = {
     "**移動を開くと次のバスがすぐ見えます**：スマートフォンでは、オプションが横にスワイプできる 1 行になりました。",
   "**Change layers on the 3D table with one tap**, without closing the one that is open.":
     "**3D テーブルの表示をワンタップで切り替え**：開いている表示を閉じる必要がなくなりました。",
+  "**Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.":
+    "**県境にある12のスキー場**の都道府県を住所に合わせました。軽井沢プリンスホテルは群馬県、五ヶ瀬ハイランドは熊本県になっていました。",
   "**The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.":
     "**羊皮紙の地図に数字の説明**：拡大・縮小ボタンも、スキー場のカードに隠れなくなりました。",
 };

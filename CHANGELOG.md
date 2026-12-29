@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
-- **Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.
+- **"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.
 - **The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.
 - **Place search** reports an unavailable source when no match can be checked. Local matches still work during an outage.
 - **The morning brief** explains when reports are unavailable and offers a retry. A complete outage no longer looks like too few reports.
@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A trip's total starts when you leave for the bus**, not at the time typed in. A row warns when the walk leaves under three minutes to spare.
 - **The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.
 - **Change layers on the 3D table with one tap**, without closing the one that is open.
+- **Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.
 - **The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.
 - **Tags in the trip lists** are on one row each. "Easiest", which was on all the others, is gone.
 - **The hints in the search, From and To boxes** are back, the stop to get on at is no longer cut, and a line chosen under the parchment brings the map back into view.
