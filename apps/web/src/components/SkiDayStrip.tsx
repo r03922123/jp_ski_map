@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import {
   estimatesOf,
   type SnowEstimate,
+  shownOf,
   snowRange,
 } from "@/lib/snow-estimates";
 
@@ -57,7 +58,7 @@ export function nightShare(night: number | null, day: number | null): number {
 /**
  * One ski day in two segments, last night's snow and the day's, as wide as their snowfall,
  * each from the lowest forecast to the highest, with what each forecast says under them;
- * then its flags. The chip says what the surface is now, from a report.
+ * then its flags. A part under way gives the hours still to come, then all of it in small. The chip says what the surface is now, from a report.
  */
 export function SkiDayStrip({
   day,
@@ -76,13 +77,27 @@ export function SkiDayStrip({
     weekday: "short",
     day: "numeric",
   }).format(new Date(`${day.date}T00:00:00Z`));
+  const night = shownOf(day.overnight);
+  const daytime = shownOf(day.daytime);
   const share = nightShare(
-    middle(snowRange(day.overnight)),
-    middle(snowRange(day.daytime)),
+    middle(snowRange(night)),
+    middle(snowRange(daytime)),
   );
   const segments = [
-    { key: "overnight", label: t.overnight, s: day.overnight, share },
-    { key: "daytime", label: t.daytime, s: day.daytime, share: 1 - share },
+    {
+      key: "overnight",
+      label: t.overnight,
+      s: night,
+      all: day.overnight,
+      share,
+    },
+    {
+      key: "daytime",
+      label: t.daytime,
+      s: daytime,
+      all: day.daytime,
+      share: 1 - share,
+    },
   ] as const;
   const said = segments.map(({ key, label, s }) => ({
     key,
@@ -150,6 +165,24 @@ export function SkiDayStrip({
             </div>
           )),
         )
+      )}
+      {/* of a part under way, what each forecast has for all of it: some fell already */}
+      {segments.flatMap(({ key, label, all }) =>
+        all.ahead
+          ? estimatesOf(all).map((e) => (
+              <div
+                key={`${key} ${e.source}`}
+                data-ski-day-all={key}
+                className="flex gap-1 text-[11px] text-mute"
+              >
+                <span className="whitespace-nowrap tabular-nums">
+                  {t.allOfPart(label, `${hhmm(all.start)}–${hhmm(all.end)}`)}{" "}
+                  {fmtSnow(e.snowCm)} cm:
+                </span>
+                <SourceLabel {...sourceOf(e)} />
+              </div>
+            ))
+          : [],
       )}
       {day.flags.length > 0 && (
         <ul className="m-0 mt-2.5 flex list-none flex-wrap gap-2 p-0">

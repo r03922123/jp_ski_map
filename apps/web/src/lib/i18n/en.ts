@@ -338,6 +338,7 @@ export const en = {
   skiDayOf: (day: string) => `Snowfall forecast, ${day}`,
   overnight: "Overnight",
   daytime: "Daytime",
+  allOfPart: (part: string, hours: string) => `${part}, all of ${hours}`,
   hourByHour: "Hour by hour",
   atTheSummit: "At the summit",
   flags: {

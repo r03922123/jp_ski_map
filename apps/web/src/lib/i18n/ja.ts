@@ -329,6 +329,7 @@ export const ja: Messages = {
   skiDayOf: (day: string) => `${day}の降雪予報`,
   overnight: "夜間",
   daytime: "日中",
+  allOfPart: (part: string, hours: string) => `${part}全体（${hours}）`,
   hourByHour: "1時間ごと",
   atTheSummit: "山頂の予報",
   flags: {
