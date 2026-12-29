@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.":
+    "**トラッキング防止のためにページのキャンバスの読み取り結果を変えるブラウザでも、全国のスキー場の3Dテーブルと羊皮紙の斜面が開きます**。テーブルを開けないときは、スキー場のカードに理由を表示します。",
   "**Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.":
     "**日本全国のスキー場**を地図に追加しました（新たに489か所）。検索と予報に加え、情報源にある場合はコース、リフト、積雪の発表値も表示します。**全国**ボタンで一覧できます。経路とバスは引き続き白馬バレーのみです。",
   "**Low ski hills stand out on their 3D table and parchment map**: their heights are drawn up to three times, and the parchment says so. An indoor slope no longer offers either map.":

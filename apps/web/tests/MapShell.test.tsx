@@ -2110,7 +2110,27 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     ground.mockRejectedValue(new Error("404"));
     renderShell("?view=table&jp=niseko-united");
     await waitFor(() => expect(map().table).toBe(false));
-    expect(await card()).toBeInTheDocument();
+    expect(await card()).toHaveTextContent("The 3D table didn't open");
+    // asked again, and there this time
+    ground.mockResolvedValue({
+      block: blockOf("niseko-united", [140.59, 42.948, 0.1668, -238]),
+      heights: { width: 2, height: 2, m: new Float32Array(4).fill(500) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "See it in 3D" }));
+    await waitFor(() => expect(map().elsewhere?.id).toBe("niseko-united"));
+    expect(await card()).not.toHaveTextContent("didn't open");
+  });
+
+  it("says that the device is too slow for the table it asked for", async () => {
+    act(() => setTableLook("slow"));
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() =>
+      expect(document.querySelector("[data-no-table]")).toHaveTextContent(
+        "too slowly",
+      ),
+    );
+    expect(map().table).toBe(false);
+    act(() => resetTableLookForTests());
   });
 
   it("an indoor slope stays on the flat map, by a link and by the button", async () => {

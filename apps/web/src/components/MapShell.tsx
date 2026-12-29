@@ -516,7 +516,10 @@ export function MapShell() {
     onTable: in3D ? japanArea : null,
     locale,
   });
+  /** the resort elsewhere whose block couldn't be loaded for the table */
+  const [noTable, setNoTable] = useState<string | null>(null);
   const showJapanTable = () => {
+    setNoTable(null);
     if (tableLook === "slow" || tableLook === "flat") setTableLook("full");
     setPickedView(planning ? null : "table");
     setFolded(planning);
@@ -528,6 +531,14 @@ export function MapShell() {
     snowByResort,
     piloting,
     onJapanTable: in3D ? undefined : showJapanTable,
+    whyNoTable: (id) =>
+      in3D
+        ? null
+        : noTable === id
+          ? "failed"
+          : mapView === "table" && tableLook === "slow"
+            ? "slow"
+            : null,
     onResortDirections: (id) => {
       // its page may stand over the same resort's search result
       setExplorePlace(null);
@@ -735,8 +746,11 @@ export function MapShell() {
     locale,
   });
   const toFlatMap = () => setPickedView(planning ? "field" : null);
-  // no file, or no line to load it on
-  if (japanArea && noGround) toFlatMap();
+  // no file, or no line to load it on: its card says so
+  if (japanArea && noGround) {
+    toFlatMap();
+    setNoTable(japanArea);
+  }
   // also when a slow device has the flat map in the table's place: the link says which it is
   if (mapView === "table" && noBlock(cardJapan)) toFlatMap();
   const leaveJapan = () => {

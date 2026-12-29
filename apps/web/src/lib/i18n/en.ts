@@ -104,6 +104,10 @@ export const en = {
   viewField: "Field",
   toTable: "3D table of the valley",
   seeIn3D: "See it in 3D",
+  tableFailed:
+    "The 3D table didn't open: its terrain couldn't be loaded. Check your connection and try again.",
+  tableTooSlow:
+    "This device draws the 3D table too slowly, so you see the flat map.",
   flatMap: "Flat map",
   wholeValley: "Whole valley",
   toField: "Flat field map",
