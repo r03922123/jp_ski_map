@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from hakuba_api.common import MAX_QUERY_CHARS, parse_lat_lng
+from hakuba_api.japan.search import resolve_japan, suggest_with_japan
 from hakuba_api.places.lodging import MAX_BBOX_DEG, Place, lodging_in_bbox
 from hakuba_api.places.photon import search_photon
 from hakuba_api.places.query import (
@@ -39,19 +40,26 @@ def suggest_places(
     near: Annotated[str, Query()] = "36.70,137.86",
     limit: Annotated[int, Query(ge=1, le=20)] = 8,
     category: Category | None = None,
+    japan: bool = False,
 ) -> list[Suggestion]:
     """Search-as-you-type: a pasted Google Maps link, else the local index, else Photon.
 
     `category` (resorts, stops, food, stays, onsen: the UI chips) keeps only that kind of
     place; with an empty `q` it lists the nearest ones to `near`, on foot.
-    `distanceKind` says when a distance is only a straight line."""
+    `distanceKind` says when a distance is only a straight line. `japan` adds the ski resorts
+    outside Hakuba Valley."""
     if not q.strip() and category is None:
         return []
     if is_google_maps_url(q):
         url = resolve_short_link(q) if is_short_link(q) else q
         place = parse_google_maps_url(url) if url else None
         return [from_place(place)] if place else []
-    return suggest(q, parse_lat_lng(near, "near"), limit, category=category, routing=routing)
+    at = parse_lat_lng(near, "near")
+
+    def hakuba(use_photon: bool) -> list[Suggestion]:
+        return suggest(q, at, limit, None, use_photon, category, routing)
+
+    return suggest_with_japan(q, at, limit, category, hakuba) if japan else hakuba(True)
 
 
 @router.get("/resolve", response_model=Suggestion, response_model_by_alias=True)
@@ -61,7 +69,7 @@ def resolve(
 ) -> Suggestion:
     """The place a search result's `id` names, for restoring a route link's place names.
     `at` ('lat,lng', the link's coordinate) lets an OpenStreetMap place resolve too."""
-    place = resolve_place(id, parse_lat_lng(at, "at") if at else None)
+    place = resolve_japan(id) or resolve_place(id, parse_lat_lng(at, "at") if at else None)
     if place is None:
         raise HTTPException(404, "unknown place id")
     return place

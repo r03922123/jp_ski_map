@@ -1,0 +1,155 @@
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+from typing import Any
+
+import httpx
+import pytest
+import respx
+from fastapi.testclient import TestClient
+
+from hakuba_api.common import JST, UpstreamError
+from hakuba_api.japan.snow import SPOT_LIST_URL, parse_spot_list
+from hakuba_api.main import app
+from hakuba_api.snow.openmeteo import HourlySeries, Point
+from hakuba_api.snow.router import get_hourly_fetcher, get_now
+from hakuba_api.snow.ski_day import OPEN_METEO, WEATHERNEWS
+from hakuba_api.snow.weathernews import FCST_V2_URL
+
+api = TestClient(app)
+NOW = datetime(2027, 1, 20, 7, 10, tzinfo=JST)
+NOZAWA = "44807"
+
+
+def row(spotid: str, rank: str, depth: str) -> dict[str, str]:
+    return {"spotid": spotid, "rank_num": rank, "depth": depth, "lat": "36.9", "lon": "138.4"}
+
+
+def series(points: list[Point]) -> list[HourlySeries]:
+    start = NOW.replace(hour=0, minute=0) - timedelta(days=3)
+    times = [start + timedelta(hours=i) for i in range(24 * 7)]
+    return [
+        HourlySeries(
+            times=times,
+            snowfall_cm=[1.0] * len(times),
+            snow_depth_m=[1.0] * len(times),
+            temperature_c=[-float(elevation) / 100] * len(times),
+        )
+        for _, _, elevation in points
+    ]
+
+
+@pytest.fixture(autouse=True)
+def day() -> Iterator[None]:
+    app.dependency_overrides[get_now] = lambda: NOW
+    app.dependency_overrides[get_hourly_fetcher] = lambda: series
+    yield
+    app.dependency_overrides.clear()
+
+
+def nozawa() -> dict[str, Any]:
+    return next(r for r in api.get("/api/japan/resorts").json() if r["id"] == "nozawa-onsen")
+
+
+def test_a_missing_depth_or_status_is_none_never_zero() -> None:
+    rows = parse_spot_list([row("1", "1", "120"), row("2", "5", "999"), row("3", "4", "")])
+    assert [(r.status, r.depth_cm) for r in rows] == [("open", 120), (None, None), ("closed", None)]
+
+
+@pytest.mark.parametrize("data", [[], {"error": 1}, [{"spotid": "1"}], None])
+def test_another_shape_is_refused(data: Any) -> None:
+    with pytest.raises(ValueError, match="spot list"):
+        parse_spot_list(data)
+
+
+@respx.mock
+def test_one_request_serves_the_country_for_the_half_hour() -> None:
+    listed = respx.get(SPOT_LIST_URL).respond(
+        json=[row("31603", "2", "150"), row("31605", "1", "270"), row("1", "1", "10")]
+    )
+    body = api.get("/api/japan/snow")
+    assert api.get("/api/japan/snow").json() == body.json()
+    assert listed.call_count == 1
+    assert body.json() == {
+        "source": "Reported depth (Weathernews)",
+        "asOf": "2027-01-20T07:00:00+09:00",
+        "resorts": [
+            {
+                "resortId": "niseko-united",
+                "spots": [
+                    {"spotId": "31603", "status": "mostly_open", "depthCm": 150},
+                    {"spotId": "31605", "status": "open", "depthCm": 270},
+                ],
+            }
+        ],
+    }
+    assert body.headers["cache-control"] == "public, max-age=0, s-maxage=1200"
+
+
+@respx.mock
+def test_an_outage_is_an_error_and_is_asked_again() -> None:
+    respx.get(SPOT_LIST_URL).mock(
+        side_effect=[httpx.ConnectError("down"), httpx.Response(200, json=[row("1", "1", "1")])]
+    )
+    down = api.get("/api/japan/snow")
+    assert (down.status_code, down.json()["source"]) == (502, "weathernews")
+    assert api.get("/api/japan/snow").status_code == 200
+
+
+def forecast_file() -> dict[str, Any]:
+    hours = [int(NOW.replace(minute=0).timestamp()) + 3600 * i for i in range(72)]
+    srf = [{"tm": t, "AIRTMP": -5, "SNOW": 2, "WNDSPD": 4, "WNDDIR": 4, "WX": 400} for t in hours]
+    return {"top_elev": 1650, "top_fcst": {"srf": srf}, "bottom_fcst": {"srf": srf}}
+
+
+@respx.mock
+def test_forecast_asks_weathernews_first_and_the_model_at_the_resorts_heights() -> None:
+    spot = nozawa()["spots"][0]["id"]
+    respx.get(FCST_V2_URL.format(spot_id=spot)).respond(json=forecast_file())
+    asked: list[Point] = []
+
+    def fetch(points: list[Point]) -> list[HourlySeries]:
+        asked.extend(points)
+        return series(points)
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: fetch
+    got = api.get("/api/japan/resorts/nozawa-onsen/forecast")
+    body = got.json()
+    assert body["hoursSource"] == WEATHERNEWS
+    assert body["days"][1]["overnight"]["source"] == WEATHERNEWS
+    assert body["days"][0]["daytime"]["source"] == OPEN_METEO  # already under way
+    assert [e["source"] for e in body["days"][1]["overnight"]["estimates"]] == [
+        WEATHERNEWS,
+        OPEN_METEO,
+    ]
+    assert [p[2] for p in asked] == [nozawa()["baseElevationM"], nozawa()["topElevationM"]]
+    assert got.headers["cache-control"] == "public, max-age=0, s-maxage=1200"
+
+
+@respx.mock
+def test_forecast_with_one_provider_down_is_kept_a_minute() -> None:
+    spot = nozawa()["spots"][0]["id"]
+    respx.get(FCST_V2_URL.format(spot_id=spot)).respond(500)
+    got = api.get("/api/japan/resorts/nozawa-onsen/forecast")
+    assert got.json()["hoursSource"] == OPEN_METEO
+    assert got.headers["cache-control"] == "public, max-age=0, s-maxage=60"
+
+
+@respx.mock
+def test_forecast_with_every_provider_down_is_an_error() -> None:
+    spot = nozawa()["spots"][0]["id"]
+    respx.get(FCST_V2_URL.format(spot_id=spot)).respond(500)
+
+    def down(_: list[Point]) -> list[HourlySeries]:
+        raise UpstreamError("open-meteo", "down")
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: down
+    assert api.get("/api/japan/resorts/nozawa-onsen/forecast").status_code == 502
+
+
+def test_a_resort_weathernews_does_not_list_has_the_models_forecast() -> None:
+    body = api.get("/api/japan/resorts/mitsumata-area/forecast").json()
+    assert body["hoursSource"] == OPEN_METEO
+
+
+def test_forecast_for_an_unknown_resort_is_404() -> None:
+    assert api.get("/api/japan/resorts/happo-one/forecast").status_code == 404

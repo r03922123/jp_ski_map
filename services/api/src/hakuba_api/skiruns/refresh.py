@@ -7,6 +7,8 @@ never reach OpenSkiMap: the app reads this snapshot. See SPEC-ski-runs.md.
 import json
 import math
 from collections import Counter
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any, Literal
 
 import httpx
@@ -40,12 +42,13 @@ RUN_USES = {"downhill", "snow_park"}  # nordic and connection paths are out (v1)
 
 # The OpenSkiMap answer, only the fields we keep. No defaults: OpenSkiMap warns its format may
 # change, and a missing field must fail the refresh with its name, not write nulls.
-class _AreaProps(BaseModel):
+class AreaProps(BaseModel):
+    id: str
     name: str | None
 
 
-class _Area(BaseModel):
-    properties: _AreaProps
+class Area(BaseModel):
+    properties: AreaProps
 
 
 class _Profile(BaseModel):
@@ -60,7 +63,7 @@ class _RunProps(BaseModel):
     uses: list[str]
     difficulty: Difficulty | None
     elevationProfile: _Profile | None  # noqa: N815
-    skiAreas: list[_Area]  # noqa: N815 (OpenSkiMap's spelling)
+    skiAreas: list[Area]  # noqa: N815 (OpenSkiMap's spelling)
 
 
 class _LiftProps(BaseModel):
@@ -69,7 +72,7 @@ class _LiftProps(BaseModel):
     status: str
     liftType: LiftType  # noqa: N815
     duration: float | None  # seconds, OSM's `duration`
-    skiAreas: list[_Area]  # noqa: N815
+    skiAreas: list[Area]  # noqa: N815
 
 
 class _Feature(BaseModel):
@@ -78,7 +81,7 @@ class _Feature(BaseModel):
 
 
 class _Answer(BaseModel):
-    features: list[_Feature]
+    features: list[dict[str, Any]]
 
 
 def fetch(kind: Kind) -> dict[str, Any]:
@@ -130,7 +133,7 @@ def _stats(geometry: dict[str, Any]) -> dict[str, int | float | None]:
     return stats
 
 
-def _resort(areas: list[_Area]) -> str | None:
+def _resort(areas: list[Area]) -> str | None:
     """The resort of the first ski area: None when there is none or it has no name."""
     name = areas[0].properties.name if areas else None
     if name is None:
@@ -140,52 +143,66 @@ def _resort(areas: list[_Area]) -> str | None:
     return OPENSKIMAP_NAMES[name]
 
 
+def line_of(
+    kind: Kind, feature: dict[str, Any], resort_of: Callable[[list[Area]], str | None]
+) -> SkiLine | None:
+    """One OpenSkiMap run or lift as we keep it; None when it isn't one we draw."""
+    f = _Feature.model_validate(feature)
+    if kind == "run":
+        p = _RunProps.model_validate(f.properties)
+        keep = p.status == "operating" and bool(RUN_USES & set(p.uses))
+        difficulty, lift_type, duration = p.difficulty, None, None
+        e = p.elevationProfile
+        profile = (
+            {"heightsM": [round(h) for h in e.heights], "resolutionM": round(e.resolution, 2)}
+            if e is not None
+            else None
+        )
+    else:
+        p = _LiftProps.model_validate(f.properties)
+        keep = p.status == "operating"
+        difficulty, lift_type = None, p.liftType
+        duration = round(p.duration) if p.duration is not None else None
+        profile = None
+    resort_id = resort_of(p.skiAreas) if keep else None
+    if resort_id is None:
+        return None
+    props = {
+        "id": p.id,
+        "kind": kind,
+        "name": p.name,
+        "difficulty": difficulty,
+        "liftType": lift_type,
+        "resortId": resort_id,
+        **_stats(f.geometry),
+        "durationS": duration,
+        # an area's profile would run along its outline, not down the slope
+        "profile": profile if f.geometry["type"] == "LineString" else None,
+    }
+    geometry = {"type": f.geometry["type"], "coordinates": _round(f.geometry["coordinates"])}
+    return SkiLine.model_validate({"properties": props, "geometry": geometry})
+
+
 def build(runs: dict[str, Any], lifts: dict[str, Any]) -> SkiLines:
     """Trim the two OpenSkiMap answers to the lines we draw."""
-    lines: list[SkiLine] = []
-    for kind, answer in (("run", runs), ("lift", lifts)):
-        for f in _Answer.model_validate(answer).features:
-            if kind == "run":
-                p = _RunProps.model_validate(f.properties)
-                keep = p.status == "operating" and bool(RUN_USES & set(p.uses))
-                difficulty, lift_type, duration = p.difficulty, None, None
-                e = p.elevationProfile
-                profile = (
-                    {
-                        "heightsM": [round(h) for h in e.heights],
-                        "resolutionM": round(e.resolution, 2),
-                    }
-                    if e is not None
-                    else None
-                )
-            else:
-                p = _LiftProps.model_validate(f.properties)
-                keep = p.status == "operating"
-                difficulty, lift_type = None, p.liftType
-                duration = round(p.duration) if p.duration is not None else None
-                profile = None
-            resort_id = _resort(p.skiAreas) if keep else None
-            if resort_id is None:
-                continue
-            props = {
-                "id": p.id,
-                "kind": kind,
-                "name": p.name,
-                "difficulty": difficulty,
-                "liftType": lift_type,
-                "resortId": resort_id,
-                **_stats(f.geometry),
-                "durationS": duration,
-                # an area's profile would run along its outline, not down the slope
-                "profile": profile if f.geometry["type"] == "LineString" else None,
-            }
-            geometry = {
-                "type": f.geometry["type"],
-                "coordinates": _round(f.geometry["coordinates"]),
-            }
-            lines.append(SkiLine.model_validate({"properties": props, "geometry": geometry}))
+    answers: list[tuple[Kind, dict[str, Any]]] = [("run", runs), ("lift", lifts)]
+    lines = [
+        line
+        for kind, answer in answers
+        for f in _Answer.model_validate(answer).features
+        if (line := line_of(kind, f, _resort)) is not None
+    ]
     lines.sort(key=lambda line: (line.properties.kind, line.properties.id))
     return SkiLines(features=lines)
+
+
+def write_lines(path: Path, lines: SkiLines) -> None:
+    """One feature per line of text: a refresh diff shows which runs changed."""
+    rows = [f.model_dump(by_alias=True) for f in lines.features]
+    body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows)
+    path.write_text(
+        '{"type":"FeatureCollection","features":[\n' + body + "\n]}\n", encoding="utf-8"
+    )
 
 
 def main() -> None:
@@ -194,16 +211,11 @@ def main() -> None:
     if errors:
         raise SystemExit("\n".join(errors))
     path = data_dir() / "ski_lines.json"
-    rows = [f.model_dump(by_alias=True) for f in lines.features]
-    # one feature per line: a refresh diff shows which runs changed
-    body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows)
-    path.write_text(
-        '{"type":"FeatureCollection","features":[\n' + body + "\n]}\n", encoding="utf-8"
-    )
+    write_lines(path, lines)
     counts = Counter((f.properties.resort_id, f.properties.kind) for f in lines.features)
     for resort_id in sorted({r for r, _ in counts}):
         print(f"{resort_id}: {counts[resort_id, 'run']} runs, {counts[resort_id, 'lift']} lifts")
-    print(f"wrote {len(rows)} lines to {path}")
+    print(f"wrote {len(lines.features)} lines to {path}")
 
 
 if __name__ == "__main__":

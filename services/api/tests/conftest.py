@@ -5,6 +5,7 @@ from datetime import datetime
 import pytest
 
 from hakuba_api import ratelimit
+from hakuba_api.japan import snow as japan_snow
 from hakuba_api.snow import router as snow_router
 from hakuba_api.snow.reported import ReportedSnow
 from hakuba_api.snow.router import clear_cache
@@ -23,8 +24,10 @@ def fresh_snow_cache() -> Iterator[None]:
     """Snow answers, the last good report and a remembered failure outlive a request, and are
     keyed by the fetcher's id, which a later test's fetcher can reuse: start every test clean."""
     clear_cache()
+    japan_snow.clear_cache()
     yield
     clear_cache()
+    japan_snow.clear_cache()
 
 
 @pytest.fixture(autouse=True)

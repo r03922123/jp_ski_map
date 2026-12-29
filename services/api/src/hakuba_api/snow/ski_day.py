@@ -107,7 +107,7 @@ class HourForecast(ApiModel):
     snow_cm: float | None  # in the hour that starts at `at`
     wind_ms: float | None
     weather_code: int | None  # Weathernews'
-    sun: Sun  # halfway through the hour, over the valley; computed, not a forecast
+    sun: Sun  # halfway through the hour, over the resort; computed, not a forecast
 
 
 class ProfileHour(ApiModel):
@@ -261,7 +261,12 @@ def _ski_day(providers: list[Hours], day: date, now: datetime) -> SkiDay:
     )
 
 
-def build_ski_days(resort_id: str, providers: list[Hours], now: datetime) -> ResortSkiDays:
+def build_ski_days(
+    resort_id: str,
+    providers: list[Hours],
+    now: datetime,
+    sun_over: tuple[float, float] = VALLEY,
+) -> ResortSkiDays:
     """`providers` in order of preference."""
     hour = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
     first = ski_day_of(now)
@@ -289,7 +294,7 @@ def build_ski_days(resort_id: str, providers: list[Hours], now: datetime) -> Res
                 snow_cm=strip.snow_cm.get(h),
                 wind_ms=strip.wind_ms.get(h),
                 weather_code=strip.weather.get(h),
-                sun=sun_at(h + HOUR / 2, *VALLEY),
+                sun=sun_at(h + HOUR / 2, *sun_over),
             )
             for h in _hours(hour, hour + HOUR * STRIP_HOURS)
         ]

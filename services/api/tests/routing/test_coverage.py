@@ -30,6 +30,8 @@ def test_every_place_in_data_is_inside_the_tile_bbox_with_margin() -> None:
     outside: list[str] = []
     count = 0
     for path in sorted(data_dir().rglob("*.json")):
+        if path.name == "japan_resorts.json":
+            continue  # no trip can be planned to them (SPEC-japan-resorts)
         for lat, lng in coords(json.loads(path.read_text())):
             count += 1
             dlng = MARGIN_KM / (111.0 * math.cos(math.radians(lat)))
