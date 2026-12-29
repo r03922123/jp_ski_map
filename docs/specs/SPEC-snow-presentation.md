@@ -126,6 +126,7 @@ a guide when there is precipitation.
 `/api/snow/ski-days` can include a separate `profileForecast` with its own Open-Meteo model
 source, asOf and 24 hours. Use the access point's freezing_level_height at the start of the hour.
 Show "Rain likely" with the first remaining hour for which the lower point has positive modelled
-rain or showers. Those two amounts are stamped at the end of the hour. Temperature alone never
+rain or showers. Those two amounts are stamped at the end of the hour. An hour that starts and ends
+below 0 °C there has no rain: the model counts snow showers among its showers. Temperature alone never
 triggers this flag. The extra fields travel with the existing batch and leave Weathernews priority,
 resort reports and snow totals unchanged.

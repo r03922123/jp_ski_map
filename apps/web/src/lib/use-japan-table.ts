@@ -199,10 +199,10 @@ export function useJapanTable({
       })),
     [here],
   );
-  const hour = forecast?.hours.find((h) => {
-    const at = Date.parse(h.at);
-    return at <= now.getTime() && now.getTime() < at + 3_600_000;
-  });
+  // its first hour that isn't over: this page's clock can be a little behind the forecast's
+  const hour = forecast?.hours.find(
+    (h) => now.getTime() < Date.parse(h.at) + 3_600_000,
+  );
   const record = useMemo(
     () => (resort ? snowRecord(resort, snow, forecast, hour ?? null) : null),
     [resort, snow, forecast, hour],

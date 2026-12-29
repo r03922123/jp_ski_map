@@ -16,23 +16,16 @@ vi.mock("@/lib/block", async (original) => ({
     }),
   }),
 }));
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
-
-it("has the temperature and the wind of the same hour, on a page open since an earlier one", async () => {
-  vi.useFakeTimers({
-    now: new Date("2026-12-29T21:10:00+09:00"),
-    toFake: ["Date"],
-  });
-  const [first] = japanForecast.hours;
-  const later = {
-    ...first,
-    at: "2026-12-29T21:00:00+09:00",
-    tempC: -16,
-    windMs: 9,
-  };
+const [first] = japanForecast.hours;
+const later = {
+  ...first,
+  at: "2026-12-29T21:00:00+09:00",
+  tempC: -16,
+  windMs: 9,
+};
+/** The table at a time of the page's clock, with the forecast from 20:00. */
+function tableAt(now: string) {
+  vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
@@ -40,7 +33,7 @@ it("has the temperature and the wind of the same hour, on a page open since an e
     ),
   );
   const client = new QueryClient();
-  const { result } = renderHook(
+  return renderHook(
     () =>
       useJapanTable({
         id: niseko.id,
@@ -55,7 +48,15 @@ it("has the temperature and the wind of the same hour, on a page open since an e
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       ),
     },
-  );
+  ).result;
+}
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("has the temperature and the wind of the same hour, on a page open since an earlier one", async () => {
+  const result = tableAt("2026-12-29T21:10:00+09:00");
   await waitFor(() =>
     expect(result.current.table?.weather[0]?.windSpeedMs).toBe(9),
   );
@@ -66,4 +67,20 @@ it("has the temperature and the wind of the same hour, on a page open since an e
     baseTempC: null,
     windDirDeg: null,
   });
+});
+
+it("has the forecast's first hour while the page's clock is behind it", async () => {
+  const result = tableAt("2026-12-29T19:59:20+09:00");
+  await waitFor(() => expect(result.current.table?.waiting).toBe(false));
+  expect(result.current.table?.record.temperatureC).toBe(-13);
+  expect(result.current.table?.weather[0]).toMatchObject({
+    windSpeedMs: 5,
+    windDirDeg: 270,
+  });
+});
+
+it("has no temperature once the forecast's hours are over", async () => {
+  const result = tableAt("2026-12-30T09:00:00+09:00");
+  await waitFor(() => expect(result.current.table?.waiting).toBe(false));
+  expect(result.current.table?.record.temperatureC).toBeNull();
 });
