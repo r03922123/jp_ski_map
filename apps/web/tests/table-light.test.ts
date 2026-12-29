@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOCK, tooSlow } from "@/lib/table";
+import { BLOCK, strikes } from "@/lib/table";
 import {
   type Heights,
   heightAt,
@@ -55,7 +55,7 @@ describe("pace", () => {
     const first = [...Array(30).keys()].find(
       (n) => levels(frames(n, ms)).length,
     );
-    expect(tooSlow(frames((out ?? 99) - (first ?? 0) - 1, ms))).toBeNull();
+    expect(strikes(frames((out ?? 99) - (first ?? 0) - 1, ms))).toBeNull();
   });
 });
 
