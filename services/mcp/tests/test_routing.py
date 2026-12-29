@@ -22,7 +22,6 @@ from hakuba_mcp.routing import classify
 from hakuba_mcp.server import mcp
 
 CASES: list[dict[str, Any]] = json.loads(route_eval.CASES.read_text(encoding="utf-8"))
-DEV: list[dict[str, Any]] = json.loads(route_eval.DEV.read_text(encoding="utf-8"))
 SNOW_Q = "How deep is the snow at Goryu right now?"
 BUS_Q = "When is the next bus from Hakuba Alps Hotel to Tsugaike?"
 INN = {
@@ -34,12 +33,10 @@ INN = {
 DONE = msg([{"type": "text", "text": "80 cm.", "citations": None}])
 
 
-def test_the_classifier_fixes_no_wrong_path() -> None:
-    found = {c["id"]: route_eval.judge(c, classify(c["question"])) for c in CASES}
-    assert "error" not in found.values()
-    assert [route_eval.judge_dev(q, classify(q["question"])) for q in DEV].count("error") == 0
-    # `passes` says which cases were right; one that was must stay so
-    assert {c["id"] for c in CASES if c["passes"]} == {i for i, b in found.items() if b == "right"}
+def test_a_dev_route_requires_the_named_tools() -> None:
+    case = {"required": ["search_place", "next_buses"]}
+    assert route_eval.judge_dev(case, routing.OPEN) == "abstain"
+    assert route_eval.judge_dev(case, routing.Route("next_bus", ("next_buses",))) == "error"
 
 
 def test_three_buckets_and_a_penalised_score() -> None:
@@ -240,3 +237,11 @@ def test_mlflow_finds_a_session_by_its_id(tmp_path: Path, monkeypatch: pytest.Mo
     finally:
         mlflow.set_tracking_uri(before)
     assert [(i, s["tool"]) for i, s in found.items()] == [(1, "search_place"), (2, "route")]
+
+
+def test_router_gate_does_not_reward_abstaining_on_everything() -> None:
+    right: list[route_eval.Bucket] = ["right"]
+    abstain: list[route_eval.Bucket] = ["abstain"]
+    assert route_eval.passes(right * 48, right * 27 + abstain * 73)
+    assert not route_eval.passes(right * 48, abstain * 100)
+    assert not route_eval.passes(right * 48, right * 99 + ["error"])

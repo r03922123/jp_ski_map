@@ -6,7 +6,6 @@ import run_eval
 from run_eval import load_questions
 
 DEV = load_questions(run_eval.HERE / "trip_questions.json")
-HELDOUT = load_questions(ch.HELDOUT)
 
 
 def q(text: str, scenario: list[str] | None = None) -> dict[str, Any]:
@@ -71,13 +70,7 @@ def test_every_dated_dev_scenario_matches_a_dev_question() -> None:
             assert any(when in d["question"] for d in DEV), when
 
 
-def test_the_checked_in_set_is_well_formed_and_does_not_leak() -> None:
-    assert ch.problems(HELDOUT, DEV) == []
-
-
-def test_the_set_covers_every_tool_language_and_declined_questions() -> None:
-    tools = {t for h in HELDOUT for group in [h["required"], *h.get("any_of", [])] for t in group}
-    assert tools == set(ch.TOOLS)
-    assert {h["lang"] for h in HELDOUT} == {"en", "ja", "zh-TW", "zh-CN"}
-    declined = sum(h["capability"] == "decline" for h in HELDOUT) / len(HELDOUT)
-    assert 0.2 <= declined <= 0.35
+def test_a_missing_reference_fails_validation() -> None:
+    case: dict[str, Any] = dict.fromkeys(ch.FIELDS, None)
+    case.update(id="a", question="Example", required=["route"], reference=[])
+    assert ch.problems([case], []) == ["a: needs tools but stores no reference call"]

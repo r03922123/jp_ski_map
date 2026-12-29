@@ -110,7 +110,7 @@ def test_the_selection_set_covers_four_kinds_and_real_tools() -> None:
         "contextual": 4,
         "negative": 4,
     }
-    trip = {q["id"] for f in HERE.glob("trip_questions*.json") for q in load_questions(f)}
+    trip = {q["id"] for q in load_questions(HERE / "trip_questions.json")}
     for q in SELECTION:
         named = {*q["required"], *q["optional"], *(t for g in q.get("any_of", []) for t in g)}
         assert named <= TOOL_NAMES and q["id"] not in trip

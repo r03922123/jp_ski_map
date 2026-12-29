@@ -192,6 +192,7 @@ def score(q: dict[str, Any], called: list[str], steps: list[Step] | None = None)
 
 
 def load_questions(path: Path) -> list[dict[str, Any]]:
+    open_if_sealed(path, None)
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -676,6 +677,7 @@ def open_if_sealed(questions: Path, candidate: str | None) -> None:
 def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="also write the markdown report here")
+    parser.add_argument("--expected-cases", type=int, help="require full coverage before grading")
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument(
         "--questions",
@@ -818,6 +820,9 @@ def main() -> None:
     parser, args = parse_args()
     api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
     open_if_sealed(args.questions, args.open_blind)
+    from hakuba_search import blindsets
+
+    blindsets.protect()
 
     # 1. Questions, and what an agent did with each: a live run, or one saved earlier.
     questions = load_questions(args.questions)
@@ -825,9 +830,13 @@ def main() -> None:
         questions = [q for q in questions if q["id"] in args.only.split(",")]
     if args.ablate:
         questions = [a for q in questions if (a := ablated_question(q, args.ablate))]
+    by_id: dict[str, Outcome] = {}
     if args.grade_only:
         by_id = {o.id: o for o in load_trajectories(args.grade_only)}
         questions = [q for q in questions if q["id"] in by_id]
+    if args.expected_cases is not None and len({q["id"] for q in questions}) != args.expected_cases:
+        parser.error(f"expected {args.expected_cases} distinct questions, got {len(questions)}")
+    if args.grade_only:
         outcomes = [by_id[q["id"]] for q in questions]
     else:
         outcomes = run_questions(

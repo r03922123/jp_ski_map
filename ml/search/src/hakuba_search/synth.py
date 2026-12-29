@@ -3,7 +3,7 @@
 Each rule mimics a way people really type a place: dropped or added area words, typos,
 romaji readings, Chinese characters for Japanese words, and stop or resort words. Rules like
 these regenerate test queries word for word ("Goryu ski resort"), so `make_pairs` drops every
-query that equals or nearly copies one in a hand-written eval set (`textsim.near_copies`). Until
+query that equals or nearly copies one in an accessible eval set (`textsim.near_copies`). Until
 2026-12-27 only equal ones were dropped, and 518 of 4,170 training queries were near-copies.
 """
 
@@ -15,6 +15,7 @@ from pathlib import Path
 
 from hakuba_api.places.index import Entry, normalize
 
+from hakuba_search import blindsets
 from hakuba_search.textsim import near_copies
 
 EVALS = Path(__file__).parents[2] / "evals"
@@ -22,12 +23,13 @@ HELD_OUT = (
     EVALS / "hard_queries.json",
     EVALS / "heldout_v2.json",
     EVALS / "eval_dev.json",
-    EVALS / "eval_test_v3.json",
     EVALS / "eval_dev_v4.json",
-    EVALS / "eval_test_v4.json",
-    EVALS / "eval_test_v5.json",
     EVALS / "eval_dev_v5.json",
-    EVALS / "eval_blind_v6.json",
+    *(
+        blindsets.ROOT / s["path"]
+        for s in blindsets.load().values()
+        if s["kind"] == "place-search" and s["state"] == "opened"
+    ),
 )
 
 # Japanese → Chinese (traditional) words and characters a Chinese-speaking visitor would type
@@ -88,7 +90,9 @@ def queries_for(e: Entry, rng: random.Random) -> list[str]:
 
 
 def held_out() -> frozenset[str]:
-    """Normalised queries of every hand-written eval set: never a training or calibration query."""
+    """Normalised queries of accessible hand-written sets: never a training or calibration query."""
+    for path in HELD_OUT:
+        blindsets.refuse_sealed(path)
     return frozenset(
         normalize(c["q"]) for f in HELD_OUT for c in json.loads(f.read_text())["cases"]
     )

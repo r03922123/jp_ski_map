@@ -50,5 +50,7 @@ So do `e2e/table-phone.spec.ts`, the 3D table after its graphics were lost and i
 `e2e/live-cams-phone.spec.ts`: a camera that streams, one that has ended and one that never answers, with a stand-in
 for YouTube's player, and `e2e/parchment-phone.spec.ts`: `/parchment` from the whole valley to one resort and back, by tap
 and by two fingers.
+`e2e/four-maps-phone.spec.ts` (390 × 675) is there for its 120 s a test: it draws the 3D table, and ran out of the 60 s that the
+`flows` jobs give.
 
 The engine is Chromium's. An iPhone runs WebKit, which this check does not cover.
