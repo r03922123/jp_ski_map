@@ -27,6 +27,8 @@ export const changelogJa: Record<string, string> = {
     "**日本全国のスキー場の3D テーブルと羊皮紙の地図**を追加しました。どちらもスキー場のカードから開けます。羊皮紙の地図では、発表された積雪が深いほど濃く描きます。",
   "**The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.":
     "スキー場の読み込み中に一瞬重くなるだけのスマートフォンでは、**3Dの模型がそのまま残ります**。以前は1秒重いだけで、丸一日平らな地図になっていました。",
+  "**The slope drawing at resorts served by a ropeway**: Asahidake and Hakkoda Ropeway now have one, and four others show the ropeway's full height.":
+    "**ロープウェイで滑るスキー場の斜面の断面**を直しました。旭岳と八甲田ロープウェーにも断面が付き、ほかの4か所はロープウェイの高さまで描きます。",
   "**New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.":
     "スキー場の詳細に**日別の新雪量**を追加しました。過去5日間の発表値、今日の値、3日分の予報を区別して表示します。",
   "**Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.":
@@ -77,6 +79,8 @@ export const changelogJa: Record<string, string> = {
     "**スキー場の順位は発表値で決まります。** 新雪や積雪をまだ発表していないスキー場に、モデル推定で順位を付けることをやめました。順位なしで後ろに並びます。予報が混ざっていた API の並び順 `fresh_snow` は削除しました。",
   '**Search finds a resort before its name is finished**, and by its short Japanese name. "gory", "hap", "八方" and "五竜" used to give bus stops and lodges, some without the resort at all.':
     "**スキー場名の入力途中でも、日本語の短い名前でも見つかります。** これまで「gory」「hap」「八方」「五竜」ではバス停や宿ばかりが並び、スキー場が出ないこともありました。",
+  "**A resort's pin on its parchment map** no longer starts under the zoom buttons on a phone.":
+    "**羊皮紙の地図のスキー場の印**が、スマートフォンで拡大ボタンの下に隠れて始まることがなくなりました。",
   '**A span of report times past midnight says both days**: "28 Dec 06:59–29 Dec 02:09", not "28 Dec 06:59–02:09".':
     "**日付をまたぐ発表時刻には両方の日付が付きます。** 「12/28 06:59–12/29 02:09」のように表示します。",
   '**A bus hours away counts down in hours**: "3 h 59 min", not "in 239 min".':

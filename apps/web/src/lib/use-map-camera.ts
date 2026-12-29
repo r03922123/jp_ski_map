@@ -124,7 +124,8 @@ function showValley(
   table = true,
 ) {
   if (!table) {
-    // back from a region on a device that has the flat map
+    // back from a region on a device that has the flat map, or the table just gave way to it:
+    // the room the table left for the panels goes too, or the valley stays beside the middle
     const { clientWidth, clientHeight } = map.getContainer();
     const { longitude, latitude, zoom } = flatValley(clientWidth, clientHeight);
     map.easeTo({
@@ -132,6 +133,7 @@ function showValley(
       zoom,
       pitch: 0,
       bearing: 0,
+      padding: { top: 0, bottom: 0, left: 0, right: 0 },
       duration: prefersReducedMotion() ? 0 : 900,
     });
     return;
