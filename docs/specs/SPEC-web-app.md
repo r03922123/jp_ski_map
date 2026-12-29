@@ -972,3 +972,8 @@ or from the nearest resort access point when no start is set. No location permis
 Today's snow puts resorts in the existing Starred list first, keeping closed and zero-lift
 resorts marked and last within each group. Full resort cards link out to official trail maps.
 No map images or files are copied into the app.
+
+## v1.52: Country scale (2026-12-29, issue #312 R-A)
+
+Below zoom 8, replace the crowded resort labels and camera buttons with one Hakuba Valley
+button. Pressing it returns to the valley view. Resort filters still apply on return.

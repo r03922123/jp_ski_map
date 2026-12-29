@@ -653,7 +653,8 @@ export function SheetMap({
                 visibility: spot ? undefined : "hidden",
                 transform:
                   spot &&
-                  `translate(calc(${SHIFT[spot.side]} + ${spot.dx}px), calc(-50% + ${spot.dy}px))`,
+                  // Clamp the rendered width, including the current depth and font, to the sheet.
+                  `translate(clamp(${6 - p.x}px, calc(${SHIFT[spot.side]} + ${spot.dx}px), calc(${frame.width - p.x - 6}px - 100%)), calc(-50% + ${spot.dy}px))`,
               }}
               onClick={() => onSelect(r.id)}
             >

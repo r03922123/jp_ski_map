@@ -98,3 +98,9 @@ are chosen.
 `apps/web/tests/parchment.test.tsx`, `apps/web/tests/parchment-ink.test.tsx`, `apps/web/tests/parchment-trip.test.tsx` (the
 trip, with fixed API answers), `apps/web/e2e/parchment.spec.ts` (desktop), `apps/web/e2e/parchment-phone.spec.ts` (an emulated
 iPhone, 390 × 844, in CI's own iPhone check) and `pipeline/tests/test_parchment.py`.
+
+### Keeping resort labels on the sheet (issue #312 R-B)
+
+During movement and at rest, keep the rendered resort name and depth at least six pixels
+inside the sheet horizontally. Use the actual label width, which varies by language, font
+and report. The point itself stays at its projected position.
