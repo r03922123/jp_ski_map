@@ -126,6 +126,7 @@ def test_a_trip_leaves_as_late_as_it_can_for_the_same_arrival(api: TestClient) -
     journeys = ask(api, CORTINA, JIGATAKE, "2026-12-29T08:00:00+09:00")["journeys"]
     trip = next(j for j in journeys if [r["routeId"] for r in j["rides"]] == ["v2", "v1"])
     times = [(r["departs"]["at"][11:16], r["arrives"]["at"][11:16]) for r in trip["rides"]]
+    assert [(r["adultJpy"], r["freeWithPass"]) for r in trip["rides"]] == [(1000, True)] * 2
     assert times == [("10:10", "10:50"), ("11:20", "12:28")]
 
 

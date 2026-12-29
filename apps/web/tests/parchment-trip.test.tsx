@@ -67,6 +67,8 @@ function ride(
     lineId: "line-v",
     routeId,
     routeName: routeId,
+    adultJpy: 1000,
+    freeWithPass: true,
     directionId: "south",
     trip: 1,
     walk: walk(),

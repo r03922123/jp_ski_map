@@ -72,6 +72,7 @@ def test_spec_example_happo_bus_terminal_to_hakuba47_on_v2() -> None:
         "09:48",
         "10:16",
     )
+    assert (first.adult_jpy, first.free_with_pass) == (800, True)
     assert first.ride_s == 28 * 60
     assert first.timed is True
     assert first.board_stop_coord == STOPS["stop-happo-bus-terminal"].coord
@@ -246,6 +247,7 @@ def test_night_departures_from_nearest_stops() -> None:
     ).departures
 
     assert [d.departs_at.strftime("%H:%M") for d in departures][:2] == ["17:08", "17:50"]
+    assert (departures[0].adult_jpy, departures[0].free_with_pass) == (800, True)
     assert departures[0].towards == "JR Hakuba Station"
 
 

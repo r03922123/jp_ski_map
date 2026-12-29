@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
+- **Bus fares** show the adult price for each ride and when a pass or transfer applies.
 - **Leave by** shows when to start walking to the first stop on a selected bus trip.
 - **A Hotels switch** in the flat map's layers. Hotel dots start smaller, and bus lines carry a white stripe that no run has.
 - **How to pay for the shuttle** in the bus panel, and a link to the morning brief on the home panel.

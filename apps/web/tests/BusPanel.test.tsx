@@ -543,6 +543,8 @@ describe("BusPanel season copy", () => {
           departures: [
             {
               routeId: "vn",
+              adultJpy: 800,
+              freeWithPass: true,
               boardStopId: "stop-happo-bus-terminal",
               boardStopName: "Hakuba Happo Bus Terminal",
               walkS: 120,
@@ -555,6 +557,7 @@ describe("BusPanel season copy", () => {
     });
 
     expect(screen.getByText("17:08")).toBeInTheDocument();
+    expect(screen.getByText(/Adult ¥800/)).toBeVisible();
     expect(screen.getByText("Expected")).toBeInTheDocument();
   });
 
@@ -962,6 +965,20 @@ describe("BusPanel sort and total time (v1.35)", () => {
     const boards = document.querySelectorAll("[data-board]");
     expect(boards.length).toBeGreaterThan(0);
     for (const board of boards) expect(board).not.toHaveClass("truncate");
+  });
+
+  it("shows the scheduled adult fare, pass eligibility and zero fares separately", () => {
+    const data = structuredClone(fixture as BusResult);
+    const [paid, free, other] = data.resorts[0].options;
+    Object.assign(paid, { adultJpy: 1000, freeWithPass: true });
+    Object.assign(free, { adultJpy: 0, freeWithPass: true });
+    Object.assign(other, { adultJpy: 500, freeWithPass: false });
+    renderPanel({ result: { status: "success", data } });
+    expect(
+      screen.getByText("Adult ¥1,000 · free with an eligible pass"),
+    ).toBeVisible();
+    expect(screen.getByText("Free shuttle")).toBeVisible();
+    expect(screen.getByText("Adult ¥500")).toBeVisible();
   });
 
   it("says how to pay, with the operator's page", () => {

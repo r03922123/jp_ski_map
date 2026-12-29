@@ -555,6 +555,11 @@ export const ja: Messages = {
   timetableNote:
     "時刻は予告なく変更され、満席の場合もあります。早めにお越しください。出典：",
   timetableSource: "Hakuba Valley シャトル時刻表",
+  rideFare: (yen: string) => `大人 ¥${yen}`,
+  rideFree: "無料シャトル",
+  eligiblePass: "・対象のリフト券で無料",
+  transferFare:
+    "V1・V2はオンライン決済から1時間以内なら、決済完了画面または領収書の提示で乗り換えできます。タッチ決済は1乗車のみ有効です。",
   fareNote:
     "Hakuba Valley シャトル（V1・V2）は現金不可です。オンラインまたはタッチ決済で支払うか、対象のリフト券を提示してください。",
   fareSource: "運賃とリフト券",

@@ -30,6 +30,8 @@ class BusOption(ApiModel):
     line_id: str
     route_id: str
     route_name: str
+    adult_jpy: int
+    free_with_pass: bool
     trip: int
     board_stop_id: str
     board_stop_name: str
@@ -83,6 +85,8 @@ class PlaceBusResult(ApiModel):
 
 
 class NightDeparture(ApiModel):
+    adult_jpy: int
+    free_with_pass: bool
     route_id: str
     board_stop_id: str
     board_stop_name: str
@@ -229,6 +233,8 @@ def _facts(run: Run, stops: dict[str, BusStop], board: int, alight: int) -> dict
         "line_id": run.table.line_id,
         "route_id": run.table.route_id,
         "route_name": run.table.name.en,
+        "adult_jpy": run.table.fare.adult_jpy,
+        "free_with_pass": run.table.fare.hv_pass_free,
         "trip": run.trip.n,
         "board_stop_id": boarding.id,
         "board_stop_name": boarding.name.en,
@@ -524,6 +530,8 @@ def night_departures(
             if departs >= at + timedelta(seconds=walks[board]):
                 found.append(
                     NightDeparture(
+                        adult_jpy=t.fare.adult_jpy,
+                        free_with_pass=t.fare.hv_pass_free,
                         route_id=t.route_id,
                         board_stop_id=board,
                         board_stop_name=stops[board].name.en,
