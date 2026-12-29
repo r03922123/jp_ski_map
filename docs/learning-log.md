@@ -2,6 +2,15 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Count the resorts behind the snow reports
+
+- **Count each resort once.** Niseko United has four reporting areas. Counting spots
+  like separate resorts would add three to [nationwide coverage](research/japan-detail-inventory.md).
+- **Keep the daily report together.** A map lists the lifts on a mountain. The day's
+  report may cover fewer. Mixing those totals makes the share running look smaller.
+- **Keep the source's time.** Checking yesterday's bulletin at midnight doesn't make
+  it today's report. If a source gives no update time, say when we checked it.
+
 ## 2026-12-19 · tidy: Let visitors use Hakuba from their own AI chat
 
 - **Give the public service a separate address.** A public timetable needs
