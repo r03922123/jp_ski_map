@@ -240,3 +240,11 @@ def test_mlflow_finds_a_session_by_its_id(tmp_path: Path, monkeypatch: pytest.Mo
     finally:
         mlflow.set_tracking_uri(before)
     assert [(i, s["tool"]) for i, s in found.items()] == [(1, "search_place"), (2, "route")]
+
+
+def test_router_gate_does_not_reward_abstaining_on_everything() -> None:
+    right: list[route_eval.Bucket] = ["right"]
+    abstain: list[route_eval.Bucket] = ["abstain"]
+    assert route_eval.passes(right * 48, right * 27 + abstain * 73)
+    assert not route_eval.passes(right * 48, abstain * 100)
+    assert not route_eval.passes(right * 48, right * 99 + ["error"])

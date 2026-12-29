@@ -65,3 +65,59 @@ dev-web: ## Start Next.js dev server on :3000
 
 gen-api: ## Regenerate TypeScript API types from local FastAPI OpenAPI schema
 	pnpm --dir apps/web gen:api
+
+# Use the same locked project environments as CI. No package installs during replay.
+.PHONY: pipelines pipeline-data pipeline-search pipeline-agent pipeline-timetable \
+	search-gate agent-gate train-search infer-timetable replay-timetable agent-trials live-tests
+pipelines: pipeline-data pipeline-search pipeline-agent pipeline-timetable ## Run all four offline pipelines
+
+pipeline-data:
+	cd services/api && .venv/bin/python -m hakuba_api.validate && .venv/bin/python -m pytest -q -m 'not live'
+	cd pipeline && .venv/bin/python -m pytest -q
+
+pipeline-search:
+	cd ml/search && .venv/bin/python -m pytest -q
+	$(MAKE) search-gate
+
+search-gate:
+	cd ml/search && .venv/bin/python -m hakuba_search.evaluate --offline-gate
+
+pipeline-agent:
+	cd services/mcp && .venv/bin/python -m pytest -q
+	$(MAKE) agent-gate
+
+agent-gate:
+	cd services/mcp && .venv/bin/python evals/route_eval.py --gate
+	cd services/mcp && test -s evals/baselines/main.json && \
+		HAKUBA_ASK_ROUTING=0 MLFLOW_TRACKING_URI="sqlite:///$$PWD/mlflow.db" \
+		.venv/bin/python evals/run_eval.py --grade-only evals/fixtures/ci_trajectories.jsonl \
+		--expected-cases 3 --mlflow-scorers --baseline evals/baselines/main.json
+
+pipeline-timetable:
+	cd ml/timetable_vlm && .venv/bin/python -m pytest -q -rs
+
+# Heavy experiments are separate from the offline default. One model runs at a time.
+train-search:
+	cd ml/search && export HAKUBA_MEILI_URL= HAKUBA_SEMANTIC_URL= && \
+		.venv/bin/python -m hakuba_search.finetune --scratch --out out/e5-candidate && \
+		.venv/bin/python -m hakuba_search.calibrate --model out/e5-candidate --score-out out/dev-score && \
+		.venv/bin/python -m hakuba_search.evaluate --model out/e5-candidate \
+			--min-score "$$(cat out/dev-score)" --cases eval_test_v5.json
+
+infer-timetable replay-timetable:
+	@test -f "$$TIMETABLE_PDF" || { echo "Set TIMETABLE_PDF to the local season PDF"; exit 1; }
+	cd ml/timetable_vlm && .venv/bin/python -m timetable_vlm.cli "$$TIMETABLE_PDF" \
+		$(if $(filter replay-timetable,$@),--offline)
+
+live-tests:
+	@test "$$LIVE" = 1 || { echo "Requires explicit LIVE=1"; exit 1; }
+	cd services/api && .venv/bin/python -m pytest -q -m live
+
+agent-trials:
+	@test "$$LIVE" = 1 || { echo "Requires explicit LIVE=1"; exit 1; }
+	cd services/mcp && set -e && export HAKUBA_ASK_ROUTING=0 && \
+		dir=$$(mktemp -d) && questions=evals/blind/agent_35.json && \
+		for i in 1 2 3; do \
+			.venv/bin/python evals/run_eval.py --questions "$$questions" --expected-cases 35 \
+				--runner claude --workers 1 --mlflow-scorers --save-trajectories "$$dir/$$i.jsonl"; \
+		done && .venv/bin/python evals/trials.py --questions "$$questions" "$$dir"/*.jsonl

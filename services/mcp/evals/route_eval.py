@@ -51,6 +51,15 @@ def line(name: str, found: Sequence[Bucket]) -> str:
     )
 
 
+def passes(found: Sequence[Bucket], dev: Sequence[Bucket]) -> bool:
+    return (
+        len(found) == found.count("right") == 48
+        and len(dev) == 100
+        and dev.count("right") >= 27
+        and "error" not in dev
+    )
+
+
 def main() -> None:
     cases: list[dict[str, Any]] = json.loads(CASES.read_text(encoding="utf-8"))
     dev: list[dict[str, Any]] = json.loads(DEV.read_text(encoding="utf-8"))
@@ -66,6 +75,8 @@ def main() -> None:
     for q, r in on_dev:
         if judge_dev(q, r) == "error":
             print(f"  error: {q['id']} {q['question']} -> {r.intent}, needs {q['required']}")
+    if "--gate" in sys.argv[1:] and not passes(found, dev_found):
+        sys.exit("routing regression or incomplete coverage")
     if "--write" in sys.argv[1:]:
         for c, b in zip(cases, found, strict=True):
             c["passes"] = b == "right"
