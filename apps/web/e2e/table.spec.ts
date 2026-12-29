@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { devOnly } from "./dev-only";
+import { fixDay } from "./fixed-day";
 import { GPU, tableSeen } from "./table-state";
 
 /**
@@ -535,6 +536,7 @@ test.describe("on a computer", () => {
   test("the panel is a small card on the table, all of it a click away", async ({
     page,
   }) => {
+    await fixDay(page); // a morning with buses: after the last one there is no countdown
     await open(page);
     const panel = page.locator("[data-sheet]");
     const height = async () => (await panel.boundingBox())?.height ?? 0;
