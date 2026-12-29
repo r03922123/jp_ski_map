@@ -209,6 +209,8 @@ export const changelogJa: Record<string, string> = {
     "**移動を開くと次のバスがすぐ見えます**：スマートフォンでは、オプションが横にスワイプできる 1 行になりました。",
   "**Change layers on the 3D table with one tap**, without closing the one that is open.":
     "**3D テーブルの表示をワンタップで切り替え**：開いている表示を閉じる必要がなくなりました。",
+  "**Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.":
+    "**県境にある12のスキー場**の都道府県を住所に合わせました。軽井沢プリンスホテルは群馬県、五ヶ瀬ハイランドは熊本県になっていました。",
   "**The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.":
     "**羊皮紙の地図に数字の説明**：拡大・縮小ボタンも、スキー場のカードに隠れなくなりました。",
 };

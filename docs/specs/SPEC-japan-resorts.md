@@ -15,7 +15,7 @@ everything it had. Shuttle buses, trips, the ranking, `/today` and the MCP tools
 `python -m hakuba_api.japan.refresh [folder]` writes both, by hand, once a season (openskidata.org allows one automated
 download a day; it is about 1 GB):
 
-- `data/japan_resorts.json`: 489 resorts in 32 prefectures, outside the ten of Hakuba Valley. A resort is a named
+- `data/japan_resorts.json`: 489 resorts in 33 prefectures, outside the ten of Hakuba Valley. A resort is a named
   OpenSkiMap area marked operating that has a downhill run or a lift on the map, or that Weathernews lists.
 - `data/japan_ski_lines/<JP-xx>.json`: their runs and lifts, by prefecture. The web app loads a prefecture when it is in view.
 
