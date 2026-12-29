@@ -50,6 +50,7 @@ def main() -> None:
     import mlflow
 
     parser = argparse.ArgumentParser()
+    parser.add_argument("--scratch", action="store_true", help="leave the dataset registry alone")
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--lr", type=float, default=2e-5)
@@ -78,7 +79,11 @@ def main() -> None:
     name = Path(args.out).name
     (ROOT / "out").mkdir(exist_ok=True)
     write(ROOT / "out" / f"{name}-pairs.jsonl", triples)
-    dataset = record(f"{name}-pairs", triples, found)
+    from hakuba_search.leakage import digest
+
+    data_hash = (
+        digest(triples) if args.scratch else record(f"{name}-pairs", triples, found)["sha256"]
+    )
     print(f"pairs: train {len(pairs['train'])}, dev {len(pairs['dev'])}")
 
     model = SentenceTransformer(BASE_MODEL, device=device())
@@ -120,8 +125,7 @@ def main() -> None:
     mlflow.set_experiment("place-search-finetune")
     with mlflow.start_run(run_name=Path(args.out).name):
         mlflow.log_params(
-            vars(args)
-            | {"base": BASE_MODEL, "train_pairs": len(triples), "data": dataset["sha256"]}
+            vars(args) | {"base": BASE_MODEL, "train_pairs": len(triples), "data": data_hash}
         )
         mlflow.log_metrics({f"before_{k}": v for k, v in before.items()})
         mlflow.log_metrics({f"after_{k}": v for k, v in after.items()})

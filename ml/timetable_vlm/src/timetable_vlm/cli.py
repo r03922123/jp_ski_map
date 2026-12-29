@@ -11,6 +11,7 @@ from pathlib import Path
 from hakuba_api.bus.models import Timetable, load_stops, load_timetables
 from hakuba_api.catalog import load_resorts
 
+from timetable_vlm.compare import fact_metrics
 from timetable_vlm.consensus import (
     RouteReportItem,
     compare_routes,
@@ -19,6 +20,8 @@ from timetable_vlm.consensus import (
 )
 from timetable_vlm.extractors import QWEN_4B, QWEN_8B, read_timetables
 from timetable_vlm.paths import OUT
+from timetable_vlm.printed import APP_ID
+from timetable_vlm.target import to_target
 
 
 def _valhalla_leg_fn(tiles: Path | None) -> Callable[[str, str], int | None] | None:
@@ -70,12 +73,15 @@ def main() -> None:
         offline=args.offline,
         qwen=QWEN_8B if args.tiebreaker_model else QWEN_4B,
     )
+    if not readings:
+        parser.error("no timetable crops found")
     stops = load_stops()
     resort_ids = {r.id for r in load_resorts()}
     leg_fn = _valhalla_leg_fn(args.tiles)
-    verified_by_route: dict[str, Timetable] = {
-        t.route_id: t for t in load_timetables() if t.season == "2026-27" and t.reviewed
-    }
+    verified_by_route: dict[str, list[Timetable]] = {}
+    for table in load_timetables():
+        if table.season == "2026-27" and table.reviewed:
+            verified_by_route.setdefault(table.route_id, []).append(table)
     report_items: list[RouteReportItem] = []
     summary: list[dict[str, object]] = []
 
@@ -89,7 +95,11 @@ def main() -> None:
             source_file=args.pdf.name,
             leg_seconds=leg_fn,
         )
-        verified = verified_by_route.get(r.route_id)
+        references = verified_by_route.get(APP_ID.get(r.route_id, r.route_id), [])
+        verified = references[-1] if references else None
+        prediction: dict[str, object] = (
+            to_target(cons.timetable) if cons.timetable else {"directions": []}
+        )
         report_items.append(
             RouteReportItem(
                 r.route_id,
@@ -105,6 +115,10 @@ def main() -> None:
             {
                 "route_id": r.route_id,
                 "accepted": cons.accepted,
+                "metrics_by_period": [
+                    {"from": str(t.valid_from), **fact_metrics(prediction, to_target(t))}
+                    for t in references
+                ],
                 "verified_in_repo": verified is not None,
                 "conflicts": len(cons.conflicts),
                 "validator_errors": len(cons.validator_errors),

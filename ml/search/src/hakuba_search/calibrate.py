@@ -6,6 +6,8 @@ the score scale moves when a model is fine-tuned, so each model needs its own.
 """
 
 import argparse
+import math
+from pathlib import Path
 
 import numpy as np
 from hakuba_api.places.suggest import load_index
@@ -32,6 +34,7 @@ def main() -> None:
 
     blindsets.protect()
     parser = argparse.ArgumentParser()
+    parser.add_argument("--score-out", type=Path, help="save a dev threshold for this experiment")
     parser.add_argument("--model", default=BASE_MODEL)
     parser.add_argument("--precision", type=float, default=0.9)
     args = parser.parse_args()
@@ -47,6 +50,10 @@ def main() -> None:
     scores = [float(sims[r, j]) for r, j in enumerate(top)]
     correct = [ids[j] == p.entry_id for j, p in zip(top, dev, strict=True)]
     t = threshold_for(scores, correct, args.precision)
+    if args.score_out:
+        if not math.isfinite(t):
+            parser.error("no dev threshold meets the precision target")
+        args.score_out.write_text(str(t))
     kept = sum(s >= t for s in scores) / len(scores)
     print(f"model={args.model} precision>={args.precision}: min_score={t:.4f} keeps {kept:.0%}")
 

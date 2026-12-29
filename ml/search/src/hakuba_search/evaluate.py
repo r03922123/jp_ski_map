@@ -142,10 +142,18 @@ def run(
     return out
 
 
-def main() -> None:
-    import mlflow
+def passes_v5(result: dict[str, Any]) -> bool:
+    return (
+        result["n"] == 160
+        and result["hit5_count"] >= 92
+        and result.get("absent_n") == result.get("absent_ok") == 40
+    )
 
+
+def main() -> None:
+    blindsets.protect()
     parser = argparse.ArgumentParser()
+    parser.add_argument("--offline-gate", action="store_true")
     parser.add_argument("--model", default=BASE_MODEL)
     parser.add_argument(
         "--reranker",
@@ -157,6 +165,20 @@ def main() -> None:
     parser.add_argument("--modes", default="lexical,semantic,hybrid")
     parser.add_argument("--cases", default="eval_test_v3.json", help="a file in evals/")
     args = parser.parse_args()
+    if args.offline_gate:
+        from unittest.mock import patch
+
+        with patch.dict("os.environ", HAKUBA_MEILI_URL="", HAKUBA_SEMANTIC_URL=""):
+            result = run("lexical", None, 0, EVALS / "eval_test_v5.json")
+        print(
+            f"Lexical hit@5 {result['hit5_count']}/{result['n']} "
+            f"(SE {result['hit5_se']:.4f}), absent {result.get('absent_ok', 0)}/"
+            f"{result.get('absent_n', 0)}"
+        )
+        raise SystemExit(0 if passes_v5(result) else 1)
+
+    import mlflow
+
     cases_file = EVALS / args.cases
     blindsets.refuse_sealed(cases_file)
     entries = load_index()
