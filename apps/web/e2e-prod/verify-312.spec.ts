@@ -12,7 +12,6 @@ for(const url of ["https://jiigatake.com/","https://www.happo-one.jp/gelande/liv
  test.skip(info.project.name==='phone');
  const r=await page.goto(url,{waitUntil:"domcontentloaded",timeout:18000});
  console.log("pub",page.url(),r?.status());
- const body=(await page.locator('body').innerText()).replace(/\s+/g," ");
- console.log("camtext",body.match(/.{0,40}(?:標高|\d\s*[ｍm]\b|カメラ|camera|[東西南北]向).{0,50}/gi)?.join(" | ").slice(0,1200));
- console.log("camlinks",await page.locator('a,iframe').evaluateAll(es=>es.map(e=>e.getAttribute('href')||e.getAttribute('src')).filter(u=>/cam|youtu|live/.test(u||'')).join(" ").slice(0,600)));
+ console.log("feeds",await page.locator("iframe,[data-video-id],[data-src*='youtu'], img[src*='ytimg']").evaluateAll(es=>es.map(e=>[e.getAttribute("src")||e.getAttribute("data-video-id")||e.getAttribute("data-src"),(e.parentElement?.parentElement?.innerText||"").trim().slice(0,65)]).slice(0,10).map(a=>a.join(" ")).join(" | ").replace(/\s+/g,' ')));
+ console.log("ids",(await page.content()).match(/(?:embed\/|videoId.{1,5}|youtu.be\/|watch\?v=|vi\/)[\w-]{11}/g)?.join(" "));
 });
