@@ -366,6 +366,17 @@ function Report({
           <p data-lift-status="unknown" className="mt-3 mb-0 text-sm">
             {resort.spots.length > 0 ? t.liftsNotReported : t.liftsNotListed}
           </p>
+          {resort.website && (
+            <a
+              href={resort.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pm-link"
+            >
+              {t.lookOnOfficialSite} ↗
+              <span className="sr-only"> {t.opensNewTab}</span>
+            </a>
+          )}
         </>
       )}
       {/* a whole page load: the two pages share no state */}

@@ -272,6 +272,11 @@ export function JapanResortCard({
                   ? t.liftsNotReported
                   : t.liftsNotListed}
               </p>
+              {resort.website && (
+                <p className="m-0 text-sm">
+                  <Away href={resort.website}>{t.lookOnOfficialSite}</Away>
+                </p>
+              )}
             </section>
             <SnowHistory
               resortId={record.resortId}
@@ -347,9 +352,6 @@ export function JapanResortCard({
               </dl>
               <p className="m-0 text-xs text-mute">{t.fromOpenSkiMap}</p>
               <p className="m-0 flex flex-wrap gap-x-4 text-sm">
-                {resort.website && (
-                  <Away href={resort.website}>{t.officialSite}</Away>
-                )}
                 <Away href={mapsLink(resort)}>{t.openInGoogleMaps}</Away>
               </p>
             </section>
