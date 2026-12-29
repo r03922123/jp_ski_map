@@ -2,6 +2,17 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Keep redraws from piling up on slow graphics
+
+- **Check when drawing finishes.** Like a printer accepting jobs faster than it
+  prints, the browser can queue frames while the graphics processor falls behind.
+  The table now checks a marker that signals when the work is done.
+- **Let the device catch up.** After 100 milliseconds the table pauses extra
+  redraws. The lighting can lag during a move, so it draws the missed frame afterward.
+- **Report the remaining stalls.** In 14 slow-graphics runs, 11 taps landed,
+  one stalled for 20 seconds and two timed out. The table freezes far less,
+  but the map still draws its own transitions.
+
 ## 2026-12-30 · tidy: Keep terrain heights accurate in tracking-protected browsers
 
 - **Keep heights as numbers.** A browser can change a pixel to prevent tracking.
