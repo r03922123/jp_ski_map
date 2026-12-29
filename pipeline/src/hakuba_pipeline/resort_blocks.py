@@ -300,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", nargs="?", type=Path, help="where the source files are")
     parser.add_argument("--list", action="store_true", help="name the source files and stop")
     parser.add_argument("--only", action="append", help="these resorts alone, no index written")
-    parser.add_argument("--out", type=Path, default=FOLDER)
+    parser.add_argument("--out", type=Path, default=FOLDER, help="only prune the default folder")
     args = parser.parse_args(argv)
     catalogue = data_dir() / "japan_resorts.json"
     resorts: list[Json] = json.loads(catalogue.read_text(encoding="utf-8"))
@@ -321,14 +321,22 @@ def main(argv: list[str] | None = None) -> int:
     blocks = {k: line for k, line, _ in built}
     without = {k for k, _, hill in built if not hill}
     if not args.only:
+        # The index only identifies our files in the default folder. A custom --out
+        # may even be the source folder. Include the old WebP heights during migration.
+        previous: dict[str, Line] = {}
+        if args.out.resolve() == FOLDER.resolve() and INDEX.is_file():
+            previous = json.loads(INDEX.read_text())
         lines = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(blocks.items()))
         INDEX.write_text(f"{{\n{lines}\n}}\n")
         text = catalogue.read_text(encoding="utf-8")
         catalogue.write_text(flagged(text, without), encoding="utf-8")
-        kept = {f"{k}{end}" for k in blocks for end in FILES}
-        for old in args.out.iterdir():
-            if old.name not in kept:
-                old.unlink()
+        if previous:
+            known = {f"{k}{end}" for k in previous for end in (*FILES, ".webp")}
+            kept = {f"{k}{end}" for k in blocks for end in FILES}
+            obsolete = known - kept
+            for old in args.out.iterdir():
+                if old.name in obsolete and not old.is_symlink() and old.is_file():
+                    old.unlink()
     size = sum((args.out / f"{k}{end}").stat().st_size for k in blocks for end in FILES)
     print(f"{len(blocks)} blocks, {size / 1e6:.1f} MB")
     print(f"{sum(len(v) > 4 for v in blocks.values())} low ones lifted")

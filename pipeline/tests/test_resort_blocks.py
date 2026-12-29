@@ -6,6 +6,7 @@ import json
 import struct
 import zlib
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -93,6 +94,34 @@ def test_the_page_reads_the_same_file():
     file = b.encode(np.array([[300.0, 7], [310, 20]]), 0)
     read = base64.b64decode("AgACAHjai/AUYWNiYmAAAAVrAMA=")
     assert unpacked(read).tolist() == unpacked(file).tolist() == [[300, 7], [310, 20]]
+
+
+@pytest.mark.parametrize("custom", [False, True])
+def test_full_rebuild_only_cleans_indexed_terrain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, custom: bool
+):
+    out = tmp_path / ("custom" if custom else "terrain")
+    out.mkdir()
+    monkeypatch.setattr(b, "FOLDER", tmp_path / "terrain")
+    monkeypatch.setattr(b, "INDEX", tmp_path / "index.json")
+    monkeypatch.setattr(b, "data_dir", lambda: tmp_path)
+    b.INDEX.write_text('{"x": [], "gone": []}')
+    (tmp_path / "japan_resorts.json").write_text(json.dumps([{**resort(38, 140), "flags": []}]))
+    keep = {"x.bin", "x-shade.webp", "source.tif", "notes.txt", "other.bin", "other.webp"}
+    obsolete = {"x.webp", "gone.bin", "gone-shade.webp", "gone.webp"}
+    for name in keep | obsolete:
+        (out / name).write_text("original")
+    (out / "archive").mkdir()
+
+    # Stand in for the expensive terrain calculation. Its two outputs are already in place.
+    with patch.object(b, "ProcessPoolExecutor") as pool:
+        pool.return_value.__enter__.return_value.map.return_value = [("x", (1, 2, 3, 4), True)]
+        assert b.main([str(out), "--out", str(out)]) == 0
+
+    assert (out / "archive").is_dir()
+    expected = keep | obsolete if custom else keep
+    assert {p.name for p in out.iterdir() if p.is_file()} == expected
+    assert all((out / name).read_text() == "original" for name in expected)
 
 
 def test_the_index_is_the_catalogues():
