@@ -1,0 +1,50 @@
+name: Daily reported snow
+on:
+  schedule:
+    - cron: "17 4,11 * * *" # 13:17 and 20:17 JST, after the reporting cutoffs
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/snow-daily.yml"]
+
+concurrency: snow-daily
+permissions:
+  contents: write
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Read the previous file if this series has started
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view snow-daily-v1 >/dev/null 2>&1; then
+            gh release download snow-daily-v1 --pattern history.json
+            cp history.json previous.json
+          fi
+      - name: Keep only dated resort readings from the production contract
+        run: uv run --project services/api --locked --no-dev python -m hakuba_api.snow.history "$PWD/history.json"
+      - name: Publish the rolling data file separately from the code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if test -f previous.json; then
+            if ! cmp -s previous.json history.json; then
+              if ! gh release upload snow-daily-v1 history.json --clobber; then
+                cp previous.json history.json
+                gh release upload snow-daily-v1 history.json || true
+                exit 1
+              fi
+            fi
+          else
+            gh release create snow-daily-v1 history.json --target "$GITHUB_SHA" \
+              --prerelease --latest=false --title 'Daily Hakuba snowfall facts' \
+              --notes 'Rolling JST readings reported by resorts on hakubavalley.com. Source timestamps retained. Excluded from project licences. See DATA-LICENSES.md.'
+          fi

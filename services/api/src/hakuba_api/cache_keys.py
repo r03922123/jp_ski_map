@@ -30,6 +30,7 @@ CACHES: dict[str, CacheRule] = {
     "places:gsi": CacheRule("address", "time", DAY, "places", "process"),
     "snow:model": CacheRule("hour, fetcher", "the hour", HOUR, "snow", "process"),
     "snow:reported": CacheRule("half hour", "the half hour", HOUR, "snow", "process"),
+    "snow:history": CacheRule("asset URL", "time", HOUR, "snow", "process"),
     "snow:weather": CacheRule("quarter hour, fetcher", "the quarter", HOUR // 4, "snow", "process"),
     # the CDN and the browser, through Cache-Control; the key is the address
     "http:snow": CacheRule("address", "the half hour's end", HOUR // 2, "snow", "http"),

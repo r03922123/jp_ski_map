@@ -242,6 +242,7 @@ export function useMapCard({
         return (
           resort && (
             <ResortCard
+              resortId={resort.id}
               name={resort.name}
               website={resort.website}
               stats={resort.stats}

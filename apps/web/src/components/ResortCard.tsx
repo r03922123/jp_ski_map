@@ -10,6 +10,7 @@ import { MapCard } from "@/components/MapCard";
 import { estimatedCm, useNewSnowName } from "@/components/NewSnow";
 import { ShareCard } from "@/components/ShareCard";
 import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
+import { SnowHistory } from "@/components/SnowHistory";
 import { SourceLabel } from "@/components/SourceLabel";
 import type {
   ElevationProfile as Profile,
@@ -36,6 +37,7 @@ import { useNow } from "@/lib/use-now";
  * numbers to the slope and goes on with lifts, the ski day, the hours and the resort's facts.
  */
 export function ResortCard({
+  resortId,
   name,
   website,
   stats = null,
@@ -57,6 +59,7 @@ export function ResortCard({
   onClose,
   focusOnOpen,
 }: {
+  resortId?: string;
   name: { en: string; ja: string };
   website: string;
   stats?: Resort["stats"] | null;
@@ -259,6 +262,7 @@ export function ResortCard({
         {full && (
           <>
             <LiftStatusBar lifts={lifts} />
+            <SnowHistory resortId={resortId} snow={snow} days={skiDays} />
             {today ? (
               <SkiDayStrip
                 day={today}

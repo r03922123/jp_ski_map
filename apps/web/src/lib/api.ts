@@ -16,6 +16,8 @@ export type RankedResort = components["schemas"]["RankedResort"];
 export type ResortWeather = components["schemas"]["ResortWeather"];
 /** Snow and temperature per resort: the only definition is the API's. */
 export type ResortSnow = components["schemas"]["ResortSnow"];
+export type DailySnow = components["schemas"]["DailySnow"];
+export const fetchHistory = () => getJson<DailySnow[]>("/api/snow/history");
 export type Brief = components["schemas"]["Brief"];
 export type LiftStatus = components["schemas"]["LiftStatus"];
 export type ElevationProfile = components["schemas"]["ElevationProfile"];

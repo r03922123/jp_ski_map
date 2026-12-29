@@ -98,3 +98,16 @@ On a heavy snow day the site led with the model, and the resorts said otherwise:
 
 ## Open Questions
 - Where a report's measuring point sits (height): the pages don't say.
+
+## Rolling reported snowfall (2026-12-29, issue #312 S2)
+
+The Daily reported snow workflow runs twice daily after the morning cutoffs. It reads production
+`/api/snow/resorts` and publishes a rolling `history.json` asset on the dedicated `snow-daily-v1`
+data prerelease. This uses existing Actions and release storage. No source pages, forecasts or model
+figures enter the file. Keep the most recent reported new snow per resort and JST date for today
+and five days back. Missing days remain missing. A later revision replaces an earlier one, including
+a correction to zero. Failed reads abort before publishing. The manual workflow dispatch retries it.
+
+`GET /api/snow/history` returns only the five preceding JST dates, with resortId, cm, asOf and
+source (hakubavalley). The process caches the asset via the cache registry. On a failed or invalid
+download it returns 502 UPSTREAM_UNAVAILABLE. This history never substitutes for current conditions.
