@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
+import { JAPAN_BOUNDS } from "@/lib/japan";
 import {
   type CameraCommand,
   type CameraMemory,
@@ -291,8 +292,17 @@ function run(
         absolutePadding: true,
         maxZoom: LINE_MAX_ZOOM,
         // the view navigation leaves is tilted
-        ...(table ? stand : { pitch: 0 }),
+        ...(table || move.north ? stand : { pitch: 0 }),
         duration: ms(table ? 1400 : 600),
+      });
+      return;
+    case "japan":
+      map.fitBounds(JAPAN_BOUNDS, {
+        // measured: a phone's sheet of today's snow is higher than a route's
+        padding: cardPaddingOf(map),
+        absolutePadding: true,
+        ...stand,
+        duration: ms(1400),
       });
       return;
     case "follow": {

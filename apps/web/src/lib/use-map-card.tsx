@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { BusStopCard } from "@/components/BusStopCard";
 import { CheckInButton } from "@/components/CheckInButton";
 import { HotelButton } from "@/components/HotelButton";
+import { JapanResortCard } from "@/components/JapanResortCard";
 import { LiveCamCard } from "@/components/LiveCamCard";
 import { type BusStopPick, lineColors } from "@/components/map/BusLinesLayer";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
@@ -16,6 +17,7 @@ import {
   busMapQuery,
   type Coord,
   elevationProfilesQuery,
+  type JapanResort,
   type Resort,
   type ResortWeather,
   skiDaysQuery,
@@ -23,12 +25,14 @@ import {
   type WeatherSnapshot,
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
+import { frameOf } from "@/lib/japan";
 import type { CameraWishes } from "@/lib/map-camera";
 import { spotsOf } from "@/lib/region";
 import { routeBounds } from "@/lib/route-geo";
 import type { PlaceInput } from "@/lib/saved-places";
 import { resortSummary } from "@/lib/ski-stats";
 import type { ResortSnow } from "@/lib/snow-contract";
+import type { useJapan } from "@/lib/use-japan";
 import type { TripPoint } from "@/lib/use-trip";
 
 /**
@@ -45,6 +49,8 @@ export type Picked =
   | { kind: "lines"; lines: SkiLine[] }
   // fromCard: opened from the run or lift card's resort name, which unmounts with it
   | { kind: "resort"; resortId: string; fromCard: boolean }
+  // one outside Hakuba Valley (SPEC-japan-resorts)
+  | { kind: "japan"; resortId: string; fromCard: boolean }
   | { kind: "cam"; resortId: string }
   // a stop on the bus layer (SPEC-bus-schedules v1.5)
   | { kind: "busStop"; stop: BusStopPick };
@@ -58,7 +64,8 @@ export type CardOnMap =
   | { kind: "pin"; at: Coord }
   | { kind: "line"; id: string; ring: Coord | null; frame: SkiFrame | null }
   | { kind: "lines"; frame: null }
-  | { kind: "resort"; id: string; frame: SkiFrame | null };
+  | { kind: "resort"; id: string; frame: SkiFrame | null }
+  | { kind: "japan"; id: string; frame: SkiFrame | null };
 
 type SkiFrame = NonNullable<CameraWishes["ski"]>;
 
@@ -71,7 +78,16 @@ type Shown = { card: Picked; lines: SkiLineFeature[]; onMap: CardOnMap };
  */
 export function shownCard(
   picked: Picked | null,
-  { lines = [], piloting }: { lines?: SkiLineFeature[]; piloting: boolean },
+  {
+    lines = [],
+    japan,
+    piloting,
+  }: {
+    lines?: SkiLineFeature[];
+    /** the resorts outside the valley, once they have loaded */
+    japan?: JapanResort[];
+    piloting: boolean;
+  },
 ): Shown | null {
   if (piloting || !picked) return null;
   if (picked.kind === "pin")
@@ -89,6 +105,27 @@ export function shownCard(
   // nothing to frame before one is picked: the map stays where it was tapped
   if (picked.kind === "lines")
     return { card: picked, lines: [], onMap: { kind: "lines", frame: null } };
+  if (picked.kind === "japan") {
+    const resort = japan?.find((r) => r.id === picked.resortId);
+    // a link may name a resort that isn't in the catalogue
+    if (japan && !resort) return null;
+    return {
+      card: picked,
+      lines: [],
+      onMap: {
+        kind: "japan",
+        id: picked.resortId,
+        // from the catalogue, so that it needn't wait for the lines
+        frame: resort
+          ? {
+              key: `japan:${resort.id}`,
+              bounds: frameOf(resort),
+              north: true,
+            }
+          : null,
+      },
+    };
+  }
   const id = picked.kind === "line" ? picked.line.id : picked.resortId;
   const own = lines.filter((f) =>
     picked.kind === "line"
@@ -141,6 +178,7 @@ export function useMapCard({
   pinCard,
   onResortDirections,
   onBusStop,
+  japan,
 }: {
   resorts: Resort[] | undefined;
   weather?: WeatherSnapshot | null;
@@ -149,10 +187,14 @@ export function useMapCard({
   pinCard: (pin: TripPoint, close: () => void) => ReactNode;
   onBusStop?: (stop: BusStopPick, from: boolean) => void;
   onResortDirections?: (resortId: string) => void;
+  /** the resorts outside the valley, what they report, and the lines loaded so far */
+  japan: Pick<ReturnType<typeof useJapan>, "resorts" | "snow" | "lines">;
 }) {
   const weatherByResort = new Map<string, ResortWeather>(
     weather?.resorts.map((w) => [w.resortId, w]) ?? [],
   );
+  const japanResort = (id: string) => japan.resorts?.find((r) => r.id === id);
+  const isJapan = (id: string) => japanResort(id) !== undefined;
   const [picked, setPicked] = useState<Picked | null>(null);
   // the resort page: half the screen, or all of it (Back returns to the half)
   const [full, setFull] = useState(false);
@@ -166,14 +208,21 @@ export function useMapCard({
   const skiLines = useQuery({
     ...skiLinesQuery,
     enabled:
-      picked !== null && picked.kind !== "pin" && picked.kind !== "busStop",
+      picked !== null &&
+      !["pin", "busStop", "japan"].includes(picked.kind) &&
+      // a line outside the valley is in its own prefecture's list
+      !(picked.kind === "line" && isJapan(picked.line.resortId)),
   });
   const busMap = useQuery({
     ...busMapQuery,
     enabled: picked?.kind === "busStop",
   });
   const shown = shownCard(picked, {
-    lines: skiLines.data?.features,
+    lines:
+      picked?.kind === "line" && isJapan(picked.line.resortId)
+        ? japan.lines
+        : skiLines.data?.features,
+    japan: japan.resorts,
     piloting,
   });
   const close = () => setPicked(null);
@@ -218,11 +267,12 @@ export function useMapCard({
             full={lines[0]}
             focusOnOpen={card.fromCard}
             resortName={
-              resortOf(card.line.resortId)?.name.en ?? card.line.resortId
+              (resortOf(card.line.resortId) ?? japanResort(card.line.resortId))
+                ?.name.en ?? card.line.resortId
             }
             onResort={() =>
               setPicked({
-                kind: "resort",
+                kind: isJapan(card.line.resortId) ? "japan" : "resort",
                 resortId: card.line.resortId,
                 fromCard: true,
               })
@@ -289,6 +339,21 @@ export function useMapCard({
           )
         );
       }
+      case "japan": {
+        const resort = japanResort(card.resortId);
+        return (
+          resort && (
+            <JapanResortCard
+              key={resort.id}
+              resort={resort}
+              snow={japan.snow.data}
+              snowFailed={japan.snow.isError && !japan.snow.data}
+              focusOnOpen={card.fromCard}
+              onClose={close}
+            />
+          )
+        );
+      }
       case "cam": {
         const resort = resortOf(card.resortId);
         return (
@@ -319,6 +384,9 @@ export function useMapCard({
     /** a tapped resort chip's card, which the trip's rules open */
     openResort: (resortId: string, fromCard = false) =>
       setPicked({ kind: "resort", resortId, fromCard }),
+    /** the card of a resort outside the valley */
+    openJapan: (resortId: string, fromCard = false) =>
+      setPicked({ kind: "japan", resortId, fromCard }),
     openCam: (resortId: string) => setPicked({ kind: "cam", resortId }),
     selectBusStop: (stop: BusStopPick) => setPicked({ kind: "busStop", stop }),
     /** a bus stop's card is open (it closes with the bus layer) */

@@ -35,6 +35,8 @@ export type CameraWishes = {
     region?: Region;
     /** one line with its heights, which the tilted table needs to keep it in view */
     spots?: Spot[];
+    /** turn north up: it is far from what the map showed, and maybe from the table */
+    north?: boolean;
   } | null;
   /** A tap is being asked about ("Which one?"): the view stays as it was tapped. */
   hold?: boolean;
@@ -49,6 +51,8 @@ export type CameraWishes = {
   /** The whole valley was asked for (a region or a destination left, the Table button): once
    *  per key, on the flat map too, and before the route's own frame. */
   valley?: { key: string; across?: boolean } | null;
+  /** All Japan was asked for: once per key, on the flat map (SPEC-japan-resorts). */
+  japan?: { key: string } | null;
 };
 
 /** The key each wish was last served for ("" for none). */
@@ -64,6 +68,7 @@ export type CameraMemory = {
   table: boolean;
   home: string;
   valley: string;
+  japan: string;
 };
 
 export const NOTHING_SERVED: CameraMemory = {
@@ -77,6 +82,7 @@ export const NOTHING_SERVED: CameraMemory = {
   table: false,
   home: "",
   valley: "",
+  japan: "",
 };
 
 export type CameraCommand =
@@ -89,16 +95,18 @@ export type CameraCommand =
       bounds: [LngLat, LngLat];
       region?: Region;
       spots?: Spot[];
+      north?: boolean;
     }
   | { kind: "follow"; camera: Camera }
   | { kind: "panorama" }
+  | { kind: "japan" }
   /** stand the map up, or lay it flat, where it is */
   | { kind: "tilt" };
 
 /**
  * The one camera move to make now, and what the camera then remembers. Wishes due at the
- * same time go by rank: follow camera, ski frame, dropped pin, search flight, the valley when
- * it is asked for, lone end, route fit, the table as it opens, a change of tilt. A lower one counts as served, since
+ * same time go by rank: follow camera, ski frame, dropped pin, search flight, the valley or
+ * all Japan when it is asked for, lone end, route fit, the table as it opens, a change of tilt. A lower one counts as served, since
  * MapLibre's next move would replace it.
  */
 export function decideCamera(
@@ -136,6 +144,9 @@ export function decideCamera(
   const valley =
     free && w.valley && w.valley.key !== served.valley ? w.valley : null;
 
+  const japan =
+    free && w.japan && w.japan.key !== served.japan ? w.japan : null;
+
   const command: CameraCommand | null =
     (follow && { kind: "follow", camera: follow.camera }) ||
     (ski && {
@@ -143,10 +154,12 @@ export function decideCamera(
       bounds: ski.bounds,
       ...(ski.region && { region: ski.region }),
       ...(ski.spots && { spots: ski.spots }),
+      ...(ski.north && { north: true }),
     }) ||
     (pin && { kind: "centre", at: pin.at }) ||
     (flyTo && { kind: "fly", at: [flyTo.lng, flyTo.lat] }) ||
     (valley && { kind: "panorama" }) ||
+    (japan && { kind: "japan" }) ||
     (lone && !w.inView(lone.at) && { kind: "centre", at: lone.at }) ||
     (route && !pinReplacedCard && fitRoute(route)) ||
     (home && { kind: "panorama" }) ||
@@ -180,6 +193,7 @@ export function decideCamera(
       table: free || home ? w.table : served.table,
       home: w.home ? (home?.key ?? served.home) : "",
       valley: valley?.key ?? served.valley,
+      japan: japan?.key ?? served.japan,
     },
   };
 }

@@ -25,6 +25,10 @@ import {
   RideLine,
   RideStops,
 } from "@/components/map/BusRide";
+import {
+  JAPAN_HIT_LAYER,
+  JapanResortsLayer,
+} from "@/components/map/JapanResortsLayer";
 import { LiveCamMarkers } from "@/components/map/LiveCamMarkers";
 import { LODGING_LAYER, LodgingLayer } from "@/components/map/LodgingLayer";
 import { ProjectionLayers } from "@/components/map/ProjectionLayers";
@@ -32,6 +36,7 @@ import { ResortMarkers } from "@/components/map/ResortMarkers";
 import { RouteLabels } from "@/components/map/RouteLabels";
 import { SavedMarkers } from "@/components/map/SavedMarkers";
 import {
+  JAPAN_SKI_HIT_LAYER,
   SKI_HIT_LAYER,
   type SkiLine,
   SkiLinesLayer,
@@ -76,6 +81,7 @@ import type { ResortSnow } from "@/lib/snow-contract";
 import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import type { Sun } from "@/lib/table-light/now";
 import { useCompactCredits } from "@/lib/use-compact-credits";
+import type { JapanOnMap } from "@/lib/use-japan";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
@@ -215,6 +221,12 @@ type MapViewProps = {
   region?: Region | null;
   /** how often a region was left for the whole valley */
   valleyAsked?: number;
+  /** the resorts outside the valley, on the flat map (SPEC-japan-resorts) */
+  japan?: JapanOnMap | null;
+  /** how often all Japan was asked for */
+  japanAsked?: number;
+  /** A tap on a resort's dot, by its place id. */
+  onSelectDot?: (id: string) => void;
   /** Nothing is picked: on the table, the camera shows the whole valley. */
   atHome?: boolean;
 };
@@ -353,6 +365,9 @@ function OneMap({
   atHome = false,
   region = null,
   valleyAsked = 0,
+  japan = null,
+  japanAsked = 0,
+  onSelectDot,
   projection = null,
   snowAhead = null,
   projectionNamed = false,
@@ -390,6 +405,7 @@ function OneMap({
     onSelectSkiLine,
     onChooseSkiLine,
     onSelectBusStop,
+    onSelectDot,
   });
 
   // Fit the whole route set once per new search or picked option, clear of the directions
@@ -578,6 +594,7 @@ function OneMap({
         ? { key: `${mapWidth}/${across}`, across }
         : null,
     valley: valleyAsked > 0 ? { key: `${valleyAsked}`, across } : null,
+    japan: japanAsked > 0 ? { key: `${japanAsked}` } : null,
   });
   useTableStage(mapRef, { styleReady, on: table, look: tableLook });
 
@@ -627,6 +644,7 @@ function OneMap({
         SKI_HIT_LAYER,
         // only while drawn: MapLibre complains about a layer that isn't there
         ...(showBusLines ? [BUS_STOP_HIT_LAYER] : []),
+        ...(japan ? [JAPAN_HIT_LAYER, JAPAN_SKI_HIT_LAYER] : []),
       ]}
       onLoad={(e) => {
         // e2e checks what is actually drawn (layer order, rendered stop dots)
@@ -782,6 +800,20 @@ function OneMap({
           }
           regionId={(table && region?.resortId) || null}
         />
+      )}
+      {japan && pinsReady && (
+        <>
+          <SkiLinesLayer
+            japan={japan.lines}
+            visible={showSkiLines}
+            selectedId={card?.kind === "line" ? card.id : null}
+            selectedResortId={card?.kind === "japan" ? card.id : null}
+          />
+          <JapanResortsLayer
+            dots={japan.dots}
+            selectedId={card?.kind === "japan" ? `jp:${card.id}` : null}
+          />
+        </>
       )}
       {pinsReady && styleReady && (
         <ProjectionLayers

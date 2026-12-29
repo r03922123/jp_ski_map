@@ -8,6 +8,7 @@ import {
   LocateFixed,
   Map as MapIcon,
   Mountain,
+  MountainSnow,
   Video,
 } from "lucide-react";
 import {
@@ -93,6 +94,8 @@ export function MapControls({
   onProjection,
   onLook,
   onSwitchView,
+  awayFromHakuba,
+  onJapan,
   locating,
   locateError,
   onLocate,
@@ -109,6 +112,10 @@ export function MapControls({
   onLook: () => void;
   /** the table or the street map */
   onSwitchView: () => void;
+  /** the flat map shows somewhere else: the button leads back */
+  awayFromHakuba: boolean;
+  /** all Japan's resorts, or back to the valley */
+  onJapan: () => void;
   locating: boolean;
   locateError: string | null;
   onLocate: () => void;
@@ -374,6 +381,20 @@ export function MapControls({
             <Mountain size={18} aria-hidden />
           )}
           {in3D ? t.viewField : t.viewTable}
+        </button>
+        <button
+          type="button"
+          data-japan-switch={awayFromHakuba ? "hakuba" : "japan"}
+          aria-label={awayFromHakuba ? t.toHakuba : t.toJapan}
+          onClick={onJapan}
+          className={cn(
+            "surface flex size-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold leading-none text-slate-800",
+            // a small phone's table has its way back in the same row: the flat map has room
+            in3D && "[@media(max-width:399px)_and_(max-height:639px)]:hidden",
+          )}
+        >
+          <MountainSnow size={18} aria-hidden />
+          {awayFromHakuba ? t.viewHakuba : t.viewJapan}
         </button>
         <button
           type="button"

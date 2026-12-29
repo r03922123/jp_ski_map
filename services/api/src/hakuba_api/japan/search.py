@@ -1,4 +1,4 @@
-"""The nationwide resorts in the search box (SPEC-place-search v1.9).
+"""The nationwide resorts in the search box (SPEC-place-search v1.19).
 
 Opt-in: only the map's own box asks for them. The From and To boxes, the MCP tools and the search
 evals keep the Hakuba-only answer, because no trip can be planned to these resorts.

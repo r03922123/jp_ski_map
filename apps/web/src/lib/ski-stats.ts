@@ -63,6 +63,17 @@ const LIFT_TYPES = [
   "railway",
 ];
 
+/** Kilometres by difficulty, as the map's colours group them, easy to hard; empty ones go. */
+export function runBands(kmByDifficulty: Record<string, number>) {
+  return RUN_BANDS.map(([label, difficulty]) => {
+    const colour = runColor(difficulty);
+    const km = Object.entries(kmByDifficulty)
+      .filter(([d]) => runColor(d) === colour)
+      .reduce((sum, [, k]) => sum + k, 0);
+    return { label, colour, km };
+  }).filter((b) => b.km > 0);
+}
+
 /** "Chair lift", "T-bar": a lift type as the card writes it. */
 export const liftName = (liftType: string) => {
   const s = liftType.replaceAll("_", " ");

@@ -31,6 +31,7 @@ import {
 import { resetTableLookForTests, setTableLook } from "@/lib/table";
 import busFixture from "../e2e/fixtures/bus-options-2026-03-20.json";
 import walkFixture from "./fixtures/route-walk.json";
+import { japanSnow, niseko } from "./japan-fixture";
 
 type MapProps = ComponentProps<typeof MapView>;
 // the props MapShell last gave the map: the test reads them and calls its callbacks
@@ -218,6 +219,23 @@ vi.mock("@/lib/api", async (importOriginal) => {
       }),
     ),
     fetchLodging: vi.fn(async () => []),
+    japanResortsQuery: {
+      queryKey: ["japan-resorts"],
+      queryFn: async () => [niseko],
+      staleTime: Number.POSITIVE_INFINITY,
+    },
+    japanSnowQuery: {
+      queryKey: ["japan-snow"],
+      queryFn: async () => japanSnow,
+    },
+    japanLinesQuery: (code: string) => ({
+      queryKey: ["japan-lines", code],
+      queryFn: async () => ({ features: [] }),
+    }),
+    japanForecastQuery: (id: string) => ({
+      queryKey: ["japan-forecast", id],
+      queryFn: () => new Promise(() => {}),
+    }),
     skiLinesQuery: {
       queryKey: ["ski-lines"],
       queryFn: async () => fetchSkiLines(),
@@ -2011,5 +2029,88 @@ describe("table and field (SPEC-hakuba-table T4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "3D" }));
     expect(map().table).toBe(true);
     expect(map().tableLook).toBe("full");
+  });
+});
+
+describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => {
+  const card = () => screen.findByRole("group", { name: "Niseko United" });
+
+  it("a link opens one on the flat map, and closing its card clears the link", async () => {
+    renderShell("?jp=niseko-united");
+    expect(await card()).toHaveTextContent("All runs open");
+    expect(map().table).toBe(false);
+    expect(query().get("jp")).toBe("niseko-united");
+    expect(onMap()).toMatchObject({ kind: "japan", id: "niseko-united" });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(query().get("jp")).toBeNull());
+    expect(onMap()).toBeNull();
+  });
+
+  it("a link to one we don't have opens the map alone", async () => {
+    renderShell("?jp=nowhere");
+    await waitFor(() => expect(map().japan?.dots).toHaveLength(1));
+    expect(onMap()).toBeNull();
+    expect(query().get("jp")).toBeNull();
+  });
+
+  it("nothing of them is on the table; the button leads to them and back", async () => {
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    expect(map().table).toBe(true);
+    expect(map().japan).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "All ski resorts in Japan" }),
+    );
+    expect(map().table).toBe(false);
+    await waitFor(() => expect(map().japanAsked).toBe(1));
+    act(() =>
+      map().onViewChange?.({
+        bbox: { south: 30, west: 128, north: 46, east: 147 },
+        zoom: 4.5,
+      }),
+    );
+    // the valley's labels give way to dots
+    await waitFor(() => expect(map().japan?.dots).toHaveLength(2));
+    expect(map().shownResortIds).toEqual([]);
+    const asked = map().valleyAsked ?? 0;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to Hakuba Valley" }),
+    );
+    expect(map().valleyAsked).toBe(asked + 1);
+  });
+
+  it("a searched one opens its card and starts no trip", async () => {
+    vi.mocked(api.fetchSuggestions).mockResolvedValue([
+      {
+        id: "jp:niseko-united",
+        kind: "resort",
+        name: "Niseko United",
+        nameJa: null,
+        coord: niseko.coord,
+        detail: "Ski resort · Hokkaido",
+        match: [0, 6],
+        source: "index",
+      },
+    ]);
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "niseko" },
+    });
+    fireEvent.click(await screen.findByRole("option"));
+    expect(await card()).toBeInTheDocument();
+    expect(map().table).toBe(false);
+    expect(map().origin).toBeNull();
+    expect(map().destination).toBeNull();
+  });
+
+  it("a dot opens its resort, a Hakuba one its own card", async () => {
+    renderShell("?view=field");
+    await waitFor(() => expect(map().japan?.dots).toHaveLength(1));
+    act(() => map().onSelectDot?.("jp:niseko-united"));
+    expect(await card()).toBeInTheDocument();
+    act(() => map().onSelectDot?.("happo-one"));
+    expect(onMap()).toMatchObject({ kind: "resort", id: "happo-one" });
+    expect(query().get("jp")).toBeNull();
   });
 });

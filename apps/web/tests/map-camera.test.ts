@@ -341,3 +341,26 @@ describe("decideCamera", () => {
     });
   });
 });
+
+describe("all Japan (SPEC-japan-resorts)", () => {
+  it("is framed once per ask, over a route, and waits for the finger", () => {
+    const step = newCamera();
+    step({ route: ROUTE });
+    const japan = { key: "1" };
+    expect(step({ route: ROUTE, japan, fingerDown: true })).toBeNull();
+    expect(step({ route: ROUTE, japan })).toEqual({ kind: "japan" });
+    expect(step({ route: ROUTE, japan })).toBeNull();
+    expect(step({ route: ROUTE, japan: { key: "2" } })).toEqual({
+      kind: "japan",
+    });
+  });
+
+  it("a far resort is framed with north up", () => {
+    const step = newCamera();
+    expect(step({ ski: { ...RUN, north: true } })).toEqual({
+      kind: "frameSki",
+      bounds: RUN.bounds,
+      north: true,
+    });
+  });
+});

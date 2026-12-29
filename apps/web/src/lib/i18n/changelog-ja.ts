@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Every ski resort in Japan** is on the flat map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips, buses and the 3D table are still for Hakuba Valley.":
+    "**日本全国のスキー場**を平面の地図に追加しました（新たに489か所）。検索と予報に加え、情報源にある場合はコース、リフト、積雪の発表値も表示します。**全国**ボタンで一覧できます。経路、バス、3D テーブルは引き続き白馬バレーのみです。",
   "**New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.":
     "スキー場の詳細に**日別の新雪量**を追加しました。過去5日間の発表値、今日の値、3日分の予報を区別して表示します。",
   "**Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.":
