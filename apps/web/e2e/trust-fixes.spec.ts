@@ -55,10 +55,11 @@ test("a line chosen under the parchment brings the map back into view", async ({
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await v2.tap();
   await expect(v2).toHaveAttribute("aria-pressed", "true");
+  // the sheet, not .pm-map: a notice about the snow can come in above it after the scroll
   await expect
     .poll(() =>
       page
-        .locator(".pm-map")
+        .locator(".pm-sheet")
         .evaluate((map) => Math.round(map.getBoundingClientRect().top)),
     )
     .toBeGreaterThanOrEqual(-1);
