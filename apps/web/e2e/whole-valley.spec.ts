@@ -63,7 +63,8 @@ for (const [name, viewport] of Object.entries({
         .toBeLessThan(11);
     });
 
-    test("Go here with nothing to start from offers the user's location, and My hotel once set", async ({
+    // Two tests: without a GPU each load of the table takes up to 40 s of a test's two minutes
+    test("Go here with nothing to start from offers the user's location", async ({
       page,
     }) => {
       await page.goto("/?area=happo-one");
@@ -76,17 +77,22 @@ for (const [name, viewport] of Object.entries({
       await expect(
         offers.getByRole("button", { name: "Use my location" }),
       ).toBeInViewport();
+    });
 
+    test("Go here starts from My hotel once it is set", async ({ page }) => {
       await page.goto("/?area=iwatake");
       await loaded(page);
+      const card = page.locator("[data-map-card]");
       if (name === "phone")
         await card.getByRole("button", { name: "Full report" }).click();
       await card.getByRole("button", { name: "Set as My hotel" }).click();
       await page.goto("/?area=happo-one");
       await loaded(page);
       await card.getByRole("button", { name: "Go here" }).click();
-      await expect(from).toHaveValue(/^My hotel · .*Iwatake/);
-      await expect(offers).toHaveCount(0);
+      await expect(page.getByRole("combobox", { name: /^From/ })).toHaveValue(
+        /^My hotel · .*Iwatake/,
+      );
+      await expect(page.locator("[data-start-offers]")).toHaveCount(0);
     });
   });
 }
