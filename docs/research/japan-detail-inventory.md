@@ -89,9 +89,11 @@ Both fields missing (19)
    browser retains its last answer for ten minutes and longer on failure, with the
    original time. The daily brief stays today-only. Missing is “—” or “Not known”.
 2. **Surface.** [Hakuba's weather adapter](../../services/api/src/hakuba_api/snow/weather.py)
-   uses SURF&SNOW, then the resort report. Its IDs cover the ten. The
-   [parser](../../services/api/src/hakuba_api/snow/surfsnow.py) can translate away
-   the Japanese original and lacks a source timestamp. Preserve the original and
+   labels both Japan Ski Guide and SURF&SNOW as SURF&SNOW, then falls back to the
+   resort's own surface. Its IDs cover the ten. The [parser](../../services/api/src/hakuba_api/snow/surfsnow.py)
+   tries Japan Ski Guide in English where configured, then SURF&SNOW in Japanese.
+   It can translate away the Japanese original and lacks a source timestamp.
+   Preserve the actual provider and original words and
    distinguish a read time from a published time. Extend the [single mapping](../../services/api/src/hakuba_api/snow/models.py)
    from verified words, with English and Japanese labels. Review broad matches such as
    “Dry Snow” → “powder”. Show original text alongside a clean match or alone if
@@ -101,7 +103,9 @@ Both fields missing (19)
    Extend the same on-demand forecast and [Open-Meteo conversion](../../services/api/src/hakuba_api/snow/ski_day.py).
    Keep current weather and the short forecast visibly separate from observations, each
    with its own provider and time. The model path currently supplies no hourly wind
-   or weather code. **486** have coordinates and both heights, including all 127
+   or weather code, despite the [spec](../specs/SPEC-japan-resorts.md#known-limits)
+   mentioning model wind speed. Aibetsu returned null for both this hour.
+   **486** have coordinates and both heights, including all 127
    unmatched resorts. Verify heights for `takinouecho-sakuragaoka`, `sayama-ski-area`
    and `makino-kogen` before requesting their base and summit. Show “—” for missing fields.
 
@@ -113,7 +117,7 @@ approval. No additional pipeline or nationwide fan-out of forecast requests.
 
 | Detail sample | Baseline API evidence, 30 December JST |
 | --- | --- |
-| Goryu | 100 cm from hakubavalley.com. No qualifying lift update yet. SURF&SNOW supplied “Dry Snow”. |
+| Goryu | 100 cm from hakubavalley.com. No lift count. The API labelled “Dry Snow” as SURF&SNOW. The response cannot identify which of the two pages supplied it. |
 | [Niseko United](https://jp-ski-map.vercel.app/?jp=niseko-united) | Four areas, 150–270 cm. The hourly forecast used Weathernews for the first spot. No resort-wide numeric opening report. |
 | [Aibetsu Family](https://jp-ski-map.vercel.app/?jp=aibetsu-family-ski-area) | No spot. One mapped lift and two mapped runs. Operating figures unknown. Open-Meteo returned 24 hours and three ski days. |
 
