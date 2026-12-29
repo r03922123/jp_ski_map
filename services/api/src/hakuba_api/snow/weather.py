@@ -11,11 +11,11 @@ import httpx
 from fastapi import APIRouter, Depends
 
 from hakuba_api.common import ApiModel, TtlCache, UpstreamError
-from hakuba_api.snow.models import SnowReport, Surface, surface_of
+from hakuba_api.snow.models import SnowReport, Surface, SurfaceReport, surface_of
 from hakuba_api.snow.report import headline_depth_cm
-from hakuba_api.snow.reported import HAKUBA_SOURCES, RESORT_REPORT, ResortSourceIds
+from hakuba_api.snow.reported import HAKUBA_SOURCES, ResortSourceIds
 from hakuba_api.snow.router import get_now, get_snow_by_resort
-from hakuba_api.snow.surfsnow import fetch_snow_quality
+from hakuba_api.snow.surfsnow import fetch_snow_quality, translate_snow_quality
 from hakuba_api.snow.weathernews import fetch_ameyuki_radar, fetch_spot_fcst, fetch_spot_obs
 
 
@@ -33,7 +33,7 @@ class ResortWeather(ApiModel):
     wind_dir_deg: float | None
     snowfall_next24h_cm: float | None
     weather_code: int | None
-    # SURF&SNOW's report, else the resort's own; None = no report, so no chip
+    surface_report: SurfaceReport | None = None
     surface: Surface | None = None
     surface_source: str | None = None
 
@@ -51,8 +51,6 @@ class WeatherSnapshot(ApiModel):
 
 
 router = APIRouter(prefix="/api")
-
-SURFSNOW_REPORT = "Reported (SURF&SNOW)"
 
 SnapshotFetcher = Callable[[datetime], WeatherSnapshot]
 SnowByResort = Callable[[], dict[str, SnowReport]]
@@ -76,7 +74,8 @@ def _fetch_one(src: ResortSourceIds, now: datetime) -> ResortWeather:
         is_open=obs.is_open if obs else None,
         status_text=obs.status_text if obs else None,
         snow_depth_cm=None,  # filled from the snow module by `with_snow`
-        snow_quality=quality,
+        snow_quality=translate_snow_quality(quality.text) if quality else None,
+        surface_report=quality,
         headline=obs.headline if obs else None,
         summit_temp_c=None,
         base_temp_c=None,
@@ -120,9 +119,9 @@ def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> Weather
     resorts: list[ResortWeather] = []
     for w in snapshot.resorts:
         rep = snow.get(w.resort_id)
-        surface, surface_source = surface_of(w.snow_quality), SURFSNOW_REPORT
-        if surface is None:
-            surface, surface_source = (rep.surface if rep else None), RESORT_REPORT
+        # Unknown words still count as a report. Never pair them with another page's chip.
+        report = w.surface_report or (rep.surface_report if rep else None)
+        surface = surface_of(translate_snow_quality(report.text)) if report else None
         resorts.append(
             w.model_copy(
                 update={
@@ -131,7 +130,8 @@ def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> Weather
                     "base_temp_c": rep.temp_c.base_now if rep else None,
                     "snowfall_next24h_cm": rep.new_snow_cm.next24h if rep else None,
                     "surface": surface,
-                    "surface_source": surface_source if surface else None,
+                    "surface_source": report.source if report else None,
+                    "surface_report": report,
                 }
             )
         )

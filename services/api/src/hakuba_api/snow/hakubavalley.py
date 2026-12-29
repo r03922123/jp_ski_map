@@ -60,6 +60,7 @@ class PageReading:
     surface: str | None  # as published: "Groomed", "Corn Snow Snow", "Icy"
     lifts: LiftReading | None
     new_snow: NewSnowReading | None = None
+    snow_table_at: datetime | None = None
     readable: bool = True  # a dated snow table may legitimately contain no figures
 
 
@@ -155,7 +156,8 @@ def parse_new_snow(html: str, now: datetime) -> NewSnowReading | None:
 def parse_surface(html: str, now: datetime) -> str | None:
     """The page's words for the snow surface, or None."""
     found = _snow_row(html, now)
-    return (found[1].get(SURFACE_HEADER) or None) if found else None
+    text = found[1].get(SURFACE_HEADER) if found else None
+    return text if text and text.strip("-—– ") else None
 
 
 def parse_lifts(html: str, now: datetime) -> LiftReading | None:
@@ -186,12 +188,14 @@ def fetch_page(slug: str, client: httpx.Client, now: datetime) -> PageReading:
     try:
         r = client.get(DETAIL_URL.format(slug=slug), headers={"User-Agent": USER_AGENT}, timeout=8)
         r.raise_for_status()
+        table = _table(r.text, DEPTH_HEADER)
         return PageReading(
             parse_detail(r.text, now),
             parse_surface(r.text, now),
             parse_lifts(r.text, now),
             parse_new_snow(r.text, now),
-            readable=_table(r.text, DEPTH_HEADER) is not None,
+            snow_table_at=table[0] if table else None,
+            readable=table is not None,
         )
     except (httpx.HTTPError, ValueError):
         return PageReading(None, None, None, readable=False)

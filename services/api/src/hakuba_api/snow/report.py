@@ -160,7 +160,8 @@ def with_reported(report: SnowReport, reported: ReportedSnow | None, now: dateti
         update["lifts"] = LiftStatus(
             open=lifts.open, total=lifts.total, as_of=lifts.as_of, source=RESORT_REPORT
         )
-    update["surface"] = surface_of(reported.surface)
+    update["surface_report"] = reported.surface
+    update["surface"] = surface_of(reported.surface.text) if reported.surface else None
     update["reported_values"] = _reported_values(reported, now)
     return report.model_copy(update=update)
 

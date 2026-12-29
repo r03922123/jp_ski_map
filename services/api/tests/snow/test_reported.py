@@ -262,6 +262,10 @@ def test_resort_page_first_then_weathernews_then_nothing() -> None:
 
     happo, goryu = got["happo-one"].depth, got["goryu"].depth
     assert happo is not None and goryu is not None
+    surface = got["happo-one"].surface
+    assert surface and surface.text == "Groomed"
+    assert surface.as_of == datetime(2026, 12, 22, 8, 5, tzinfo=JST)
+    assert got["goryu"].surface is None
     assert (happo.depth_cm, happo.at, happo.provider) == (70, "黒菱", RESORT_REPORT)
     assert (goryu.depth_cm, goryu.at, goryu.provider) == (62, None, WEATHERNEWS_REPORT)
     assert got["tsugaike"] == ReportedSnow(fetched_at=got["tsugaike"].fetched_at)

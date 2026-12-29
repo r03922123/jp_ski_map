@@ -1,10 +1,16 @@
 """SURF&SNOW / Japan Ski Guide HTML parser for resort-reported snow quality."""
 
 import re
+from datetime import datetime
+from html import unescape
 
 import httpx
 
-from hakuba_api.common import USER_AGENT
+from hakuba_api.common import JST, USER_AGENT
+from hakuba_api.snow.models import SurfaceReport
+
+SURFSNOW_REPORT = "Reported (SURF&SNOW)"
+JSG_REPORT = "Reported (Japan Ski Guide)"
 
 SURFSNOW_SPOT_URL = "https://surfsnow.jp/guide/htm/{surfsnow_id}s.htm"
 JSG_EN_SPOT_URL = "https://japan-skiguide.com/guide/htm/{surfsnow_id}ens.htm"
@@ -34,9 +40,9 @@ def _extract_quality(html: str, pattern: re.Pattern[str]) -> str | None:
     match = pattern.search(html)
     if not match:
         return None
-    text = _TAG_RE.sub("", match.group(1))
+    text = unescape(_TAG_RE.sub("", match.group(1)))
     cleaned = " ".join(text.split())
-    if not cleaned or cleaned in {"-", "--", "---"}:
+    if not cleaned.strip("-—– "):
         return None
     return cleaned
 
@@ -48,9 +54,8 @@ def translate_snow_quality(raw: str) -> str:
 
 
 def parse_snow_quality(html: str) -> str | None:
-    """Extract resort-reported snow quality from a SURF&SNOW page, translated to English."""
-    raw = _extract_quality(html, _SNOW_QUALITY_JA_RE)
-    return translate_snow_quality(raw) if raw is not None else None
+    """Keep the Japanese report verbatim for display."""
+    return _extract_quality(html, _SNOW_QUALITY_JA_RE)
 
 
 def parse_snow_quality_en(html: str) -> str | None:
@@ -60,8 +65,8 @@ def parse_snow_quality_en(html: str) -> str | None:
 
 def fetch_snow_quality(
     surfsnow_id: str, client: httpx.Client, *, has_jsg_en: bool = False
-) -> str | None:
-    """Fetch English snow quality, preferring Japan Ski Guide EN and falling back to SURF&SNOW."""
+) -> SurfaceReport | None:
+    """Neither quality cell supplies an update time. Keep the read time on cache hits."""
     if has_jsg_en:
         try:
             en_resp = client.get(
@@ -71,7 +76,9 @@ def fetch_snow_quality(
             )
             en_resp.raise_for_status()
             if (en_quality := parse_snow_quality_en(en_resp.text)) is not None:
-                return en_quality
+                return SurfaceReport(
+                    text=en_quality, source=JSG_REPORT, as_of=None, fetched_at=datetime.now(JST)
+                )
         except httpx.HTTPError:
             pass
 
@@ -81,4 +88,6 @@ def fetch_snow_quality(
         response.raise_for_status()
     except httpx.HTTPError:
         return None
-    return parse_snow_quality(response.text)
+    if (raw := parse_snow_quality(response.text)) is None:
+        return None
+    return SurfaceReport(text=raw, source=SURFSNOW_REPORT, as_of=None, fetched_at=datetime.now(JST))
