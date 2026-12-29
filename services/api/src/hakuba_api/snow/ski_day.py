@@ -169,13 +169,21 @@ def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -
     # Freezing height is instantaneous. Rain and showers are amounts for the preceding hour.
     rain = known(base.times, base.rain) if base.rain is not None else {}
     showers = known(base.times, base.showers) if base.showers is not None else {}
+    base_c = known(base.times, base.temperature_c)
+
+    def frozen(t: datetime) -> bool:
+        """Below 0 degrees from one end of the hour to the other: the model counts snow showers
+        among its showers."""
+        ends = [base_c[x] for x in (t - HOUR, t) if x in base_c]
+        return len(ends) == 2 and max(ends) < FREEZING_C
+
     return Hours(
         source=OPEN_METEO,
         freezing_m=known(base.times, base.freezing_level_height)
         if base.freezing_level_height is not None
         else {},
         rain_likely={
-            t - HOUR: rain.get(t, 0) > 0 or showers.get(t, 0) > 0
+            t - HOUR: (rain.get(t, 0) > 0 or showers.get(t, 0) > 0) and not frozen(t)
             for t in rain.keys() | showers.keys()
             if (t in rain and t in showers) or rain.get(t, 0) > 0 or showers.get(t, 0) > 0
         },
@@ -183,7 +191,7 @@ def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -
         # its snowfall at t fell in the hour that ends at t
         snow_cm={t - HOUR: v for t, v in snow.items()},
         summit_c=known(summit.times, summit.temperature_c),
-        base_c=known(base.times, base.temperature_c),
+        base_c=base_c,
     )
 
 
