@@ -75,6 +75,8 @@ export const changelogJa: Record<string, string> = {
     "**スキー場の順位は発表値で決まります。** 新雪や積雪をまだ発表していないスキー場に、モデル推定で順位を付けることをやめました。順位なしで後ろに並びます。予報が混ざっていた API の並び順 `fresh_snow` は削除しました。",
   '**Search finds a resort before its name is finished**, and by its short Japanese name. "gory", "hap", "八方" and "五竜" used to give bus stops and lodges, some without the resort at all.':
     "**スキー場名の入力途中でも、日本語の短い名前でも見つかります。** これまで「gory」「hap」「八方」「五竜」ではバス停や宿ばかりが並び、スキー場が出ないこともありました。",
+  "**A resort's pin on its parchment map** no longer starts under the zoom buttons on a phone.":
+    "**羊皮紙の地図のスキー場の印**が、スマートフォンで拡大ボタンの下に隠れて始まることがなくなりました。",
   '**A span of report times past midnight says both days**: "28 Dec 06:59–29 Dec 02:09", not "28 Dec 06:59–02:09".':
     "**日付をまたぐ発表時刻には両方の日付が付きます。** 「12/28 06:59–12/29 02:09」のように表示します。",
   '**A bus hours away counts down in hours**: "3 h 59 min", not "in 239 min".':

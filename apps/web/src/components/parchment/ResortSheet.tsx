@@ -47,7 +47,7 @@ import { useMedia } from "./use-media";
 import {
   clampView,
   type Frame,
-  fit,
+  fitClear,
   minK,
   toScreen,
   type View,
@@ -59,6 +59,8 @@ import "./parchment.css";
 const CLOSE_K = 0.75;
 /** The depth drawn darkest, cm. */
 const FULL_CM = 200;
+/** The lower right corner, px: the zoom buttons and the compass. */
+const BUTTONS = { width: 90, height: 200 };
 const AROUND = ["right", "left", "above", "below"] as const;
 const SHIFT = {
   right: "0px",
@@ -440,11 +442,19 @@ function Sheet({
   const whole = useMemo(() => {
     const middle = { x: SHEET.width / 2, y: SHEET.height / 2 };
     const box = boxOf(own?.flatMap((l) => l.points) ?? [middle]);
+    const pin = onSheet(block, resort.coord.lng, resort.coord.lat);
     return (f: Frame): View =>
       own
-        ? fit(box, f, { left: 26, right: 26, top: 40, bottom: 40 }, { max: 2 })
+        ? fitClear(
+            box,
+            pin,
+            f,
+            { left: 26, right: 26, top: 40, bottom: 40 },
+            BUTTONS,
+            { max: 2 },
+          )
         : clampView({ ...middle, k: 0 }, f);
-  }, [own]);
+  }, [own, block, resort]);
   const { frame, view, drawn, go, nudge, gestures } = useMapView(
     frameRef,
     whole,
@@ -573,7 +583,12 @@ function Sheet({
       });
     }
     const spots = placeNames(all, frame, [
-      [frame.width - 90, frame.height - 200, frame.width, frame.height],
+      [
+        frame.width - BUTTONS.width,
+        frame.height - BUTTONS.height,
+        frame.width,
+        frame.height,
+      ],
     ]);
     return { spots, all: all.filter((n) => n.kind !== "resort") };
   }, [placed, lines, land, drawn, frame, locale, resort.id, isClose]);
