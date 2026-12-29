@@ -19,6 +19,12 @@ operator PDF, credentials or running server. The agent grader records traces in 
 | Nightly or manual | E5 experiment and configured Apple Silicon runner | Report experimental results only. Duration **UNMEASURED** |
 | Explicit manual live flag | Live API tests. Subscription trials also require the trials flag | Report separately. Duration **UNMEASURED** |
 
+The nightly workflow runs E5 on Linux. Set the repository variable `NIGHTLY_MLX=true` only when
+a trusted `hakuba-ml` Apple Silicon runner has the PDF outside its checkout. The manual live job
+requires a trusted `hakuba-ml` runner with Valhalla on port 8002, an absolute `VALHALLA_TILE_ARCHIVE`
+outside the checkout and the upstream services. The trials option also needs the local API on port 8010
+and a subscription login. These runner prerequisites have not been verified.
+
 The gates use the current main baseline. A missing case cannot compensate for a wrong answer.
 Nothing promotes models, writes production thresholds or enables routing. `HAKUBA_ASK_ROUTING` stays off.
 The [registry](../ml/registry/blind_sets.json) identifies sealed files. Tests and training block reads before

@@ -69,6 +69,11 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --directory services/api --locked
+      - name: Stage the prepared Valhalla tiles from outside the checkout
+        run: |
+          test -s "$VALHALLA_TILE_ARCHIVE"
+          mkdir -p infra/valhalla/custom_files/hakuba
+          ln -s "$VALHALLA_TILE_ARCHIVE" infra/valhalla/custom_files/hakuba/valhalla_tiles.tar
       - run: make live-tests
       - if: inputs.trials
         run: |

@@ -23,11 +23,13 @@ HELD_OUT = (
     EVALS / "hard_queries.json",
     EVALS / "heldout_v2.json",
     EVALS / "eval_dev.json",
-    EVALS / "eval_test_v3.json",
     EVALS / "eval_dev_v4.json",
-    EVALS / "eval_test_v4.json",
-    EVALS / "eval_test_v5.json",
     EVALS / "eval_dev_v5.json",
+    *(
+        blindsets.ROOT / s["path"]
+        for s in blindsets.load().values()
+        if s["kind"] == "place-search" and s["state"] == "opened"
+    ),
 )
 
 # Japanese → Chinese (traditional) words and characters a Chinese-speaking visitor would type

@@ -75,7 +75,10 @@ def main() -> None:
     for q, r in on_dev:
         if judge_dev(q, r) == "error":
             print(f"  error: {q['id']} {q['question']} -> {r.intent}, needs {q['required']}")
-    if "--gate" in sys.argv[1:] and not passes(found, dev_found):
+    if "--gate" in sys.argv[1:] and (
+        not passes(found, dev_found)
+        or any(c["passes"] != (b == "right") for c, b in zip(cases, found, strict=True))
+    ):
         sys.exit("routing regression or incomplete coverage")
     if "--write" in sys.argv[1:]:
         for c, b in zip(cases, found, strict=True):

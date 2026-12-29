@@ -820,6 +820,9 @@ def main() -> None:
     parser, args = parse_args()
     api_url = os.environ.get("HAKUBA_API_URL", "http://127.0.0.1:8010")
     open_if_sealed(args.questions, args.open_blind)
+    from hakuba_search import blindsets
+
+    blindsets.protect()
 
     # 1. Questions, and what an agent did with each: a live run, or one saved earlier.
     questions = load_questions(args.questions)

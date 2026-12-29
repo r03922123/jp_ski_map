@@ -22,7 +22,6 @@ from hakuba_mcp.routing import classify
 from hakuba_mcp.server import mcp
 
 CASES: list[dict[str, Any]] = json.loads(route_eval.CASES.read_text(encoding="utf-8"))
-DEV: list[dict[str, Any]] = json.loads(route_eval.DEV.read_text(encoding="utf-8"))
 SNOW_Q = "How deep is the snow at Goryu right now?"
 BUS_Q = "When is the next bus from Hakuba Alps Hotel to Tsugaike?"
 INN = {
@@ -34,12 +33,10 @@ INN = {
 DONE = msg([{"type": "text", "text": "80 cm.", "citations": None}])
 
 
-def test_the_classifier_fixes_no_wrong_path() -> None:
-    found = {c["id"]: route_eval.judge(c, classify(c["question"])) for c in CASES}
-    assert "error" not in found.values()
-    assert [route_eval.judge_dev(q, classify(q["question"])) for q in DEV].count("error") == 0
-    # `passes` says which cases were right; one that was must stay so
-    assert {c["id"] for c in CASES if c["passes"]} == {i for i, b in found.items() if b == "right"}
+def test_a_dev_route_requires_the_named_tools() -> None:
+    case = {"required": ["search_place", "next_buses"]}
+    assert route_eval.judge_dev(case, routing.OPEN) == "abstain"
+    assert route_eval.judge_dev(case, routing.Route("next_bus", ("next_buses",))) == "error"
 
 
 def test_three_buckets_and_a_penalised_score() -> None:
