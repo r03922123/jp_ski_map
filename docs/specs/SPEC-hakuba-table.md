@@ -109,6 +109,9 @@ Picked in the layers panel, on the table only. The number on each resort's label
 - **Back to the whole valley** (physical tests, 2026-12-23): the Table button and removing the destination both show the
   whole valley, closing any card, on the flat look too. Before, the button kept the route's zoom, and a removed
   destination left its start alone on the field map. The start stays; the next destination opens the field map again.
+- **When the table gives way to the flat map** (production, 2026-12-29; a slow device, or the 3D button) with nothing picked
+  and the camera not moved by hand, the flat map is framed anew, as a reload shows it. Before, it kept the room the table
+  leaves for its panels: "ホテル" was then asked from 9 km south of the village on a phone.
 - A resort's card, however it was opened, takes the table to that resort's **region** (the owner, 2026-12-22). "Go
   here" is the choice that opens the field map. Navigation is always on the field map.
 - A region (`lib/region.ts`) is worked out from the data, never set per resort: the extent of the resort's own runs and

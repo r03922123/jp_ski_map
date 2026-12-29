@@ -5,6 +5,10 @@
 export const changelogJa: Record<string, string> = {
   "**Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map add up the same numbers.":
     "**今夜の降雪量が時間ごとの予報と一致します**。夜間や日中の時間帯に入ると、スキー場のカードにこれから降る量と対象の時間を表示し、夜間全体の量は小さく添えます。スキー場の一覧、積雪の棒グラフ、3D マップも同じ数値を合計します。",
+  "**A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.":
+    "**白馬以外のスキー場から公式サイトへ**すぐに移動できます（サイトが分かっている場合）。リフトの運行状況・ライブカメラ・コースマップは、参照している情報源にないためです。リンクは詳しいレポートと羊皮紙の地図にあります。",
+  '**"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.':
+    "**にわか雪を「雨の見込み」と表示しなくなりました**。気象モデルがにわか雨に含めて数えるため、−15 °Cでも雨と出ることがありました。",
   "**Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.":
     "**白馬以外のスキー場にも詳しいレポート**を用意しました。0 °Cの高さを示す斜面の断面、過去とこれからの新雪、時間ごとの予報に加え、保存と共有もできます。新雪の発表がないため気象モデルの推定値を使い、そう明記しています。",
   "**Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.":
@@ -25,6 +29,8 @@ export const changelogJa: Record<string, string> = {
     "**日本全国のスキー場の3D テーブルと羊皮紙の地図**を追加しました。どちらもスキー場のカードから開けます。羊皮紙の地図では、発表された積雪が深いほど濃く描きます。",
   "**The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.":
     "スキー場の読み込み中に一瞬重くなるだけのスマートフォンでは、**3Dの模型がそのまま残ります**。以前は1秒重いだけで、丸一日平らな地図になっていました。",
+  "**The slope drawing at resorts served by a ropeway**: Asahidake and Hakkoda Ropeway now have one, and four others show the ropeway's full height.":
+    "**ロープウェイで滑るスキー場の斜面の断面**を直しました。旭岳と八甲田ロープウェーにも断面が付き、ほかの4か所はロープウェイの高さまで描きます。",
   "**New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.":
     "スキー場の詳細に**日別の新雪量**を追加しました。過去5日間の発表値、今日の値、3日分の予報を区別して表示します。",
   "**Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.":
@@ -75,6 +81,8 @@ export const changelogJa: Record<string, string> = {
     "**スキー場の順位は発表値で決まります。** 新雪や積雪をまだ発表していないスキー場に、モデル推定で順位を付けることをやめました。順位なしで後ろに並びます。予報が混ざっていた API の並び順 `fresh_snow` は削除しました。",
   '**Search finds a resort before its name is finished**, and by its short Japanese name. "gory", "hap", "八方" and "五竜" used to give bus stops and lodges, some without the resort at all.':
     "**スキー場名の入力途中でも、日本語の短い名前でも見つかります。** これまで「gory」「hap」「八方」「五竜」ではバス停や宿ばかりが並び、スキー場が出ないこともありました。",
+  "**A resort's pin on its parchment map** no longer starts under the zoom buttons on a phone.":
+    "**羊皮紙の地図のスキー場の印**が、スマートフォンで拡大ボタンの下に隠れて始まることがなくなりました。",
   '**A span of report times past midnight says both days**: "28 Dec 06:59–29 Dec 02:09", not "28 Dec 06:59–02:09".':
     "**日付をまたぐ発表時刻には両方の日付が付きます。** 「12/28 06:59–12/29 02:09」のように表示します。",
   '**A bus hours away counts down in hours**: "3 h 59 min", not "in 239 min".':
@@ -207,6 +215,8 @@ export const changelogJa: Record<string, string> = {
     "**移動を開くと次のバスがすぐ見えます**：スマートフォンでは、オプションが横にスワイプできる 1 行になりました。",
   "**Change layers on the 3D table with one tap**, without closing the one that is open.":
     "**3D テーブルの表示をワンタップで切り替え**：開いている表示を閉じる必要がなくなりました。",
+  "**Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.":
+    "**県境にある12のスキー場**の都道府県を住所に合わせました。軽井沢プリンスホテルは群馬県、五ヶ瀬ハイランドは熊本県になっていました。",
   "**The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.":
     "**羊皮紙の地図に数字の説明**：拡大・縮小ボタンも、スキー場のカードに隠れなくなりました。",
 };

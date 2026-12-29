@@ -52,8 +52,8 @@ TERRAIN_SOURCE = "Terrain Tiles (SRTM)"
 STATED_SOURCE = "Elevations stated by the resort"
 KM_PER_DEGREE = 111.32
 FOOT_WITHIN_KM = 4.0
-# Tsugaike's ropeway carries sightseers to 1,829 m, far above the resort's top lift
-NOT_FOR_SKIING = {"cable_car"}
+# A run ends at a lift when it comes this close to its height
+RUN_AT_LIFT_M = 50
 
 # The ground doesn't change, so a tile is kept for the life of the process
 _tiles: dict[Tile, Heights] = {}
@@ -73,13 +73,25 @@ def clear_tiles() -> None:
 
 
 def ski_lifts(resort_id: str, lines: SkiLines) -> list[SkiLine]:
+    """Its lifts. A ropeway is one only where runs reach the heights of both its ends: Tsugaike's
+    carries sightseers far above the top lift, and Biwako Valley's brings you up to the resort."""
+    own = [f for f in lines.features if f.properties.resort_id == resort_id]
+    runs = [f.properties for f in own if f.properties.kind == "run"]
+    lowest = min((r.min_elevation_m for r in runs if r.min_elevation_m is not None), default=None)
+    highest = max((r.max_elevation_m for r in runs if r.max_elevation_m is not None), default=None)
+
+    def skied(lift: SkiLine) -> bool:
+        foot, top = lift.properties.min_elevation_m, lift.properties.max_elevation_m
+        if foot is None or top is None or lowest is None or highest is None:
+            return False
+        return lowest <= foot + RUN_AT_LIFT_M and highest >= top - RUN_AT_LIFT_M
+
     return [
         f
-        for f in lines.features
-        if f.properties.resort_id == resort_id
-        and f.properties.kind == "lift"
-        and f.properties.lift_type not in NOT_FOR_SKIING
+        for f in own
+        if f.properties.kind == "lift"
         and f.properties.max_elevation_m is not None
+        and (f.properties.lift_type != "cable_car" or skied(f))
     ]
 
 

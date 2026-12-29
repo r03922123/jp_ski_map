@@ -61,6 +61,50 @@ NAME_FIXES = {
     "Geto Kogen": LocalizedName(en="Geto Kogen", ja="夏油高原スキー場"),
 }
 
+# OpenSkiMap's address for these is gone (looked up 2026-12-30). The new one is the resort's, or its
+# town's page about it; None where no page was found, so that no link leads nowhere
+WEBSITE_FIXES: dict[str, str | None] = {
+    # Hiruzen Bear Valley Ski Resort
+    "faf2135fc04f308f990ad1b9f2cb4d6690429f75": "https://sites.google.com/view/hiruzen-bearvalleyski/",
+    # Miyagi Zao Shichikashuku
+    "f82fc2272cf0d77f9a589101bfbdeb2ead1c7065": "https://ski-shichikashuku.com/",
+    # Tochio Family Ski Area
+    "953e679bef23e436ce15780cff9e6761f7bb2e25": "https://www.tochio.jp/ski/",
+    # Memuro
+    "05bd878cd5d266f19193853883ca22b0c9ecb712": "https://www.memuro.net/administration/soshiki/kankyoudoboku/shin-arashiyama/",
+    # Gosannen Ski Area
+    "cfb263f246c8e93b42ca4f2059e23ad31bac1ef8": "https://www.town.misato.akita.jp/archive/contents-1171",
+    # Tengamori Ski Area
+    "a979ef78bba30eaf069af736536a7717dac2863c": "https://tengamori.com/ski/",
+    # Shirakaba Kogen Kokusai Ski
+    "f83d2841beb7a3aa4ebbb69ebf0f448637ebb3cc": "https://whitebirch.co.jp/winter-season/kokusai/",
+    # Kokusetsu Horotachi Ski Area
+    "7d39f9f123a11c4bb7588bb01fc7142b9d2ab993": None,
+    # Ani Yuguchinai Ski Area
+    "a89aed0b95af5c92cfb4053e547916bb019f1517": None,
+    # Suishozan Ski Area
+    "ede194a9fb04358d5589f87c9f34e5a0c6a2852b": None,
+    # Hijiri Kogen Ski Resort
+    "a3a068ad5e81289fe42fec733f75f603c1e88bd0": None,
+}
+
+# A resort on a border lists both prefectures in OpenSkiMap. These are where the resort's address
+# is, or without one the foot of its lifts (read by hand 2026-12-30)
+PREFECTURE_FIXES = {
+    "b8707ce6012e2f74b0b83a08604fe24a17e6c842": "JP-06",  # Kuriko International Ski & Resort
+    "30e931eaf450495b756ea63f7518a2d9951e4e65": "JP-20",  # Shiga Kogen Yokoteyama Ski Area
+    "5be2b17e1c73136cd3316af8895a436f00fc5939": "JP-20",  # Takamine Mountain Park Ski Area
+    "784197e38b734c90519106bd31c6df5488aeff31": "JP-20",  # Prince Hotels and Resorts Karuizawa
+    "8c1febddad508494caf747442e09a9945d6ad2a1": "JP-20",  # Yunomaru Ski Area
+    "ca59c4a4206b7748b4ec9f7ecce911fcc15dddb7": "JP-25",  # Gransnow Okuibuki
+    "d5ab56b94772f735862a6cf0812cdc6c272d4ec2": "JP-25",  # Ohana Resort
+    "f802bc260a05b407ef30348f8bee5b562748d185": "JP-25",  # Yogo Kogen Resort
+    "a5a97a218a4256208c847d2ba8b8c171cdfc4b40": "JP-31",  # Hanamiyama
+    "b1d1105afb185343eef3b73ac1fa23c48257f1fa": "JP-32",  # Mizuho Highland
+    "3ac7f11f5e2637c98c42737f0042486b529f91e3": "JP-35",  # Tokusagamine Ski Area
+    "9b17af6c0bf33c23051ab0be73acc4f0274f0ec1": "JP-45",  # Gokase Highland Ski Area
+}
+
 PREFECTURES = {
     "JP-01": ("Hokkaido", "北海道"), "JP-02": ("Aomori", "青森県"), "JP-03": ("Iwate", "岩手県"),
     "JP-04": ("Miyagi", "宮城県"), "JP-05": ("Akita", "秋田県"), "JP-06": ("Yamagata", "山形県"),
@@ -245,7 +289,8 @@ def _resort(
             metres[r.difficulty] += r.distance_m
     lows = [low for line in lines if (low := line.properties.min_elevation_m) is not None]
     highs = [high for line in lines if (high := line.properties.max_elevation_m) is not None]
-    code = next(p.iso3166_2 for p in area.properties.places if p.iso3166_2)
+    listed = (p.iso3166_2 for p in area.properties.places if p.iso3166_2)
+    code = PREFECTURE_FIXES.get(area.properties.id) or next(listed)
     en, ja = PREFECTURES[code]
     coord, coord_source = _base(lines, area.model_dump())
     sites = [w for w in area.properties.websites if w.startswith(("https://", "http://"))]
@@ -256,7 +301,7 @@ def _resort(
         coord=coord,
         coord_source=coord_source,
         bounds=_bounds(lines),
-        website=sites[0] if sites else None,
+        website=WEBSITE_FIXES.get(area.properties.id, sites[0] if sites else None),
         base_elevation_m=min(lows, default=None),
         top_elevation_m=max(highs, default=None),
         lifts=dict(sorted(lifts.items())),

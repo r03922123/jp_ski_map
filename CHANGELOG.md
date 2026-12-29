@@ -8,7 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - **Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map add up the same numbers.
+- **"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.
 - **The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.
+- **The slope drawing at resorts served by a ropeway**: Asahidake and Hakkoda Ropeway now have one, and four others show the ropeway's full height.
 - **Place search** reports an unavailable source when no match can be checked. Local matches still work during an outage.
 - **The morning brief** explains when reports are unavailable and offers a retry. A complete outage no longer looks like too few reports.
 - **"Open" only by day.** From 17:00 to 06:00 a resort's badge says "In season": it read the season's dates, not the hour.
@@ -16,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A trip's total starts when you leave for the bus**, not at the time typed in. A row warns when the walk leaves under three minutes to spare.
 - **The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.
 - **Change layers on the 3D table with one tap**, without closing the one that is open.
+- **Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.
 - **The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.
 - **Tags in the trip lists** are on one row each. "Easiest", which was on all the others, is gone.
 - **The hints in the search, From and To boxes** are back, the stop to get on at is no longer cut, and a line chosen under the parchment brings the map back into view.
@@ -26,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The lake above Tsugaike** has its English name, Hakuba Oike Pond, on the parchment map.
 - **Darker ink on the parchment map**: the shuttle lines, and the runs of resorts without a report, are easier to read on the paper.
 - **Search finds a resort before its name is finished**, and by its short Japanese name. "gory", "hap", "八方" and "五竜" used to give bus stops and lodges, some without the resort at all.
+- **A resort's pin on its parchment map** no longer starts under the zoom buttons on a phone.
 - **A span of report times past midnight says both days**: "28 Dec 06:59–29 Dec 02:09", not "28 Dec 06:59–02:09".
 - **A bus hours away counts down in hours**: "3 h 59 min", not "in 239 min".
 - **English left over in Japanese**: the map's looks, credits and button names, the dates on `/today`, the meeting line and the error page are now in Japanese too.
@@ -35,6 +39,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
+- **A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.
 - **Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.
 - **Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.
 - **Their parchment maps have peaks, huts, lakes, rivers and paths**, and new snow and the coming ski day in the report.

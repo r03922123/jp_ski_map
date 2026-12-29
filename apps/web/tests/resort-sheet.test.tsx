@@ -204,6 +204,11 @@ describe("a resort's own sheet", () => {
       "Nobody we read publishes how many lifts run here",
     );
     expect(
+      screen.getByRole("link", {
+        name: /lift status, cameras.*official site/i,
+      }),
+    ).toHaveAttribute("href", expect.stringMatching(/^https?:/));
+    expect(
       screen.getByRole("button", { name: "Share this resort" }),
     ).toBeInTheDocument();
   });
