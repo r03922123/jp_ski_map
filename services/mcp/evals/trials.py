@@ -3,7 +3,7 @@
 One run per question (run_eval.py) shows whether the agent can answer; k runs show whether it
 answers every time. Run run_eval.py k times with --save-trajectories, then (from services/mcp):
 
-    uv run python evals/trials.py --questions evals/trip_questions_heldout.json \
+    uv run python evals/trials.py --questions evals/blind/agent_35.json \
         t1.jsonl t2.jsonl t3.jsonl
 """
 

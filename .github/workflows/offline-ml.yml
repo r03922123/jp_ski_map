@@ -1,0 +1,81 @@
+name: Offline ML experiments
+
+on:
+  schedule:
+    - cron: "17 18 * * *" # 03:17 JST
+  workflow_dispatch:
+    inputs:
+      train:
+        description: Train and calibrate E5
+        type: boolean
+        default: false
+      vlm:
+        description: Run sequential MLX inference on the prepared Mac
+        type: boolean
+        default: false
+      live:
+        description: Run the live API tests on the prepared runner
+        type: boolean
+        default: false
+      trials:
+        description: Authorize three live subscription agent trials (also requires live)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-ml
+  cancel-in-progress: false
+
+jobs:
+  search:
+    if: github.event_name == 'schedule' || inputs.train
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --directory ml/search --locked
+      - run: make train-search
+
+  # Dedicated trusted runners supply the PDF, API, upstream services and CLI login locally.
+  # Never run a pull request checkout on them.
+  timetable:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && vars.NIGHTLY_MLX == 'true') || inputs.vlm)
+    runs-on: [self-hosted, macOS, ARM64, hakuba-ml]
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --directory ml/timetable_vlm --locked --extra mlx
+      - run: make infer-timetable
+      - run: make replay-timetable
+
+  live:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live
+    runs-on: [self-hosted, hakuba-ml]
+    timeout-minutes: 240
+    env:
+      LIVE: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --directory services/api --locked
+      - name: Stage the prepared Valhalla tiles from outside the checkout
+        run: |
+          test -s "$VALHALLA_TILE_ARCHIVE"
+          mkdir -p infra/valhalla/custom_files/hakuba
+          ln -s "$VALHALLA_TILE_ARCHIVE" infra/valhalla/custom_files/hakuba/valhalla_tiles.tar
+      - run: make live-tests
+      - if: inputs.trials
+        run: |
+          uv sync --directory services/mcp --locked --group eval
+          make agent-trials
