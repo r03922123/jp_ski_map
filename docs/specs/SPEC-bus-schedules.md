@@ -348,3 +348,8 @@ serves it. Walks between stops come from `data/bus/footpaths.json`, at their slo
 The tests hold it against two oracles. One tries every possible journey, on random networks and on the real timetables
 with one change. The other is the direct search behind `/api/bus/*`, which knows no changes, so it can check direct
 rides only.
+
+## Ride fares (2026-12-29, issue #312)
+
+Options to a resort or place, night departures and each journey ride carry the active timetable's
+`adultJpy` and `freeWithPass` as on the lines endpoint. A zero price means a free service.

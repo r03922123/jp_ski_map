@@ -924,6 +924,14 @@ Every feature of the live site was tried in two browsers and on a simulated iPho
 
 **Done when** `apps/web/e2e/trust-fixes.spec.ts`, `apps/web/e2e/placeholders.spec.ts` and the unit tests pass.
 
+## v1.45.1: the next bus in sight (2026-12-29)
+
+On the owner's iPhone (390 × 675 of page) a bus trip opened with its options on four rows, and the first departure was
+below the fold. Under 768 px they are one row that scrolls sideways, as in Google Maps: Leave after, Plan return, Night
+bus, Free shuttles only, Sort. Each is at least 44 px high. A wider window wraps them as before.
+
+**Done when** `apps/web/e2e/four-maps-phone.spec.ts` finds the first departure on the screen with nothing scrolled.
+
 ## v1.46: Leave by (2026-12-29, issue #312)
 
 The largest text on an expanded direct or transfer trip is the first boarding time minus the walk
@@ -931,10 +939,10 @@ to that stop, in JST. Round down to a whole minute and the displayed boarding wa
 date when the walk starts the day before and the ≈ for a road estimate. Omit this deadline for an
 unknown boarding time or walk. The walk, boarding time, timetable and total remain visible.
 
-## v1.47: the next bus in sight (2026-12-29)
+## v1.47: Adult fares (2026-12-29, issue #312)
 
-On the owner's iPhone (390 × 675 of page) a bus trip opened with its options on four rows, and the first departure was
-below the fold. Under 768 px they are one row that scrolls sideways, as in Google Maps: Leave after, Plan return, Night
-bus, Free shuttles only, Sort. Each is at least 44 px high. A wider window wraps them as before.
-
-**Done when** `apps/web/e2e/four-maps-phone.spec.ts` finds the first departure on the screen with nothing scrolled.
+Direct and night departures and each expanded transfer leg show the adult fare from the selected
+timetable, including free services and any pass exemption. Omit unavailable prices in old saved
+responses. Do not sum ride prices. The [operator](https://www.hakubavalley.com/en/access_en/shuttlebus_en/#shuttle_pay)
+confirms cashless V1/V2 payment, with transfers within an hour of online payment on presentation of
+the confirmation or receipt. Tap payments cover one ride. Checked 2026-12-29.

@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Bus fares** show the adult price for each ride and when a pass or transfer applies.":
+    "**バス運賃**に、各乗車の大人料金とリフト券や乗り換えの適用条件を表示します。",
   "**Leave by** shows when to start walking to the first stop on a selected bus trip.":
     "バスの経路を選ぶと、最初のバス停に向けて歩き始める**出発の目安**が表示されます。",
   "**Bear paws on the parchment map**: the footprints that walk a shuttle line or a trip are now a bear's.":

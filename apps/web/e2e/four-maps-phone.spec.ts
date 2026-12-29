@@ -4,7 +4,7 @@ import { fixDay, skiDays } from "./fixed-day";
 import { at } from "./parchment";
 import { GPU, tableSeen } from "./table-state";
 
-// SPEC-web-app v1.47, SPEC-hakuba-table T12 and SPEC-parchment-map on the owner's iPhone, whose
+// SPEC-web-app v1.45.1, SPEC-hakuba-table T12 and SPEC-parchment-map on the owner's iPhone, whose
 // browser leaves the page 390×675.
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 test.use({

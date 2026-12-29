@@ -599,6 +599,10 @@ export interface components {
             routeId: string;
             /** Routename */
             routeName: string;
+            /** Adultjpy */
+            adultJpy: number;
+            /** Freewithpass */
+            freeWithPass: boolean;
             /** Trip */
             trip: number;
             /** Boardstopid */
@@ -890,6 +894,10 @@ export interface components {
             routeId: string;
             /** Routename */
             routeName: string;
+            /** Adultjpy */
+            adultJpy: number;
+            /** Freewithpass */
+            freeWithPass: boolean;
             /** Directionid */
             directionId: string;
             /** Trip */
@@ -1165,6 +1173,10 @@ export interface components {
         };
         /** NightDeparture */
         NightDeparture: {
+            /** Adultjpy */
+            adultJpy: number;
+            /** Freewithpass */
+            freeWithPass: boolean;
             /** Routeid */
             routeId: string;
             /** Boardstopid */

@@ -41,6 +41,8 @@ const tripOf = (legs: Leg[], walkToPlaceS = 0, betweenSlowS = 0) =>
     rides: legs.map(([routeId, from, departs, to, arrives], i) => ({
       routeId,
       sourceUrl: null,
+      adultJpy: 1000,
+      freeWithPass: true,
       walk: i === 0 ? walk(120) : walk(null, betweenSlowS),
       board: stop(from),
       departs: { kind: "scheduled", at: at(departs), source: "timetable" },
@@ -137,6 +139,10 @@ describe("BusPanel trips with a change", () => {
     expect(row).toHaveTextContent("10:10 → 12:28");
     expect(row).toHaveTextContent("2 h 20 min total"); // from the 2 min walk to the 10:10
     const legs = trips.getByRole("list", { name: "Journey" });
+    expect(legs.querySelectorAll("[data-bus-fare]")).toHaveLength(2);
+    expect(legs).toHaveTextContent("Adult ¥1,000");
+    expect(legs).toHaveTextContent("Tap payments cover one ride only");
+    expect(legs).not.toHaveTextContent("¥2,000");
     expect(legs).toHaveTextContent("Walk 2 min to Cortina");
     expect(legs).toHaveTextContent("Line V2 · 10:10 Cortina → 10:50 Happo");
     expect(legs).toHaveTextContent("Change at Happo: 30 min");
