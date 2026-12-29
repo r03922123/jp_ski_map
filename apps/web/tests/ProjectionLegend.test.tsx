@@ -83,6 +83,7 @@ const days = [
   {
     date: "2026-12-24",
     part: "whole" as const,
+    since: "2026-12-23T20:00:00+09:00",
     byResort: new Map([["happo-one", { low: 14, high: 55 }]]),
     from: [
       { source: "Weathernews forecast", at: AT },
@@ -226,6 +227,7 @@ describe("the table's legend (SPEC-hakuba-table T3)", () => {
 
   it("shows a coming day as a range, with each forecast behind it", () => {
     const card = legend("snow", 0, "2026-12-24");
+    expect(card).toHaveTextContent("the part under way from 20:00");
     expect(card).toHaveTextContent("14–55 cm");
     expect(card).toHaveTextContent("Weathernews");
     expect(card).toHaveTextContent("Open-Meteo");

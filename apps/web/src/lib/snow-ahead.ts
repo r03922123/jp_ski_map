@@ -1,6 +1,6 @@
 import type { ResortSkiDays } from "@/lib/api";
 import { headlineNewSnow, type ResortSnow } from "@/lib/snow-contract";
-import { estimatesOf } from "@/lib/snow-estimates";
+import { estimatesOf, nightIsOver, shownOf } from "@/lib/snow-estimates";
 
 export type CmRange = { low: number; high: number };
 
@@ -9,6 +9,8 @@ export type SnowAhead = {
   date: string;
   /** night and day together, or today's daytime alone */
   part: "whole" | "daytime";
+  /** a night or day under way counts from here, as on the card; null when none is */
+  since: string | null;
   byResort: Map<string, CmRange>;
   from: { source: string; at: string }[];
 };
@@ -38,7 +40,11 @@ export function snowAhead(all: ResortSkiDays[], now: Date): SnowAhead[] {
     ),
   ].sort();
   return dates.slice(0, DAYS).flatMap((date) => {
-    const whole = compared(all, date, "whole");
+    // a night that is over has no snow to come
+    const over = all.some((r) =>
+      r.days.some((d) => d.date === date && nightIsOver(d, now)),
+    );
+    const whole = over ? null : compared(all, date, "whole");
     const begun = midnight(date) <= now.getTime();
     const daytime = begun ? compared(all, date, "daytime") : null;
     const best =
@@ -56,11 +62,14 @@ function compared(
   part: SnowAhead["part"],
 ): SnowAhead | null {
   const bySource = new Map<string, { at: string; cm: Map<string, number> }>();
+  let since: string | null = null;
   for (const { resortId, days } of all) {
     const day = days.find((d) => d.date === date);
     if (!day) continue;
-    const nights = estimatesOf(day.overnight);
-    for (const { source, asOf, snowCm } of estimatesOf(day.daytime)) {
+    const running = part === "whole" ? day.overnight.ahead : null;
+    since ??= (running ?? day.daytime.ahead)?.start ?? null;
+    const nights = estimatesOf(shownOf(day.overnight));
+    for (const { source, asOf, snowCm } of estimatesOf(shownOf(day.daytime))) {
       const night = nights.find((e) => e.source === source);
       if (part === "whole" && !night) continue; // half a day is not the smaller sum
       const column = bySource.get(source) ?? { at: asOf, cm: new Map() };
@@ -79,6 +88,7 @@ function compared(
   return {
     date,
     part,
+    since,
     byResort: new Map(
       [...used[0][1].cm.keys()].map((id) => {
         const cm = used.map(([, c]) => c.cm.get(id) as number);
@@ -90,7 +100,7 @@ function compared(
 }
 
 /**
- * When a day last began or its daytime last ended, 0 before the first: `snowAhead` says the same from
+ * When a day last began, or its night or daytime last ended, 0 before the first: `snowAhead` says the same from
  * one such turn to the next, so the table needn't be drawn again each minute.
  */
 export const lastTurn = (all: ResortSkiDays[], now: Date): number =>
@@ -98,7 +108,11 @@ export const lastTurn = (all: ResortSkiDays[], now: Date): number =>
     0,
     ...all
       .flatMap((r) =>
-        r.days.flatMap((d) => [midnight(d.date), Date.parse(d.daytime.end)]),
+        r.days.flatMap((d) => [
+          midnight(d.date),
+          Date.parse(d.overnight.end),
+          Date.parse(d.daytime.end),
+        ]),
       )
       .filter((at) => at <= now.getTime()),
   );
