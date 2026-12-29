@@ -76,6 +76,11 @@ for (const size of SIZES) {
           .waitFor({ timeout: 30_000 });
         if (state.route && size.height < 480)
           await page.locator("[data-sheet][data-slim]").waitFor();
+        // a slow machine draws the side panel's way in long after the map has loaded
+        await page.waitForFunction(() => {
+          const panel = document.querySelector("[data-sheet]");
+          return panel && panel.getBoundingClientRect().left >= 0;
+        });
         await page.waitForTimeout(800); // the sheet's height and the route fit settle
         const overflow = await page.evaluate(
           () =>
