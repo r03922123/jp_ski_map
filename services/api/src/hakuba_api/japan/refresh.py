@@ -88,6 +88,12 @@ WEBSITE_FIXES: dict[str, str | None] = {
     "a3a068ad5e81289fe42fec733f75f603c1e88bd0": None,
 }
 
+# Closed for good, but still "operating" in OpenSkiMap
+CLOSED = {
+    # its site, www.gokase.co.jp/ski: no skiing after 2026-07-08 (read 2026-12-30)
+    "9b17af6c0bf33c23051ab0be73acc4f0274f0ec1": "Gokase Highland Ski Area",
+}
+
 # A resort on a border lists both prefectures in OpenSkiMap. These are where the resort's address
 # is, or without one the foot of its lifts (read by hand 2026-12-30)
 PREFECTURE_FIXES = {
@@ -102,7 +108,6 @@ PREFECTURE_FIXES = {
     "a5a97a218a4256208c847d2ba8b8c171cdfc4b40": "JP-31",  # Hanamiyama
     "b1d1105afb185343eef3b73ac1fa23c48257f1fa": "JP-32",  # Mizuho Highland
     "3ac7f11f5e2637c98c42737f0042486b529f91e3": "JP-35",  # Tokusagamine Ski Area
-    "9b17af6c0bf33c23051ab0be73acc4f0274f0ec1": "JP-45",  # Gokase Highland Ski Area
 }
 
 PREFECTURES = {
@@ -326,8 +331,8 @@ def build(
 
     A resort is an operating, named OpenSkiMap area outside the ten of Hakuba Valley that
     Weathernews lists, or that has a run or a lift on the map: an area with neither is a pin
-    somebody dropped. `known` is the last refresh's ids by OpenSkiMap id, so links keep working
-    when a name changes."""
+    somebody dropped. One in CLOSED is left out. `known` is the last refresh's ids by
+    OpenSkiMap id, so links keep working when a name changes."""
     named = {
         a.properties.id: a
         for f in areas
@@ -356,6 +361,7 @@ def build(
         a
         for i, a in named.items()
         if i not in ours
+        and i not in CLOSED
         and (of_area.get(i) or (lines[i] and "downhill" in a.properties.activities))
     ]
     kept.sort(key=lambda a: a.properties.id)
