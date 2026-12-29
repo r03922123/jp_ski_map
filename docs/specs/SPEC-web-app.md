@@ -924,7 +924,14 @@ Every feature of the live site was tried in two browsers and on a simulated iPho
 
 **Done when** `apps/web/e2e/trust-fixes.spec.ts`, `apps/web/e2e/placeholders.spec.ts` and the unit tests pass.
 
-## v1.46: the next bus in sight (2026-12-29)
+## v1.46: Leave by (2026-12-29, issue #312)
+
+The largest text on an expanded direct or transfer trip is the first boarding time minus the walk
+to that stop, in JST. Round down to a whole minute and the displayed boarding walk up. Keep the
+date when the walk starts the day before and the ≈ for a road estimate. Omit this deadline for an
+unknown boarding time or walk. The walk, boarding time, timetable and total remain visible.
+
+## v1.47: the next bus in sight (2026-12-29)
 
 On the owner's iPhone (390 × 675 of page) a bus trip opened with its options on four rows, and the first departure was
 below the fold. Under 768 px they are one row that scrolls sideways, as in Google Maps: Leave after, Plan return, Night

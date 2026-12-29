@@ -2,9 +2,10 @@
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { LeaveBy } from "@/components/LeaveBy";
 import type { ChangeTrip } from "@/lib/api";
 import { arrivalOfTrip } from "@/lib/change-trips";
-import { formatDuration } from "@/lib/format";
+import { boardingWalk, formatDuration } from "@/lib/format";
 import { type Locale, useI18n } from "@/lib/i18n";
 import { busLineColor } from "@/lib/mode-colors";
 
@@ -121,49 +122,58 @@ function Trip({
         />
       </button>
       {open && (
-        <ol
-          aria-label={t.journeyLabel}
-          className="mb-1 ml-3 flex flex-col gap-1 border-l-2 border-teal-700 pl-3 text-xs"
-        >
-          {toStop > 0 && (
-            <li>
-              🚶 {t.walkTo(formatDuration(toStop, locale), first.board.name)}
-            </li>
-          )}
-          {rides.map((ride, i) => (
-            <li key={ride.departs.at} className="flex flex-col gap-1">
-              {i > 0 && (
-                <span className="font-semibold">
-                  🔁 {changeText(rides[i - 1], ride, locale, t)}
-                </span>
-              )}
-              <span>
-                🚌 {t.lineWord} {ride.routeId.toUpperCase()} ·{" "}
-                {timeOf(ride.departs)} {ride.board.name} →{" "}
-                {timeOf(ride.arrives)} {ride.alight.name}
-                {ride.sourceUrl && (
-                  <>
-                    {" · "}
-                    <a
-                      className="underline"
-                      href={ride.sourceUrl}
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      {t.lineTimetable(ride.routeId.toUpperCase())}
-                    </a>
-                  </>
+        <div className="mx-2 py-1">
+          <LeaveBy
+            departure={first.departs.at}
+            walkS={first.walk.durationS}
+            estimated={first.departs.source === "road-estimate"}
+          />
+          <ol
+            aria-label={t.journeyLabel}
+            className="mb-1 ml-3 flex flex-col gap-1 border-l-2 border-teal-700 pl-3 text-xs"
+          >
+            {first.walk.durationS != null && (
+              <li>
+                🚶 {t.walkTo(boardingWalk(toStop, locale), first.board.name)}
+              </li>
+            )}
+            {rides.map((ride, i) => (
+              <li key={ride.departs.at} className="flex flex-col gap-1">
+                {i > 0 && (
+                  <span className="font-semibold">
+                    🔁 {changeText(rides[i - 1], ride, locale, t)}
+                  </span>
                 )}
-              </span>
-            </li>
-          ))}
-          {toPlace > 0 && (
-            <li>🚶 {t.walkTo(formatDuration(toPlace, locale), destination)}</li>
-          )}
-          {isEstimated(trip) && (
-            <li className="text-muted-foreground">{t.estimatedNote}</li>
-          )}
-        </ol>
+                <span>
+                  🚌 {t.lineWord} {ride.routeId.toUpperCase()} ·{" "}
+                  {timeOf(ride.departs)} {ride.board.name} →{" "}
+                  {timeOf(ride.arrives)} {ride.alight.name}
+                  {ride.sourceUrl && (
+                    <>
+                      {" · "}
+                      <a
+                        className="underline"
+                        href={ride.sourceUrl}
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        {t.lineTimetable(ride.routeId.toUpperCase())}
+                      </a>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+            {toPlace > 0 && (
+              <li>
+                🚶 {t.walkTo(formatDuration(toPlace, locale), destination)}
+              </li>
+            )}
+            {isEstimated(trip) && (
+              <li className="text-muted-foreground">{t.estimatedNote}</li>
+            )}
+          </ol>
+        </div>
       )}
     </li>
   );

@@ -248,6 +248,7 @@ export const ja: Messages = {
     "上の検索欄に入力するか、地図を長押しして出発地を設定してください。",
 
   // Bus Panel
+  leaveBy: "出発の目安",
   leaveAfter: "出発時刻",
   freePassOnly: "Hakuba Valleyパス無料路線のみ",
   nightBus: "ナイトバス",
