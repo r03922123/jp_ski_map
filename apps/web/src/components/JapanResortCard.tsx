@@ -23,6 +23,9 @@ const LOOK =
 const mapsLink = ({ coord: { lat, lng } }: JapanResort) =>
   `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
+/** Why the 3D table gave way to the flat map: its ground didn't load, or it drew too slowly. */
+export type NoTable = "failed" | "slow";
+
 /**
  * A resort outside Hakuba Valley (SPEC-japan-resorts): what it reports, the snow to come, and
  * what OpenStreetMap has of its lifts and runs. What nobody reports is said to be unknown.
@@ -33,6 +36,7 @@ export function JapanResortCard({
   snowFailed = false,
   onClose,
   onTable,
+  noTable = null,
   focusOnOpen,
 }: {
   resort: JapanResort;
@@ -42,6 +46,7 @@ export function JapanResortCard({
   onClose: () => void;
   /** shows the resort on the 3D table; absent while it is there */
   onTable?: () => void;
+  noTable?: NoTable | null;
   focusOnOpen?: boolean;
 }) {
   const { locale, t } = useI18n();
@@ -117,6 +122,15 @@ export function JapanResortCard({
       }
     >
       <div className="flex flex-col gap-6 px-5 pt-4 pb-5">
+        {noTable && hasTerrain(resort) && (
+          <p
+            role="alert"
+            data-no-table={noTable}
+            className="m-0 text-sm text-mute"
+          >
+            {noTable === "slow" ? t.tableTooSlow : t.tableFailed}
+          </p>
+        )}
         {hasTerrain(resort) ? (
           <p className="m-0 flex flex-wrap gap-2">
             {onTable && (

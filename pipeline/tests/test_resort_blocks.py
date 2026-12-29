@@ -1,13 +1,14 @@
 """A block of terrain for every resort in Japan (SPEC-japan-resorts "In 3D")."""
 
+import base64
 import hashlib
-import io
 import json
+import struct
+import zlib
 from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
 
 from hakuba_pipeline import resort_blocks as b
 from hakuba_pipeline.terrain import Grid, sample
@@ -71,14 +72,27 @@ def test_a_steep_mountain_gets_a_wider_block():
     assert floor < 0
 
 
-def test_the_heights_survive_the_picture():
-    heights = np.linspace(-20, 1800, 64 * 80).reshape(80, 64)
-    with Image.open(io.BytesIO(b.encode(heights, -50))) as im:
-        rgb = np.asarray(im.convert("RGB"), dtype=float)
-    back = (rgb[..., 0] * 256 + rgb[..., 1]) * b.STEP_M - 50
+def unpacked(file: bytes) -> np.ndarray:
+    cols, rows = struct.unpack("<HH", file[:4])
+    low, high = np.frombuffer(zlib.decompress(file[4:]), np.uint8).reshape(2, rows, cols)
+    zigzag = low + high.astype(np.int64) * 256
+    off = np.where(zigzag % 2, -(zigzag + 1) // 2, zigzag // 2)
+    return off.cumsum(0).cumsum(1)
+
+
+def test_the_heights_survive_the_file():
+    heights = np.random.default_rng(1).uniform(-20, 3800, (80, 64))
+    back = unpacked(b.encode(heights, -50)) * b.STEP_M - 50
     assert np.abs(back - heights).max() <= b.STEP_M / 2
     with pytest.raises(ValueError, match="over"):
         b.encode(heights, 0)
+
+
+def test_the_page_reads_the_same_file():
+    # apps/web/tests/block.test.ts reads these bytes
+    file = b.encode(np.array([[300.0, 7], [310, 20]]), 0)
+    read = base64.b64decode("AgACAHjai/AUYWNiYmAAAAVrAMA=")
+    assert unpacked(read).tolist() == unpacked(file).tolist() == [[300, 7], [310, 20]]
 
 
 def test_the_index_is_the_catalogues():

@@ -1,14 +1,15 @@
 """A block of terrain for every resort outside Hakuba Valley (SPEC-japan-resorts, "In 3D").
 
 Each block has the proportions of Hakuba's (terrain.py BLOCK), so the page's table, light and
-camera serve it at another place and size. For each resort two small pictures:
+camera serve it at another place and size. For each resort two small files:
 
-- `<id>.webp`: its heights about 30 m apart, lossless. Metres above the block's floor are
-  (R * 256 + G) * STEP_M. The page makes the 3D ground and the parchment map's slopes of them.
+- `<id>.bin`: its heights about 30 m apart, in steps of STEP_M above the block's floor (`encode`).
+  The page makes the 3D ground and the parchment map's slopes of them. Not a picture: some browsers
+  change the pixels a page reads back, to stop tracking, and a height would be 256 m off.
 - `<id>-shade.webp`: the same ground as a picture, shaded as Hakuba's (terrain.py `ground`).
 
 and one line in `apps/web/src/lib/resort-blocks.json`: where the block lies, how high its floor is
-and, on a low block, how many times its heights are drawn (`lift_of`). Browsers keep the pictures
+and, on a low block, how many times its heights are drawn (`lift_of`). Browsers keep the files
 for good, so changed ones need a new VERSION here and in apps/web/src/lib/block.ts. A low block's
 address already carries its factor.
 
@@ -27,7 +28,9 @@ downloaded by hand. From pipeline/:
 import argparse
 import json
 import math
+import struct
 import sys
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache, partial
@@ -51,7 +54,8 @@ Json = dict[str, Any]
 Line = tuple[float, ...]  # of the index: west, north, width, floor and, if not 1, the lift
 REPO = data_dir().parent
 VERSION = "v1"
-PICTURES = REPO / "apps/web/public/map/resorts" / VERSION
+FOLDER = REPO / "apps/web/public/map/resorts" / VERSION
+FILES = (".bin", "-shade.webp")  # of each resort
 INDEX = REPO / "apps/web/src/lib/resort-blocks.json"
 
 EARTH_M = 40075016.686
@@ -254,12 +258,20 @@ def flagged(rows: str, without: set[str]) -> str:
 
 
 def encode(heights: Array, floor: float) -> bytes:
+    """Columns and rows as two little-endian 16-bit numbers, then zlib over what each height, row
+    by row, is off the plane through its west, north and north-west neighbours (0 beyond the edge):
+    zigzag, all low bytes, then all high ones. apps/web/src/lib/block.ts `heightsOf` reads it."""
     steps = np.round((heights - floor) / STEP_M)
-    if steps.min() < 1 or steps.max() > 65535:
+    if steps.min() < 1 or steps.max() > 32767:
         raise ValueError(f"heights {heights.min():g} to {heights.max():g} m over {floor:g} m")
-    v = steps.astype(np.uint32)
-    pixels = np.dstack([v >> 8, v & 255, np.zeros_like(v)]).astype(np.uint8)
-    return webp(pixels, lossless=True, quality=100)
+    v = np.pad(steps.astype(np.int64), ((1, 0), (1, 0)))
+    off = v[1:, 1:] - v[1:, :-1] - v[:-1, 1:] + v[:-1, :-1]
+    zigzag = np.where(off >= 0, 2 * off, -2 * off - 1)
+    if zigzag.max() > 65535:
+        raise ValueError(f"a step of {np.abs(off).max()} between neighbours")
+    rows, cols = steps.shape
+    packed = (zigzag & 255).astype(np.uint8).tobytes() + (zigzag >> 8).astype(np.uint8).tobytes()
+    return struct.pack("<HH", cols, rows) + zlib.compress(packed, 9)
 
 
 def build_one(folder: Path, out: Path, resort: Json) -> tuple[str, Line, bool]:
@@ -272,7 +284,7 @@ def build_one(folder: Path, out: Path, resort: Json) -> tuple[str, Line, bool]:
         raise ValueError(f"{resort['id']}: heights missing or outside {lo:g} to {hi:g} m")
     lift = lift_of(heights, s.metres)
     drawn = raised(heights, floor, lift, CELL_M)
-    (out / f"{resort['id']}.webp").write_bytes(encode(drawn, floor))
+    (out / f"{resort['id']}.bin").write_bytes(encode(drawn, floor))
     lat, lng, metres = s.points(SHADE_M)
     drawn = raised(sample(grid, lat, lng), floor, lift, metres)
     picture = np.round(ground(drawn, metres)).astype(np.uint8)
@@ -287,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", nargs="?", type=Path, help="where the source files are")
     parser.add_argument("--list", action="store_true", help="name the source files and stop")
     parser.add_argument("--only", action="append", help="these resorts alone, no index written")
-    parser.add_argument("--out", type=Path, default=PICTURES)
+    parser.add_argument("--out", type=Path, default=FOLDER)
     args = parser.parse_args(argv)
     catalogue = data_dir() / "japan_resorts.json"
     resorts: list[Json] = json.loads(catalogue.read_text(encoding="utf-8"))
@@ -312,10 +324,11 @@ def main(argv: list[str] | None = None) -> int:
         INDEX.write_text(f"{{\n{lines}\n}}\n")
         text = catalogue.read_text(encoding="utf-8")
         catalogue.write_text(flagged(text, without), encoding="utf-8")
-        for old in args.out.glob("*.webp"):
-            if old.stem.removesuffix("-shade") not in blocks:
+        kept = {f"{k}{end}" for k in blocks for end in FILES}
+        for old in args.out.iterdir():
+            if old.name not in kept:
                 old.unlink()
-    size = sum((args.out / f"{k}{s}.webp").stat().st_size for k in blocks for s in ("", "-shade"))
+    size = sum((args.out / f"{k}{end}").stat().st_size for k in blocks for end in FILES)
     print(f"{len(blocks)} blocks, {size / 1e6:.1f} MB")
     print(f"{sum(len(v) > 4 for v in blocks.values())} low ones lifted")
     print(f"no terrain: {', '.join(sorted(without)) or 'none'}")

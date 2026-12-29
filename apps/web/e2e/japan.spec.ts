@@ -74,7 +74,7 @@ for (const [name, use] of [
     test("its card leads to its own 3D table, and back", async ({ page }) => {
       const failed: string[] = [];
       page.on("pageerror", (e) => failed.push(String(e)));
-      const ground = page.waitForResponse(`**/map/resorts/**/${RESORT}.webp`);
+      const ground = page.waitForResponse(`**/map/resorts/**/${RESORT}.bin`);
       await open(page, `/?jp=${RESORT}`);
       await page.getByRole("button", { name: "See it in 3D" }).click();
       expect((await ground).ok()).toBe(true);
@@ -138,7 +138,7 @@ for (const [name, use] of [
         localStorage.setItem("hakuba:table-look", "full"),
       );
       const ground = page.waitForResponse((r) =>
-        r.url().endsWith(`/${id}.webp?lift=3`),
+        r.url().endsWith(`/${id}.bin?lift=3`),
       );
       await open(page, `/?jp=${id}`);
       await page.getByRole("button", { name: "See it in 3D" }).click();
@@ -150,6 +150,56 @@ for (const [name, use] of [
       await expect(page.locator(`[data-resort-marker='jp:${id}']`)).toBeVisible(
         { timeout: 30_000 },
       );
+    });
+
+    // production, 2026-12-29: such a browser got the flat map without a word, and no slopes
+    test("a browser that changes what a canvas holds has the table and the parchment too", async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem("hakuba:table-look", "full");
+        const proto = CanvasRenderingContext2D.prototype;
+        const read = proto.getImageData;
+        proto.getImageData = function (...args) {
+          const image = read.apply(this, args);
+          for (let i = 0; i < image.data.length; i += 4) image.data[i] ^= 1;
+          return image;
+        };
+      });
+      const shade = page.waitForResponse(`**/${RESORT}-shade.webp`);
+      await open(page, `/?view=table&jp=${RESORT}`);
+      expect((await shade).ok()).toBe(true); // asked for once the ground is laid
+      await expect(
+        page.locator(`[data-resort-marker='jp:${RESORT}']`),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-map-view",
+        "table",
+      );
+      await expect(page.locator("[data-no-table]")).toHaveCount(0);
+      await page.goto(`/parchment?open=1&resort=jp:${RESORT}`);
+      const drawn = page.locator("[data-ink-ground] path");
+      await expect.poll(() => drawn.count()).toBeGreaterThan(20);
+    });
+
+    test("the card says that the table couldn't open", async ({ page }) => {
+      // the suite starts from the flat map, which asks for no block
+      await page.addInitScript(() =>
+        localStorage.setItem("hakuba:table-look", "full"),
+      );
+      await page.route(`**/${RESORT}.bin`, (route) => route.abort());
+      await open(page, `/?view=table&jp=${RESORT}`);
+      const why = page.locator("[data-no-table='failed']");
+      await expect(why).toContainText("The 3D table didn't open", {
+        timeout: 30_000,
+      });
+      await expect(why).toBeInViewport();
+      await expect(page).not.toHaveURL(/view=table/);
+      await page.unroute(`**/${RESORT}.bin`);
+      const ground = page.waitForResponse(`**/${RESORT}.bin`);
+      await page.getByRole("button", { name: "See it in 3D" }).click();
+      expect((await ground).ok()).toBe(true);
+      await expect(why).toHaveCount(0);
     });
 
     test("its card leads to its own parchment map", async ({ page }) => {
