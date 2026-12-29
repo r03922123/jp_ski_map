@@ -13,7 +13,7 @@ The API does every sum and every rule; the web only draws what it is given.
 | Resort page, sky | Snow depth, the number on its map pin, with the measuring point (48px); no report: the model's "Summit depth" | New snow, reported or marked "est."; then summit temperature, marked "Forecast" | Right under each number | "—" |
 | Elevation profile | The slope line, base to summit | Depth, temperature and lifts pinned at their own height | Under the drawing | No terrain: a straight line between the stated heights |
 | Lifts | "n / m open" | Bar, one segment per lift: grey none, yellow some, green all | Under the bar, with how many lifts that status follows and the resort's update time | "—" and no bar. The mountain's total is never the denominator |
-| Snow surface | One chip: powder, groomed, icy, wet, spring | – | Beside the chip | No chip at all |
+| Snow surface | Original words and, when mapped, one chip | Independent of the forecast | Provider and update or check time | Omit the row |
 | Ski day | Overnight and daytime snow, two segments with widths in proportion | Flags: strong wind, night freeze, day thaw | On each segment | "—" |
 | Hour by hour | Temperature | Snow, wind | Above the strip | The strip is left out |
 | Map pin | Name and one number, the reported depth (never a model's) | A grey dot when closed | On the resort page | "—" |
@@ -114,8 +114,14 @@ their day once it has passed, and countdowns become the saved clock times, marke
 - `ResortSnow.lifts` (`/api/snow/resorts`): `{open, total, asOf, source}` or `null`. Counted from the lift table on the
   resort's hakubavalley.com page, the page the depth comes from. Only an update from today counts. A lift listed twice
   (day and night) is one lift, open if either row is. An unknown status, or a table cut short, gives `null`.
-- `ResortWeather.surface`, `surfaceSource` (`/api/weather`): SURF&SNOW's report first, then the resort's own word for
-  it. Words outside the table in `services/api/src/hakuba_api/snow/models.py` give `null`. The model is never asked.
+- In `/api/weather`, `surfaceReport` carries the selected page's original `text`, `source`, publication time
+  `asOf` (nullable) and read time `fetchedAt`. Prefer Japan Ski Guide where configured, then SURF&SNOW,
+  then the resort's own snow table. Only an absent report allows fallback. Keep Japanese words intact.
+  “Updated” / “更新” uses the snow table's own time. With no publication time use “Checked” / “確認” and
+  the original read time, including on cache hits. Never borrow the depth or forecast time.
+- Keep `snowQuality` for existing clients. Derive `surface` and `surfaceSource` from the selected report.
+  Unmapped words stand alone with their source and time. No words means no report or chip.
+  The five categories in `services/api/src/hakuba_api/snow/models.py` stay unchanged. No model supplies a surface.
 
 ## Checks
 - `services/api/tests/snow/test_ski_day.py`, `services/api/tests/snow/test_lifts_and_surface.py`,
