@@ -20,6 +20,7 @@ import {
 } from "@/lib/projection";
 import { middleOf, type SnowAhead } from "@/lib/snow-ahead";
 import type { ResortSnow } from "@/lib/snow-contract";
+import { backlog, fenceOf } from "@/lib/table-light/pace";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
 import { useNow } from "@/lib/use-now";
 
@@ -209,9 +210,18 @@ const REDRAW_MS = 50;
 /** Draws the terrain's cached drape again until a fade is over: see table-redraw in the style. */
 function redrawDrape(map: MapLibreMap): () => void {
   let on = false;
+  const gl = map.getCanvas().getContext("webgl2"); // the map's own
+  const queue = gl && backlog(fenceOf(gl));
+  const drawn = () => queue?.drawn(performance.now());
+  const until = performance.now() + FADE.duration + 2 * REDRAW_MS;
   const flip = () => {
+    const now = performance.now();
+    // each one is the whole ground: a slow device gets fewer, and always one after the fade
+    if (queue?.look(now).behind) return;
+    if (now > until) clearInterval(ticking);
     if (!map.style || !map.getLayer("table-redraw")) return;
     on = !on;
+    map.once("render", drawn);
     map.setLayoutProperty(
       "table-redraw",
       "visibility",
@@ -219,14 +229,7 @@ function redrawDrape(map: MapLibreMap): () => void {
     );
   };
   const ticking = setInterval(flip, REDRAW_MS);
-  const done = setTimeout(
-    () => clearInterval(ticking),
-    FADE.duration + 3 * REDRAW_MS,
-  );
-  return () => {
-    clearInterval(ticking);
-    clearTimeout(done);
-  };
+  return () => clearInterval(ticking);
 }
 
 const PULSE_SPACING_PX = 90;

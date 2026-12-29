@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**The 3D table no longer freezes on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.":
+    "**描画の遅い端末で、表示を切り替えても3D テーブルが固まらなくなりました**。前の画面を描き終えてから、次を描きます。",
   "**Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.":
     "**日本全国のスキー場**を地図に追加しました（新たに489か所）。検索と予報に加え、情報源にある場合はコース、リフト、積雪の発表値も表示します。**全国**ボタンで一覧できます。経路とバスは引き続き白馬バレーのみです。",
   "**Low ski hills stand out on their 3D table and parchment map**: their heights are drawn up to three times, and the parchment says so. An indoor slope no longer offers either map.":
