@@ -3,8 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
-  "**The 3D table no longer freezes on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.":
-    "**描画の遅い端末で、表示を切り替えても3D テーブルが固まらなくなりました**。前の画面を描き終えてから、次を描きます。",
+  "**The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.":
+    "**描画の遅い端末で、表示を切り替えても3D テーブルが固まりにくくなりました**。前の画面を描き終えてから、次を描きます。",
   "**Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.":
     "**白馬以外のスキー場にも詳しいレポート**を用意しました。0 °Cの高さを示す斜面の断面、過去とこれからの新雪、時間ごとの予報に加え、保存と共有もできます。新雪の発表がないため気象モデルの推定値を使い、そう明記しています。",
   "**Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.":
