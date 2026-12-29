@@ -946,3 +946,37 @@ timetable, including free services and any pass exemption. Omit unavailable pric
 responses. Do not sum ride prices. The [operator](https://www.hakubavalley.com/en/access_en/shuttlebus_en/#shuttle_pay)
 confirms cashless V1/V2 payment, with transfers within an hour of online payment on presentation of
 the confirmation or receipt. Tap payments cover one ride. Checked 2026-12-29.
+
+## v1.48: Offline pack (2026-12-29, issue #312 S3)
+
+Map layers links to `/offline`. Show the size of the two validated terrain archives and seven fixed
+data responses on this device, with their individual save dates in JST. Older files without a
+timestamp say so. These dates do not replace provider times. The total excludes the app, browsing
+history, street tiles and personal trips. Save again refreshes the public files, repairing missing
+or truncated terrain. Failed downloads retain earlier copies and surface a warning. Ask visitors
+to check the map in airplane mode at the hotel.
+
+## v1.49: New snow strip (2026-12-29, issue #312 S2)
+
+Full resort reports show the previous five JST dates of reported snowfall, today's resort figure
+or labelled 24-hour estimate, and the existing three forecast ski days. Retain each report's time
+and distinguish zero from an absent measurement. The three buttons explain each term and provider,
+including the overlap of today's forecast with the current date. No total joins these periods.
+
+## v1.50: Cameras (2026-12-29, issue #312 S4)
+
+Map layers and the morning brief link to `/cameras`. List all ten resorts from the shared
+catalogue. Open external viewers as links. Load a player only on request and stop it when
+another is chosen or the visitor closes it. Reuse the map card's live indication and recovery.
+Only show heights or directions explicitly paired with the camera on the resort's own page.
+The published heights were checked on 29 December at [Happo](https://www.happo-one.jp/gelande/livecamera/),
+[Goryu](https://www.hakubagoryu.jp/en/live-camera/) and [Tsugaike](https://www.tsugaike.gr.jp/snow/livecamera/).
+
+## v1.51: Pin details and resort shortcuts (2026-12-29, issue #312 S6)
+
+A dropped pin reads the native zoom 12 pixel from the Copernicus GLO-30 terrain archive.
+Missing or unreadable coverage gives a dash. Show straight-line distance from the trip start,
+or from the nearest resort access point when no start is set. No location permission is needed.
+Today's snow puts resorts in the existing Starred list first, keeping closed and zero-lift
+resorts marked and last within each group. Full resort cards link out to official trail maps.
+No map images or files are copied into the app.

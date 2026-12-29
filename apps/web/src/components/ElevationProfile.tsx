@@ -50,13 +50,17 @@ const THUMB = { top: 8, bottom: 62 };
 export function ElevationProfile({
   profile,
   pins,
+  freezingM,
 }: {
   profile: Profile;
   pins?: SlopePin[];
+  freezingM?: number | null;
 }) {
   const { t } = useI18n();
   const frame = pins ? FULL : THUMB;
   const line = slopeLine(profile, frame);
+  const freezingY =
+    freezingM == null ? null : pinAt(profile, freezingM, frame).y;
   const layOut = (shown: SlopePin[]) => {
     const labels: Label[] = shown.map((p) => ({
       at: pinAt(profile, p.elevationM, frame),
@@ -95,6 +99,18 @@ export function ElevationProfile({
         />
       ))}
       <path d={d(line, height)} fill="var(--card)" />
+      {freezingY != null && (
+        <line
+          data-freezing-line
+          x1={0}
+          x2={WIDTH}
+          y1={freezingY}
+          y2={freezingY}
+          stroke="#be185d"
+          strokeWidth={2}
+          strokeDasharray="6 4"
+        />
+      )}
       {shown.map((p, i) => {
         const { x, y } = labels[i].at;
         const l = placed[i];
@@ -118,6 +134,17 @@ export function ElevationProfile({
               stroke="#fff"
               strokeWidth={2}
             />
+            {freezingY != null &&
+              freezingY >= l.top &&
+              freezingY <= l.top + LABEL_HEIGHT && (
+                <rect
+                  x={l.left}
+                  y={l.top}
+                  width={labels[i].width}
+                  height={LABEL_HEIGHT}
+                  fill="var(--card)"
+                />
+              )}
             <text
               x={right ? l.left : l.left + labels[i].width}
               y={l.top + 15}

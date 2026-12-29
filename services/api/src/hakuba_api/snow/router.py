@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from hakuba_api.cache_keys import cache_control
 from hakuba_api.catalog import load_resorts
 from hakuba_api.common import JST, TtlCache, UpstreamBusyError, UpstreamError
+from hakuba_api.snow.history import DailySnow, past_reports
 from hakuba_api.snow.models import NewSnow, SnowDepth, SnowReport, SummitTemps
 from hakuba_api.snow.openmeteo import Point, fetch_hourly
 from hakuba_api.snow.report import (
@@ -278,3 +279,9 @@ def get_snow_by_resort() -> dict[str, SnowReport]:
     except UpstreamError:
         return {}
     return {r.resort_id: r for r in reports}
+
+
+@router.get("/snow/history")
+def snow_history(now: Annotated[datetime, Depends(get_now)]) -> list[DailySnow]:
+    """Five preceding Hakuba dates. Only measured figures, with their original timestamp."""
+    return past_reports(now)

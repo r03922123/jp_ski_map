@@ -544,6 +544,8 @@ export function MapShell() {
       return (
         <PinCard
           name={pin.name}
+          origin={origin}
+          resorts={resorts.data}
           coord={pin.coord}
           onClose={close}
           onStart={pinEdit({ type: "startSet", start: { by: "pin", pin } })}

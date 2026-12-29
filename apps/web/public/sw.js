@@ -11,6 +11,7 @@ const TILE_CACHE = "hakuba-tiles-v3";
 const SHELL_PRECACHE = [
   "/",
   "/connect",
+  "/offline",
   "/manifest.webmanifest",
   "/maplibre/maplibre-gl-worker.mjs",
   "/map/style.json",
@@ -32,7 +33,7 @@ const DATA_ALWAYS = new Set([...DATA_PRECACHE, "/api/ski-lines"]);
 
 async function saveData(request, response) {
   const cache = await caches.open(DATA_CACHE);
-  await cache.put(request, response); // a new copy moves its key to the end
+  await cache.put(request, dated(response)); // a new copy moves its key to the end
   const others = (await cache.keys()).filter((r) => {
     const { pathname, search } = new URL(r.url);
     return search !== "" || !DATA_ALWAYS.has(pathname);
@@ -96,7 +97,7 @@ async function saveTerrain() {
       // back as a 200 that ends early
       const res = await fetch(url, { cache: "reload" });
       if (res.ok && (await isWhole(await res.clone().blob())))
-        await cache.put(url, res);
+        await cache.put(url, dated(res));
     }),
   );
 }
@@ -135,27 +136,76 @@ async function savedPart(request) {
   });
 }
 
-// the page asks once it is idle, so the first map never waits for this
+// The device save time is separate from the provider's observation time.
+const SAVED_AT = "X-Hakuba-Saved-At";
+function dated(response) {
+  const headers = new Headers(response.headers);
+  headers.set(SAVED_AT, new Date().toISOString());
+  return new Response(response.body, { status: response.status, headers });
+}
+
+async function refresh(cacheName, url) {
+  const cache = await caches.open(cacheName);
+  const response = await fetch(url, {
+    cache: "reload",
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    // Release the install worker's limited fetch slots even for failed feeds.
+    await response.body?.cancel();
+    throw new Error("Download failed");
+  }
+  await cache.put(url, cacheName === DATA_CACHE ? dated(response) : response);
+}
+
+function precache() {
+  return Promise.allSettled([
+    ...SHELL_PRECACHE.map((url) => refresh(SHELL_CACHE, url)),
+    ...DATA_PRECACHE.map((url) => refresh(DATA_CACHE, url)),
+  ]);
+}
+
+// A fixed inventory only. Never replay searches or location-specific requests.
+// Immutable terrain files are reused after validation, including on a manual retry.
+async function pack(retry) {
+  const downloads = retry
+    ? await Promise.all([precache(), saveTerrain()])
+    : null;
+  const failed = downloads?.[0].some((r) => r.status === "rejected") ?? false;
+  const files = await Promise.all(
+    [...TERRAIN, ...DATA_PRECACHE].map(async (url) => {
+      const terrain = TERRAIN.includes(url);
+      const cache = await caches.open(terrain ? TILE_CACHE : DATA_CACHE);
+      const copy = await cache.match(url);
+      if (!copy) return { url, bytes: 0, savedAt: null };
+      const file = await copy.blob();
+      const valid = !terrain || (await isWhole(file));
+      return {
+        url,
+        bytes: valid ? file.size : 0,
+        savedAt: valid ? copy.headers.get(SAVED_AT) : null,
+      };
+    }),
+  );
+  return { files, failed };
+}
+
 self.addEventListener("message", (event) => {
   if (event.data?.type === "HAKUBA_SAVE_TERRAIN")
     event.waitUntil(saveTerrain());
+  if (event.data?.type === "HAKUBA_PACK" && event.ports[0]) {
+    const port = event.ports[0];
+    event.waitUntil(
+      pack(event.data.retry === true).then(
+        (report) => port.postMessage(report),
+        () => port.postMessage(null),
+      ),
+    );
+  }
 });
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    Promise.all([
-      caches
-        .open(SHELL_CACHE)
-        .then((cache) =>
-          Promise.allSettled(SHELL_PRECACHE.map((url) => cache.add(url))),
-        ),
-      caches
-        .open(DATA_CACHE)
-        .then((cache) =>
-          Promise.allSettled(DATA_PRECACHE.map((url) => cache.add(url))),
-        ),
-    ]).then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

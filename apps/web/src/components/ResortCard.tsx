@@ -3,13 +3,15 @@
 import { cn } from "cn";
 import { CornerUpRight, Video } from "lucide-react";
 import type { ReactNode } from "react";
-import { ElevationProfile, type SlopePin } from "@/components/ElevationProfile";
+import type { SlopePin } from "@/components/ElevationProfile";
+import { ForecastProfile } from "@/components/ForecastProfile";
 import { HeroStat } from "@/components/HeroStat";
 import { LiftStatusBar } from "@/components/LiftStatusBar";
 import { MapCard } from "@/components/MapCard";
 import { estimatedCm, useNewSnowName } from "@/components/NewSnow";
 import { ShareCard } from "@/components/ShareCard";
 import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
+import { SnowHistory } from "@/components/SnowHistory";
 import { SourceLabel } from "@/components/SourceLabel";
 import type {
   ElevationProfile as Profile,
@@ -28,6 +30,7 @@ import {
   reportedHeight,
 } from "@/lib/snow-contract";
 import { isStale } from "@/lib/snow-source";
+import { trailMaps } from "@/lib/trail-maps";
 import { useNow } from "@/lib/use-now";
 
 /**
@@ -36,6 +39,7 @@ import { useNow } from "@/lib/use-now";
  * numbers to the slope and goes on with lifts, the ski day, the hours and the resort's facts.
  */
 export function ResortCard({
+  resortId,
   name,
   website,
   stats = null,
@@ -57,6 +61,7 @@ export function ResortCard({
   onClose,
   focusOnOpen,
 }: {
+  resortId?: string;
   name: { en: string; ja: string };
   website: string;
   stats?: Resort["stats"] | null;
@@ -84,6 +89,7 @@ export function ResortCard({
   focusOnOpen?: boolean;
 }) {
   const { locale, t } = useI18n();
+  const trailMap = resortId ? trailMaps[resortId] : undefined;
   const host = new URL(website).hostname.replace(/^www\./, "");
 
   const baseM = stats?.baseElevationM ?? summary?.lowM ?? null;
@@ -195,7 +201,10 @@ export function ResortCard({
       }
       slope={
         slope ? (
-          <ElevationProfile
+          <ForecastProfile
+            key={slope.resortId}
+            forecast={full ? skiDays?.profileForecast : null}
+            now={now}
             profile={slope}
             pins={
               full
@@ -259,6 +268,7 @@ export function ResortCard({
         {full && (
           <>
             <LiftStatusBar lifts={lifts} />
+            <SnowHistory resortId={resortId} snow={snow} days={skiDays} />
             {today ? (
               <SkiDayStrip
                 day={today}
@@ -350,6 +360,19 @@ export function ResortCard({
                 <p className="m-0 text-sm text-muted-foreground">
                   {failed ? t.failedRunsLifts : t.loadingRunsLifts}
                 </p>
+              )}
+              {trailMap && (
+                <a
+                  href={trailMap}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-trail-map
+                  className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-primary underline underline-offset-2"
+                >
+                  {locale === "ja"
+                    ? "公式ゲレンデマップ ↗"
+                    : "Official trail map ↗"}
+                </a>
               )}
               {liveCamerasCount > 0 && onOpenCam && (
                 <button

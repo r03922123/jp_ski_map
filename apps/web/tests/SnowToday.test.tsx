@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SnowToday } from "@/components/SnowToday";
 import type { Resort } from "@/lib/api";
+import { savedStore, toggleInList } from "@/lib/saved-places";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 const resort = (id: string) =>
@@ -213,4 +214,29 @@ it("shows that values are on their way, and keeps the dash for what isn't report
   expect(await screen.findByText("115")).toBeInTheDocument();
   expect(document.querySelector("[data-waiting-value]")).toBeNull();
   expect(within(row("no-report")).getAllByText("—").length).toBeGreaterThan(1);
+});
+
+it("moves Starred resorts first while preserving closures and the other rows", async () => {
+  try {
+    for (const id of ["thin", "deep-closed", "no-report"])
+      savedStore.update((state) =>
+        toggleInList(
+          state,
+          { id, kind: "resort", name: id, coord: { lat: 36.7, lng: 137.8 } },
+          id === "no-report" ? "favorites" : "starred",
+        ),
+      );
+    const rows = await show();
+    expect(rows.map((r) => r.dataset.snowRow)).toEqual([
+      "thin",
+      "deep-closed",
+      "deep",
+      "no-report",
+      "no-lifts",
+    ]);
+    expect(rows[1]).toHaveTextContent("Closed");
+    expect(rows[0].querySelector("[data-starred-resort]")).toBeTruthy();
+  } finally {
+    savedStore.reset();
+  }
 });

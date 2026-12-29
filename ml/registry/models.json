@@ -126,10 +126,10 @@
       "trainingData": null,
       "codeCommit": null,
       "config": {
-        "hourly": "snowfall,snow_depth,temperature_2m"
+        "hourly": "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers"
       },
       "blindReport": null,
-      "note": "A weather model we call, not one we train. Shown only as a labelled estimate where a resort reports nothing. Its vendor names no version."
+      "note": "A weather model we call, not one we train. Resort reports take priority. The hourly freezing level and rain flag are labelled model forecasts. Its vendor names no version."
     }
   ],
   "externalLlms": [

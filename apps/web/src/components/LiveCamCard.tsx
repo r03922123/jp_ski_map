@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { CamPlayer, type CamState } from "@/components/CamPlayer";
 import { MapCard } from "@/components/MapCard";
 import type { Resort } from "@/lib/api";
@@ -51,20 +51,9 @@ export function LiveCamCard({
   const { locale, t } = useI18n();
   const cams: LiveCamera[] = resort.liveCameras ?? [];
   const [activeIdx, setActiveIdx] = useState(0);
-  const [camState, setCamState] = useState<CamState>("connecting");
-  const [attempt, setAttempt] = useState(0);
   const cam = cams[activeIdx] ?? cams[0];
 
-  const show = useCallback((idx: number) => {
-    setActiveIdx(idx);
-    setCamState("connecting");
-  }, []);
-
   if (!cam) return null;
-
-  const isStream = cam.kind === "youtube";
-  const ytId = isStream ? youtubeVideoId(cam.url) : null;
-  const failed = isStream && (!ytId || camState === "failed");
 
   return (
     <MapCard
@@ -85,7 +74,7 @@ export function LiveCamCard({
               type="button"
               role="tab"
               aria-selected={idx === activeIdx}
-              onClick={() => idx !== activeIdx && show(idx)}
+              onClick={() => setActiveIdx(idx)}
               className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                 idx === activeIdx
                   ? "bg-primary text-primary-foreground"
@@ -98,6 +87,27 @@ export function LiveCamCard({
         </div>
       )}
 
+      <CameraFeed key={cam.url} resort={resort} cam={cam} />
+    </MapCard>
+  );
+}
+
+export function CameraFeed({
+  resort,
+  cam,
+}: {
+  resort: Resort;
+  cam: LiveCamera;
+}) {
+  const { t } = useI18n();
+  const [camState, setCamState] = useState<CamState>("connecting");
+  const [attempt, setAttempt] = useState(0);
+  const isStream = cam.kind === "youtube";
+  const ytId = isStream ? youtubeVideoId(cam.url) : null;
+  const failed = isStream && (!ytId || camState === "failed");
+
+  return (
+    <>
       {ytId && !failed && (
         <CamPlayer
           key={`${ytId}-${attempt}`}
@@ -154,6 +164,6 @@ export function LiveCamCard({
           )}
         </span>
       </div>
-    </MapCard>
+    </>
   );
 }

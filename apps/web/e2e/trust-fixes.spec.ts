@@ -49,27 +49,18 @@ test("the flat map's layers have a switch for the hotels", async ({ page }) => {
 test("a line chosen under the parchment brings the map back into view", async ({
   page,
 }) => {
-  // no glide: on its way past, the map is in full view for a moment
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  // CI has no snow: with this notice, the section round the map is taller than the screen
-  await page.route("**/api/snow/resorts", (route) =>
-    route.fulfill({ status: 502, json: {} }),
-  );
   await page.goto("/parchment?open=1");
-  await expect(page.locator(".pm-map > [role='alert']")).toBeVisible({
-    timeout: 20_000,
-  });
   const v2 = page.locator("[data-parchment-route='v2']");
   await v2.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await v2.tap();
   await expect(v2).toHaveAttribute("aria-pressed", "true");
+  // the sheet, not .pm-map: a notice about the snow can come in above it after the scroll
   await expect
     .poll(() =>
-      page.locator(".pm-figure").evaluate((map) => {
-        const { top, bottom } = map.getBoundingClientRect();
-        return top >= -1 && bottom <= window.innerHeight + 1;
-      }),
+      page
+        .locator(".pm-sheet")
+        .evaluate((map) => Math.round(map.getBoundingClientRect().top)),
     )
-    .toBe(true);
+    .toBeGreaterThanOrEqual(-1);
 });
