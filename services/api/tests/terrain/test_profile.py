@@ -220,3 +220,35 @@ def test_only_so_many_tiles_are_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     assert first
     assert japan_profile("niseko-united", lambda _x, _y: 500).status_code == 200
     assert kept and not first & set(kept)
+
+
+def test_a_lift_whose_ends_read_the_same_height_still_has_a_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lifts = profile.ski_lifts("happo-one", profile.load_ski_lines())[:1]
+
+    def level(_tiles: Any, _lat: float, _lng: float) -> float:
+        return 500.0
+
+    monkeypatch.setattr(profile, "sample", level)
+    with respx.mock:
+        respx.get(url__startswith=TILE_URL.split("{")[0]).respond(content=flat(500))
+        found = profile.profile_of("x", lifts, profile.Stated(None, None, "x"))
+    assert found and found.points[-1].distance_m > 0
+
+
+def test_tiles_kept_while_a_neighbour_fails_stay_within_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fetch(tile: Any, _client: httpx.Client) -> Any:
+        if tile == max(wanted):
+            raise profile.UpstreamError("terrain-tiles", "down")
+        return decode_terrarium(flat(500))
+
+    points = [profile.Coord(lat=36.0 + i / 5, lng=137.8) for i in range(6)]
+    wanted = tiles_for([(p.lat, p.lng) for p in points])
+    monkeypatch.setattr(profile, "fetch_tile", fetch)
+    monkeypatch.setattr(profile, "MOST_TILES", 2)
+    with pytest.raises(profile.UpstreamError):
+        profile._need(points)  # pyright: ignore[reportPrivateUsage]
+    assert len(profile._tiles) <= 2  # pyright: ignore[reportPrivateUsage]

@@ -89,6 +89,11 @@ def _lift_ends(lift: SkiLine) -> tuple[Coord, Coord]:
     return Coord(lat=lat1, lng=lng1), Coord(lat=lat2, lng=lng2)
 
 
+def _drop_oldest(in_use: int = 0) -> None:
+    while len(_tiles) > max(MOST_TILES, in_use):
+        del _tiles[next(iter(_tiles))]
+
+
 def _need(points: list[Coord]) -> dict[Tile, Heights]:
     """The tiles under these points; raises UpstreamError if one can't be had."""
     wanted = tiles_for([(p.lat, p.lng) for p in points])
@@ -110,11 +115,11 @@ def _need(points: list[Coord]) -> dict[Tile, Heights]:
                     if isinstance(error, UpstreamError):
                         _failed[t] = time.monotonic()
             if errors:
+                _drop_oldest()
                 raise errors[0]
         found = {t: _tiles.pop(t) for t in wanted}
         _tiles.update(found)  # last now, so read latest
-        while len(_tiles) > max(MOST_TILES, len(found)):
-            del _tiles[next(iter(_tiles))]
+        _drop_oldest(len(found))
     return found
 
 
@@ -203,7 +208,11 @@ def profile_of(
     try:
         tiles = _need([*ends, *feet])
         top = max(ends, key=lambda c: sample(tiles, c.lat, c.lng))
-        foot = min(feet, key=lambda c: sample(tiles, c.lat, c.lng))
+        # the ends of a flat lift can read the same height, and a line needs two
+        lower = [c for c in feet if c != top]
+        if not lower:
+            return None
+        foot = min(lower, key=lambda c: sample(tiles, c.lat, c.lng))
         line = [
             Coord(
                 lat=foot.lat + (top.lat - foot.lat) * i / (POINTS - 1),
