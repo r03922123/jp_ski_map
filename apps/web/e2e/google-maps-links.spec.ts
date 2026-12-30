@@ -47,13 +47,14 @@ test("a searched hotel's card has both links; as the start it keeps to two rows"
   page,
 }) => {
   await open(page, "/");
-  await page.getByRole("combobox", { name: /search/i }).fill("Hotel Hakuba");
+  // not "Hotel Hakuba": the first match for that is the bus stop at its door, which has no links
+  await page.getByRole("combobox", { name: /search/i }).fill("Berg-land");
   await page
-    .getByRole("option", { name: /Hotel Hakuba/ })
+    .getByRole("option", { name: /Hotel Hakuba Berg-land/ })
     .first()
     .tap({ timeout: 15_000 });
   const row = page.locator("[data-google-maps]");
-  await leadsTo(row, 36.697, 137.854);
+  await leadsTo(row, 36.7015, 137.846);
   await page.screenshot({ path: test.info().outputPath("hotel-card.png") });
   await page.getByRole("button", { name: "Use as start" }).tap();
   await expect(page.getByRole("group", { name: "From here" })).toBeVisible();
