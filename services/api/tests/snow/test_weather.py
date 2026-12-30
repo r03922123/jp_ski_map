@@ -81,6 +81,9 @@ def test_surface_keeps_the_page_words_and_read_time_through_the_cache() -> None:
             mock.get("https://surfsnow.jp/guide/htm/r0142s.htm").respond(
                 text="<td>乾雪<h3>雪質</h3></td>"
             )
+            mock.get("https://surfsnow.jp/guide/htm/r0061s.htm").respond(
+                text="<td>粉雪<h3>雪質</h3></td>"
+            )
             mock.route().respond(503)
             client = TestClient(app)
             start = datetime.now(JST)
@@ -91,13 +94,14 @@ def test_surface_keeps_the_page_words_and_read_time_through_the_cache() -> None:
         clear_weather_cache()
 
     rows = {r["resortId"]: r for r in first["resorts"]}
-    for resort, provider, text in [
-        ("goryu", "Japan Ski Guide", "Dry Snow"),
-        ("happo-one", "SURF&SNOW", "乾雪"),
+    for resort, provider, text, quality, expected_surface in [
+        ("goryu", "Japan Ski Guide", "Dry Snow", "Dry Snow", None),
+        ("happo-one", "SURF&SNOW", "乾雪", "Dry Snow", None),
+        ("hakuba47", "SURF&SNOW", "粉雪", "Powder", "powder"),
     ]:
         row = rows[resort]
         assert row["surfaceSource"] == f"Reported ({provider})"
-        assert row["snowQuality"] == "Dry Snow" and row["surface"] == "powder"
+        assert row["snowQuality"] == quality and row["surface"] == expected_surface
         report = row["surfaceReport"]
         assert report["text"] == text and report["source"] == row["surfaceSource"]
         assert report["asOf"] is None

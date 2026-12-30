@@ -120,8 +120,10 @@ their day once it has passed, and countdowns become the saved clock times, marke
   then the resort's own snow table. Only an absent report allows fallback. Keep Japanese words intact.
   “Updated” / “更新” uses the snow table's own time. With no publication time use “Checked” / “確認” and
   the original read time, including on cache hits. Never borrow the depth or forecast time.
-- Keep `snowQuality` for existing clients. Derive `surface` and `surfaceSource` from the selected report.
-  Unmapped words stand alone with their source and time. No words means no report or chip.
+- Keep `snowQuality` for existing clients. Derive `surface` and `surfaceSource` directly from the selected report's
+  original text in English or Japanese ([catalogue](../research/hakuba-snow-condition-catalogue.md)).
+  Broad or unmapped words (`Dry Snow` / `乾雪`, `Hard Pack`, `Firm` / `硬め`, `Machine-Made` / `人工雪`)
+  stand alone with their source and time. No words means no report or chip.
   The five categories in `services/api/src/hakuba_api/snow/models.py` stay unchanged. No model supplies a surface.
 
 ## Checks

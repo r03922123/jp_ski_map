@@ -121,7 +121,7 @@ def with_snow(snapshot: WeatherSnapshot, snow: dict[str, SnowReport]) -> Weather
         rep = snow.get(w.resort_id)
         # Unknown words still count as a report. Never pair them with another page's chip.
         report = w.surface_report or (rep.surface_report if rep else None)
-        surface = surface_of(translate_snow_quality(report.text)) if report else None
+        surface = surface_of(report.text) if report else None
         resorts.append(
             w.model_copy(
                 update={

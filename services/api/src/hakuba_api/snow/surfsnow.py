@@ -23,7 +23,7 @@ SNOW_QUALITY_EN: dict[str, str] = {
     "パウダースノー": "Powder",
     "パウダー": "Powder",
     "新雪": "New Snow",
-    "粉雪": "Dry Snow",
+    "粉雪": "Powder",
     "乾雪": "Dry Snow",
     "圧雪": "Groomed",
     "湿雪": "Wet Snow",
