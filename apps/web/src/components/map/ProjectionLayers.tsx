@@ -2,32 +2,39 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Layer, type MapRef, Source } from "react-map-gl/maplibre";
 import { LODGING_LAYER } from "@/components/map/LodgingLayer";
+import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
+import { busMapQuery, busRunsQuery, type HourForecast } from "@/lib/api";
 import {
-  busMapQuery,
-  busRunsQuery,
-  type HourForecast,
-  type Resort,
-} from "@/lib/api";
+  BLOCK_ZOOM,
+  type Block,
+  boundsOf,
+  cosLat,
+  groundTiles,
+  HAKUBA,
+} from "@/lib/block";
 import { busesOnTable, hakubaClock, onBlock, roadsOf } from "@/lib/bus-runs";
 import {
   LIFT_LIGHTS,
+  type LiftLight,
   liftLight,
   type Projection,
   snowColor,
 } from "@/lib/projection";
 import { middleOf, type SnowAhead } from "@/lib/snow-ahead";
 import type { ResortSnow } from "@/lib/snow-contract";
+import { backlog, fenceOf } from "@/lib/table-light/pace";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
 import { useNow } from "@/lib/use-now";
 
+const HAKUBA_COS = cosLat(HAKUBA);
 const FADE = { duration: 300, delay: 0 };
 
 /** Resort id → a colour, over the ski lines' own `resortId`. */
 function byResort(
-  resorts: Resort[],
+  resorts: { id: string }[],
   color: (id: string) => string,
   other: string,
 ): ExpressionSpecification | string {
@@ -63,16 +70,40 @@ export function ProjectionLayers({
   snowByResort,
   snowAhead = null,
   hour,
+  elsewhere = null,
 }: {
   mapRef: RefObject<MapRef | null>;
   shown: Projection | null;
-  resorts: Resort[];
+  resorts: { id: string }[];
   snowByResort?: Map<string, ResortSnow>;
   /** a ski day to come, instead of the past 24 hours */
   snowAhead?: SnowAhead | null;
   /** the hour whose sun lights the table */
   hour: HourForecast | null;
+  /** another resort's block, instead of the valley's; each needs its own layers (their key) */
+  elsewhere?: {
+    block: Block;
+    lines: SkiLineFeature[];
+    /** how much of each resort is open: nobody counts the lifts there */
+    lights: Map<string, LiftLight>;
+  } | null;
 }) {
+  const block = elsewhere?.block;
+  // the same looks on a smaller model, and at its own latitude
+  const small = block ? (block.scale * HAKUBA_COS) / cosLat(block) : 1;
+  const lines = useMemo(
+    () =>
+      elsewhere
+        ? { type: "FeatureCollection" as const, features: elsewhere.lines }
+        : "/api/ski-lines",
+    [elsewhere],
+  );
+  // react-map-gl makes a source before it takes the last one away: two tables can't share a name
+  const own = (id: string) => (block ? `${id}-${block.id}` : id);
+  const lightOf = (id: string) =>
+    elsewhere
+      ? (elsewhere.lights.get(id) ?? "unknown")
+      : liftLight(snowByResort?.get(id));
   // each is mounted from its first showing on, so that it can fade out as well
   const [wanted, setWanted] = useState<Projection[]>([]);
   if (shown && !wanted.includes(shown)) setWanted([...wanted, shown]);
@@ -96,17 +127,23 @@ export function ProjectionLayers({
       {wanted.includes("sun") && (
         // its own source: MapLibre keeps the terrain's tiles for the terrain
         <Source
-          id="sun-dem"
+          id={own("sun-dem")}
           type="raster-dem"
-          tiles={["pmtiles:///map/hakuba-dem-v1.pmtiles/{z}/{x}/{y}"]}
+          tiles={[
+            block?.id
+              ? groundTiles(block.id)
+              : "pmtiles:///map/hakuba-dem-v1.pmtiles/{z}/{x}/{y}",
+          ]}
           encoding="terrarium"
           tileSize={256}
           minzoom={8}
-          maxzoom={12}
-          bounds={[137.7027, 36.545, 137.9882, 36.8444]}
+          maxzoom={block ? BLOCK_ZOOM : 12}
+          bounds={
+            block ? boundsOf(block) : [137.7027, 36.545, 137.9882, 36.8444]
+          }
         >
           <Layer
-            id="projection-sun"
+            id={own("projection-sun")}
             type="hillshade"
             beforeId="table-top"
             paint={{
@@ -127,9 +164,9 @@ export function ProjectionLayers({
         </Source>
       )}
       {(wanted.includes("snow") || wanted.includes("lifts")) && (
-        <Source id="projection-ski" type="geojson" data="/api/ski-lines">
+        <Source id={own("projection-ski")} type="geojson" data={lines}>
           <Layer
-            id="projection-snow"
+            id={own("projection-snow")}
             type="line"
             beforeId="table-top"
             filter={isKind("run")}
@@ -145,14 +182,14 @@ export function ProjectionLayers({
                   ),
                 snowColor(null),
               ),
-              "line-width": ground(1500),
-              "line-blur": ground(1100),
+              "line-width": ground(1500 * small),
+              "line-blur": ground(1100 * small),
               "line-opacity": on("snow", 0.8),
               "line-opacity-transition": FADE,
             }}
           />
           <Layer
-            id="projection-lifts-glow"
+            id={own("projection-lifts-glow")}
             type="line"
             beforeId={LODGING_LAYER}
             filter={isKind("lift")}
@@ -162,7 +199,7 @@ export function ProjectionLayers({
                 resorts,
                 (id) => {
                   // only a running resort's lamps shine
-                  const light = liftLight(snowByResort?.get(id));
+                  const light = lightOf(id);
                   return light === "all" || light === "some"
                     ? LIFT_LIGHTS[light]
                     : "rgba(0,0,0,0)";
@@ -176,7 +213,7 @@ export function ProjectionLayers({
             }}
           />
           <Layer
-            id="projection-lifts"
+            id={own("projection-lifts")}
             type="line"
             beforeId={LODGING_LAYER}
             filter={isKind("lift")}
@@ -184,7 +221,7 @@ export function ProjectionLayers({
             paint={{
               "line-color": byResort(
                 resorts,
-                (id) => LIFT_LIGHTS[liftLight(snowByResort?.get(id))],
+                (id) => LIFT_LIGHTS[lightOf(id)],
                 LIFT_LIGHTS.unknown,
               ),
               "line-width": 3,
@@ -206,26 +243,43 @@ const lit = (color = "#ffffff") => `color-mix(in oklab, ${color}, white 45%)`;
 
 const REDRAW_MS = 50;
 
+/** One for each map: a change that follows another has to know that the graphics are still behind. */
+const queues = new WeakMap<MapLibreMap, ReturnType<typeof backlog>>();
+function queueOf(map: MapLibreMap) {
+  const gl = map.getCanvas().getContext("webgl2"); // the map's own
+  const queue = queues.get(map) ?? (gl ? backlog(fenceOf(gl)) : undefined);
+  if (queue) queues.set(map, queue);
+  return queue;
+}
+
 /** Draws the terrain's cached drape again until a fade is over: see table-redraw in the style. */
-function redrawDrape(map: MapLibreMap): () => void {
-  let on = false;
+export function redrawDrape(map: MapLibreMap): () => void {
+  const queue = queueOf(map);
+  let until = Number.POSITIVE_INFINITY;
+  const rendered = () => {
+    const now = performance.now();
+    // the fade begins with the map's next frame, which a busy page draws late
+    until = Math.min(until, now + FADE.duration + 2 * REDRAW_MS);
+    queue?.drawn(now);
+  };
   const flip = () => {
+    const now = performance.now();
+    // each one is the whole ground: a slow device gets fewer, and always one after the fade
+    if (queue?.look(now).behind) return;
+    if (now > until) clearInterval(ticking);
     if (!map.style || !map.getLayer("table-redraw")) return;
-    on = !on;
+    const on = map.getLayoutProperty("table-redraw", "visibility") !== "none";
     map.setLayoutProperty(
       "table-redraw",
       "visibility",
-      on ? "visible" : "none",
+      on ? "none" : "visible",
     );
   };
+  map.on("render", rendered);
   const ticking = setInterval(flip, REDRAW_MS);
-  const done = setTimeout(
-    () => clearInterval(ticking),
-    FADE.duration + 3 * REDRAW_MS,
-  );
   return () => {
     clearInterval(ticking);
-    clearTimeout(done);
+    map.off("render", rendered);
   };
 }
 

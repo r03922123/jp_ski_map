@@ -5,6 +5,7 @@ import math
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from typing import Literal
 
 import httpx
@@ -13,7 +14,7 @@ from fastapi import APIRouter, Response
 from hakuba_api.cache_keys import cache_control
 from hakuba_api.catalog import Resort, load_resorts
 from hakuba_api.common import ApiModel, Coord, UpstreamError, km
-from hakuba_api.skiruns.models import LineString, SkiLine
+from hakuba_api.skiruns.models import LineString, SkiLine, SkiLines
 from hakuba_api.skiruns.router import load_ski_lines
 from hakuba_api.terrain.dem import Heights, Tile, fetch_tile, sample, tiles_for
 
@@ -50,11 +51,15 @@ RIDGES_KM = (0.6, 1.2)  # beside the line, to the left of someone looking uphill
 TERRAIN_SOURCE = "Terrain Tiles (SRTM)"
 STATED_SOURCE = "Elevations stated by the resort"
 KM_PER_DEGREE = 111.32
-# Tsugaike's ropeway carries sightseers to 1,829 m, far above the resort's top lift
-NOT_FOR_SKIING = {"cable_car"}
+FOOT_WITHIN_KM = 4.0
+# A run ends at a lift when it comes this close to its height
+RUN_AT_LIFT_M = 50
 
 # The ground doesn't change, so a tile is kept for the life of the process
 _tiles: dict[Tile, Heights] = {}
+# A tile takes 2 MB decoded. Hakuba's ten resorts need seven; the rest of Japan would need a
+# thousand, so the ones read longest ago go
+MOST_TILES = 48
 # A tile that failed is left alone for a minute: with the host hanging, ten resorts would
 # otherwise wait out its timeout one after another
 RETRY_AFTER_FAILURE_S = 60
@@ -67,14 +72,26 @@ def clear_tiles() -> None:
     _failed.clear()
 
 
-def _ski_lifts(resort_id: str) -> list[SkiLine]:
+def ski_lifts(resort_id: str, lines: SkiLines) -> list[SkiLine]:
+    """Its lifts. A ropeway is one only where runs reach the heights of both its ends: Tsugaike's
+    carries sightseers far above the top lift, and Biwako Valley's brings you up to the resort."""
+    own = [f for f in lines.features if f.properties.resort_id == resort_id]
+    runs = [f.properties for f in own if f.properties.kind == "run"]
+    lowest = min((r.min_elevation_m for r in runs if r.min_elevation_m is not None), default=None)
+    highest = max((r.max_elevation_m for r in runs if r.max_elevation_m is not None), default=None)
+
+    def skied(lift: SkiLine) -> bool:
+        foot, top = lift.properties.min_elevation_m, lift.properties.max_elevation_m
+        if foot is None or top is None or lowest is None or highest is None:
+            return False
+        return lowest <= foot + RUN_AT_LIFT_M and highest >= top - RUN_AT_LIFT_M
+
     return [
         f
-        for f in load_ski_lines().features
-        if f.properties.resort_id == resort_id
-        and f.properties.kind == "lift"
-        and f.properties.lift_type not in NOT_FOR_SKIING
+        for f in own
+        if f.properties.kind == "lift"
         and f.properties.max_elevation_m is not None
+        and (f.properties.lift_type != "cable_car" or skied(f))
     ]
 
 
@@ -82,6 +99,11 @@ def _lift_ends(lift: SkiLine) -> tuple[Coord, Coord]:
     assert isinstance(lift.geometry, LineString)  # only runs are ever areas
     (lng1, lat1), (lng2, lat2) = lift.geometry.coordinates[0], lift.geometry.coordinates[-1]
     return Coord(lat=lat1, lng=lng1), Coord(lat=lat2, lng=lng2)
+
+
+def _drop_oldest(in_use: int = 0) -> None:
+    while len(_tiles) > max(MOST_TILES, in_use):
+        del _tiles[next(iter(_tiles))]
 
 
 def _need(points: list[Coord]) -> dict[Tile, Heights]:
@@ -105,8 +127,12 @@ def _need(points: list[Coord]) -> dict[Tile, Heights]:
                     if isinstance(error, UpstreamError):
                         _failed[t] = time.monotonic()
             if errors:
+                _drop_oldest()
                 raise errors[0]
-    return _tiles
+        found = {t: _tiles.pop(t) for t in wanted}
+        _tiles.update(found)  # last now, so read latest
+        _drop_oldest(len(found))
+    return found
 
 
 def _lifts(lines: list[SkiLine]) -> list[ProfileLift]:
@@ -124,20 +150,30 @@ def _lifts(lines: list[SkiLine]) -> list[ProfileLift]:
     return sorted(lifts, key=lambda x: x.base_elevation_m - x.top_elevation_m)
 
 
-def _straight(resort: Resort, top: Coord, lifts: list[SkiLine]) -> ElevationProfile | None:
-    """Two points from the resort's own figures; None when it states none."""
-    base_m, top_m = resort.stats.base_elevation_m, resort.stats.top_elevation_m
+@dataclass(frozen=True)
+class Stated:
+    """The two heights a straight line is drawn between when the ground can't be read."""
+
+    base_m: int | None
+    top_m: int | None
+    source: str
+
+
+def _straight(
+    resort_id: str, base: Coord, top: Coord, lifts: list[SkiLine], stated: Stated
+) -> ElevationProfile | None:
+    base_m, top_m = stated.base_m, stated.top_m
     if base_m is None or top_m is None:
         return None
-    length = round(km(resort.access_points[0].coord, top) * 1000)
+    length = round(km(base, top) * 1000)
     return ElevationProfile(
-        resort_id=resort.id,
+        resort_id=resort_id,
         points=[
             ProfilePoint(distance_m=0, elevation_m=base_m),
             ProfilePoint(distance_m=length, elevation_m=top_m),
         ],
         shape="straight",
-        source=STATED_SOURCE,
+        source=stated.source,
         lifts=_lifts(lifts),
     )
 
@@ -153,30 +189,58 @@ def _beside(line: list[Coord], offset_km: float) -> list[Coord]:
 
 
 def resort_profile(resort: Resort) -> ElevationProfile | None:
-    lifts = _ski_lifts(resort.id)
+    stats = resort.stats
+    return profile_of(
+        resort.id,
+        ski_lifts(resort.id, load_ski_lines()),
+        Stated(stats.base_elevation_m, stats.top_elevation_m, STATED_SOURCE),
+        resort.access_points[0].coord,
+    )
+
+
+def _lowest(lifts: list[SkiLine], highest: SkiLine) -> SkiLine:
+    """The lowest lift near the highest one. A large resort's lowest lift can stand behind another
+    mountain, and the line from it would cross that."""
+    top = _lift_ends(highest)[1]
+    near = [f for f in lifts if min(km(e, top) for e in _lift_ends(f)) <= FOOT_WITHIN_KM]
+    return min(near, key=lambda f: f.properties.min_elevation_m or 0)
+
+
+def profile_of(
+    resort_id: str, lifts: list[SkiLine], stated: Stated, base: Coord | None = None
+) -> ElevationProfile | None:
+    """From `base`, or from the foot of the lowest lift, to the top of the highest; None without
+    a lift."""
     if not lifts:
         return None
-    base = resort.access_points[0].coord
     highest = max(lifts, key=lambda f: f.properties.max_elevation_m or 0)
     ends = _lift_ends(highest)
+    # which end of a lift is its foot isn't known without heights: some are drawn downhill
+    feet = [base] if base else list(_lift_ends(_lowest(lifts, highest)))
     try:
-        tiles = _need([*ends, base])
+        tiles = _need([*ends, *feet])
         top = max(ends, key=lambda c: sample(tiles, c.lat, c.lng))
+        # the ends of a flat lift can read the same height, and a line needs two
+        lower = [c for c in feet if c != top]
+        if not lower:
+            return None
+        foot = min(lower, key=lambda c: sample(tiles, c.lat, c.lng))
         line = [
             Coord(
-                lat=base.lat + (top.lat - base.lat) * i / (POINTS - 1),
-                lng=base.lng + (top.lng - base.lng) * i / (POINTS - 1),
+                lat=foot.lat + (top.lat - foot.lat) * i / (POINTS - 1),
+                lng=foot.lng + (top.lng - foot.lng) * i / (POINTS - 1),
             )
             for i in range(POINTS)
         ]
         ridges = [_beside(line, d) for d in RIDGES_KM]
         tiles = _need([*line, *(p for r in ridges for p in r)])
     except UpstreamError:
-        # which end is the top isn't known without heights: the far one from the base
-        return _straight(resort, max(ends, key=lambda c: km(base, c)), lifts)
-    length = km(base, top) * 1000
+        # the two ends that lie furthest apart
+        foot, top = max(((f, e) for f in feet for e in ends), key=lambda pair: km(*pair))
+        return _straight(resort_id, foot, top, lifts, stated)
+    length = km(foot, top) * 1000
     return ElevationProfile(
-        resort_id=resort.id,
+        resort_id=resort_id,
         points=[
             ProfilePoint(
                 distance_m=round(length * i / (POINTS - 1)),
@@ -200,7 +264,7 @@ def all_profiles() -> list[ElevationProfile]:
                 for r in load_resorts()
                 for c in (
                     r.access_points[0].coord,
-                    *(e for x in _ski_lifts(r.id) for e in _lift_ends(x)),
+                    *(e for x in ski_lifts(r.id, load_ski_lines()) for e in _lift_ends(x)),
                 )
             ]
         )

@@ -69,6 +69,7 @@ their day once it has passed, and countdowns become the saved clock times, marke
   the same Terrarium tiles the map draws (zoom 12, about 31 m a pixel). It isn't a run.
 - `ridges` is the real ground 0.6 and 1.2 km beside that line, at the same 61 distances, for the hills behind it.
 - Tsugaike's sightseeing ropeway doesn't count as a ski lift: it ends far above the top lift.
+  Any ropeway counts only where runs reach the heights of both its ends, within 50 m (Asahidake's does).
 - Tiles unreachable: `shape: "straight"`, two points from the resort's stated heights and no ridges, cached one minute. A tile that failed isn't asked for again
   within that minute, so a hanging host costs one 8 s wait, not one per resort.
 - All resorts in one answer, so the service worker keeps every profile for offline.
@@ -86,6 +87,11 @@ their day once it has passed, and countdowns become the saved clock times, marke
   next day's ski day is the current one.
 - One provider per segment: Weathernews if its forecast covers every hour, else Open-Meteo. Weathernews starts at the
   current hour, so a segment already under way is Open-Meteo's. The two are never added together.
+- A segment under way also has `ahead`: `{start, estimates}` for its hours still to come, from the current one, which are
+  those of `hours`. The card leads with it and prints its hours ("20:00–06:00"), and gives the whole segment in a small
+  line under it. Before 2026-12-30 the card led with the whole night: 21 cm for GALA Yuzawa over listed hours that made 42.
+  Lists, the snow history and the table add up the card's numbers for the snow still to come, each from one forecast. A
+  night that is over is not in them, or the sum would mix fallen snow with coming snow and jump up at 06:00.
 - `estimates` has every provider that covers the segment, the one above first: `{source, snowCm, asOf}`. The two can
   differ by half (on 2026-12-29 Goryu's daytime was 30 cm to one of them), and too few reports are scored to say which
   is nearer ([scorecard](SPEC-model-registry.md)). So the resort's page gives a night or a day from the lowest to the
@@ -125,6 +131,7 @@ a guide when there is precipitation.
 `/api/snow/ski-days` can include a separate `profileForecast` with its own Open-Meteo model
 source, asOf and 24 hours. Use the access point's freezing_level_height at the start of the hour.
 Show "Rain likely" with the first remaining hour for which the lower point has positive modelled
-rain or showers. Those two amounts are stamped at the end of the hour. Temperature alone never
+rain or showers. Those two amounts are stamped at the end of the hour. An hour that starts and ends
+below 0 °C there has no rain: the model counts snow showers among its showers. Temperature alone never
 triggers this flag. The extra fields travel with the existing batch and leave Weathernews priority,
 resort reports and snow totals unchanged.

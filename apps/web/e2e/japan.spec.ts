@@ -74,7 +74,7 @@ for (const [name, use] of [
     test("its card leads to its own 3D table, and back", async ({ page }) => {
       const failed: string[] = [];
       page.on("pageerror", (e) => failed.push(String(e)));
-      const ground = page.waitForResponse(`**/map/resorts/**/${RESORT}.webp`);
+      const ground = page.waitForResponse(`**/map/resorts/**/${RESORT}.bin`);
       await open(page, `/?jp=${RESORT}`);
       await page.getByRole("button", { name: "See it in 3D" }).click();
       expect((await ground).ok()).toBe(true);
@@ -112,6 +112,51 @@ for (const [name, use] of [
       expect(failed).toEqual([]);
     });
 
+    test("its full report has the slope and what nobody publishes, and it can be saved", async ({
+      page,
+    }) => {
+      await open(page, `/?view=field&jp=${RESORT}`);
+      const card = page.getByRole("group", { name: "Niseko United" });
+      await card.getByRole("button", { name: "Full report" }).click();
+      await expect(card.locator("[data-lift-status]")).toBeAttached();
+      await expect(
+        card.getByText("Couldn't load the forecast."),
+      ).toBeAttached();
+      await expect(card.locator("[data-resort-stats]")).toBeAttached();
+      await card.getByRole("button", { name: /^Save/ }).click();
+      await page.getByRole("checkbox", { name: /Favorites/ }).check();
+      await expect(page.getByText("My hotel")).toHaveCount(0);
+      expect(
+        await page.evaluate(() => localStorage.getItem("hakuba:saved")),
+      ).toContain(`jp:${RESORT}`);
+    });
+
+    test("its 3D table says how much is open, and lights its lifts by it", async ({
+      page,
+    }) => {
+      await page.addInitScript(() =>
+        localStorage.setItem("hakuba:table-look", "full"),
+      );
+      const failed: string[] = [];
+      page.on("pageerror", (e) => failed.push(String(e)));
+      await open(page, `/?view=table&jp=${RESORT}`);
+      const card = page.getByRole("group", { name: "Niseko United" });
+      await card.getByRole("button", { name: "Close", exact: true }).click();
+      const now = page.getByRole("region", { name: "This resort now" });
+      await expect(now).toBeVisible({ timeout: 30_000 });
+      await now.locator("[data-now='lifts']").click();
+      const legend = page.locator("[data-projection-legend]");
+      await expect(legend).toContainText("Runs open now");
+      await expect(legend).toContainText("Weathernews");
+      await expect(
+        legend.getByRole("button", { name: "Shuttles" }),
+      ).toHaveCount(0);
+      await expect(
+        page.locator(`[data-resort-marker='jp:${RESORT}']`),
+      ).toContainText("Most");
+      expect(failed).toEqual([]);
+    });
+
     test("an indoor slope has no 3D table and no parchment map to open", async ({
       page,
     }) => {
@@ -138,7 +183,7 @@ for (const [name, use] of [
         localStorage.setItem("hakuba:table-look", "full"),
       );
       const ground = page.waitForResponse((r) =>
-        r.url().endsWith(`/${id}.webp?lift=3`),
+        r.url().endsWith(`/${id}.bin?lift=3`),
       );
       await open(page, `/?jp=${id}`);
       await page.getByRole("button", { name: "See it in 3D" }).click();
@@ -152,6 +197,56 @@ for (const [name, use] of [
       );
     });
 
+    // production, 2026-12-29: such a browser got the flat map without a word, and no slopes
+    test("a browser that changes what a canvas holds has the table and the parchment too", async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem("hakuba:table-look", "full");
+        const proto = CanvasRenderingContext2D.prototype;
+        const read = proto.getImageData;
+        proto.getImageData = function (...args) {
+          const image = read.apply(this, args);
+          for (let i = 0; i < image.data.length; i += 4) image.data[i] ^= 1;
+          return image;
+        };
+      });
+      const shade = page.waitForResponse(`**/${RESORT}-shade.webp`);
+      await open(page, `/?view=table&jp=${RESORT}`);
+      expect((await shade).ok()).toBe(true); // asked for once the ground is laid
+      await expect(
+        page.locator(`[data-resort-marker='jp:${RESORT}']`),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-map-view",
+        "table",
+      );
+      await expect(page.locator("[data-no-table]")).toHaveCount(0);
+      await page.goto(`/parchment?open=1&resort=jp:${RESORT}`);
+      const drawn = page.locator("[data-ink-ground] path");
+      await expect.poll(() => drawn.count()).toBeGreaterThan(20);
+    });
+
+    test("the card says that the table couldn't open", async ({ page }) => {
+      // the suite starts from the flat map, which asks for no block
+      await page.addInitScript(() =>
+        localStorage.setItem("hakuba:table-look", "full"),
+      );
+      await page.route(`**/${RESORT}.bin`, (route) => route.abort());
+      await open(page, `/?view=table&jp=${RESORT}`);
+      const why = page.locator("[data-no-table='failed']");
+      await expect(why).toContainText("The 3D table didn't open", {
+        timeout: 30_000,
+      });
+      await expect(why).toBeInViewport();
+      await expect(page).not.toHaveURL(/view=table/);
+      await page.unroute(`**/${RESORT}.bin`);
+      const ground = page.waitForResponse(`**/${RESORT}.bin`);
+      await page.getByRole("button", { name: "See it in 3D" }).click();
+      expect((await ground).ok()).toBe(true);
+      await expect(why).toHaveCount(0);
+    });
+
     test("its card leads to its own parchment map", async ({ page }) => {
       const failed: string[] = [];
       page.on("pageerror", (e) => failed.push(String(e)));
@@ -161,6 +256,14 @@ for (const [name, use] of [
       await expect(
         page.locator(`[data-parchment-resort='jp:${RESORT}']`),
       ).toContainText("180 cm");
+      // peaks and water of the map's own tiles, or word that they failed
+      await expect(
+        page
+          .locator("[data-ink-land]")
+          .or(
+            page.getByText("Couldn't load the peaks, huts, water and paths."),
+          ),
+      ).toBeAttached({ timeout: 30_000 });
       const drawn = page.locator("[data-ink-ground] path");
       await expect.poll(() => drawn.count()).toBeGreaterThan(20);
       await expect(

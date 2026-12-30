@@ -420,3 +420,45 @@ test.describe("on the table, whose layers menu is the longest", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   });
 });
+
+// The strip has four buttons since "Japan": the language button under it was behind the sheet
+for (const [width, height, top, bottom] of [
+  [390, 844, 0, 0],
+  [390, 844, 47, 34], // the home-screen app, under the clock
+  [390, 675, 0, 0],
+  [390, 664, 0, 0], // Safari with its bars
+  [390, 640, 0, 0],
+  [320, 568, 0, 0],
+])
+  test(`at home the language is whole and in reach at ${width}×${height}${top ? " under a clock" : ""}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "/");
+    await page.addStyleTag({
+      content: `:root { --safe-top: ${top}px !important; --safe-bottom: ${bottom}px !important; }`,
+    });
+    const other = page.locator("[data-language]").getByRole("button");
+    /** Each edge and the middle: what a finger would touch there is the button. */
+    const inReach = () =>
+      other.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+        return [
+          [x, y],
+          [x, r.top + 2],
+          [x, r.bottom - 2],
+          [r.left + 2, y],
+          [r.right - 2, y],
+        ].every(([px, py]) => el.contains(document.elementFromPoint(px, py)));
+      });
+    for (const [says, lang] of [
+      ["日本語", "ja"],
+      ["EN", "en"],
+    ]) {
+      await expect(other).toHaveText(says);
+      await expect.poll(inReach).toBe(true);
+      await other.tap();
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    }
+  });

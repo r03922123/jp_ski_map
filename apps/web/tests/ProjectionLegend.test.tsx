@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectionLegend } from "@/components/ProjectionLegend";
 import {
@@ -77,6 +83,7 @@ const days = [
   {
     date: "2026-12-24",
     part: "whole" as const,
+    since: "2026-12-23T20:00:00+09:00",
     byResort: new Map([["happo-one", { low: 14, high: 55 }]]),
     from: [
       { source: "Weathernews forecast", at: AT },
@@ -89,6 +96,7 @@ function legend(
   shown: "air" | "snow" | "lifts" | "buses" | "sun",
   at = 0,
   snowDay: string | null = null,
+  more: Partial<Parameters<typeof ProjectionLegend>[0]> = {},
 ) {
   render(
     <QueryClientProvider client={queries()}>
@@ -126,6 +134,7 @@ function legend(
         hoursSource="Weathernews forecast"
         hoursAsOf={AT}
         onClose={vi.fn()}
+        {...more}
       />
     </QueryClientProvider>,
   );
@@ -218,10 +227,30 @@ describe("the table's legend (SPEC-hakuba-table T3)", () => {
 
   it("shows a coming day as a range, with each forecast behind it", () => {
     const card = legend("snow", 0, "2026-12-24");
+    expect(card).toHaveTextContent("the part under way from 20:00");
     expect(card).toHaveTextContent("14–55 cm");
     expect(card).toHaveTextContent("Weathernews");
     expect(card).toHaveTextContent("Open-Meteo");
     fireEvent.click(within(card).getByRole("button", { name: "Last 24 h" }));
     expect(onSnowDay).toHaveBeenCalledWith(null);
+  });
+
+  it("on another resort's table offers no buses, and says what its numbers are", () => {
+    const elsewhere = {
+      openSource: { source: "Reported depth (Weathernews)", at: AT },
+    };
+    const card = legend("lifts", 0, null, { elsewhere });
+    expect(card).toHaveAccessibleName("Runs open now");
+    expect(card).toHaveTextContent("Not which runs or lifts");
+    expect(card).toHaveTextContent("Weathernews");
+    const names = within(card)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label"));
+    expect(names).not.toContain("Shuttles");
+    expect(names).toContain("Runs open now");
+    cleanup();
+    expect(legend("snow", 0, null, { elsewhere })).toHaveTextContent(
+      "Nobody reports new snow for resorts outside Hakuba",
+    );
   });
 });

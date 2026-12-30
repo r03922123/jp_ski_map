@@ -1,5 +1,6 @@
 import { type Heights, invert } from "@/lib/table-light/heights";
 import type { KeyLight, Sun, Wind } from "@/lib/table-light/now";
+import { type Fence, fenceOf } from "@/lib/table-light/pace";
 import {
   COMPASS_RADIUS_M,
   COMPASS_Z,
@@ -117,6 +118,7 @@ export const seeded = (seed: number) => {
 
 export type TableScene = {
   draw(frame: Frame): void;
+  fence: Fence;
   clear(): void;
   setBeacons(beacons: Beacon[]): void;
   setWind(lines: Streamline[]): void;
@@ -735,6 +737,7 @@ export function createScene(
 
   return {
     draw,
+    fence: fenceOf(gl),
     clear() {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);

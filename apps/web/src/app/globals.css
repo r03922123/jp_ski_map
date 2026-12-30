@@ -103,7 +103,8 @@
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
-  textarea {
+  textarea,
+  [data-box-sizer] {
     font-size: 16px;
   }
 }
@@ -119,6 +120,7 @@
       [role="tab"],
       summary,
       select,
+      textarea,
       input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
       label:has(> input:is([type="checkbox"], [type="radio"]))
     ):not(.sr-only):not([data-touch-exempt]):not(.maplibregl-marker *) {
@@ -236,7 +238,7 @@
     box-shadow: none;
     padding: 0;
   }
-  [data-pill] [data-trip-header] input[role="combobox"] {
+  [data-pill] [data-trip-header] :is(input, textarea)[role="combobox"] {
     height: 48px;
     border-radius: 999px;
     background: var(--card);
@@ -525,7 +527,7 @@
 [data-theme="Sport"] {
   --primary: #ae390b;
 }
-[data-trip-header] input[role="combobox"] {
+[data-trip-header] :is(input, textarea)[role="combobox"] {
   background: #f1f6fa;
   border-color: transparent;
   box-shadow: none;
@@ -780,7 +782,10 @@
     0 0 24px #29e6ff1f,
     0 8px 32px #00000099;
 }
-[data-glass] > [data-sheet] [data-trip-header] input[role="combobox"] {
+[data-glass]
+  > [data-sheet]
+  [data-trip-header]
+  :is(input, textarea)[role="combobox"] {
   background: #101925;
   border-color: #7fefff4d;
 }

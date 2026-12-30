@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { type Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import MapGL, {
   type MapRef,
   Marker,
@@ -27,6 +27,7 @@ import {
   RideStops,
 } from "@/components/map/BusRide";
 import { DotList } from "@/components/map/DotList";
+import { JapanRelief } from "@/components/map/JapanRelief";
 import {
   JAPAN_HIT_LAYER,
   JapanResortsLayer,
@@ -48,7 +49,9 @@ import { TrailLayers } from "@/components/map/TrailLayers";
 import { TripStopMarkers } from "@/components/map/TripStopMarkers";
 import { WeatherOverlay } from "@/components/map/WeatherOverlay";
 import { WeatherParticles } from "@/components/map/WeatherParticles";
+import { estimatedCm } from "@/components/NewSnow";
 import { PixelSprite } from "@/components/PixelSprite";
+import { fmtForecast, minus } from "@/components/SkiDayStrip";
 import type {
   Bbox,
   Coord,
@@ -59,6 +62,7 @@ import type {
   Route,
   WeatherSnapshot,
 } from "@/lib/api";
+import { BLOCK_SHADE } from "@/lib/block-stage";
 import { addGround } from "@/lib/block-tiles";
 import { watchContext } from "@/lib/context-loss";
 import { ICONS, type Pose } from "@/lib/game/sprites";
@@ -86,7 +90,7 @@ import { TABLE_EXAGGERATION, type TableLook } from "@/lib/table";
 import type { Sun } from "@/lib/table-light/now";
 import { useCompactCredits } from "@/lib/use-compact-credits";
 import type { JapanOnMap } from "@/lib/use-japan";
-import type { JapanTable } from "@/lib/use-japan-table";
+import type { BlockLabel, JapanTable } from "@/lib/use-japan-table";
 import { useMapCamera } from "@/lib/use-map-camera";
 import type { CardOnMap } from "@/lib/use-map-card";
 import { useMapGestures } from "@/lib/use-map-gestures";
@@ -473,8 +477,9 @@ function OneMap({
     // a box you type in: a focused radio or checkbox keeps its place in the Tab order
     const box = document.activeElement;
     if (
-      box instanceof HTMLInputElement &&
-      (box.type === "search" || box.type === "text")
+      box instanceof HTMLTextAreaElement ||
+      (box instanceof HTMLInputElement &&
+        (box.type === "search" || box.type === "text"))
     )
       box.blur();
     pressed.current = true;
@@ -544,14 +549,6 @@ function OneMap({
       : navigating
         ? 0.45
         : (RELIEF[terrainStyle] ?? RELIEF.Alpine);
-  useEffect(() => {
-    const map = mapReady ? mapRef.current?.getMap() : null;
-    for (const layer of ["shade-far", "shade"])
-      if (map?.getLayer(layer)) {
-        map.setPaintProperty(layer, "raster-brightness-max", night ? 0.3 : 1);
-        map.setPaintProperty(layer, "raster-opacity", relief);
-      }
-  }, [mapReady, relief, night]);
 
   // One end and no route yet: nothing to fit, so if a panel has it, bring it into the
   // clear part, once per place and window size (afterwards the user may pan it away).
@@ -617,6 +614,16 @@ function OneMap({
     look: tableLook,
     block: elsewhere?.ground.block ?? null,
   });
+  // after the stage: another resort's block brings its own shading
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new block has a new layer
+  useEffect(() => {
+    const map = mapReady ? mapRef.current?.getMap() : null;
+    for (const layer of [BLOCK_SHADE, "shade-far", "shade"])
+      if (map?.getLayer(layer)) {
+        map.setPaintProperty(layer, "raster-brightness-max", night ? 0.3 : 1);
+        map.setPaintProperty(layer, "raster-opacity", relief);
+      }
+  }, [mapReady, styleReady, relief, night, elsewhere?.id, table]);
 
   const active = routes[activeRoute] ?? null;
 
@@ -635,6 +642,54 @@ function OneMap({
       zoom: map.getZoom(),
     });
   }
+
+  // the table is a new object each minute, and its lines a file the map reads anew
+  // biome-ignore lint/correctness/useExhaustiveDependencies: by what is drawn of it
+  const blockLines = useMemo(
+    () =>
+      elsewhere && {
+        block: elsewhere.ground.block,
+        lines: elsewhere.lines,
+        lights: elsewhere.lights,
+      },
+    [elsewhere?.ground, elsewhere?.lines, elsewhere?.lights],
+  );
+  const blockRecord = elsewhere?.record;
+  const blockId = elsewhere?.id;
+  const blockSnow = useMemo(
+    () =>
+      blockRecord && blockId ? new Map([[blockId, blockRecord]]) : undefined,
+    [blockRecord, blockId],
+  );
+  /** What is projected, on a label of another resort's block. */
+  const blockValue = (shown: Projection, { id, open }: BlockLabel) => {
+    const record = id === blockId ? blockRecord : undefined;
+    if (shown === "lifts")
+      return {
+        name: t.runsOpenNow,
+        value: open ? t.runsOpenShort[open] : "—",
+      };
+    if (shown === "air")
+      return {
+        name: t.summitTemps,
+        value:
+          record?.temperatureC == null ? "—" : `${minus(record.temperatureC)}°`,
+      };
+    if (shown === "snow" && snowAhead)
+      return {
+        name: t.forecastFor(snowAhead.date),
+        value: fmtForecast(snowAhead.byResort.get(id) ?? null, t.estShort),
+      };
+    if (shown === "snow")
+      return {
+        name: t.newSnow24h,
+        value:
+          record?.newSnowCm == null
+            ? "—"
+            : `${estimatedCm(record.newSnowCm)} cm ${t.estShort}`,
+      };
+    return null;
+  };
 
   const weatherByResort = weather
     ? new Map(weather.resorts.map((w) => [w.resortId, w]))
@@ -839,6 +894,9 @@ function OneMap({
             regionId={(table && region?.resortId) || null}
           />
         )}
+        {japan && styleReady && (
+          <JapanRelief blocks={japan.relief} opacity={relief} />
+        )}
         {japan && pinsReady && (
           <>
             <SkiLinesLayer
@@ -855,7 +913,7 @@ function OneMap({
             />
           </>
         )}
-        {pinsReady && styleReady && (
+        {!elsewhere && pinsReady && styleReady && (
           <ProjectionLayers
             mapRef={mapRef}
             shown={table ? projection : null}
@@ -863,6 +921,18 @@ function OneMap({
             snowByResort={snowByResort}
             snowAhead={snowAhead}
             hour={sunHour}
+          />
+        )}
+        {elsewhere && pinsReady && styleReady && (
+          <ProjectionLayers
+            key={`projection-${elsewhere.id}`}
+            mapRef={mapRef}
+            shown={table ? projection : null}
+            resorts={elsewhere.labels}
+            snowByResort={blockSnow}
+            snowAhead={snowAhead}
+            hour={sunHour}
+            elsewhere={blockLines}
           />
         )}
         {elsewhere && pinsReady && (
@@ -881,10 +951,10 @@ function OneMap({
             name={elsewhere.name}
             resorts={elsewhere.resorts}
             snowByResort={elsewhere.snow}
-            sun={elsewhere.sun}
+            sun={sunlit ? (sunHour?.sun ?? null) : elsewhere.sun}
             sunHours={elsewhere.sunHours}
             weather={elsewhere.weather}
-            projection={null}
+            projection={projection}
             selectedId={`jp:${elsewhere.id}`}
           />
         )}
@@ -892,6 +962,9 @@ function OneMap({
           <BlockLabels
             labels={elsewhere.labels}
             openId={card?.kind === "japan" ? card.id : null}
+            projected={
+              projected ? (label) => blockValue(projected, label) : null
+            }
             onSelect={(id) => onSelectDot?.(`jp:${id}`)}
           />
         )}

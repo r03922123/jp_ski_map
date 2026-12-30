@@ -351,8 +351,9 @@ export function BottomSheet({
         onFocusCapture={(e) => {
           const t = e.target;
           if (
-            t instanceof HTMLInputElement &&
-            (t.type === "search" || t.type === "text")
+            t instanceof HTMLTextAreaElement ||
+            (t instanceof HTMLInputElement &&
+              (t.type === "search" || t.type === "text"))
           )
             setState("expanded");
         }}

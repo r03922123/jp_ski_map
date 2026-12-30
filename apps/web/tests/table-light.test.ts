@@ -10,7 +10,7 @@ import {
   pick,
   readsTrue,
 } from "@/lib/table-light/heights";
-import { pacer, recoveryBudget } from "@/lib/table-light/pace";
+import { backlog, pacer, recoveryBudget } from "@/lib/table-light/pace";
 
 const grid = (
   width: number,
@@ -56,6 +56,57 @@ describe("pace", () => {
       (n) => levels(frames(n, ms)).length,
     );
     expect(strikes(frames((out ?? 99) - (first ?? 0) - 1, ms))).toBeNull();
+  });
+});
+
+describe("backlog", () => {
+  /** A page at 60 frames a second, whose graphics take `gpuMs` for each one drawn. */
+  const run = (gpuMs: number, frames: number) => {
+    let [now, free] = [0, 0]; // free: when the graphics have done all they were handed
+    let mark = 0;
+    const queue = backlog({
+      set: () => {
+        mark = free;
+      },
+      passed: () => now >= mark,
+    });
+    const levels: number[] = [];
+    const pace = pacer((level) => levels.push(level));
+    let longest = 0;
+    for (let i = 0; i < frames; i++) {
+      now += 16;
+      const { waiting, behind, ms } = queue.look(now);
+      if (!waiting) pace(Math.max(16, ms));
+      if (!behind) {
+        free = Math.max(free, now) + gpuMs;
+        queue.drawn(now);
+      }
+      longest = Math.max(longest, free - now);
+    }
+    return { levels, longest };
+  };
+
+  it("leaves graphics that keep up alone, also when they answer a few frames late", () => {
+    expect(run(8, 600).levels).toEqual([]);
+    const late = backlog({ set() {}, passed: () => false });
+    late.drawn(0);
+    expect(late.look(64).behind).toBe(false);
+  });
+
+  it("holds back before slow graphics have seconds of frames to draw", () => {
+    const { levels, longest } = run(200, 600);
+    expect(levels).toEqual([1, 2]);
+    expect(longest).toBeLessThan(2_000); // drawn at each frame it would be 110 s
+  });
+
+  it("draws again once the frame it watched is done", () => {
+    let done = false;
+    const queue = backlog({ set() {}, passed: () => done });
+    queue.drawn(0);
+    expect(queue.look(500)).toEqual({ waiting: true, behind: true, ms: 0 });
+    done = true;
+    expect(queue.look(516)).toEqual({ waiting: false, behind: false, ms: 516 });
+    expect(queue.look(532)).toEqual({ waiting: false, behind: false, ms: 0 });
   });
 });
 

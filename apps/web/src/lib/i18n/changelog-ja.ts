@@ -3,6 +3,26 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.":
+    "**描画の遅い端末で、表示を切り替えても3D テーブルが固まりにくくなりました**。前の画面を描き終えてから、次を描きます。",
+  "**Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.":
+    "**トラッキング防止のためにページのキャンバスの読み取り結果を変えるブラウザでも、全国のスキー場の3Dテーブルと羊皮紙の斜面が開きます**。テーブルを開けないときは、スキー場のカードに理由を表示します。",
+  "**Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map count only the snow still to come.":
+    "**今夜の降雪量が時間ごとの予報と一致します**。夜間や日中の時間帯に入ると、スキー場のカードにこれから降る量と対象の時間を表示し、夜間全体の量は小さく添えます。スキー場の一覧、積雪の棒グラフ、3D マップも、これから降る量だけを数えます。",
+  "**Gokase Highland is off the map**: its own site says skiing ended for good on 8 July 2026.":
+    "**五ヶ瀬ハイランドを地図から外しました**。公式サイトによると、2026年7月8日でスキー場の営業を終了しました。",
+  "**A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.":
+    "**白馬以外のスキー場から公式サイトへ**すぐに移動できます（サイトが分かっている場合）。リフトの運行状況・ライブカメラ・コースマップは、参照している情報源にないためです。リンクは詳しいレポートと羊皮紙の地図にあります。",
+  '**"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.':
+    "**にわか雪を「雨の見込み」と表示しなくなりました**。気象モデルがにわか雨に含めて数えるため、−15 °Cでも雨と出ることがありました。",
+  "**Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.":
+    "**白馬以外のスキー場にも詳しいレポート**を用意しました。0 °Cの高さを示す斜面の断面、過去とこれからの新雪、時間ごとの予報に加え、保存と共有もできます。新雪の発表がないため気象モデルの推定値を使い、そう明記しています。",
+  "**Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.":
+    "**白馬以外の3D模型にも白馬と同じ表示**を加えました。天気、新雪、滑走状況、時間ごとの日当たりと、スキー場の今の様子が見られます。風は向きが分かる場合に描きます。",
+  "**Their parchment maps have peaks, huts, lakes, rivers and paths**, and new snow and the coming ski day in the report.":
+    "**白馬以外の羊皮紙の地図に山頂、山小屋、湖、川、小道**を描きました。レポートには新雪と次の滑走日の予報も載せています。",
+  "**The flat map shades the mountains** round every ski resort in Japan, not only Hakuba's.":
+    "**平面の地図で全国のスキー場の山に陰影**を付けました。これまでは白馬だけでした。",
   "**Every ski resort in Japan** is on the map: 489 more, with search, a forecast, and runs, lifts and reported snow where the sources have them. The **Japan** button shows them all. Trips and buses are still for Hakuba Valley.":
     "**日本全国のスキー場**を地図に追加しました（新たに489か所）。検索と予報に加え、情報源にある場合はコース、リフト、積雪の発表値も表示します。**全国**ボタンで一覧できます。経路とバスは引き続き白馬バレーのみです。",
   "**Low ski hills stand out on their 3D table and parchment map**: their heights are drawn up to three times, and the parchment says so. An indoor slope no longer offers either map.":
@@ -17,6 +37,8 @@ export const changelogJa: Record<string, string> = {
     "電波が途切れたあとも**シャトルの時刻が表示されます**。アプリが自動で再取得し、読み込めなかったときは**もう一度**ボタンが出ます。",
   "**The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.":
     "スキー場の読み込み中に一瞬重くなるだけのスマートフォンでは、**3Dの模型がそのまま残ります**。以前は1秒重いだけで、丸一日平らな地図になっていました。",
+  "**The slope drawing at resorts served by a ropeway**: Asahidake and Hakkoda Ropeway now have one, and four others show the ropeway's full height.":
+    "**ロープウェイで滑るスキー場の斜面の断面**を直しました。旭岳と八甲田ロープウェーにも断面が付き、ほかの4か所はロープウェイの高さまで描きます。",
   "**New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.":
     "スキー場の詳細に**日別の新雪量**を追加しました。過去5日間の発表値、今日の値、3日分の予報を区別して表示します。",
   "**Offline pack** lists saved terrain and data files with sizes and dates. Open Map layers to check them or save again.":
@@ -67,6 +89,8 @@ export const changelogJa: Record<string, string> = {
     "**スキー場の順位は発表値で決まります。** 新雪や積雪をまだ発表していないスキー場に、モデル推定で順位を付けることをやめました。順位なしで後ろに並びます。予報が混ざっていた API の並び順 `fresh_snow` は削除しました。",
   '**Search finds a resort before its name is finished**, and by its short Japanese name. "gory", "hap", "八方" and "五竜" used to give bus stops and lodges, some without the resort at all.':
     "**スキー場名の入力途中でも、日本語の短い名前でも見つかります。** これまで「gory」「hap」「八方」「五竜」ではバス停や宿ばかりが並び、スキー場が出ないこともありました。",
+  "**A resort's pin on its parchment map** no longer starts under the zoom buttons on a phone.":
+    "**羊皮紙の地図のスキー場の印**が、スマートフォンで拡大ボタンの下に隠れて始まることがなくなりました。",
   '**A span of report times past midnight says both days**: "28 Dec 06:59–29 Dec 02:09", not "28 Dec 06:59–02:09".':
     "**日付をまたぐ発表時刻には両方の日付が付きます。** 「12/28 06:59–12/29 02:09」のように表示します。",
   '**A bus hours away counts down in hours**: "3 h 59 min", not "in 239 min".':
@@ -199,6 +223,8 @@ export const changelogJa: Record<string, string> = {
     "**移動を開くと次のバスがすぐ見えます**：スマートフォンでは、オプションが横にスワイプできる 1 行になりました。",
   "**Change layers on the 3D table with one tap**, without closing the one that is open.":
     "**3D テーブルの表示をワンタップで切り替え**：開いている表示を閉じる必要がなくなりました。",
+  "**Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.":
+    "**県境にある12のスキー場**の都道府県を住所に合わせました。軽井沢プリンスホテルは群馬県、五ヶ瀬ハイランドは熊本県になっていました。",
   "**The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.":
     "**羊皮紙の地図に数字の説明**：拡大・縮小ボタンも、スキー場のカードに隠れなくなりました。",
 };

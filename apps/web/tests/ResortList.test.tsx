@@ -96,6 +96,8 @@ const skiDay = (night: number | null, day: number | null): SkiDay => {
   };
 };
 
+afterEach(() => void vi.useRealTimers());
+
 describe("ResortList", () => {
   const cells = (root: ParentNode) =>
     Object.fromEntries(
@@ -106,6 +108,7 @@ describe("ResortList", () => {
     );
 
   it("gives every resort the same four cells: new snow, three days, lifts and bus", () => {
+    vi.setSystemTime("2026-01-11T15:00:00+09:00"); // before its first night
     const lifts = {
       open: 3,
       total: 19,

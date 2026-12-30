@@ -104,6 +104,10 @@ export const ja: Messages = {
   viewField: "平面",
   toTable: "谷全体の立体模型",
   seeIn3D: "3Dで見る",
+  tableFailed:
+    "3Dテーブルを開けませんでした。地形データを読み込めませんでした。接続を確認して、もう一度お試しください。",
+  tableTooSlow:
+    "この端末では3Dテーブルの描画が遅いため、平面の地図を表示しています。",
   flatMap: "平面の地図",
   wholeValley: "谷全体へ戻る",
   toField: "平面の地図",
@@ -139,8 +143,8 @@ export const ja: Messages = {
   snowWhen: "期間",
   mostSnow: "雪が多い順",
   forecastFor: (day: string) => `${day}の降雪予報`,
-  snowAheadNote: (part, several) =>
-    `${part === "whole" ? "夜と日中の合計" : "今日の日中のみ"}。${several ? "予報の最小〜最大で、色は中間の値です。" : "全体を含む予報は1社だけです。"}`,
+  snowAheadNote: (part, several, since) =>
+    `${part === "whole" ? "夜と日中の合計" : "今日の日中のみ"}${since ? `（進行中の時間帯は${since}以降）` : ""}。${several ? "予報の最小〜最大で、色は中間の値です。" : "全体を含む予報は1社だけです。"}`,
   liftLight: {
     all: "全基",
     some: "一部",
@@ -237,17 +241,40 @@ export const ja: Messages = {
   runsOpenUnknown: "営業状況は不明",
   resortsInView: "表示中のスキー場。矢印キーで選び、Enterで開きます。",
   noResortsInView: "表示範囲にスキー場はありません。",
+  liftsNotReported:
+    "このスキー場のリフト運行数を発表している情報源はありません。上の表示はWeathernewsによるコースの滑走状況です。",
+  liftsNotListed:
+    "このスキー場のリフト運行数を発表している情報源はありません。",
+  shareResort: "このスキー場を共有",
+  tableHere: "このスキー場の今",
+  runsOpenNow: "現在の滑走状況",
+  runsOpenShort: {
+    open: "全面",
+    mostly_open: "ほぼ全面",
+    partly_open: "一部",
+    closed: "不可",
+    before_opening: "営業前",
+    season_over: "終了",
+  },
+  runsLight: { all: "全面", some: "一部", none: "不可", unknown: "情報なし" },
+  runsOpenNote:
+    "Weathernewsが掲載する滑走できる範囲の目安です。どのコースやリフトかは分かりません。",
+  snowElsewhereNote:
+    "白馬以外のスキー場には新雪の発表がありません。表示中のスキー場について気象モデルが推定した値です。",
+  airElsewhereNote:
+    "山頂のこの時間の予報です。風は、向きが分かる場合だけ描いています。",
   noTerrainHere:
     "3Dテーブルと羊皮紙の地図はありません。屋内スキー場などのため、地形データに斜面がありません。",
   noReportsHere:
-    "ウェザーニュースの一覧にないスキー場のため、積雪と営業状況は不明です。お出かけ前に公式サイトでご確認ください。",
+    "ウェザーニュースの一覧にないスキー場のため、積雪と営業状況は不明です。",
   reportsFailed: "積雪情報を読み込めませんでした。",
   forecastLoading: "予報を読み込んでいます…",
   forecastFailed: "予報を読み込めませんでした。",
   mappedLifts: "リフト",
   fromOpenSkiMap:
     "標高・コース・リフトは OpenStreetMap（OpenSkiMap）の登録内容で、未登録のものもあります。",
-  officialSite: "公式サイト",
+  lookOnOfficialSite:
+    "リフトの運行状況・ライブカメラ・コースマップは公式サイトでお探しください",
   openInGoogleMaps: "Google マップ",
   inSeason: "シーズン中",
 
@@ -329,6 +356,7 @@ export const ja: Messages = {
   skiDayOf: (day: string) => `${day}の降雪予報`,
   overnight: "夜間",
   daytime: "日中",
+  allOfPart: (part: string, hours: string) => `${part}全体（${hours}）`,
   hourByHour: "1時間ごと",
   atTheSummit: "山頂の予報",
   flags: {
@@ -796,10 +824,10 @@ export const ja: Messages = {
     Shimane: "島根県",
     Okayama: "岡山県",
     Hiroshima: "広島県",
+    Yamaguchi: "山口県",
     Tokushima: "徳島県",
     Ehime: "愛媛県",
     Saga: "佐賀県",
-    Kumamoto: "熊本県",
     Oita: "大分県",
   },
   dateTimeText: (value) => {

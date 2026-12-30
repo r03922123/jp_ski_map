@@ -15,8 +15,11 @@ from hakuba_api.japan.catalog import (
 )
 from hakuba_api.skiruns.models import SkiLines
 from hakuba_api.snow.router import HourlyFetcher, get_hourly_fetcher, get_now, slot_of
+from hakuba_api.terrain.profile import ElevationProfile, Stated, profile_of, ski_lifts
 
 router = APIRouter(prefix="/api/japan")
+
+MAPPED = "Elevations from OpenSkiMap"
 
 INCOMPLETE_S = 60  # an answer a provider is missing from is asked again soon
 WAITING_S = 2  # one a provider is only late for: the page asks again after WAIT_MS (api.ts)
@@ -74,3 +77,23 @@ def japan_forecast(
         else cache_control("http:snow", WAITING_S if days.waiting else INCOMPLETE_S)
     )
     return days
+
+
+@router.get(
+    "/resorts/{resort_id}/profile",
+    response_model=ElevationProfile | None,
+    response_model_by_alias=True,
+)
+def japan_profile(resort_id: str, response: Response) -> ElevationProfile | None:
+    """The resort's side view, as /api/elevation-profiles has Hakuba's; null where no ski lift
+    is mapped."""
+    resort = resorts_by_id().get(resort_id)
+    if resort is None:
+        raise HTTPException(404, "unknown resort")
+    lifts = ski_lifts(resort.id, load_japan_lines(resort.prefecture.code))
+    stated = Stated(resort.base_elevation_m, resort.top_elevation_m, MAPPED)
+    found = profile_of(resort.id, lifts, stated)
+    # the ground doesn't change; a straight stand-in is replaced soon after the tiles are back
+    keep = 60 if found and found.shape == "straight" else 86_400
+    response.headers["Cache-Control"] = cache_control("http:elevation", keep)
+    return found
