@@ -25,7 +25,7 @@ import {
   headlineNewSnow,
   useResortSnow,
 } from "@/lib/snow-contract";
-import { threeDays } from "@/lib/snow-estimates";
+import { listForecast, threeDays } from "@/lib/snow-estimates";
 import { isStale, timesBySource } from "@/lib/snow-source";
 import { useNow } from "@/lib/use-now";
 
@@ -77,14 +77,13 @@ export function ResortList({
       ?.resorts.filter((w) => w.isOpen === false)
       .map((w) => w.resortId),
   );
+  // one forecast for the whole column: two rows on two forecasts would compare the forecasts
+  const daysOf = resorts.map((r) =>
+    skiDays.data?.find((d) => d.resortId === r.resortId),
+  );
+  const forecast = listForecast(daysOf, now);
   const totals = new Map(
-    resorts.map((r) => [
-      r.resortId,
-      threeDays(
-        skiDays.data?.find((d) => d.resortId === r.resortId),
-        now,
-      ),
-    ]),
+    resorts.map((r, i) => [r.resortId, threeDays(daysOf[i], now, forecast)]),
   );
   // one scale for the whole column, at least 5 cm: 0.3 cm must not look like a storm
   const most = Math.max(
