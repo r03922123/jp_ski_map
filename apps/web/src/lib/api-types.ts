@@ -1171,6 +1171,30 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** LiftRecord */
+        LiftRecord: {
+            /** Name */
+            name: string;
+            /** Lineid */
+            lineId: string | null;
+            /**
+             * Reportedstatus
+             * @enum {string}
+             */
+            reportedStatus: "OPEN" | "CLOSED";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "CLOSED" | "UNKNOWN";
+            /**
+             * Asof
+             * Format: date-time
+             */
+            asOf: string;
+            /** Source */
+            source: string;
+        };
         /**
          * LiftStatus
          * @description How many lifts the resort says are running, at the time it says so.
@@ -1187,6 +1211,10 @@ export interface components {
             asOf: string;
             /** Source */
             source: string;
+            /** Records */
+            records?: components["schemas"]["LiftRecord"][];
+            /** Validuntil */
+            validUntil?: string | null;
         };
         /** LineDirection */
         LineDirection: {

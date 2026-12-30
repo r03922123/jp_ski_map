@@ -94,6 +94,15 @@ class SummitTemps(ApiModel):
     summit_elevation_m: int | None = None  # what the summit temperatures refer to
 
 
+class LiftRecord(ApiModel):
+    name: str
+    line_id: str | None
+    reported_status: Literal["OPEN", "CLOSED"]
+    status: Literal["OPEN", "CLOSED", "UNKNOWN"]
+    as_of: datetime
+    source: str
+
+
 class LiftStatus(ApiModel):
     """How many lifts the resort says are running, at the time it says so."""
 
@@ -101,6 +110,8 @@ class LiftStatus(ApiModel):
     total: int  # as the resort lists them, which can differ from the catalogue's count
     as_of: datetime
     source: str
+    records: list[LiftRecord] = Field(default_factory=list[LiftRecord])
+    valid_until: datetime | None = None
 
 
 class LiftCount(ApiModel):

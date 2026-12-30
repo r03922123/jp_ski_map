@@ -50,6 +50,7 @@ class LiftReading:
     open: int
     total: int
     as_of: datetime
+    rows: tuple[tuple[str, bool], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -181,10 +182,17 @@ def parse_lifts(html: str, now: datetime) -> LiftReading | None:
         if len(row) < 2 or row[1] not in ("OPEN", "CLOSED"):
             return None  # a status we don't know: no count beats a wrong one
         name = row[0].split("（")[0].strip()
+        if not name:
+            continue
         is_open[name] = is_open.get(name, False) or row[1] == "OPEN"
     if not is_open:
         return None
-    return LiftReading(open=sum(is_open.values()), total=len(is_open), as_of=as_of)
+    return LiftReading(
+        open=sum(is_open.values()),
+        total=len(is_open),
+        as_of=as_of,
+        rows=tuple((row[0], row[1] == "OPEN") for row in rows if row[0].split("（")[0].strip()),
+    )
 
 
 def fetch_page(slug: str, client: httpx.Client, now: datetime) -> PageReading:

@@ -112,3 +112,14 @@ a correction to zero. Failed reads abort before publishing. The manual workflow 
 `GET /api/snow/history` returns only the five preceding JST dates, with resortId, cm, asOf and
 source (hakubavalley). The process caches the asset via the cache registry. On a failed or invalid
 download it returns 502 UPSTREAM_UNAVAILABLE. This history never substitutes for current conditions.
+
+## Hakuba lift records (Phase 1)
+
+The [inventory](../research/hakuba-lift-inventory.md) defines the 76 allowed resort/name pairs.
+The same lifts object feeds the morning brief and snow endpoints. Keep open and total for
+the daily fraction. Exclude blank names and retain session rows separately in records.
+Each record carries name, source, asOf, reportedStatus, nullable short lineId and status.
+Only status can drive a map line. Missing, duplicate or unmapped names mean unknown.
+No reporting cycle has been verified. Keep validUntil null and all statuses UNKNOWN until
+one is documented. A verified cycle expires at the earlier of the next due update and JST
+midnight. Recheck on every request and when reading a cached response on screen.

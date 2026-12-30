@@ -7,6 +7,7 @@ older flat fields hold the reported depth, or the model's only where nothing is 
 `None` means "no data" and the UI shows "—"; it is never replaced by 0.
 """
 
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -16,8 +17,10 @@ from hakuba_api import contract
 from hakuba_api.catalog import Resort
 from hakuba_api.common import JST, ApiModel
 from hakuba_api.contract import Reported, ReportedSource, servable
+from hakuba_api.snow.lift_lines import CYCLES, LINES
 from hakuba_api.snow.models import (
     LiftCount,
+    LiftRecord,
     LiftStatus,
     ModelValues,
     NewSnow,
@@ -157,9 +160,37 @@ def with_reported(report: SnowReport, reported: ReportedSnow | None, now: dateti
     if (temps := _forecast_temps(reported.forecast, now)) is not None:
         update["temp_c"] = temps
     if (lifts := reported.lifts) is not None:
-        update["lifts"] = LiftStatus(
-            open=lifts.open, total=lifts.total, as_of=lifts.as_of, source=RESORT_REPORT
-        )
+        at = lifts.as_of.astimezone(JST)
+        midnight = at.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        cycle = CYCLES.get(report.resort_id)
+        until = min(at + cycle, midnight) if cycle else None
+        # Recheck cached readings at request time, not the half-hour fetch slot.
+        if not at <= now < (until or midnight):
+            update["lifts"] = None
+        else:
+            counts = Counter(name for name, _ in lifts.rows)
+            records: list[LiftRecord] = []
+            for name, running in lifts.rows:
+                line = LINES.get((report.resort_id, name)) if counts[name] == 1 else None
+                state: Literal["OPEN", "CLOSED"] = "OPEN" if running else "CLOSED"
+                records.append(
+                    LiftRecord(
+                        name=name,
+                        line_id=line,
+                        reported_status=state,
+                        status=state if until and line else "UNKNOWN",
+                        as_of=at,
+                        source=RESORT_REPORT,
+                    )
+                )
+            update["lifts"] = LiftStatus(
+                open=lifts.open,
+                total=lifts.total,
+                as_of=lifts.as_of,
+                source=RESORT_REPORT,
+                records=records,
+                valid_until=until,
+            )
     update["surface_report"] = reported.surface
     update["surface"] = surface_of(reported.surface.text) if reported.surface else None
     update["reported_values"] = _reported_values(reported, now)
