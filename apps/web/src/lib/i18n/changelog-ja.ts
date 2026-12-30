@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**The resort list's three-day bars all come from one forecast.** When a forecast failed for some resorts, neighbouring rows could be on different forecasts; now every row uses the one that covers the list best, and a day it lacks shows —.":
+    "**スキー場一覧の3日間の棒グラフは、すべて同じ予報から作ります**。一部のスキー場で予報が取れないとき、隣り合う行が別々の予報になることがありました。今は一覧全体をいちばん多くカバーする予報に揃え、その予報にない日は「—」と表示します。",
   "**The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.":
     "**描画の遅い端末で、表示を切り替えても3D テーブルが固まりにくくなりました**。前の画面を描き終えてから、次を描きます。",
   "**Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.":
