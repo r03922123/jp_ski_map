@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Sayama Ski Area** now says there is no forecast, instead of failing and retrying a forecast it cannot have.":
+    "**狭山スキー場**では、取得できない予報の読み込み失敗や再試行の代わりに、予報がないことを表示します。",
   '**Saved ski resorts that have left the map** now say so when you tap "See … on the map", instead of closing Saved with nothing shown.':
     "**地図から外れた保存済みスキー場**で「地図で見る」を押すと、何も表示せず保存済みを閉じる代わりに、現在地図に掲載されていないことを案内します。",
   "**A slow 3D map can switch to the flat map sooner** when the camera stops. A brief loading pause still gets a second check.":

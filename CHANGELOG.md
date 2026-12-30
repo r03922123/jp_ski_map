@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Sayama Ski Area** now says there is no forecast, instead of failing and retrying a forecast it cannot have.
 - **Saved ski resorts that have left the map** now say so when you tap "See … on the map", instead of closing Saved with nothing shown.
 - **A slow 3D map can switch to the flat map sooner** when the camera stops. A brief loading pause still gets a second check.
 - **Pressing Back works right away** if a 3D map fails to load while the Saved list is open: Safari no longer leaves an extra step behind.
