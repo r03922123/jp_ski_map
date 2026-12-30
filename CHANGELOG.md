@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Saved ski resorts that have left the map** now say so when you tap "See … on the map", instead of closing Saved with nothing shown.
 - **A slow 3D map can switch to the flat map sooner** when the camera stops. A brief loading pause still gets a second check.
 - **Pressing Back works right away** if a 3D map fails to load while the Saved list is open: Safari no longer leaves an extra step behind.
 - **The resort list's three-day bars all come from one forecast.** When a forecast failed for some resorts, neighbouring rows could be on different forecasts; now every row uses the one that covers the list best, and a day it lacks shows —.
