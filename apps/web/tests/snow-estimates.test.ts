@@ -108,12 +108,18 @@ describe("threeDays", () => {
   });
 
   it("has nothing for a day that is over, in an answer kept since before", () => {
-    const today = resort(day([[MODEL, 21]], [[NEWS, 15]]));
-    expect(threeDays(today, new Date("2026-12-29T16:00:00+09:00")).cm).toEqual([
-      null,
-      null,
-      null,
-    ]);
+    const tomorrow: SkiDay = {
+      ...day([[NEWS, 4]], [[NEWS, 6]]),
+      date: "2026-12-30",
+      overnight: { ...part([[NEWS, 4]]), end: "2026-12-30T06:00:00+09:00" },
+      daytime: { ...part([[NEWS, 6]]), end: "2026-12-30T16:00:00+09:00" },
+    };
+    const both = resort(day([[MODEL, 21]], [[MODEL, 15]]), tomorrow);
+    expect(threeDays(both, new Date("2026-12-29T16:00:00+09:00"))).toEqual({
+      source: NEWS,
+      asOf: AT,
+      cm: [null, 10, null],
+    });
   });
 
   it("is unknown when no one forecast has a whole day", () => {
