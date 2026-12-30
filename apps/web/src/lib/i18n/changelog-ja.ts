@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**A slow 3D map can switch to the flat map sooner** when the camera stops. A brief loading pause still gets a second check.":
+    "**3D 地図の描画が遅いとき、カメラの停止後に平面地図へより早く切り替わるようになりました**。読み込み中の一時的な遅れは、もう一度確認します。",
   "**Pressing Back works right away** if a 3D map fails to load while the Saved list is open: Safari no longer leaves an extra step behind.":
     "**保存済みリストを開いたまま 3D 地図の読み込みに失敗しても、戻るボタンがすぐ効きます**：Safari で余分な履歴が残らなくなりました。",
   "**The resort list's three-day bars all come from one forecast.** When a forecast failed for some resorts, neighbouring rows could be on different forecasts; now every row uses the one that covers the list best, and a day it lacks shows —.":

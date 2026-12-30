@@ -2,6 +2,14 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Finish measuring a slow map after the camera stops
+
+- **Check twice.** Like a second reading after a spike, another sample distinguishes a brief
+  loading pause from a device that keeps struggling. The iPhone keeps 3D if it recovers.
+- **Ask for the next frame.** A short flight can end after one slow sample. The map now draws
+  until it has a verdict even if the lighting never changed.
+- **Ignore interruptions.** A drag follows the hand and a background tab may pause. Neither
+  tells us how quickly the device can draw the map.
 ## 2026-12-30 · tidy: Back after Saved and a failed 3D view
 
 - Saved and the resort view each add a history entry. When both close together, both entries must go.
