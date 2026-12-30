@@ -3,6 +3,7 @@ import { NewSnow, useNewSnowName } from "@/components/NewSnow";
 import { fmtForecast } from "@/components/SkiDayStrip";
 import type { Resort, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { currentLifts, useLiftClock } from "@/lib/lift-lines";
 import type { Projection } from "@/lib/projection";
 import { shortResortName } from "@/lib/resort-name";
 import type { SnowAhead } from "@/lib/snow-ahead";
@@ -48,6 +49,7 @@ export function ResortMarkers({
 }) {
   const { locale, t } = useI18n();
   const newSnowName = useNewSnowName();
+  const clock = useLiftClock(snowByResort?.values());
   const now = useNow(60_000);
   return resorts
     .filter((r) => !shownResortIds || shownResortIds.includes(r.id))
@@ -57,6 +59,7 @@ export function ResortMarkers({
       const cardOpen = r.id === openResortId;
       const w = weatherByResort?.get(r.id);
       const s = snowByResort?.get(r.id);
+      const lifts = currentLifts(s?.lifts, clock);
       const closed = w?.isOpen === false;
       const fresh = headlineNewSnow(s);
       // where the number shown is from, and when: the same time as in the list and on the page
@@ -64,7 +67,7 @@ export function ResortMarkers({
         projection === "snow"
           ? [s?.newSnowSource, s?.newSnowAsOf]
           : projection === "lifts"
-            ? [s?.lifts?.source, s?.lifts?.asOf]
+            ? [lifts?.source, lifts?.asOf]
             : projection === "air"
               ? [s?.temperatureSource, s?.temperatureAsOf]
               : [s?.source, s?.asOf];
@@ -87,7 +90,7 @@ export function ResortMarkers({
           : projection === "lifts"
             ? {
                 name: t.liftsRunning,
-                value: s?.lifts ? `${s.lifts.open}/${s.lifts.total}` : "—",
+                value: lifts ? `${lifts.open}/${lifts.total}` : "—",
               }
             : projection === "air"
               ? {

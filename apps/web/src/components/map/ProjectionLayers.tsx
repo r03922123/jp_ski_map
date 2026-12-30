@@ -16,10 +16,10 @@ import {
   HAKUBA,
 } from "@/lib/block";
 import { busesOnTable, hakubaClock, onBlock, roadsOf } from "@/lib/bus-runs";
+import { lineLights, useLiftClock } from "@/lib/lift-lines";
 import {
   LIFT_LIGHTS,
   type LiftLight,
-  liftLight,
   type Projection,
   snowColor,
 } from "@/lib/projection";
@@ -100,10 +100,30 @@ export function ProjectionLayers({
   );
   // react-map-gl makes a source before it takes the last one away: two tables can't share a name
   const own = (id: string) => (block ? `${id}-${block.id}` : id);
-  const lightOf = (id: string) =>
-    elsewhere
-      ? (elsewhere.lights.get(id) ?? "unknown")
-      : liftLight(snowByResort?.get(id));
+  const clock = useLiftClock(snowByResort?.values());
+  const lights = useMemo(
+    () => lineLights(snowByResort?.values() ?? [], clock),
+    [snowByResort, clock],
+  );
+  function liftPaint(glow: boolean): ExpressionSpecification | string {
+    const color = (state: LiftLight) =>
+      glow && state !== "all" && state !== "some"
+        ? "rgba(0,0,0,0)"
+        : LIFT_LIGHTS[state];
+    if (elsewhere)
+      return byResort(
+        resorts,
+        (id) => color(elsewhere.lights.get(id) ?? "unknown"),
+        color("unknown"),
+      );
+    if (!lights.size) return color("unknown");
+    return [
+      "match",
+      ["concat", ["get", "resortId"], ":", ["slice", ["get", "id"], 0, 7]],
+      ...[...lights].flatMap(([id, state]) => [id, color(state)]),
+      color("unknown"),
+    ] as unknown as ExpressionSpecification;
+  }
   // each is mounted from its first showing on, so that it can fade out as well
   const [wanted, setWanted] = useState<Projection[]>([]);
   if (shown && !wanted.includes(shown)) setWanted([...wanted, shown]);
@@ -111,9 +131,12 @@ export function ProjectionLayers({
   useEffect(() => {
     const map = used ? mapRef.current?.getMap() : null;
     // whichever changed, the drape shows it
-    if (map?.getTerrain() && (shown || hour || snowByResort || snowAhead))
+    if (
+      map?.getTerrain() &&
+      (shown || hour || snowByResort || snowAhead || lights.size)
+    )
       return redrawDrape(map);
-  }, [mapRef, used, shown, hour, snowByResort, snowAhead]);
+  }, [mapRef, used, shown, hour, snowByResort, snowAhead, lights]);
   const on = (p: Projection, value: number) => (shown === p ? value : 0);
   const sun = hour?.sun;
   const up = sun != null && sun.altitudeDeg > 0;
@@ -195,17 +218,7 @@ export function ProjectionLayers({
             filter={isKind("lift")}
             layout={{ "line-cap": "round" }}
             paint={{
-              "line-color": byResort(
-                resorts,
-                (id) => {
-                  // only a running resort's lamps shine
-                  const light = lightOf(id);
-                  return light === "all" || light === "some"
-                    ? LIFT_LIGHTS[light]
-                    : "rgba(0,0,0,0)";
-                },
-                "rgba(0,0,0,0)",
-              ),
+              "line-color": liftPaint(true),
               "line-width": 14,
               "line-blur": 11,
               "line-opacity": on("lifts", 0.7),
@@ -219,11 +232,7 @@ export function ProjectionLayers({
             filter={isKind("lift")}
             layout={{ "line-cap": "round" }}
             paint={{
-              "line-color": byResort(
-                resorts,
-                (id) => LIFT_LIGHTS[lightOf(id)],
-                LIFT_LIGHTS.unknown,
-              ),
+              "line-color": liftPaint(false),
               "line-width": 3,
               "line-opacity": on("lifts", 1),
               "line-opacity-transition": FADE,

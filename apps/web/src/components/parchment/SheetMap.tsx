@@ -12,6 +12,7 @@ import {
 import { Waiting } from "@/components/Waiting";
 import type { Resort, ResortSnow, ResortWeather } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { lineLights, useLiftClock } from "@/lib/lift-lines";
 import { shortResortName } from "@/lib/resort-name";
 import { fmtCm } from "@/lib/snow-contract";
 import { isStale, readSource, sourceTime } from "@/lib/snow-source";
@@ -135,6 +136,11 @@ export function SheetMap({
 }) {
   const { locale, t } = useI18n();
   const words = parchmentWords(locale);
+  const clock = useLiftClock(snowByResort.values());
+  const lights = useMemo(
+    () => lineLights(snowByResort.values(), clock),
+    [snowByResort, clock],
+  );
   const now = useNow(60_000);
   const lines = useInkLines();
   const places = useInkPlaces();
@@ -506,6 +512,23 @@ export function SheetMap({
       {/* above the frame: on a map this full a key would hide a name */}
       <p className="pm-depth-key" data-depth-key>
         <span>{words.depthKey}</span>
+        <span>
+          {t.lifts} <b style={{ color: "#006341" }}>━ {t.liftLight.all}</b> ·{" "}
+          <span style={{ color: "#766b60" }}>┄ {t.liftLight.none}</span> · ━{" "}
+          {t.liftLight.unknown}
+        </span>
+        {[...snowByResort.values()].map(
+          (s) =>
+            s.lifts &&
+            s.lifts.records?.some(
+              (r) => r.lineId && lights.has(s.resortId + ":" + r.lineId),
+            ) && (
+              <span key={s.resortId}>
+                {s.resortId} · hakubavalley.com ·{" "}
+                {sourceTime(s.lifts.asOf, clock, locale)}
+              </span>
+            ),
+        )}
         {placed.some(({ resort: { id } }) => {
           const s = snowByResort.get(id);
           return s?.reportedDepthCm != null && isStale(s.asOf, now);
@@ -554,6 +577,7 @@ export function SheetMap({
                 <>
                   <InkWater lines={lines} level={drawnLevel} px={px} />
                   <InkSki
+                    lights={lights}
                     ski={ski}
                     inkByResort={inkByResort}
                     level={drawnLevel}

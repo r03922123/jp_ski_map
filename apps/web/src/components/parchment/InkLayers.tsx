@@ -1,4 +1,5 @@
 import { memo } from "react";
+import type { LineLights } from "@/lib/lift-lines";
 import {
   type InkLine,
   type InkLines,
@@ -192,6 +193,7 @@ const InkResort = memo(function InkResort({
   id,
   lines,
   ink,
+  lights,
   level,
   px,
   unitM,
@@ -199,6 +201,7 @@ const InkResort = memo(function InkResort({
   id: string;
   lines: InkLine[];
   ink: SnowInk;
+  lights?: LineLights;
   level: Level;
   px: number;
   unitM: number;
@@ -243,13 +246,31 @@ const InkResort = memo(function InkResort({
         />
         {!far && <path d={runs} stroke={PAPER} strokeWidth={wide} />}
         {lifts.map((s) => {
+          const state = lights?.get(id + ":" + s.id);
           const cabin = CABINS.has(s.type ?? "");
           return (
-            <g key={s.id} data-ink-lift={s.id} stroke={INK}>
+            <g
+              key={s.id}
+              data-ink-lift={s.id}
+              data-lift-state={state ?? "unknown"}
+              stroke={
+                state === "all" ? "#006341" : state === "none" ? "#766b60" : INK
+              }
+            >
+              {state === "all" && (
+                <path
+                  d={s.d}
+                  stroke="#35d07f"
+                  strokeWidth={6 * px}
+                  opacity={0.65}
+                />
+              )}
               <path
                 d={s.d}
                 strokeWidth={(cabin ? 2 : 1.3) * px}
-                strokeDasharray={dash}
+                strokeDasharray={
+                  state === "none" ? 2 * px : state ? undefined : dash
+                }
               />
               {!far && (
                 // the pylons
@@ -305,12 +326,14 @@ function Stations({
 export const InkSki = memo(function InkSki({
   ski,
   inkByResort,
+  lights,
   level,
   px,
   unitM = 10,
 }: {
   ski: Map<string, InkLine[]>;
   inkByResort: Map<string, SnowInk>;
+  lights?: LineLights;
   level: Level;
   px: number;
   /** the ground under one unit of the sheet, m */
@@ -318,6 +341,7 @@ export const InkSki = memo(function InkSki({
 }) {
   return [...ski].map(([id, lines]) => (
     <InkResort
+      lights={lights}
       key={id}
       id={id}
       lines={lines}

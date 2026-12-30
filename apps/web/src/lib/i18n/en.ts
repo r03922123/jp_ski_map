@@ -149,13 +149,9 @@ export const en = {
     since: string | null,
   ) =>
     `${part === "whole" ? "Night and day together" : "Today's daytime only"}${since ? ` (the part under way from ${since})` : ""}, ${several ? "lowest to highest forecast. The colour is the middle." : "from the one forecast that covers all of it."}`,
-  liftLight: {
-    all: "All",
-    some: "Some",
-    none: "None",
-    unknown: "No report",
-  },
-  liftLightNote: "Resorts publish how many run, not which.",
+  liftLight: { all: "Running", some: "", none: "Stopped", unknown: "Unknown" },
+  liftLightNote:
+    "No report, no verified update interval or no line match means unknown.",
   liftsRunning: "Lifts running",
   busPulseNote:
     "The moving lights show the roads the shuttles use, not where a bus is now.",

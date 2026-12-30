@@ -41,6 +41,7 @@ export async function generateMetadata({
 async function Parchment({
   searchParams,
 }: Pick<PageProps<"/parchment">, "searchParams">) {
+  await connection();
   const { open, resort, from, to } = await searchParams;
   const elsewhere = japanIdOf(one(resort) ?? "");
   if (elsewhere)

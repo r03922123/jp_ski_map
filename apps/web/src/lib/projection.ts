@@ -43,7 +43,7 @@ export const LIFT_LIGHTS: Record<LiftLight, string> = {
   unknown: NO_DATA,
 };
 
-/** Resorts publish how many lifts run, not which: every lift of one shares a light. */
+/** Daily resort summary only. Line colors require individual reports. */
 export function liftLight(snow: ResortSnow | undefined): LiftLight {
   const lifts = snow?.lifts;
   if (!lifts || lifts.total <= 0) return "unknown";

@@ -16,6 +16,7 @@ import { ShareCard } from "@/components/ShareCard";
 import { StaleClock } from "@/components/SourceLabel";
 import type { Brief, Resort, WeatherSnapshot } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { currentLifts, useLiftClock } from "@/lib/lift-lines";
 import { shortResortName } from "@/lib/resort-name";
 import {
   type CardFacts,
@@ -145,6 +146,7 @@ export function MorningBrief({
   weather: WeatherSnapshot | undefined;
 }) {
   const { t, locale } = useI18n();
+  const clock = useLiftClock(brief?.resorts);
   const now = useNow(60_000);
   const map = (
     <Link
@@ -171,8 +173,12 @@ export function MorningBrief({
       </div>
     );
   const noon = new Date(`${brief.day}T12:00:00+09:00`);
+  const rows = brief.resorts.map((s) => ({
+    ...s,
+    lifts: currentLifts(s.lifts, clock),
+  }));
   const factsOf = (area: string) =>
-    cardFacts(area, resorts, brief.resorts, noon, undefined, locale);
+    cardFacts(area, resorts, rows, noon, undefined, locale);
   const nameOf = (id: string) => {
     const resort = resorts.find((r) => r.id === id);
     return resort ? shortResortName(resort.name, locale) : id;
