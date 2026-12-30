@@ -13,6 +13,7 @@ import {
 } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
+import { GoogleMapsLinks } from "@/components/GoogleMapsLinks";
 import { heroPose } from "@/components/HeroMarker";
 import { HotelButton } from "@/components/HotelButton";
 import { ImportDialog } from "@/components/ImportDialog";
@@ -76,6 +77,7 @@ import {
 import { useRegion } from "@/lib/region";
 import {
   hotelOf,
+  isLodgingId,
   kindFromSuggestion,
   placeAt,
   useSaved,
@@ -633,6 +635,9 @@ export function MapShell() {
                 place={placeAt(savedState, pin.coord) ?? pinPlace(pin)}
               />
             </>
+          }
+          mapsLinks={
+            isLodgingId(pin.id) && <GoogleMapsLinks coord={pin.coord} />
           }
         />
       );

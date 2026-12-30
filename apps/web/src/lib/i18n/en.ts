@@ -286,6 +286,7 @@ export const en = {
   lookOnOfficialSite:
     "Look for lift status, cameras and a trail map on the official site",
   openInGoogleMaps: "Google Maps",
+  nearbyRestaurants: "Nearby restaurants",
   // open this season, at an hour when nobody tells us whether a lift runs
   inSeason: "In season",
 

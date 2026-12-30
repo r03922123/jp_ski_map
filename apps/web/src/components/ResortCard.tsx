@@ -55,6 +55,7 @@ export function ResortCard({
   onFullChange,
   save,
   hotel,
+  mapsLinks,
   checkIn,
   liveCamerasCount = 0,
   onOpenCam,
@@ -82,6 +83,8 @@ export function ResortCard({
   save?: ReactNode;
   /** My hotel, for someone who stays at the resort */
   hotel?: ReactNode;
+  /** the resort in Google Maps */
+  mapsLinks?: ReactNode;
   checkIn?: ReactNode;
   liveCamerasCount?: number;
   onOpenCam?: () => void;
@@ -260,8 +263,13 @@ export function ResortCard({
             )}
           </div>
           {/* a phone's half sheet has no row to spare: it is on the full page */}
-          {hotel && (
-            <div className={cn("flex", !full && "max-md:hidden")}>{hotel}</div>
+          {(hotel || mapsLinks) && (
+            <div
+              className={cn("flex flex-col gap-1", !full && "max-md:hidden")}
+            >
+              {hotel && <div className="flex">{hotel}</div>}
+              {mapsLinks}
+            </div>
           )}
           {full && slope && (
             <SlopeNotes snow={snow} slope={slope} weather={weather} />
