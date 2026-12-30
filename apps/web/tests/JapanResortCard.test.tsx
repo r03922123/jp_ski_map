@@ -200,6 +200,54 @@ describe("JapanResortCard", () => {
     expect(site).toHaveAttribute("href", niseko.website);
     expect(site).toHaveAttribute("target", "_blank");
     expect(document.querySelector("[data-ski-day]")).not.toBeNull();
+    const current = document.querySelector("[data-current-weather]");
+    expect(current).toHaveTextContent("Weather this hour");
+    expect(current).toHaveTextContent("cloudy");
+    expect(current).toHaveTextContent("−13°");
+    expect(current).toHaveTextContent("−8°");
+    expect(current).toHaveTextContent("5 m/s (west)");
+    expect(current).toHaveTextContent(/Forecast · Weathernews/);
+  });
+
+  it("shows Open-Meteo current weather separately from missing observations on an unlisted resort", async () => {
+    const aibetsu = {
+      ...unlisted,
+      id: "aibetsu-family-ski-area",
+      name: { en: "Aibetsu Family Ski Area", ja: "愛別町ファミリースキー場" },
+      baseElevationM: 222,
+      topElevationM: 281,
+    };
+    const modelOnly = {
+      ...japanForecast,
+      resortId: aibetsu.id,
+      hoursSource: "Open-Meteo model estimate",
+      hours: [
+        {
+          ...japanForecast.hours[0],
+          tempC: -6,
+          windMs: 7,
+          weatherCode: 400,
+        },
+      ],
+      wind: {
+        speedMs: 7,
+        fromDeg: 315,
+        source: "Open-Meteo model estimate",
+        asOf: japanForecast.hoursAsOf,
+      },
+      baseTemp: null,
+    };
+    show(aibetsu, japanSnow, false, {
+      full: true,
+      answers: { "/forecast": modelOnly },
+    });
+    const current = await screen.findByText("Weather this hour");
+    const section = current.closest("section");
+    expect(section).toHaveTextContent("snow");
+    expect(section).toHaveTextContent("−6°");
+    expect(section).toHaveTextContent("—");
+    expect(section).toHaveTextContent("7 m/s (north-west)");
+    expect(section).toHaveTextContent(/Model estimate · Open-Meteo/);
   });
 
   it("shares the address of the resort", async () => {

@@ -250,3 +250,24 @@ def test_an_hour_the_model_leaves_out_makes_its_day_unknown() -> None:
     assert [d["snowCm"] for d in body["pastDays"]] == [24.0, None, 24.0]
     assert body["newSnow"]["snowCm"] == 24.0
     assert body["wind"] is None  # nobody gives one there
+
+
+def test_unmatched_resort_gets_open_meteo_wind_and_weather_code() -> None:
+    def with_weather(points: list[Point]) -> list[HourlySeries]:
+        got = series(points)
+        for s in got:
+            winds: list[float | None] = [6.5] * len(s.times)
+            dirs: list[float | None] = [285.0] * len(s.times)
+            codes: list[int | None] = [73] * len(s.times)
+            s.wind_speed_ms = winds
+            s.wind_direction_deg = dirs
+            s.weather_code = codes
+        return got
+
+    app.dependency_overrides[get_hourly_fetcher] = lambda: with_weather
+    body = api.get("/api/japan/resorts/aibetsu-family-ski-area/forecast").json()
+    at = "2027-01-20T07:00:00+09:00"
+    assert body["hoursSource"] == OPEN_METEO
+    assert body["hours"][0]["windMs"] == 6.5
+    assert body["hours"][0]["weatherCode"] == 400
+    assert body["wind"] == {"speedMs": 6.5, "fromDeg": 285.0, "source": OPEN_METEO, "asOf": at}
