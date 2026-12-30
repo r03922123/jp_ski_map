@@ -141,10 +141,7 @@ def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
         "latitude": ",".join(str(p[0]) for p in points),
         "longitude": ",".join(str(p[1]) for p in points),
         "elevation": ",".join(str(p[2]) for p in points),
-        "hourly": (
-            "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers,"
-            "wind_speed_10m,wind_direction_10m,weather_code"
-        ),
+        "hourly": "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers,wind_speed_10m,wind_direction_10m,weather_code",  # noqa: E501
         "wind_speed_unit": "ms",
         "past_days": 3,
         "forecast_days": 4,
