@@ -1,7 +1,9 @@
 "use client";
 
+import { cn } from "cn";
 import { ChevronRight, CornerUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { GoogleMapsLinks } from "@/components/GoogleMapsLinks";
 import { HotelButton } from "@/components/HotelButton";
 import { ResortStatus } from "@/components/ResortCard";
 import { SaveButton } from "@/components/SaveButton";
@@ -137,6 +139,13 @@ export function PlaceCard({
           <SaveButton place={place} className="ml-auto" />
         )}
       </div>
+      {place.kind === "lodging" && (
+        <GoogleMapsLinks
+          coord={place.coord}
+          // a start's card stays over the map while you look around: no third row on a phone
+          className={cn("px-2", !onStart && "max-md:hidden")}
+        />
+      )}
     </fieldset>
   );
 }

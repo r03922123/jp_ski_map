@@ -411,6 +411,16 @@ for (const dev of [PHONE, SMALL]) {
       await touch(cdp, pin, 60);
       const card = pinCard(page);
       await expect(card.getByRole("heading")).toHaveText(pin.name);
+      // v1.53: a hotel's card leads to Google Maps
+      await expect(
+        card.getByRole("link", { name: /^Nearby restaurants/ }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        card.getByRole("link", { name: /^Directions/ }),
+      ).toBeInViewport({ ratio: 1 });
+      await page.screenshot({
+        path: test.info().outputPath("hotel-pin-card.png"),
+      });
       await card.getByRole("button", { name: "Start here" }).tap();
       await expect(card).toHaveCount(0);
       await expect(searchBox(page)).toHaveValue(pin.name);

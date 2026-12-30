@@ -35,7 +35,11 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
-      testMatch: ["touch-targets.spec.ts", "share-phone.spec.ts"],
+      testMatch: [
+        "saved-fallback.spec.ts",
+        "touch-targets.spec.ts",
+        "share-phone.spec.ts",
+      ],
     },
   ],
   webServer: [

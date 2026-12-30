@@ -373,6 +373,13 @@ export function useSaved(): SavedState {
 
 // --- adapters -----------------------------------------------------------------
 
+/**
+ * A map pin's id is a hotel's: only the lodging pins hand theirs to the pin card. The village
+ * guide's places have plain ids ("rhythm") and a dropped pin has none.
+ */
+export const isLodgingId = (id: string | null | undefined): boolean =>
+  /^(osm|overture):/.test(id ?? "");
+
 /** Our place kinds from a search suggestion's kind. */
 export function kindFromSuggestion(kind: Suggestion["kind"]): SavedKind {
   if (kind === "place") return "pin";
