@@ -1068,6 +1068,7 @@ export function MapShell() {
                     explorePlace ? t.closeSelectedPlace : t.clearStart
                   }
                   restoreOnBlur
+                  wrapWhileEditing={routeSetup || showToBox}
                   searchIcon={!routeSetup && !showToBox}
                   categoriesInPanel={
                     quietTop && !routeSetup && !showToBox && !destinationLoading
