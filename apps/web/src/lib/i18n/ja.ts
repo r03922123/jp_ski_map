@@ -276,6 +276,7 @@ export const ja: Messages = {
   lookOnOfficialSite:
     "リフトの運行状況・ライブカメラ・コースマップは公式サイトでお探しください",
   openInGoogleMaps: "Google マップ",
+  nearbyRestaurants: "近くのレストラン",
   inSeason: "シーズン中",
 
   // Modes & Directions (Citymapper pattern)

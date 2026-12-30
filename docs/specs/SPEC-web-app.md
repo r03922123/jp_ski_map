@@ -988,3 +988,24 @@ Below zoom 8, replace the crowded resort labels and camera buttons with one Haku
 button. Pressing it returns to the valley view. Resort filters still apply on return.
 It hangs from its lower right corner, over the sea: centred, it hid the resorts of Nagano and Niigata
 ([SPEC-japan-resorts](SPEC-japan-resorts.md)).
+
+## v1.53: Out to Google Maps (2026-12-30, the owner's request)
+
+A resort's card and a hotel's lead to Google Maps with two links: **Nearby restaurants** and **Directions**. They fill
+what the app has no data for, food since [ADR-0010](../adr/0010-drop-restaurants-and-konbini.md) and the way there by
+car or train. That decision stands: it took a restaurant list out of the app and says skiers can open Google Maps for
+food. These links open it.
+
+| Card | Where the links are |
+|---|---|
+| Hakuba resort | Under My hotel. On a phone in the full report only: the half sheet has no row to spare (v1.38) |
+| Hotel found by search | A row under its buttons |
+| Hotel tapped on the map | A row under its buttons. A dropped pin and the village guide's places have none |
+| Hotel that is the start | From 768 px wide only: this card stays over the map (v1.38) |
+
+- They are links in the format Google documents for them,
+  [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started): no key, no API call, and nothing of
+  Google's on our map, which its terms allow only on a Google map.
+- A place goes by its coordinate, since one name can fit two hotels. A resort's is its first access point, as in Go here.
+  Directions names no origin, so Google starts from where the user is.
+- Google learns the place only when someone taps. The links send no referrer.

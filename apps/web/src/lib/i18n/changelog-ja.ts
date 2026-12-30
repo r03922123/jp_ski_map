@@ -13,6 +13,8 @@ export const changelogJa: Record<string, string> = {
     "**今夜の降雪量が時間ごとの予報と一致します**。夜間や日中の時間帯に入ると、スキー場のカードにこれから降る量と対象の時間を表示し、夜間全体の量は小さく添えます。スキー場の一覧、積雪の棒グラフ、3D マップも、これから降る量だけを数えます。",
   "**Gokase Highland is off the map**: its own site says skiing ended for good on 8 July 2026.":
     "**五ヶ瀬ハイランドを地図から外しました**。公式サイトによると、2026年7月8日でスキー場の営業を終了しました。",
+  '**Google Maps from a resort\'s or a hotel\'s card**: "Nearby restaurants" and "Directions" open Google Maps at that place. On a phone, a resort has them in its full report.':
+    "**スキー場や宿泊先のカードから Google マップへ**移動できます。「近くのレストラン」と「経路」で、その場所を Google マップで開きます。スマートフォンでは、スキー場の詳しいレポートにあります。",
   "**A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.":
     "**白馬以外のスキー場から公式サイトへ**すぐに移動できます（サイトが分かっている場合）。リフトの運行状況・ライブカメラ・コースマップは、参照している情報源にないためです。リンクは詳しいレポートと羊皮紙の地図にあります。",
   '**"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.':
