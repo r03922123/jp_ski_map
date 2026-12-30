@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Pressing Back works right away** if a 3D map fails to load while the Saved list is open: Safari no longer leaves an extra step behind.
 - **The resort list's three-day bars all come from one forecast.** When a forecast failed for some resorts, neighbouring rows could be on different forecasts; now every row uses the one that covers the list best, and a day it lacks shows —.
 - **Shuttle times come back** after the phone loses its signal: the app asks again by itself, and a failed load has a **Try again** button.
 - **The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.
