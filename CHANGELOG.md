@@ -21,7 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A trip's total starts when you leave for the bus**, not at the time typed in. A row warns when the walk leaves under three minutes to spare.
 - **The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.
 - **Change layers on the 3D table with one tap**, without closing the one that is open.
-- **Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.
+- **Eleven ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Mizuho Highland in Hiroshima.
 - **The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.
 - **Tags in the trip lists** are on one row each. "Easiest", which was on all the others, is gone.
 - **The hints in the search, From and To boxes** are back, the stop to get on at is no longer cut, and a line chosen under the parchment brings the map back into view.

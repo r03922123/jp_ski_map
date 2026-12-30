@@ -159,8 +159,8 @@ light behind the ridge, and dust in the beam.
   device looks quick until the page stops for many seconds: one frame at a time is therefore watched with a WebGL fence.
   Over 100 ms (an M1 needed at most 68), nothing more is drawn until the queue is empty, and the wait counts as a late
   frame. The redraws of the ground during a projection's fade wait in the same way. Reduced motion gets one still picture. If a map redraw arrives while the graphics are behind, the light catches up even without another touch and then sleeps. Without WebGL2 or the file the table stands as in T2.
-- Tests: `apps/web/tests/table-light.test.ts` (arithmetic), `apps/web/e2e/table-light.spec.ts` (behaviour), and the
-  baselines of T5.
+- Tests: `apps/web/tests/table-light.test.ts` (arithmetic), `apps/web/tests/table-light-guard.test.ts` (light pacing
+  with the frame guard), `apps/web/e2e/table-light.spec.ts` (behaviour), and the baselines of T5.
 
 ## T7: now
 
