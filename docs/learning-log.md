@@ -2,6 +2,15 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Which Hakuba lifts can carry a live report?
+
+- **Keep the names.** A head count tells us how many people came. Only the roll call tells us who.
+  The [inventory](research/hakuba-lift-inventory.md) found named rows at all ten resorts.
+- **Check both lists.** The adapter groups 92 names and the map has 92 lines, yet only 76 pair up
+  individually. One Goryu report covers two separate lines.
+- **Check when a report expires.** Happo-One still said Adam was open under yesterday’s date.
+  Even today's stamp needs a known update cycle before we can call it current.
+
 ## 2026-12-30 · tidy: Keep terrain heights accurate in tracking-protected browsers
 
 - **Keep heights as numbers.** A browser can change a pixel to prevent tracking.
