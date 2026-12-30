@@ -31,21 +31,19 @@ export const nightIsOver = (d: SkiDay, now: Date) =>
 const cmFrom = (s: Segment, source: string) =>
   estimatesOf(shownOf(s)).find((e) => e.source === source);
 
-/**
- * Three ski days, night and day together, all from one forecast: the one that covers the most
- * of them. Two forecasts can differ by half, so a night from one and a day from the other, or
- * two bars from two of them, would compare the forecasts and not the days. A day it doesn't
- * cover whole is null, never the smaller sum. Only snow to come counts: of what is under way the
- * hours the card gives (`shownOf`), and nothing of a night that is over.
- */
-export function threeDays(
-  days: ResortSkiDays | undefined,
-  now: Date,
-): {
-  source: string | null;
+type Column = {
+  source: string;
   asOf: string | null;
   cm: (number | null)[];
-} {
+};
+
+const known = (c: (number | null)[]) => c.filter((v) => v !== null).length;
+
+/** Each forecast's three ski days, one column per forecast that covers any of them (see `threeDays`). */
+export function threeDayColumns(
+  days: ResortSkiDays | undefined,
+  now: Date,
+): Column[] {
   const three = [0, 1, 2].map((i) => {
     const d = days?.days[i];
     // an answer kept since before: that day has no snow to come
@@ -58,20 +56,59 @@ export function threeDays(
         )
       : [],
   );
-  const columns = [...new Set(all.map((e) => e.source))].map((source) => ({
-    source,
-    asOf: all.find((e) => e.source === source)?.asOf ?? null,
-    cm: three.map((d) => {
-      if (d && nightIsOver(d, now))
-        return cmFrom(d.daytime, source)?.snowCm ?? null;
-      const night = d && cmFrom(d.overnight, source);
-      const day = d && cmFrom(d.daytime, source);
-      return night && day ? night.snowCm + day.snowCm : null;
-    }),
-  }));
-  const known = (c: (number | null)[]) => c.filter((v) => v !== null).length;
-  const best = columns.toSorted((a, b) => known(b.cm) - known(a.cm))[0];
-  return best && known(best.cm) > 0
-    ? best
-    : { source: null, asOf: null, cm: [null, null, null] };
+  return [...new Set(all.map((e) => e.source))]
+    .map((source) => ({
+      source,
+      asOf: all.find((e) => e.source === source)?.asOf ?? null,
+      cm: three.map((d) => {
+        if (d && nightIsOver(d, now))
+          return cmFrom(d.daytime, source)?.snowCm ?? null;
+        const night = d && cmFrom(d.overnight, source);
+        const day = d && cmFrom(d.daytime, source);
+        return night && day ? night.snowCm + day.snowCm : null;
+      }),
+    }))
+    .filter((c) => known(c.cm) > 0);
+}
+
+const none = () => ({
+  source: null,
+  asOf: null,
+  cm: [null, null, null] as (number | null)[],
+});
+
+/**
+ * Three ski days, night and day together, all from one forecast: `only` when given, else the one
+ * that covers the most of them. Two forecasts can differ by half, so a night from one and a day
+ * from the other, or two bars from two of them, would compare the forecasts and not the days. A
+ * day it doesn't cover whole is null, never the smaller sum. Only snow to come counts: of what is
+ * under way the hours the card gives (`shownOf`), and nothing of a night that is over.
+ */
+export function threeDays(
+  days: ResortSkiDays | undefined,
+  now: Date,
+  only?: string | null,
+): {
+  source: string | null;
+  asOf: string | null;
+  cm: (number | null)[];
+} {
+  const columns = threeDayColumns(days, now);
+  if (only) return columns.find((c) => c.source === only) ?? none();
+  return columns.toSorted((a, b) => known(b.cm) - known(a.cm))[0] ?? none();
+}
+
+/**
+ * The forecast to compare a list of resorts on: the one with the most days known across them, so
+ * that no two rows are two forecasts. Null when none covers anything.
+ */
+export function listForecast(
+  lists: (ResortSkiDays | undefined)[],
+  now: Date,
+): string | null {
+  const total = new Map<string, number>();
+  for (const l of lists)
+    for (const c of threeDayColumns(l, now))
+      total.set(c.source, (total.get(c.source) ?? 0) + known(c.cm));
+  return [...total].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
