@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**The 3D table keeps the real sun** at the turn of the hour even when a device's clock is slightly behind the server's, instead of falling back to the room lamp for a minute.":
+    "**3D テーブルの太陽の位置**が、端末の時計がサーバーより少し遅れていても正時の切り替え時に途切れず、1分間ランプ光へ切り替わることがなくなりました。",
   "**Sayama Ski Area** now says there is no forecast, instead of failing and retrying a forecast it cannot have.":
     "**狭山スキー場**では、取得できない予報の読み込み失敗や再試行の代わりに、予報がないことを表示します。",
   '**Saved ski resorts that have left the map** now say so when you tap "See … on the map", instead of closing Saved with nothing shown.':
