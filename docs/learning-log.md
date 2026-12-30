@@ -2,6 +2,14 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-31 · tidy: Show only confirmed lift lines
+
+- **Keep the fraction on the label.** A score of 1/11 cannot tell us which line to light.
+- **Read the same records on both maps.** Green means running, dim means stopped and
+  neutral means unknown. A missing match or unverified cycle leaves the line neutral.
+- **Expire a cached report like a ticket.** The browser checks the server’s deadline
+  even when a skier leaves the page open, and checks again when the tab returns.
+
 ## 2026-12-30 · tidy: Finish measuring a slow map after the camera stops
 
 - **Check twice.** Like a second reading after a spike, another sample distinguishes a brief
