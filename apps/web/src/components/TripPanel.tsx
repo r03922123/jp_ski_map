@@ -232,6 +232,7 @@ export function DestinationBox({
       restoreOnBlur
       clearLabel={t.removeDestination}
       near={near}
+      wrapWhileEditing
       onSelect={onChoose}
       onClear={onClear}
     />

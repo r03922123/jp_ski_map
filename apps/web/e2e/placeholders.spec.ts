@@ -6,9 +6,9 @@ async function clippedPlaceholders(page: Page) {
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx) throw new Error("no canvas");
     const out: string[] = [];
-    for (const input of document.querySelectorAll<HTMLInputElement>(
-      "input[placeholder]",
-    )) {
+    for (const input of document.querySelectorAll<
+      HTMLInputElement | HTMLTextAreaElement
+    >("input[placeholder], textarea[placeholder]")) {
       if (input.offsetParent === null) continue;
       const cs = getComputedStyle(input);
       ctx.font = cs.font;
