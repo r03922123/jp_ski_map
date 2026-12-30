@@ -174,6 +174,33 @@ describe("guardFrames", () => {
     expect(verdict()).toContain("slow");
   });
 
+  it("does not count a drag as the second slow sample", () => {
+    map.fire("movestart");
+    frames(10, 150);
+    land();
+    map.moving = true;
+    map.fire("movestart", { originalEvent: {} });
+    frames(20, 180);
+    map.fire("moveend", { originalEvent: {} });
+    expect(verdict()).toBeNull();
+  });
+
+  it.each([
+    17, 180,
+  ])("checks %i ms frames after a short slow flight even without a lighting change", (ms) => {
+    map.fire("movestart");
+    // One slow sample, but the whole flight averages only 160 ms per frame.
+    for (const dt of [17, 67, 46, 145, 275, 295, 310, 150, 150, 145])
+      frames(1, dt);
+    land();
+    expect(verdict()).toBeNull();
+    const count = askedFrames(ms);
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(100);
+    expect(verdict()?.startsWith("slow@") ?? false).toBe(ms === 180);
+    expect(map.asked).toBe(0);
+  });
+
   // recorded on an iPhone 12, flying to its first resort (#352)
   const loading = () => {
     map.fire("movestart");

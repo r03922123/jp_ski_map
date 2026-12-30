@@ -2281,4 +2281,106 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     expect(onMap()).toMatchObject({ kind: "resort", id: "happo-one" });
     expect(query().get("jp")).toBeNull();
   });
+
+  it("tells the user instead of closing Saved when a saved resort has left the map", async () => {
+    savedStore.update((s) =>
+      toggleInList(
+        s,
+        {
+          id: "jp:gokase-highland-ski-area",
+          kind: "resort",
+          name: "Gokase Highland Ski Area",
+          nameJa: "五ヶ瀬ハイランドスキー場",
+          coord: { lat: 32.579, lng: 131.117 },
+        },
+        "favorites",
+      ),
+    );
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Saved places" }));
+    const saved = screen.getByRole("region", { name: "Saved" });
+    fireEvent.click(within(saved).getByRole("button", { name: /Favorites/ }));
+    fireEvent.click(
+      within(saved).getByRole("button", {
+        name: "See Gokase Highland Ski Area on the map",
+      }),
+    );
+    expect(
+      await within(saved).findByText(
+        "Gokase Highland Ski Area is no longer on the map.",
+      ),
+    ).toBeInTheDocument();
+    expect(onMap()).toBeNull();
+  });
+
+  it("closes Saved and opens the card when a saved resort is still on the map", async () => {
+    savedStore.update((s) =>
+      toggleInList(
+        s,
+        {
+          id: "jp:niseko-united",
+          kind: "resort",
+          name: "Niseko United",
+          nameJa: "ニセコユナイテッド",
+          coord: niseko.coord,
+        },
+        "favorites",
+      ),
+    );
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Saved places" }));
+    const saved = screen.getByRole("region", { name: "Saved" });
+    fireEvent.click(within(saved).getByRole("button", { name: /Favorites/ }));
+    fireEvent.click(
+      within(saved).getByRole("button", {
+        name: "See Niseko United on the map",
+      }),
+    );
+    expect(await card()).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Saved" })).toBeNull();
+  });
+
+  it("ignores a late off-map answer if Saved was closed while it loaded", async () => {
+    let resolveResorts!: (v: api.JapanResort[]) => void;
+    vi.spyOn(api.japanResortsQuery, "queryFn").mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          resolveResorts = r;
+        }),
+    );
+    savedStore.update((s) =>
+      toggleInList(
+        s,
+        {
+          id: "jp:gokase-highland-ski-area",
+          kind: "resort",
+          name: "Gokase Highland Ski Area",
+          nameJa: "五ヶ瀬ハイランドスキー場",
+          coord: { lat: 32.579, lng: 131.117 },
+        },
+        "favorites",
+      ),
+    );
+    renderShell();
+    await waitFor(() => expect(map().resorts).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Saved places" }));
+    const saved = screen.getByRole("region", { name: "Saved" });
+    fireEvent.click(within(saved).getByRole("button", { name: /Favorites/ }));
+    fireEvent.click(
+      within(saved).getByRole("button", {
+        name: "See Gokase Highland Ski Area on the map",
+      }),
+    );
+    fireEvent.click(within(saved).getByRole("button", { name: "Close saved" }));
+    await act(async () => {
+      resolveResorts([niseko, indoor]);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Saved places" }));
+    expect(
+      screen.queryByText("Gokase Highland Ski Area is no longer on the map."),
+    ).toBeNull();
+    expect(onMap()).toBeNull();
+  });
 });

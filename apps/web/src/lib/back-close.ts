@@ -14,7 +14,7 @@ import { useEffect, useRef } from "react";
 type Entry = { close: () => void };
 
 const stack: Entry[] = [];
-let ownPops = 0; // pops we caused by taking an entry back
+let ownPops = 0; // automatic steps left, including the one in flight
 let latestSearch: string | null = null;
 let listening = false;
 
@@ -38,9 +38,13 @@ function restoreLatest() {
 function onPopState() {
   if (ownPops > 0) {
     ownPops--;
-  } else {
-    stack.pop()?.close();
+    restoreLatest();
+    // WebKit can collapse consecutive back() calls into one traversal.
+    // Wait for each pop before releasing the next overlay's entry.
+    if (ownPops > 0) window.history.back();
+    return;
   }
+  stack.pop()?.close();
   restoreLatest();
 }
 
@@ -82,7 +86,7 @@ export function useBackToClose(open: boolean, close: () => void) {
         if (i === -1) return;
         stack.splice(i, 1);
         ownPops++;
-        window.history.back();
+        if (ownPops === 1) window.history.back();
       }, 0);
       held.current = { entry, release };
     };

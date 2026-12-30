@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronLeft, Route, Search } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -13,6 +13,7 @@ import {
 } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
+import { GoogleMapsLinks } from "@/components/GoogleMapsLinks";
 import { heroPose } from "@/components/HeroMarker";
 import { HotelButton } from "@/components/HotelButton";
 import { ImportDialog } from "@/components/ImportDialog";
@@ -51,6 +52,7 @@ import { VillageGuide } from "@/components/VillageGuide";
 import {
   type Bbox,
   type Coord,
+  japanResortsQuery,
   resortsQuery,
   type SearchCategory,
   type Suggestion,
@@ -61,7 +63,7 @@ import {
 import { useBackToClose } from "@/lib/back-close";
 import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
-import { hasTerrain, japanIdOf } from "@/lib/japan";
+import { hasTerrain, JAPAN_PREFIX, japanIdOf } from "@/lib/japan";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { quietPosition } from "@/lib/nav/proximity";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
@@ -75,7 +77,9 @@ import {
 } from "@/lib/projection";
 import { useRegion } from "@/lib/region";
 import {
+  findPlace,
   hotelOf,
+  isLodgingId,
   kindFromSuggestion,
   placeAt,
   useSaved,
@@ -222,9 +226,19 @@ export function MapShell() {
   // T5: what an import added, shown at the top of Saved until it closes, by any route (its
   // ✕, the Saved toggle, Start from, Go here, Add destination; review of #118)
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const seeJapanToken = useRef(0);
   useEffect(() => {
-    if (!savedOpen) setSavedNotice(null);
+    if (!savedOpen) {
+      seeJapanToken.current++;
+      setSavedNotice(null);
+    }
   }, [savedOpen]);
+  useEffect(
+    () => () => {
+      seeJapanToken.current++;
+    },
+    [],
+  );
   const [flyTo, setFlyTo] = useState<Coord | null>(null);
   const [view, setView] = useState<{ bbox: Bbox; zoom: number } | null>(null);
   const [rankOptions, setRankOptions] = useState<RankOptions>(DEFAULT_RANK);
@@ -283,6 +297,7 @@ export function MapShell() {
     resorts.data?.find((r) => r.id === chosenResortId),
   );
 
+  const queryClient = useQueryClient();
   const savedState = useSaved();
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
@@ -633,6 +648,9 @@ export function MapShell() {
                 place={placeAt(savedState, pin.coord) ?? pinPlace(pin)}
               />
             </>
+          }
+          mapsLinks={
+            isLodgingId(pin.id) && <GoogleMapsLinks coord={pin.coord} />
           }
         />
       );
@@ -1243,7 +1261,26 @@ export function MapShell() {
         >
           {savedOpen ? (
             <SavedPanel
-              onSeeJapan={(id) => {
+              onSeeJapan={async (id) => {
+                const token = ++seeJapanToken.current;
+                const list =
+                  japan.resorts ??
+                  (await queryClient
+                    .fetchQuery(japanResortsQuery)
+                    .catch(() => null));
+                if (seeJapanToken.current !== token) return;
+                if (list && !list.some((r) => r.id === id)) {
+                  const savedPlace = findPlace(
+                    savedState,
+                    `${JAPAN_PREFIX}${id}`,
+                  );
+                  setSavedNotice(
+                    t.resortOffMap(
+                      savedPlace ? shownName(savedPlace, locale, t) : id,
+                    ),
+                  );
+                  return;
+                }
                 setSavedOpen(false);
                 openJapan(id);
               }}

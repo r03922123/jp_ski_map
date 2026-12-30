@@ -277,6 +277,7 @@ export const ja: Messages = {
   lookOnOfficialSite:
     "リフトの運行状況・ライブカメラ・コースマップは公式サイトでお探しください",
   openInGoogleMaps: "Google マップ",
+  nearbyRestaurants: "近くのレストラン",
   inSeason: "シーズン中",
 
   // Modes & Directions (Citymapper pattern)
@@ -549,6 +550,7 @@ export const ja: Messages = {
   terrainCredit: "地形は Copernicus WorldDEM-30 を加工して作成しています：",
   openTheMap: "地図を開く",
   seeOnMap: (name) => `${name}を地図で見る`,
+  resortOffMap: (name) => `${name}は現在地図に掲載されていません。`,
   cardFailed: "カードを作成できませんでした。接続を確認してください。",
   startWord: "開始",
   fromHere: "ここから",
