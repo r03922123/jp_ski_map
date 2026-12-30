@@ -42,7 +42,7 @@ export function fenceOf(gl: WebGL2RenderingContext): Fence {
 }
 
 /** Good graphics may say a few frames late that one is done; over this they are behind. */
-const BEHIND_MS = 100;
+export const BEHIND_MS = 100;
 
 /**
  * How far the graphics are behind. The browser only queues what is drawn: on a slow device the page
