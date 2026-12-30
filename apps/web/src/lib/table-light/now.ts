@@ -6,6 +6,7 @@ import { type WeatherKind, weatherKindOf } from "@/lib/weather-ui";
 export type Sun = { azimuthDeg: number; altitudeDeg: number };
 
 const HOUR_MS = 3_600_000;
+const SKEW_MS = 60_000;
 
 /**
  * The sun now; null when the data has no such hour. The API gives it for the middle of each
@@ -16,10 +17,15 @@ const HOUR_MS = 3_600_000;
  */
 export function sunNow(hours: HourForecast[], now: Date): Sun | null {
   const t = now.getTime();
-  const i = hours.findIndex((h) => {
+  let i = hours.findIndex((h) => {
     const at = Date.parse(h.at);
     return at <= t && t < at + HOUR_MS;
   });
+  // a device clock slightly behind the server's top of the hour would otherwise drop the sun for a minute
+  if (i < 0 && hours.length > 0) {
+    const firstAt = Date.parse(hours[0].at);
+    if (firstAt - t > 0 && firstAt - t < SKEW_MS) i = 0;
+  }
   if (i < 0) return null;
   if (hours.length < 3) return hours[i].sun;
   const first = Math.min(hours.length - 3, Math.max(0, i - 1));

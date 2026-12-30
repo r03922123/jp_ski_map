@@ -50,6 +50,11 @@ describe("the sun of this hour (SPEC-hakuba-table T7)", () => {
     expect(sunNow(hours, new Date("2026-12-23T17:00:00+09:00"))).toBeNull();
     expect(sunNow([], new Date())).toBeNull();
   });
+  it("still places the sun when the device clock is under a minute behind the first hour", () => {
+    const sun = sunNow(hours, new Date("2026-12-23T09:59:30+09:00"));
+    expect(sun).not.toBeNull();
+    expect(Math.abs((sun?.altitudeDeg ?? 99) - 24.8)).toBeLessThan(0.2);
+  });
 });
 
 describe("the key light", () => {
