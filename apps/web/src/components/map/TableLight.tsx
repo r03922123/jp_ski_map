@@ -35,6 +35,7 @@ import {
   windKnown,
 } from "@/lib/table-light/now";
 import {
+  BEHIND_MS,
   backlog,
   LATE_MS,
   pacer,
@@ -454,11 +455,18 @@ export function runTableLight(
   const queue = backlog(scene.fence);
   let behind = false;
   let owed = false; // a frame not drawn because of that
+  let fenceAt = 0; // when the watched fence was armed
+  let charged = 0; // late wall-clock ms already fed to pace while waiting on this fence
   /** A page still loading made it late, not the device: back once, and for good if that holds. */
   const lookAgain = (current: number) => {
     let [n, late, was] = [0, 0, 0];
     const watch = (now: number) => {
       if (signal.aborted || generation !== current) return;
+      if (!raf) {
+        const gpu = queue.look(now);
+        behind = gpu.behind;
+        if (!gpu.waiting) charged = 0;
+      }
       if (behind || (was && now - was > LATE_MS)) late++;
       was = now;
       if (++n < LOOK_FRAMES) {
@@ -562,6 +570,7 @@ export function runTableLight(
       lamp,
       waves,
     });
+    if (!queue.pending) fenceAt = now;
     queue.drawn(now);
     canvas.dataset.lit = t === 1 || still ? "all" : "building";
   };
@@ -571,8 +580,20 @@ export function runTableLight(
     // a phone that is being turned drops frames, however fast it is
     const gpu = queue.look(now);
     behind = gpu.behind;
-    if (tick && now - turned > TURN_MS && !gpu.waiting)
-      pace(Math.max(now - tick, gpu.ms));
+    const frameMs = now - tick;
+    if (!gpu.waiting) {
+      // Wall-clock time already charged while waiting on this fence does not count again
+      // when the fence clears.
+      const extra = gpu.ms - charged;
+      charged = 0;
+      if (tick && now - turned > TURN_MS)
+        pace(Math.max(frameMs, extra > BEHIND_MS ? extra : 0));
+    } else if (tick && now - turned > TURN_MS && frameMs > LATE_MS) {
+      // Fast rAF ticks while a fence is pending must not drain `late`, but late ticks still count
+      // so the light gives way before the frame guard's 1 s verdict.
+      pace(frameMs);
+      charged += Math.min(frameMs, Math.max(0, now - fenceAt));
+    }
     tick = now;
     // a moving map paints it itself, but not under a finger that rests
     if (
