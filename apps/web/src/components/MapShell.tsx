@@ -139,7 +139,11 @@ export function MapShell() {
     requestAnimationFrame(() => {
       // a slow device draws that frame late: whoever is in a box by then stays in it
       const at = document.activeElement;
-      if (at !== from && at instanceof HTMLInputElement) return;
+      if (
+        at !== from &&
+        (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement)
+      )
+        return;
       tripHeader.current?.focus();
     });
   }

@@ -477,8 +477,9 @@ function OneMap({
     // a box you type in: a focused radio or checkbox keeps its place in the Tab order
     const box = document.activeElement;
     if (
-      box instanceof HTMLInputElement &&
-      (box.type === "search" || box.type === "text")
+      box instanceof HTMLTextAreaElement ||
+      (box instanceof HTMLInputElement &&
+        (box.type === "search" || box.type === "text"))
     )
       box.blur();
     pressed.current = true;
