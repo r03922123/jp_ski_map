@@ -54,6 +54,8 @@ for (const [name, use] of [
       const card = page.getByRole("group", { name: "Niseko United" });
       await expect(card).toContainText("Most runs open");
       await expect(card).toContainText("180");
+      await expect(card).toContainText("Checked · Weathernews");
+      await expect(card).not.toContainText("Updated · Weathernews");
       await expect(page).toHaveURL(/jp=niseko-united/);
       expect((await lines).ok()).toBe(true);
       // the map is there: it doesn't set off for a card closed within 250 ms (SHEET_SETTLE_MS)
@@ -147,7 +149,8 @@ for (const [name, use] of [
       await now.locator("[data-now='lifts']").click();
       const legend = page.locator("[data-projection-legend]");
       await expect(legend).toContainText("Runs open now");
-      await expect(legend).toContainText("Weathernews");
+      await expect(legend).toContainText("Checked · Weathernews");
+      await expect(legend).not.toContainText("Updated · Weathernews");
       await expect(
         legend.getByRole("button", { name: "Shuttles" }),
       ).toHaveCount(0);
@@ -324,4 +327,43 @@ test("the keyboard reaches the dots: Tab, arrows, Enter, and back from the card"
   await page.keyboard.press("Enter");
   await expect(card).toHaveCount(0);
   await expect(list).toBeFocused();
+});
+
+test("multi-area Niseko shows Some runs open and Checked · Weathernews when areas differ", async ({
+  page,
+}) => {
+  await page.route("**/api/japan/snow", (route) =>
+    route.fulfill({
+      json: {
+        source: "Reported depth (Weathernews)",
+        asOf: AT,
+        resorts: [
+          {
+            resortId: RESORT,
+            spots: [
+              { spotId: "31603", status: "partly_open", depthCm: 150 },
+              { spotId: "31604", status: "open", depthCm: 210 },
+              { spotId: "31605", status: "open", depthCm: 270 },
+              { spotId: "31618", status: "mostly_open", depthCm: 220 },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/japan/resorts/*/forecast", (route) =>
+    route.fulfill({ status: 502, json: { error: "upstream" } }),
+  );
+  await page.goto(`/?view=field&jp=${RESORT}`);
+  const card = page.getByRole("group", { name: "Niseko United" });
+  await expect(card.locator("[data-runs-open]")).toHaveAttribute(
+    "data-runs-open",
+    "partly_open",
+  );
+  await expect(card.locator("[data-runs-open]")).toContainText(
+    "Some runs open",
+  );
+  await expect(card).toContainText("150–270");
+  await expect(card).toContainText("Checked · Weathernews");
+  await expect(card).not.toContainText("Updated · Weathernews");
 });

@@ -62,5 +62,15 @@ describe("a resort outside the valley in Hakuba's records (SPEC-japan-resorts)",
         light,
       ),
     ).toEqual(["all", "some", "some", "none", "none"]);
+    expect(openLight(japanSnow.resorts[0])).toBe("some");
+    expect(
+      openLight({
+        resortId: "niseko-united",
+        spots: [
+          { spotId: "31603", status: "open", depthCm: 150 },
+          { spotId: "31605", status: "open", depthCm: 270 },
+        ],
+      }),
+    ).toBe("all");
   });
 });

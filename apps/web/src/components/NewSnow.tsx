@@ -84,7 +84,9 @@ export function ReportTime({
         wrap && "flex-wrap",
       )}
     >
-      <span className="sr-only">{t.kindUpdated}</span>
+      <span className="sr-only">
+        {readSource(snow.source)?.checkedOnly ? t.kindChecked : t.kindUpdated}
+      </span>
       {isStale(snow.asOf, now) && (
         <span className="-mr-1 shrink-0">
           <StaleClock />

@@ -14,6 +14,7 @@ import type { SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import { estimatedCm } from "@/components/NewSnow";
 import { ShareLink } from "@/components/ShareLink";
 import { minus, SkiDayStrip } from "@/components/SkiDayStrip";
+import { SourceLabel } from "@/components/SourceLabel";
 import type { JapanResort, JapanSnow, ResortReport } from "@/lib/api";
 import { type Ground, inBlock } from "@/lib/block";
 import { type Locale, useI18n } from "@/lib/i18n";
@@ -331,6 +332,9 @@ function Report({
           <p className="mt-2 mb-0 font-bold">
             {open ? t.runsOpen[open] : t.runsOpenUnknown}
           </p>
+          {open !== null && depth === null && snow && (
+            <SourceLabel source={snow.source} at={snow.asOf} className="mt-1" />
+          )}
           <div className="my-3 grid grid-cols-2 items-end gap-x-4 gap-y-2.5">
             <HeroStat
               data-snow-depth=""

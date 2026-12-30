@@ -171,8 +171,9 @@ describe("a resort's own sheet", () => {
       name: "Snow report: Niseko United",
     });
     await waitFor(() => expect(card).toHaveTextContent("150–270"));
-    expect(card).toHaveTextContent("Weathernews");
-    expect(card).toHaveTextContent("All runs open");
+    expect(card).toHaveTextContent(/Checked · Weathernews/);
+    expect(card).not.toHaveTextContent(/Updated · Weathernews/);
+    expect(card).toHaveTextContent("Some runs open");
     await waitFor(() =>
       expect(
         document.querySelector("[data-ink-resort='niseko-united']"),
