@@ -77,7 +77,7 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 /** No answer at all: the network is down, or the service worker says so. A server's error is not that. */
-const isOffline = (err: unknown) =>
+export const isOffline = (err: unknown) =>
   err instanceof ApiError ? err.code === "offline" : err instanceof TypeError;
 
 type Kept<T> = { slot: string; path: string; data: T };
