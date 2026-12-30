@@ -174,6 +174,31 @@ describe("guardFrames", () => {
     expect(verdict()).toContain("slow");
   });
 
+  // recorded on an iPhone 12, flying to its first resort (#352)
+  const loading = () => {
+    map.fire("movestart");
+    frames(5, 60);
+    map.fire(LIGHT_CHANGED);
+    frames(1, 17);
+    for (const ms of [67, 46, 158, 143, 297, 466]) frames(1, ms);
+  };
+
+  it("keeps the table when a resort loads just after the light gave way", () => {
+    loading();
+    expect(verdict()).toBeNull();
+    land();
+    askedFrames(17);
+    expect(verdict()).toBeNull();
+    expect(map.asked).toBe(0); // and the map rests
+  });
+
+  it("still flattens it when the second after that is slow too", () => {
+    loading();
+    land();
+    askedFrames(180);
+    expect(verdict()).toContain("slow");
+  });
+
   it("keeps a table that is fast without the light, and then lets the map rest", () => {
     map.fire("movestart");
     frames(5, 180);
