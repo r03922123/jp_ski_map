@@ -1040,11 +1040,11 @@ export function MapShell() {
                 >
                   {/* the icon alone while someone types: the search box needs the room */}
                   <Route
-                    className="hidden sm:block group-has-[input:focus]/bar:block"
+                    className="hidden sm:block group-has-[[role=combobox]:focus]/bar:block"
                     size={16}
                     aria-hidden
                   />
-                  <span className="group-has-[input:focus]/bar:sr-only">
+                  <span className="group-has-[[role=combobox]:focus]/bar:sr-only">
                     {t.planRoute}
                   </span>
                 </button>

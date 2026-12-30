@@ -219,7 +219,7 @@ export function SearchBox({
     onCategoryChange?.(next);
   };
   const [open, setOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (controlledCategory) setOpen(true);
     // the chip opened the list without focusing the box: without the chip, nothing holds it
@@ -376,9 +376,7 @@ export function SearchBox({
     setActive(-1);
   }
 
-  function onKeyDown(
-    e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) {
+  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Japanese input: Enter/Escape while composing confirm or cancel the kana→kanji
     // conversion; they are the input method's keys, not ours
     if (e.nativeEvent.isComposing) return;
@@ -392,8 +390,8 @@ export function SearchBox({
       setActive((i) => Math.max(i - 1, 0));
       ahead(rows[Math.max(active - 1, 0)]?.id ?? null);
     } else if (e.key === "Enter") {
-      // a wrapping textarea must never insert a newline in a search box
-      if (wrapWhileEditing) e.preventDefault();
+      // a search box never inserts a newline
+      e.preventDefault();
       if (
         open &&
         rows.length > 0 &&
@@ -401,7 +399,6 @@ export function SearchBox({
         // highlighted with the arrows; never the top recent of a box nobody typed in
         (live.length > 0 || active >= 0)
       ) {
-        e.preventDefault();
         choose(rows[Math.max(active, 0)]);
       }
     } else if (e.key === "Escape") {
@@ -413,98 +410,83 @@ export function SearchBox({
     }
   }
 
-  const sharedFieldProps = {
-    // Form-filling extensions tag search inputs (e.g. data-sharkid) before hydration.
-    suppressHydrationWarning: true,
-    autoCorrect: "off",
-    autoCapitalize: "none",
-    spellCheck: false,
-    disabled,
-    role: "combobox" as const,
-    "aria-label": ariaLabel,
-    // biome-ignore lint/a11y/noAutofocus: a new stop box takes focus, as in Google Maps
-    autoFocus,
-    "aria-expanded": showList || showRecent,
-    "aria-controls": listId,
-    "aria-autocomplete": "list" as const,
-    "aria-activedescendant": active >= 0 ? `${listId}-${active}` : undefined,
-    placeholder,
-    value: text,
-    onChange: (
-      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-    ) => {
-      const replacement =
-        (e.nativeEvent as InputEvent).inputType === "insertReplacementText";
-      setOriginal(replacement && typed && live ? text : "");
-      setTyped(true);
-      const next = wrapWhileEditing
-        ? e.target.value.replace(/[\r\n]+/g, " ")
-        : e.target.value;
-      setText(next);
-      setOpen(true);
-      setActive(-1);
-    },
-    onFocus: () => {
-      setFocused(true);
-      setOpen(true);
-    },
-    // leaving the box closes its list, as Google's does (BC-T1). The list's mousedown
-    // keeps focus, so a pick never blurs first; on touch, choose() blurs after
-    // onSelect and its own setText(s.name) wins
-    onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      // typing scrolled a long text to its end; at rest it is read from its start
-      e.currentTarget.scrollLeft = 0;
-      e.currentTarget.scrollTop = 0;
-      setFocused(false);
-      // Tab onto a chip in the panel is still in the search
-      if (panelRef.current?.contains(e.relatedTarget)) return;
-      leave();
-    },
-    onKeyDown,
-  };
-
+  const wrapping = wrapWhileEditing && focused;
   const padX = `${text ? "pr-10" : "pr-2"} ${surfaceOpen || searchIcon ? "pl-9" : "pl-4"}`;
 
   return (
     <div className="relative">
-      {wrapWhileEditing ? (
-        <div className="grid">
-          {focused && (
-            <div
-              aria-hidden="true"
-              data-box-sizer
-              className={cn(
-                "pointer-events-none invisible col-start-1 row-start-1 w-full whitespace-pre-wrap break-words rounded-full border py-2 text-sm leading-5",
-                padX,
-              )}
-            >
-              {`${text || " "}\u200b`}
-            </div>
-          )}
-          <textarea
-            ref={inputRef as React.RefObject<HTMLTextAreaElement | null>}
-            rows={1}
-            enterKeyHint="search"
-            {...sharedFieldProps}
-            // the hint has a colour of its own: Tailwind's default is half of the text's, and the
-            // text at rest is transparent (the two-line copy below shows it)
+      <div className="grid">
+        {wrapping && (
+          <div
+            aria-hidden="true"
+            data-box-sizer
             className={cn(
-              "peer col-start-1 row-start-1 w-full resize-none overflow-hidden rounded-full border bg-background py-2 text-sm leading-5 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring placeholder:text-muted-foreground not-focus:text-transparent",
-              !focused && "h-[38px] whitespace-nowrap text-ellipsis",
+              "pointer-events-none invisible col-start-1 row-start-1 w-full whitespace-pre-wrap break-words rounded-full border py-2 text-sm leading-5",
               padX,
             )}
-          />
-        </div>
-      ) : (
-        <input
-          ref={inputRef as React.RefObject<HTMLInputElement | null>}
-          type="search"
-          {...sharedFieldProps}
+          >
+            {`${text || " "}\u200b`}
+          </div>
+        )}
+        <textarea
+          ref={inputRef}
+          rows={1}
+          wrap={wrapping ? "soft" : "off"}
+          enterKeyHint="search"
+          // Form-filling extensions tag search inputs (e.g. data-sharkid) before hydration.
+          suppressHydrationWarning
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          disabled={disabled}
+          role="combobox"
+          aria-label={ariaLabel}
+          // biome-ignore lint/a11y/noAutofocus: a new stop box takes focus, as in Google Maps
+          autoFocus={autoFocus}
+          aria-expanded={showList || showRecent}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            active >= 0 ? `${listId}-${active}` : undefined
+          }
+          placeholder={placeholder}
           // the hint has a colour of its own: Tailwind's default is half of the text's, and the
           // text at rest is transparent (the two-line copy below shows it)
-          className={`peer w-full rounded-full border bg-background py-2 text-ellipsis ${padX} not-focus:text-transparent placeholder:text-muted-foreground text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden`}
+          className={cn(
+            "peer col-start-1 row-start-1 w-full resize-none overflow-hidden rounded-full border bg-background py-2 text-sm leading-5 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring placeholder:text-muted-foreground not-focus:text-transparent",
+            !wrapping && "h-[38px] whitespace-nowrap text-ellipsis",
+            padX,
+          )}
+          value={text}
+          onChange={(e) => {
+            const replacement =
+              (e.nativeEvent as InputEvent).inputType ===
+              "insertReplacementText";
+            setOriginal(replacement && typed && live ? text : "");
+            setTyped(true);
+            setText(e.target.value.replace(/[\r\n]+/g, " "));
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => {
+            setFocused(true);
+            setOpen(true);
+          }}
+          // leaving the box closes its list, as Google's does (BC-T1). The list's mousedown
+          // keeps focus, so a pick never blurs first; on touch, choose() blurs after
+          // onSelect and its own setText(s.name) wins
+          onBlur={(e) => {
+            // typing scrolled a long text to its end; at rest it is read from its start
+            e.currentTarget.scrollLeft = 0;
+            e.currentTarget.scrollTop = 0;
+            setFocused(false);
+            // Tab onto a chip in the panel is still in the search
+            if (panelRef.current?.contains(e.relatedTarget)) return;
+            leave();
+          }}
+          onKeyDown={onKeyDown}
         />
-      )}
+      </div>
       {/* at rest a name too long for one line takes two, which an input cannot do */}
       {text && (
         <span
