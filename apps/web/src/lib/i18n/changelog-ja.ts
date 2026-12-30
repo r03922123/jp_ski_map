@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  '**Hakuba snow-surface chips are stricter and classify Japanese reports directly**: broad terms such as "Dry Snow" / 「乾雪」 and "Hard Pack" now show their exact reported words without a "Powder" chip, while verified Japanese terms such as 「粉雪」 and 「圧雪」 classify directly from the report text.':
+    "**白馬の雪質ラベルをより正確にしました**: 「Dry Snow」「乾雪」「Hard Pack」のような幅の広い表現には「粉雪」のチップを付けず原文をそのまま表示し、「粉雪」「圧雪」など確認済みの日本語表現は原文から直接分類します。",
   "**The 3D table keeps the real sun** at the turn of the hour even when a device's clock is slightly behind the server's, instead of falling back to the room lamp for a minute.":
     "**3D テーブルの太陽の位置**が、端末の時計がサーバーより少し遅れていても正時の切り替え時に途切れず、1分間ランプ光へ切り替わることがなくなりました。",
   "**Sayama Ski Area** now says there is no forecast, instead of failing and retrying a forecast it cannot have.":

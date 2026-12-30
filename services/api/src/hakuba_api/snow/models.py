@@ -15,33 +15,52 @@ from hakuba_api.contract import ModelEstimate, Reported, Served
 Surface = Literal["powder", "groomed", "icy", "wet", "spring"]
 
 _SURFACES: dict[str, Surface] = {
-    # 粉雪
+    # Powder / パウダー (explicit fresh or powder snow; broad "Dry Snow" / "乾雪" stays unmapped)
     "powder": "powder",
     "powder snow": "powder",
     "new snow": "powder",
-    "dry snow": "powder",
-    # 壓雪
+    "fresh snow": "powder",
+    "パウダースノー": "powder",
+    "パウダー": "powder",
+    "新雪": "powder",
+    "粉雪": "powder",
+    # Groomed / 圧雪
     "groomed": "groomed",
     "packed powder": "groomed",
     "packed snow": "groomed",
-    # 冰面
+    "圧雪": "groomed",
+    # Icy / アイス
     "icy": "icy",
     "ice": "icy",
     "ice burn": "icy",
-    # 濕雪
+    "アイスバーン": "icy",
+    "アイス": "icy",
+    # Wet / 湿雪
     "wet snow": "wet",
     "wet": "wet",
     "slush": "wet",
-    # 春雪: grains that thawed and froze again
+    "湿雪": "wet",
+    "重い雪": "wet",
+    "シャーベット": "wet",
+    # Spring / 春雪: grains that thawed and froze again
     "corn snow": "spring",
     "granular": "spring",
+    "ザラメ": "spring",
+    "ざらめ": "spring",
+    "ザラメ雪": "spring",
+    "春雪": "spring",
 }
 
 
 def surface_of(reported: str | None) -> Surface | None:
     words = " ".join((reported or "").lower().split())
-    # hakubavalley.com publishes "Corn Snow Snow"
-    return _SURFACES.get(words) or _SURFACES.get(words.removesuffix(" snow"))
+    if not words:
+        return None
+    # hakubavalley.com publishes "Corn Snow Snow"; SURF&SNOW can split Japanese words with <br>
+    compact = "".join(words.split())
+    return (
+        _SURFACES.get(words) or _SURFACES.get(words.removesuffix(" snow")) or _SURFACES.get(compact)
+    )
 
 
 class SurfaceReport(ApiModel):
