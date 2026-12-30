@@ -157,6 +157,10 @@ def test_forecast_for_an_unknown_resort_is_404() -> None:
     assert api.get("/api/japan/resorts/happo-one/forecast").status_code == 404
 
 
+def test_forecast_for_an_indoor_resort_is_404() -> None:
+    assert api.get("/api/japan/resorts/sayama-ski-area/forecast").status_code == 404
+
+
 @respx.mock
 def test_a_slow_model_does_not_hold_up_the_card(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(snow, "MODEL_WAIT_S", 0.05)

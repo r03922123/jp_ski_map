@@ -270,12 +270,14 @@ export const ja: Messages = {
   reportsFailed: "積雪情報を読み込めませんでした。",
   forecastLoading: "予報を読み込んでいます…",
   forecastFailed: "予報を読み込めませんでした。",
+  noForecastHere: "このスキー場の予報はありません。",
   mappedLifts: "リフト",
   fromOpenSkiMap:
     "標高・コース・リフトは OpenStreetMap（OpenSkiMap）の登録内容で、未登録のものもあります。",
   lookOnOfficialSite:
     "リフトの運行状況・ライブカメラ・コースマップは公式サイトでお探しください",
   openInGoogleMaps: "Google マップ",
+  nearbyRestaurants: "近くのレストラン",
   inSeason: "シーズン中",
 
   // Modes & Directions (Citymapper pattern)
@@ -548,6 +550,7 @@ export const ja: Messages = {
   terrainCredit: "地形は Copernicus WorldDEM-30 を加工して作成しています：",
   openTheMap: "地図を開く",
   seeOnMap: (name) => `${name}を地図で見る`,
+  resortOffMap: (name) => `${name}は現在地図に掲載されていません。`,
   cardFailed: "カードを作成できませんでした。接続を確認してください。",
   startWord: "開始",
   fromHere: "ここから",

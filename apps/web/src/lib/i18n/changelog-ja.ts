@@ -5,6 +5,14 @@
 export const changelogJa: Record<string, string> = {
   "**The 3D table keeps the real sun** at the turn of the hour even when a device's clock is slightly behind the server's, instead of falling back to the room lamp for a minute.":
     "**3D テーブルの太陽の位置**が、端末の時計がサーバーより少し遅れていても正時の切り替え時に途切れず、1分間ランプ光へ切り替わることがなくなりました。",
+  "**Sayama Ski Area** now says there is no forecast, instead of failing and retrying a forecast it cannot have.":
+    "**狭山スキー場**では、取得できない予報の読み込み失敗や再試行の代わりに、予報がないことを表示します。",
+  '**Saved ski resorts that have left the map** now say so when you tap "See … on the map", instead of closing Saved with nothing shown.':
+    "**地図から外れた保存済みスキー場**で「地図で見る」を押すと、何も表示せず保存済みを閉じる代わりに、現在地図に掲載されていないことを案内します。",
+  "**A slow 3D map can switch to the flat map sooner** when the camera stops. A brief loading pause still gets a second check.":
+    "**3D 地図の描画が遅いとき、カメラの停止後に平面地図へより早く切り替わるようになりました**。読み込み中の一時的な遅れは、もう一度確認します。",
+  "**Pressing Back works right away** if a 3D map fails to load while the Saved list is open: Safari no longer leaves an extra step behind.":
+    "**保存済みリストを開いたまま 3D 地図の読み込みに失敗しても、戻るボタンがすぐ効きます**：Safari で余分な履歴が残らなくなりました。",
   "**The resort list's three-day bars all come from one forecast.** When a forecast failed for some resorts, neighbouring rows could be on different forecasts; now every row uses the one that covers the list best, and a day it lacks shows —.":
     "**スキー場一覧の3日間の棒グラフは、すべて同じ予報から作ります**。一部のスキー場で予報が取れないとき、隣り合う行が別々の予報になることがありました。今は一覧全体をいちばん多くカバーする予報に揃え、その予報にない日は「—」と表示します。",
   "**The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.":
@@ -15,6 +23,8 @@ export const changelogJa: Record<string, string> = {
     "**今夜の降雪量が時間ごとの予報と一致します**。夜間や日中の時間帯に入ると、スキー場のカードにこれから降る量と対象の時間を表示し、夜間全体の量は小さく添えます。スキー場の一覧、積雪の棒グラフ、3D マップも、これから降る量だけを数えます。",
   "**Gokase Highland is off the map**: its own site says skiing ended for good on 8 July 2026.":
     "**五ヶ瀬ハイランドを地図から外しました**。公式サイトによると、2026年7月8日でスキー場の営業を終了しました。",
+  '**Google Maps from a resort\'s or a hotel\'s card**: "Nearby restaurants" and "Directions" open Google Maps at that place. On a phone, a resort has them in its full report.':
+    "**スキー場や宿泊先のカードから Google マップへ**移動できます。「近くのレストラン」と「経路」で、その場所を Google マップで開きます。スマートフォンでは、スキー場の詳しいレポートにあります。",
   "**A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.":
     "**白馬以外のスキー場から公式サイトへ**すぐに移動できます（サイトが分かっている場合）。リフトの運行状況・ライブカメラ・コースマップは、参照している情報源にないためです。リンクは詳しいレポートと羊皮紙の地図にあります。",
   '**"Rain likely" no longer comes up in snow showers**: the weather model counts them among its showers, so a card could say rain at −15 °C.':

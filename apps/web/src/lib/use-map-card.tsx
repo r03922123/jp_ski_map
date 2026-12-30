@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { BusStopCard } from "@/components/BusStopCard";
 import { CheckInButton } from "@/components/CheckInButton";
+import { GoogleMapsLinks } from "@/components/GoogleMapsLinks";
 import { HotelButton } from "@/components/HotelButton";
 import { JapanResortCard, type NoTable } from "@/components/JapanResortCard";
 import { LiveCamCard } from "@/components/LiveCamCard";
@@ -316,6 +317,7 @@ export function useMapCard({
               full={full}
               onFullChange={setFull}
               hotel={<HotelButton place={asPlace(resort)} />}
+              mapsLinks={<GoogleMapsLinks coord={asPlace(resort).coord} />}
               save={
                 <SaveButton
                   place={asPlace(resort)}

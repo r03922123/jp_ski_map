@@ -203,7 +203,7 @@ export function guardFrames(map: MapLibreMap): () => void {
   let drawn = 0;
   // the entry may be on its way already
   let judging = map.isMoving();
-  // the light gave way and took the frames so far with it: a verdict is due, moving or not
+  // a lighting change or one slow sample needs a verdict even after the camera stops
   let owed = false;
   let inARow = 0;
   const judge = (found: number) => {
@@ -211,9 +211,18 @@ export function guardFrames(map: MapLibreMap): () => void {
     frames = []; // the next verdict needs its own
     if (inARow >= STRIKES_OUT) setTableLook("slow");
   };
+  // A drag or time away from the page interrupts the consecutive samples.
+  const left = () => {
+    judging = false;
+    owed = false;
+    frames = [];
+    inARow = 0;
+    last = 0;
+  };
   // a hand on the map draws only when it moves, so only the map's own moves are timed
   const start = (e: { originalEvent?: unknown }) => {
-    judging = !e.originalEvent;
+    if (e.originalEvent) return left();
+    judging = true;
     last = 0; // the pause since the last move was no frame
     began = performance.now();
     drawn = 0;
@@ -228,7 +237,7 @@ export function guardFrames(map: MapLibreMap): () => void {
     if (found !== null) {
       judge(found);
       // one slow second is no answer yet: the map draws on for the next
-      owed &&= found > 0 && inARow < STRIKES_OUT;
+      owed = found > 0 && inARow < STRIKES_OUT;
     }
     if (owed) map.triggerRepaint();
   };
@@ -236,11 +245,6 @@ export function guardFrames(map: MapLibreMap): () => void {
     if (judging && hopelessMove(performance.now() - began, drawn))
       judge(STRIKES_OUT);
     judging = false;
-  };
-  // in another app or tab no frame is drawn while the clock runs on
-  const left = () => {
-    judging = false;
-    frames = [];
   };
   // the light over the table gave way first: the frames so far say nothing of the table now.
   // The flight may be too short to tell again, so the map draws on until there is an answer.

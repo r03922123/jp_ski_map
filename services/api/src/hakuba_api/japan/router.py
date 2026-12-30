@@ -70,6 +70,8 @@ def japan_forecast(
     resort = resorts_by_id().get(resort_id)
     if resort is None:
         raise HTTPException(404, "unknown resort")
+    if "no_terrain" in resort.flags:
+        raise HTTPException(404, "no forecast for this resort")
     days, complete = snow.forecast(resort, fetch, now)
     response.headers["Cache-Control"] = (
         _until_slot_ends(now)

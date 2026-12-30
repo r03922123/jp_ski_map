@@ -33,6 +33,7 @@ export function PinCard({
   onAddStop,
   onClose,
   save,
+  mapsLinks,
 }: {
   name: string | null;
   coord: Coord;
@@ -44,6 +45,8 @@ export function PinCard({
   onClose: () => void;
   /** the place's Save (☆) button, beside the actions */
   save?: ReactNode;
+  /** a hotel in Google Maps, under the actions */
+  mapsLinks?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const ja = locale === "ja";
@@ -134,6 +137,7 @@ export function PinCard({
         )}
         {save}
       </div>
+      {mapsLinks}
     </MapCard>
   );
 }
