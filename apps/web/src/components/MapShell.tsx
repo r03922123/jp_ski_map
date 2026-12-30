@@ -139,7 +139,11 @@ export function MapShell() {
     requestAnimationFrame(() => {
       // a slow device draws that frame late: whoever is in a box by then stays in it
       const at = document.activeElement;
-      if (at !== from && at instanceof HTMLInputElement) return;
+      if (
+        at !== from &&
+        (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement)
+      )
+        return;
       tripHeader.current?.focus();
     });
   }
@@ -1040,11 +1044,11 @@ export function MapShell() {
                 >
                   {/* the icon alone while someone types: the search box needs the room */}
                   <Route
-                    className="hidden sm:block group-has-[input:focus]/bar:block"
+                    className="hidden sm:block group-has-[[role=combobox]:focus]/bar:block"
                     size={16}
                     aria-hidden
                   />
-                  <span className="group-has-[input:focus]/bar:sr-only">
+                  <span className="group-has-[[role=combobox]:focus]/bar:sr-only">
                     {t.planRoute}
                   </span>
                 </button>
@@ -1068,6 +1072,7 @@ export function MapShell() {
                     explorePlace ? t.closeSelectedPlace : t.clearStart
                   }
                   restoreOnBlur
+                  wrapWhileEditing={routeSetup || showToBox}
                   searchIcon={!routeSetup && !showToBox}
                   categoriesInPanel={
                     quietTop && !routeSetup && !showToBox && !destinationLoading

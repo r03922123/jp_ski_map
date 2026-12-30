@@ -91,15 +91,34 @@ for (const device of DEVICES) {
       });
     }
 
-    test("a focused box is an ordinary input again", async ({ page }) => {
+    test("focused From and To boxes wrap without clipping while editing", async ({
+      page,
+    }) => {
       await plan(page);
-      const to = boxes(page).nth(1);
-      await expect(page.locator("[data-box-text]").nth(1)).toBeVisible();
+      for (const index of [0, 1]) {
+        const field = boxes(page).nth(index);
+        const overlay = page.locator("[data-box-text]").nth(index);
+        const before = await field.boundingBox();
+        await expect(overlay).toBeVisible();
 
-      await to.focus();
+        await field.focus();
 
-      await expect(page.locator("[data-box-text]").nth(1)).toBeHidden();
-      await expect(to).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+        await expect(overlay).toBeHidden();
+        await expect(field).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+        const clip = await field.evaluate((el) => ({
+          x: el.scrollWidth - el.clientWidth,
+          y: el.scrollHeight - el.clientHeight,
+        }));
+        expect(clip.x).toBeLessThanOrEqual(1);
+        expect(clip.y).toBeLessThanOrEqual(1);
+
+        await field.blur();
+        await expect(overlay).toBeVisible();
+        const after = await field.boundingBox();
+        if (before && after) {
+          expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+        }
+      }
     });
 
     test("a link's trip is named in the page's language", async ({ page }) => {
