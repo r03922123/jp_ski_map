@@ -117,24 +117,29 @@ export function JapanResortCard({
             className="absolute top-14.5 right-2.5 rounded-full bg-white/15 text-white hover:bg-white/25"
           />
           {(report || resort.spots.length === 0 || snowFailed) && (
-            <span
-              data-runs-open={runsOpen ?? "unknown"}
-              className={cn(
-                "mx-5 mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-none font-semibold",
-                canSki(runsOpen)
-                  ? "bg-[#dff3e4] text-[#125c2a]"
-                  : "bg-[#e4e8ee] text-[#3a475c]",
-              )}
-            >
+            <div className="mx-5 mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span
-                aria-hidden="true"
+                data-runs-open={runsOpen ?? "unknown"}
                 className={cn(
-                  "size-2 rounded-full",
-                  canSki(runsOpen) ? "bg-run-easy" : "bg-[#8390a3]",
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-none font-semibold",
+                  canSki(runsOpen)
+                    ? "bg-[#dff3e4] text-[#125c2a]"
+                    : "bg-[#e4e8ee] text-[#3a475c]",
                 )}
-              />
-              {runsOpen ? t.runsOpen[runsOpen] : t.runsOpenUnknown}
-            </span>
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-2 rounded-full",
+                    canSki(runsOpen) ? "bg-run-easy" : "bg-[#8390a3]",
+                  )}
+                />
+                {runsOpen ? t.runsOpen[runsOpen] : t.runsOpenUnknown}
+              </span>
+              {runsOpen !== null && depth === null && snow && (
+                <SourceLabel source={snow.source} at={snow.asOf} onSky />
+              )}
+            </div>
           )}
           <div className="grid grid-cols-[minmax(max-content,1fr)_1fr] items-end gap-x-4 gap-y-2.5 px-5 pt-3 pb-4">
             <HeroStat

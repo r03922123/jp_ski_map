@@ -5,6 +5,8 @@
 export const changelogJa: Record<string, string> = {
   "**Hourly wind, sky conditions and a \"Weather this hour\" forecast for resorts across Japan**: Open-Meteo now supplies summit wind speed, wind direction and sky weather codes for resorts not listed by Weathernews (and as fallback), and every resort's full report shows this hour's forecast weather separately from reported observations with its own source and time.":
     "**全国のスキー場で時間ごとの風・天気と「この1時間の天気」予報を表示**: ウェザーニュース未掲載のスキー場（および代替時）でも、Open-Meteo から山頂の風速・風向・天気コードを取得するようになりました。詳しいレポートでは、この1時間の予報を観測値と分けて情報源・時刻付きで表示します。",
+  '**Niseko United\'s opening status and Weathernews timestamps**: multi-area resorts now say "All runs open" only when every area reports all runs open (and "Some runs open" when areas differ), and Weathernews times are labelled "Checked" rather than "Updated" because the feed gives no resort update time.':
+    "**ニセコユナイテッドの滑走状況とウェザーニュースの時刻表示**: 複数エリアを持つスキー場で「全面滑走可」と表示するのは全エリアが全面滑走可のときだけにし、エリアごとに状況が異なるときは「一部滑走可」と表示します。また、ウェザーニュースの一覧にはスキー場の更新時刻がないため、「更新」ではなく「確認」と表示します。",
   "**The 3D table keeps the real sun** at the turn of the hour even when a device's clock is slightly behind the server's, instead of falling back to the room lamp for a minute.":
     "**3D テーブルの太陽の位置**が、端末の時計がサーバーより少し遅れていても正時の切り替え時に途切れず、1分間ランプ光へ切り替わることがなくなりました。",
   "**Sayama Ski Area** now says there is no forecast, instead of failing and retrying a forecast it cannot have.":

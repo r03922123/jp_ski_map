@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Niseko United's opening status and Weathernews timestamps**: multi-area resorts now say "All runs open" only when every area reports all runs open (and "Some runs open" when areas differ), and Weathernews times are labelled "Checked" rather than "Updated" because the feed gives no resort update time.
 - **The 3D table keeps the real sun** at the turn of the hour even when a device's clock is slightly behind the server's, instead of falling back to the room lamp for a minute.
 - **Sayama Ski Area** now says there is no forecast, instead of failing and retrying a forecast it cannot have.
 - **Saved ski resorts that have left the map** now say so when you tap "See … on the map", instead of closing Saved with nothing shown.

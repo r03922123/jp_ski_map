@@ -680,7 +680,7 @@ export function SheetMap({
             const from = readSource(s?.source);
             const provenance =
               from && s
-                ? `${{ reported: t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[from.kind]} · ${from.provider} · ${sourceTime(s.asOf, now, locale)}`
+                ? `${{ reported: from.checkedOnly ? t.kindChecked : t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[from.kind]} · ${from.provider} · ${sourceTime(s.asOf, now, locale)}`
                 : undefined;
             return (
               <button

@@ -70,7 +70,11 @@ In search results and map dots their ids start with `jp:`. The page's link is `?
 - **Relief on the flat map:** from zoom 11 the shaded ground of the blocks in view (the 3D table's own pictures, 20 at most) lies
   under the streets, its edges faded, as strong as the look asks (`JapanRelief.tsx`, `block-tiles.ts`).
 - **Unknown is said, never guessed.** No report is "Not known if open" and "—", not closed and not 0 cm. A failed source
-  is named as failed and leaves the rest of the card.
+  is named as failed and leaves the rest of the card. For a multi-area resort such as Niseko United, the top badge says
+  "All runs open" only when every area says so, "Most runs open" when every area is open or mostly open, and "Some runs open"
+  when at least one area is skiable while another is less open or unknown; when no area is skiable and any area is unknown,
+  the resort stays unknown rather than closed. Weathernews's list carries no resort update time, so its timestamp is labelled
+  "Checked", never "Updated".
 - **No trips.** The From and To boxes neither offer nor ask for these resorts.
 
 ## In 3D
