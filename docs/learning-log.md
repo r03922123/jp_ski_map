@@ -2,6 +2,12 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Back after Saved and a failed 3D view
+
+- Saved and the resort view each add a history entry. When both close together, both entries must go.
+- In WebKit two rapid Back requests can produce just one history event. Wait for each event before requesting the next, like waiting for a receipt before counting a return.
+- A stale entry can leave the same resort visible after Back. Test the destination from a known previous page in WebKit as well as Chromium.
+
 ## 2026-12-30 · tidy: Keep named lift reports alongside the count
 
 - **Read one table once.** The fraction counts a lift once even if the resort lists day and
