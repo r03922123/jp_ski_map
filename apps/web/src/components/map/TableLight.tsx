@@ -262,7 +262,7 @@ export function TableLight({
     ])
       .then(([heights]) => {
         if (stop.signal.aborted) return;
-        undo = run(
+        undo = runTableLight(
           map,
           canvas,
           heights,
@@ -344,7 +344,7 @@ const atRest = (map: MapLibreMap, signal: AbortSignal) =>
     map.triggerRepaint();
   });
 
-function run(
+export function runTableLight(
   map: MapLibreMap,
   canvas: HTMLCanvasElement,
   heights: Heights,
@@ -583,19 +583,22 @@ function run(
       paint(now);
     drawn = false;
     const on = still
-      ? owed || map.isMoving()
+      ? queue.pending || owed || map.isMoving()
       : owed || now - touched < REST_AFTER_MS + 2_500 || shown !== sun.current;
     raf = on && !out ? requestAnimationFrame(loop) : 0;
     canvas.dataset.awake = String(raf !== 0);
   };
-  const follow = () => {
-    const now = performance.now();
-    if (still) paint(now);
+  const start = (now: number) => {
     if (raf || out) return;
     if (!still) last = now;
     tick = 0; // the rest before it was no frame
     raf = requestAnimationFrame(loop);
     canvas.dataset.awake = "true";
+  };
+  const follow = () => {
+    const now = performance.now();
+    if (still) paint(now);
+    start(now);
   };
   const wake = () => {
     touched = performance.now();
@@ -604,8 +607,11 @@ function run(
   // a moving map is drawn with it, in the same frame, so that the light stays on the ground
   const moved = () => {
     if (!still && !map.isMoving()) return;
-    paint(performance.now());
+    const now = performance.now();
+    paint(now);
     drawn = true;
+    // A stationary fade can render after the light has gone to sleep.
+    if (still && (queue.pending || owed)) start(now);
   };
   // until MapView has made a new map, and with it a new light
   const lost = () => {

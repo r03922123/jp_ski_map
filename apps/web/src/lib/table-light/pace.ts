@@ -53,6 +53,9 @@ export function backlog(fence: Fence) {
   let since: number | null = null;
   let held = false;
   return {
+    get pending() {
+      return since !== null;
+    },
     drawn(now: number) {
       if (since !== null) return;
       since = now;

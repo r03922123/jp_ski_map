@@ -9,6 +9,8 @@ One entry per merged PR: the few "whys" worth remembering, in plain words. Newes
   The table now checks a marker that signals when the work is done.
 - **Let the device catch up.** After 100 milliseconds the table pauses extra
   redraws. The lighting can lag during a move, so it draws the missed frame afterward.
+  With reduced motion, a map redraw can arrive while the light sleeps. It wakes
+  to check for unfinished work so the last picture appears without another tap.
 - **Report the remaining stalls.** In 14 slow-graphics runs, 11 taps landed,
   one stalled for 20 seconds and two timed out. The table freezes far less,
   but the map still draws its own transitions.
