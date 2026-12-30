@@ -224,9 +224,19 @@ export function MapShell() {
   // T5: what an import added, shown at the top of Saved until it closes, by any route (its
   // ✕, the Saved toggle, Start from, Go here, Add destination; review of #118)
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const seeJapanToken = useRef(0);
   useEffect(() => {
-    if (!savedOpen) setSavedNotice(null);
+    if (!savedOpen) {
+      seeJapanToken.current++;
+      setSavedNotice(null);
+    }
   }, [savedOpen]);
+  useEffect(
+    () => () => {
+      seeJapanToken.current++;
+    },
+    [],
+  );
   const [flyTo, setFlyTo] = useState<Coord | null>(null);
   const [view, setView] = useState<{ bbox: Bbox; zoom: number } | null>(null);
   const [rankOptions, setRankOptions] = useState<RankOptions>(DEFAULT_RANK);
@@ -1247,11 +1257,13 @@ export function MapShell() {
           {savedOpen ? (
             <SavedPanel
               onSeeJapan={async (id) => {
+                const token = ++seeJapanToken.current;
                 const list =
                   japan.resorts ??
                   (await queryClient
                     .fetchQuery(japanResortsQuery)
                     .catch(() => null));
+                if (seeJapanToken.current !== token) return;
                 if (list && !list.some((r) => r.id === id)) {
                   const savedPlace = findPlace(
                     savedState,
