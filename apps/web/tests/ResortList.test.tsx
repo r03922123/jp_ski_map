@@ -208,6 +208,70 @@ describe("ResortList", () => {
     expect(line).toHaveTextContent(/06:00–(12 Jan )?09:30$|06:00–.*09:30$/);
   });
 
+  it("compares every resort's three days on one forecast, never one resort on each", () => {
+    vi.setSystemTime("2026-01-11T15:00:00+09:00");
+    const asOf = "2026-01-12T07:00:00+09:00";
+    // one day, each forecast's cm; null = that forecast doesn't cover it
+    const day = (cm: Record<string, number | null>): SkiDay => {
+      const part = (snowCm: Record<string, number | null>) => {
+        const estimates = Object.entries(snowCm).flatMap(([source, v]) =>
+          v === null ? [] : [{ source, snowCm: v, asOf }],
+        );
+        return {
+          ...skiDay(null, null).overnight,
+          snowCm: estimates[0]?.snowCm ?? null,
+          source: estimates[0]?.source ?? null,
+          asOf: estimates[0] ? asOf : null,
+          estimates,
+        };
+      };
+      return { ...skiDay(null, null), overnight: part(cm), daytime: part(cm) };
+    };
+    const A = "Open-Meteo model estimate";
+    const B = "Weathernews forecast";
+    const row = (
+      resortId: string,
+      columns: Record<string, (number | null)[]>,
+    ) =>
+      ({
+        resortId,
+        hours: [],
+        hoursSource: null,
+        hoursAsOf: null,
+        days: [0, 1, 2].map((i) =>
+          day(
+            Object.fromEntries(
+              Object.entries(columns).map(([s, c]) => [s, c[i]]),
+            ),
+          ),
+        ),
+      }) as ResortSkiDays;
+    render(
+      <ResortList
+        resorts={[ranked(), ranked({ resortId: "goryu", rank: 2 })]}
+        selectedId={null}
+        onSelect={vi.fn()}
+      />,
+      [reportedSnow(), reportedSnow({ resortId: "goryu" })],
+      [
+        // the first resort has both forecasts, and A covers it best
+        row("happo-one", { [A]: [1, 1, 1], [B]: [2, 2, null] }),
+        // the second has only B
+        row("goryu", { [B]: [3, 3, 3] }),
+      ],
+    );
+    const sources = [...document.querySelectorAll("[data-source-kind]")]
+      .map((e) => e.parentElement?.textContent ?? "")
+      .filter((t) => t.startsWith("3 days:"));
+    expect(sources).toHaveLength(1);
+    // the forecast that covers the list best, for every row; a day it lacks is —
+    const days = [...document.querySelectorAll('[data-cell="days"] .sr-only')];
+    expect(days.map((d) => d.textContent)).toEqual([
+      "next three ski days 4, 4, — cm",
+      "next three ski days 6, 6, 6 cm",
+    ]);
+  });
+
   it("opens a resort's page from the row's own button", () => {
     const onOpen = vi.fn();
     render(
