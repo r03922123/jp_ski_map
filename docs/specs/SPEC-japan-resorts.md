@@ -16,7 +16,8 @@ everything it had. Shuttle buses, trips, the ranking, `/today` and the MCP tools
 download a day; it is about 1 GB):
 
 - `data/japan_resorts.json`: 488 resorts in 32 prefectures, outside the ten of Hakuba Valley. A resort is a named
-  OpenSkiMap area marked operating that has a downhill run or a lift on the map, or that Weathernews lists.
+  OpenSkiMap area marked operating that has a downhill run or a lift on the map, or that Weathernews lists, and is not
+  in `refresh.py`'s `CLOSED` list of areas closed for good.
 - `data/japan_ski_lines/<JP-xx>.json`: their runs and lifts, by prefecture. The web app loads a prefecture when it is in view.
 
 **The count is OpenSkiMap's, not the industry's.** About 417 resorts ran in 2025. OpenSkiMap also has small municipal
