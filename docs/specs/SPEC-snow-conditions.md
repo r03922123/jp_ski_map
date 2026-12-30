@@ -16,7 +16,8 @@ One source per quantity and resort, in this order. A value from the next source 
 | New snow, latest | **hakubavalley.com** "today's snowfall", from an update made today | — | **Open-Meteo** past 24 h at the summit, "Open-Meteo model estimate"; none → `null` |
 | New snow, next 24/72 h | **Open-Meteo** (always labelled a model estimate) | — | `null` |
 | Lifts open n/m, snow surface chip | see [SPEC-snow-presentation](SPEC-snow-presentation.md) | – | `null` |
-| Open status, snow quality | Weathernews | SURF&SNOW (`surfsnow.jp`), cached 1 h | — |
+| Open status | Weathernews | — | — |
+| Snow quality | Japan Ski Guide where configured | SURF&SNOW | hakubavalley.com snow table, see [surface rules](SPEC-snow-presentation.md#added-to-existing-answers) |
 
 - One path: `reported_snow` and `model_reports` feed `get_snow` (`services/api/src/hakuba_api/snow/router.py`); `/api/snow`, `/api/snow/resorts`, `/api/weather`, `/api/rank` and the agent tools all read it.
 - Reported pages are fetched at most once per half hour per API instance. The answer's `s-maxage` ends with that half hour, so the CDN gives every visitor the same one.

@@ -7,6 +7,10 @@ const SOURCES: Record<string, { kind: SourceKind; provider: string }> = {
     provider: "hakubavalley.com",
   },
   "Reported depth (Weathernews)": { kind: "reported", provider: "Weathernews" },
+  "Reported (Japan Ski Guide)": {
+    kind: "reported",
+    provider: "Japan Ski Guide",
+  },
   "Reported (SURF&SNOW)": { kind: "reported", provider: "SURF&SNOW" },
   "Weathernews forecast": { kind: "forecast", provider: "Weathernews" },
   // Open-Meteo is a weather model whichever way the API names it

@@ -1884,6 +1884,7 @@ export interface components {
             snowfallNext24HCm: number | null;
             /** Weathercode */
             weatherCode: number | null;
+            surfaceReport?: components["schemas"]["SurfaceReport"] | null;
             /** Surface */
             surface?: ("powder" | "groomed" | "icy" | "wet" | "spring") | null;
             /** Surfacesource */
@@ -2332,6 +2333,23 @@ export interface components {
             azimuthDeg: number;
             /** Altitudedeg */
             altitudeDeg: number;
+        };
+        /**
+         * SurfaceReport
+         * @description The words and times of one page, before translation or classification.
+         */
+        SurfaceReport: {
+            /** Text */
+            text: string;
+            /** Source */
+            source: string;
+            /** Asof */
+            asOf: string | null;
+            /**
+             * Fetchedat
+             * Format: date-time
+             */
+            fetchedAt: string;
         };
         /** TerrainPct */
         TerrainPct: {

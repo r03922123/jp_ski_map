@@ -7,10 +7,18 @@ import pytest
 
 from hakuba_api.common import JST
 from hakuba_api.snow.hakubavalley import LiftReading, parse_lifts, parse_surface
-from hakuba_api.snow.models import NewSnow, SnowDepth, SnowReport, SummitTemps, surface_of
+from hakuba_api.snow.models import (
+    NewSnow,
+    SnowDepth,
+    SnowReport,
+    SummitTemps,
+    SurfaceReport,
+    surface_of,
+)
 from hakuba_api.snow.report import with_reported
 from hakuba_api.snow.reported import RESORT_REPORT, ReportedSnow
-from hakuba_api.snow.weather import SURFSNOW_REPORT, ResortWeather, WeatherSnapshot, with_snow
+from hakuba_api.snow.surfsnow import SURFSNOW_REPORT
+from hakuba_api.snow.weather import ResortWeather, WeatherSnapshot, with_snow
 
 PAGES = Path(__file__).parents[1] / "fixtures" / "hakubavalley"
 EVENING = datetime(2026, 12, 22, 19, 9, tzinfo=JST)
@@ -98,18 +106,29 @@ def weather(quality: str | None) -> WeatherSnapshot:
     row = ResortWeather.model_validate(
         {"resort_id": "happo-one", "as_of": EVENING, "snow_quality": quality, **empty}
     )
+    if quality:
+        row.surface_report = SurfaceReport(
+            text=quality, source=SURFSNOW_REPORT, as_of=None, fetched_at=EVENING
+        )
     return WeatherSnapshot(as_of=EVENING, radar=None, resorts=[row])
 
 
 def test_surfsnow_first_then_the_resort_and_each_is_named() -> None:
     lifts = LiftReading(3, 19, EVENING)
-    rep = with_reported(report(), ReportedSnow(lifts=lifts, surface="Icy"), EVENING)
+    resort = SurfaceReport(
+        text="Icy", source=RESORT_REPORT, as_of=EVENING - timedelta(hours=1), fetched_at=EVENING
+    )
+    rep = with_reported(report(), ReportedSnow(lifts=lifts, surface=resort), EVENING)
     assert rep.lifts is not None
     assert (rep.lifts.open, rep.lifts.total, rep.lifts.source) == (3, 19, RESORT_REPORT)
 
     both = with_snow(weather("Powder"), {"happo-one": rep}).resorts[0]
     assert (both.surface, both.surface_source) == ("powder", SURFSNOW_REPORT)
+    unmapped = with_snow(weather("硬め"), {"happo-one": rep}).resorts[0]
+    assert unmapped.surface is None
+    assert unmapped.surface_report and unmapped.surface_report.text == "硬め"
     resort_only = with_snow(weather(None), {"happo-one": rep}).resorts[0]
+    assert resort_only.surface_report == resort
     assert (resort_only.surface, resort_only.surface_source) == ("icy", RESORT_REPORT)
     neither = with_snow(weather(None), {"happo-one": report()}).resorts[0]
     assert (neither.surface, neither.surface_source) == (None, None)

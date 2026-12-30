@@ -35,8 +35,8 @@ export const changelogJa: Record<string, string> = {
     "**日本全国のスキー場の3D テーブルと羊皮紙の地図**を追加しました。どちらもスキー場のカードから開けます。羊皮紙の地図では、発表された積雪が深いほど濃く描きます。",
   "**Shuttle times come back** after the phone loses its signal: the app asks again by itself, and a failed load has a **Try again** button.":
     "電波が途切れたあとも**シャトルの時刻が表示されます**。アプリが自動で再取得し、読み込めなかったときは**もう一度**ボタンが出ます。",
-  "**The 3D table stays** on a phone that only stutters while a resort loads. One slow second used to turn it into the flat map for a day.":
-    "スキー場の読み込み中に一瞬重くなるだけのスマートフォンでは、**3Dの模型がそのまま残ります**。以前は1秒重いだけで、丸一日平らな地図になっていました。",
+  "**The 3D table stays** on a phone that only stutters while a resort loads. One slow second, or a few long pauses in it, used to turn it into the flat map for a day.":
+    "スキー場の読み込み中に一瞬重くなるだけのスマートフォンでは、**3Dの模型がそのまま残ります**。以前は1秒重いだけでも、長い引っかかりが数回あるだけでも、丸一日平らな地図になっていました。",
   "**The slope drawing at resorts served by a ropeway**: Asahidake and Hakkoda Ropeway now have one, and four others show the ropeway's full height.":
     "**ロープウェイで滑るスキー場の斜面の断面**を直しました。旭岳と八甲田ロープウェーにも断面が付き、ほかの4か所はロープウェイの高さまで描きます。",
   "**New snow by day** separates five days of resort reports, today and the three forecast ski days in each full report.":

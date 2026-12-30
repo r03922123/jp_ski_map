@@ -243,6 +243,17 @@ def test_the_forecast_is_asked_for_by_half_hour_so_their_cdn_cannot_answer_with_
 # --- the order of the sources ---------------------------------------------------
 
 
+def test_surface_keeps_the_table_time_when_depth_is_blank() -> None:
+    html = page("happo").replace("<td>70</td>", "<td></td>")
+    with respx.mock() as mock:
+        mock.get(DETAIL_URL.format(slug="happo")).respond(text=html)
+        mock.route().respond(503)
+        got = fetch_reported(RECORDED)["happo-one"]
+    assert got.depth is None
+    assert got.surface and got.surface.text == "Groomed"
+    assert got.surface.as_of == datetime(2026, 12, 22, 8, 5, tzinfo=JST)
+
+
 def test_resort_page_first_then_weathernews_then_nothing() -> None:
     """Happo's own page has a depth; Goryu's is broken and Weathernews has one; the rest have
     neither, and one resort's failure never reaches another."""
@@ -262,6 +273,10 @@ def test_resort_page_first_then_weathernews_then_nothing() -> None:
 
     happo, goryu = got["happo-one"].depth, got["goryu"].depth
     assert happo is not None and goryu is not None
+    surface = got["happo-one"].surface
+    assert surface and surface.text == "Groomed"
+    assert surface.as_of == datetime(2026, 12, 22, 8, 5, tzinfo=JST)
+    assert got["goryu"].surface is None
     assert (happo.depth_cm, happo.at, happo.provider) == (70, "黒菱", RESORT_REPORT)
     assert (goryu.depth_cm, goryu.at, goryu.provider) == (62, None, WEATHERNEWS_REPORT)
     assert got["tsugaike"] == ReportedSnow(fetched_at=got["tsugaike"].fetched_at)

@@ -16,6 +16,7 @@ import httpx
 
 from hakuba_api.common import JST, UpstreamError
 from hakuba_api.snow.hakubavalley import LiftReading, NewSnowReading, fetch_page
+from hakuba_api.snow.models import SurfaceReport
 from hakuba_api.snow.weathernews import WeathernewsFcst, fetch_spot_fcst, fetch_spot_obs
 
 log = logging.getLogger(__name__)
@@ -103,7 +104,7 @@ class ReportedSnow:
     depth: ReportedDepth | None = None
     forecast: WeathernewsFcst | None = None
     lifts: LiftReading | None = None
-    surface: str | None = None  # the resort's own words
+    surface: SurfaceReport | None = None  # the resort's own words
     new_snow: ReportedNewSnow | None = None
     fetched_at: datetime | None = None  # when we read it; without it no value is a quadruple
 
@@ -138,6 +139,16 @@ def _fetch_one(
 ) -> tuple[bool, ReportedSnow]:
     forecast = fetch_spot_fcst(src.weathernews_spot_id, client, now)
     page = fetch_page(src.hakubavalley_slug, client, now)
+    surface = (
+        SurfaceReport(
+            text=page.surface,
+            source=RESORT_REPORT,
+            as_of=page.snow_table_at,
+            fetched_at=datetime.now(JST),
+        )
+        if page.surface
+        else None
+    )
     if (d := page.depth) is not None:
         depth = ReportedDepth(d.depth_cm, d.at, d.as_of, RESORT_REPORT)
     else:
@@ -148,7 +159,7 @@ def _fetch_one(
             depth = ReportedDepth(obs.snow_depth_cm, None, now, WEATHERNEWS_REPORT)
     new_snow, lifts = todays_snowfall(src, page.new_snow), todays_lifts(src, page.lifts)
     return page.readable, ReportedSnow(
-        depth, forecast, lifts, page.surface, new_snow, fetched_at=datetime.now(JST)
+        depth, forecast, lifts, surface, new_snow, fetched_at=datetime.now(JST)
     )
 
 

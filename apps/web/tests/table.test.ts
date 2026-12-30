@@ -98,6 +98,11 @@ describe("the frame guard", () => {
     expect(strikes([900, 700, ...frames(16, 80)])).toBe(0);
     expect(strikes([...frames(16, 25), ...frames(300, 5)])).toBe(0);
   });
+  it("calls a second hopeless only if no frame in it was quicker", () => {
+    // an iPhone 12 loading a resort, right after the light gave way (#352)
+    expect(strikes([67, 46, 158, 143, 297, 466])).toBe(1);
+    expect(strikes([67, 46, 258, 243, 297, 466])).toBe(2);
+  });
 });
 
 describe("a whole camera move", () => {

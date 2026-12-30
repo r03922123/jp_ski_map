@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { CornerUpRight, Video } from "lucide-react";
 import type { ReactNode } from "react";
+import { ConditionChip } from "@/components/ConditionChip";
 import type { SlopePin } from "@/components/ElevationProfile";
 import { ForecastProfile } from "@/components/ForecastProfile";
 import { HeroStat } from "@/components/HeroStat";
@@ -121,6 +122,7 @@ export function ResortCard({
   const isOpen = weather?.isOpen ?? null;
   const lifts = snow?.lifts ?? null;
   const today = skiDays?.days[0];
+  const report = weather?.surfaceReport;
   const depth = headlineDepth(snow);
   const fresh = headlineNewSnow(snow);
   const newSnowName = useNewSnowName();
@@ -268,18 +270,25 @@ export function ResortCard({
         {full && (
           <>
             <LiftStatusBar lifts={lifts} />
+            {report?.text && (
+              <section data-surface-report>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="m-0 mr-auto text-[17px] font-bold text-ink">
+                    {t.snowSurfaceHeading}
+                  </h3>
+                  <ConditionChip surface={weather?.surface} />
+                  <q className="wrap-anywhere text-sm">{report.text}</q>
+                </div>
+                <SourceLabel
+                  source={report.source}
+                  at={report.asOf}
+                  checkedAt={report.fetchedAt}
+                />
+              </section>
+            )}
             <SnowHistory resortId={resortId} snow={snow} days={skiDays} />
             {today ? (
-              <SkiDayStrip
-                day={today}
-                surface={weather?.surface}
-                surfaceSource={weather?.surfaceSource}
-                surfaceAt={
-                  // the resort's own word is as old as its snow report; SURF&SNOW's page
-                  // gives no time we read, and ours would make an old report look new
-                  weather?.surfaceSource === snow?.source ? snow?.asOf : null
-                }
-              />
+              <SkiDayStrip day={today} />
             ) : (
               loading && <div aria-hidden="true" className="h-[170px]" />
             )}
