@@ -25,6 +25,7 @@ import {
 } from "@/lib/projection";
 import { middleOf, type SnowAhead } from "@/lib/snow-ahead";
 import type { ResortSnow } from "@/lib/snow-contract";
+import { backlog, fenceOf } from "@/lib/table-light/pace";
 import { prefersReducedMotion } from "@/lib/use-map-camera";
 import { useNow } from "@/lib/use-now";
 
@@ -242,26 +243,43 @@ const lit = (color = "#ffffff") => `color-mix(in oklab, ${color}, white 45%)`;
 
 const REDRAW_MS = 50;
 
+/** One for each map: a change that follows another has to know that the graphics are still behind. */
+const queues = new WeakMap<MapLibreMap, ReturnType<typeof backlog>>();
+function queueOf(map: MapLibreMap) {
+  const gl = map.getCanvas().getContext("webgl2"); // the map's own
+  const queue = queues.get(map) ?? (gl ? backlog(fenceOf(gl)) : undefined);
+  if (queue) queues.set(map, queue);
+  return queue;
+}
+
 /** Draws the terrain's cached drape again until a fade is over: see table-redraw in the style. */
-function redrawDrape(map: MapLibreMap): () => void {
-  let on = false;
+export function redrawDrape(map: MapLibreMap): () => void {
+  const queue = queueOf(map);
+  let until = Number.POSITIVE_INFINITY;
+  const rendered = () => {
+    const now = performance.now();
+    // the fade begins with the map's next frame, which a busy page draws late
+    until = Math.min(until, now + FADE.duration + 2 * REDRAW_MS);
+    queue?.drawn(now);
+  };
   const flip = () => {
+    const now = performance.now();
+    // each one is the whole ground: a slow device gets fewer, and always one after the fade
+    if (queue?.look(now).behind) return;
+    if (now > until) clearInterval(ticking);
     if (!map.style || !map.getLayer("table-redraw")) return;
-    on = !on;
+    const on = map.getLayoutProperty("table-redraw", "visibility") !== "none";
     map.setLayoutProperty(
       "table-redraw",
       "visibility",
-      on ? "visible" : "none",
+      on ? "none" : "visible",
     );
   };
+  map.on("render", rendered);
   const ticking = setInterval(flip, REDRAW_MS);
-  const done = setTimeout(
-    () => clearInterval(ticking),
-    FADE.duration + 3 * REDRAW_MS,
-  );
   return () => {
     clearInterval(ticking);
-    clearTimeout(done);
+    map.off("render", rendered);
   };
 }
 

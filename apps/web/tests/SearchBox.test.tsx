@@ -949,3 +949,63 @@ describe("resorts outside the valley (SPEC-japan-resorts)", () => {
       expect(ja.placeTypes[name.en], name.en).toBe(name.ja);
   });
 });
+
+describe("wrapWhileEditing (route panel From/To)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("wraps focused text via a matching sizer without changing unfocused markup", () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SearchBox
+          onSelect={() => {}}
+          near={NEAR}
+          label="Hakuba Happo-One Snow Resort"
+          restoreOnBlur
+          wrapWhileEditing
+        />
+      </QueryClientProvider>,
+    );
+    const field = screen.getByRole("combobox");
+    expect(field.tagName).toBe("TEXTAREA");
+    expect(container.querySelector("[data-box-sizer]")).toBeNull();
+    expect(container.querySelector("[data-box-text]")).not.toHaveClass(
+      "hidden",
+    );
+
+    fireEvent.focus(field);
+    const sizer = container.querySelector("[data-box-sizer]");
+    expect(sizer).not.toBeNull();
+    expect(sizer?.textContent).toContain("Hakuba Happo-One Snow Resort");
+    expect(container.querySelector("[data-box-text]")).toHaveClass("hidden");
+
+    fireEvent.blur(field);
+    expect(container.querySelector("[data-box-sizer]")).toBeNull();
+    expect(container.querySelector("[data-box-text]")).not.toHaveClass(
+      "hidden",
+    );
+  });
+
+  it("prevents Enter from inserting newlines and strips pasted line breaks", () => {
+    vi.spyOn(api, "fetchSuggestions").mockResolvedValue([]);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SearchBox onSelect={() => {}} near={NEAR} wrapWhileEditing />
+      </QueryClientProvider>,
+    );
+    const field = screen.getByRole("combobox");
+    fireEvent.focus(field);
+
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    field.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+
+    fireEvent.change(field, {
+      target: { value: "Hakuba Happo-One\nSnow Resort" },
+    });
+    expect(field).toHaveValue("Hakuba Happo-One Snow Resort");
+  });
+});

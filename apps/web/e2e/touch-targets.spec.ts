@@ -16,7 +16,7 @@ const MIN = 44;
 async function tooSmall(page: Page) {
   return page.evaluate((min) => {
     const controls = document.querySelectorAll(
-      'button, a[href], [role="tab"], [role="button"], summary, select, input:not([type="hidden"])',
+      'button, a[href], [role="tab"], [role="button"], summary, select, textarea, input:not([type="hidden"])',
     );
     const out: string[] = [];
     for (const el of controls) {
