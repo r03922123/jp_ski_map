@@ -570,6 +570,7 @@ export const en = {
   terrainCredit: "Terrain",
   openTheMap: "Open the map",
   seeOnMap: (name: string) => `See ${name} on the map`,
+  resortOffMap: (name: string) => `${name} is no longer on the map.`,
   cardFailed: "The card couldn't be drawn. Check your connection.",
   startWord: "Start",
   fromHere: "From here",

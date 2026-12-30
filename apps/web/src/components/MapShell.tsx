@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronLeft, Route, Search } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -51,6 +51,7 @@ import { VillageGuide } from "@/components/VillageGuide";
 import {
   type Bbox,
   type Coord,
+  japanResortsQuery,
   resortsQuery,
   type SearchCategory,
   type Suggestion,
@@ -61,7 +62,7 @@ import {
 import { useBackToClose } from "@/lib/back-close";
 import { markStarted } from "@/lib/boot-watchdog";
 import { useI18n } from "@/lib/i18n";
-import { hasTerrain, japanIdOf } from "@/lib/japan";
+import { hasTerrain, JAPAN_PREFIX, japanIdOf } from "@/lib/japan";
 import { HAKUBA_VIEW, showsValley } from "@/lib/map-config";
 import { quietPosition } from "@/lib/nav/proximity";
 import { usePilotMap } from "@/lib/nav/use-pilot-map";
@@ -75,6 +76,7 @@ import {
 } from "@/lib/projection";
 import { useRegion } from "@/lib/region";
 import {
+  findPlace,
   hotelOf,
   kindFromSuggestion,
   placeAt,
@@ -283,6 +285,7 @@ export function MapShell() {
     resorts.data?.find((r) => r.id === chosenResortId),
   );
 
+  const queryClient = useQueryClient();
   const savedState = useSaved();
   // Night bus: the shown trip reads it (night buses draw no trip), then the bus answers
   const [showNight, setShowNight] = useState(false);
@@ -1243,7 +1246,24 @@ export function MapShell() {
         >
           {savedOpen ? (
             <SavedPanel
-              onSeeJapan={(id) => {
+              onSeeJapan={async (id) => {
+                const list =
+                  japan.resorts ??
+                  (await queryClient
+                    .fetchQuery(japanResortsQuery)
+                    .catch(() => null));
+                if (list && !list.some((r) => r.id === id)) {
+                  const savedPlace = findPlace(
+                    savedState,
+                    `${JAPAN_PREFIX}${id}`,
+                  );
+                  setSavedNotice(
+                    t.resortOffMap(
+                      savedPlace ? shownName(savedPlace, locale, t) : id,
+                    ),
+                  );
+                  return;
+                }
                 setSavedOpen(false);
                 openJapan(id);
               }}
