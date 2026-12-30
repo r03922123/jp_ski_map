@@ -188,10 +188,12 @@ export function ProjectionLegend({
       {shown === "lifts" && (
         <>
           <Swatches
-            items={(Object.keys(LIFT_LIGHTS) as LiftLight[]).map((k) => ({
-              color: LIFT_LIGHTS[k],
-              label: (elsewhere ? t.runsLight : t.liftLight)[k],
-            }))}
+            items={(Object.keys(LIFT_LIGHTS) as LiftLight[])
+              .filter((k) => elsewhere || k !== "some")
+              .map((k) => ({
+                color: LIFT_LIGHTS[k],
+                label: (elsewhere ? t.runsLight : t.liftLight)[k],
+              }))}
           />
           <p className="mt-1.5 text-mute">
             {elsewhere ? t.runsOpenNote : t.liftLightNote}
