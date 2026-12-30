@@ -12,6 +12,7 @@ import {
   fetchJourneys,
   fetchNightBus,
   fetchPath,
+  isOffline,
   type Route,
 } from "@/lib/api";
 import { nowInHakuba } from "@/lib/depart-at";
@@ -25,7 +26,7 @@ import type { PlaceInput } from "@/lib/saved-places";
 type Loadable<T> =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "error" }
+  | { status: "error"; retry: () => void }
   | { status: "success"; data: T };
 
 function loadable<T>(q: {
@@ -33,12 +34,27 @@ function loadable<T>(q: {
   isPending: boolean;
   isError: boolean;
   data: T | undefined;
+  refetch: () => unknown;
 }): Loadable<T> {
   if (!q.isEnabled) return { status: "idle" };
   if (q.isPending) return { status: "loading" };
-  if (q.isError || q.data === undefined) return { status: "error" };
+  if (q.isError || q.data === undefined)
+    return { status: "error", retry: () => void q.refetch() };
   return { status: "success", data: q.data };
 }
+
+/**
+ * A phone says it is online before its requests get through, and one sent just before can still
+ * fail just after. The reconnect asks only once, so a request that got no answer is asked again,
+ * 1, 2 and 4 s later. Offline it fails at once: the panel says so, and the reconnect asks.
+ */
+const ASK_AGAIN = {
+  retry: (failures: number, err: Error) =>
+    failures < 3 && navigator.onLine && isOffline(err),
+  // without this, going offline between two tries pauses the query on "Finding buses"
+  networkMode: "always",
+  refetchOnReconnect: true, // "always" above turns it off
+} as const;
 
 /**
  * Bus mode's answers: the shuttles to the resorts (or, with a destination that isn't a
@@ -87,7 +103,7 @@ export function useBusTrip({
     queryKey: ["bus", origin, departAt, originName, freeOnly],
     queryFn: () => fetchBusOptions(origin!, departAt, originName, freeOnly),
     enabled: busEnabled && !showNight && busPlace === null,
-    retry: false,
+    ...ASK_AGAIN,
   });
   const busToPlace = useQuery({
     queryKey: [
@@ -109,7 +125,7 @@ export function useBusTrip({
         freeOnly,
       ),
     enabled: busEnabled && !showNight && busPlace !== null,
-    retry: false,
+    ...ASK_AGAIN,
   });
   // The lists above hold direct buses only; these are the trips that change
   const journeys = useQuery({
@@ -132,13 +148,13 @@ export function useBusTrip({
         freeOnly,
       ),
     enabled: busEnabled && !showNight && busEnd !== null,
-    retry: false,
+    ...ASK_AGAIN,
   });
   const night = useQuery({
     queryKey: ["night-bus", origin, departAt],
     queryFn: () => fetchNightBus(origin!, departAt),
     enabled: busEnabled && showNight,
-    retry: false,
+    ...ASK_AGAIN,
   });
   // The bus ride, drawn along the roads between its located stops (approximate).
   // To the stop where you get off (as the journey list), with names for the map.
