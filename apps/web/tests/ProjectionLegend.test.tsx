@@ -242,7 +242,8 @@ describe("the table's legend (SPEC-hakuba-table T3)", () => {
     const card = legend("lifts", 0, null, { elsewhere });
     expect(card).toHaveAccessibleName("Runs open now");
     expect(card).toHaveTextContent("Not which runs or lifts");
-    expect(card).toHaveTextContent("Weathernews");
+    expect(card).toHaveTextContent(/Checked · Weathernews/);
+    expect(card).not.toHaveTextContent(/Updated · Weathernews/);
     const names = within(card)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));

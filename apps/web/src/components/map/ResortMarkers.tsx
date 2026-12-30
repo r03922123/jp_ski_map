@@ -75,7 +75,7 @@ export function ResortMarkers({
       const ahead = projection === "snow" ? snowAhead : null;
       const provenance =
         read && at && !ahead
-          ? `${{ reported: t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[read.kind]} · ${read.provider} · ${sourceTime(at, now, locale)}`
+          ? `${{ reported: read.checkedOnly ? t.kindChecked : t.kindUpdated, model: t.kindModel, forecast: t.kindForecast }[read.kind]} · ${read.provider} · ${sourceTime(at, now, locale)}`
           : undefined;
       const projected = ahead
         ? {
