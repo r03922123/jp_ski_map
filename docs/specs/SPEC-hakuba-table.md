@@ -80,6 +80,8 @@ approval under Survey Act article 30 and is not used; no file made from it enter
   the shaded 2D map at once. A typical frame over 50 ms does so the second time in a row: on an iPhone 12 a resort
   loads as the flight lands and stalls that second, and the next one is on time (measured 2026-12-29). That stall can
   be a few pauses of 143 to 466 ms, so a typical frame over 200 ms is not enough to call a device hopeless.
+- After one slow sample the map keeps drawing for a second sample even if the camera stops before the light changes.
+  A drag or leaving the page interrupts the check.
 - The entry plays once per browser. Reduced motion never plays it and jumps instead of flying.
 
 ## T3: the projections

@@ -2,6 +2,15 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Finish measuring a slow map after the camera stops
+
+- **Check twice.** Like a second reading after a spike, another sample distinguishes a brief
+  loading pause from a device that keeps struggling. The iPhone keeps 3D if it recovers.
+- **Ask for the next frame.** A short flight can end after one slow sample. The map now draws
+  until it has a verdict even if the lighting never changed.
+- **Ignore interruptions.** A drag follows the hand and a background tab may pause. Neither
+  tells us how quickly the device can draw the map.
+
 ## 2026-12-30 · tidy: Keep named lift reports alongside the count
 
 - **Read one table once.** The fraction counts a lift once even if the resort lists day and

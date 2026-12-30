@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **A slow 3D map can switch to the flat map sooner** when the camera stops. A brief loading pause still gets a second check.
 - **Shuttle times come back** after the phone loses its signal: the app asks again by itself, and a failed load has a **Try again** button.
 - **The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.
 - **Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.
