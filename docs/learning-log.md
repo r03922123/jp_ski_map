@@ -2,6 +2,16 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-30 · tidy: Keep named lift reports alongside the count
+
+- **Read one table once.** The fraction counts a lift once even if the resort lists day and
+  night separately. Keeping each row lets us see exactly what the resort said.
+- **Require an identity.** A combined report for two lines cannot tell us which one runs.
+  Only the 76 reviewed names have map IDs. Blank names no longer count as lifts.
+- **Separate a report from a live signal.** Like a timetable with no next departure,
+  a timestamp alone cannot tell us when to expect another update. All live states stay
+  unknown until the reporting intervals are verified.
+
 ## 2026-12-30 · tidy: Keep redraws from piling up on slow graphics
 
 - **Check when drawing finishes.** Like a printer accepting jobs faster than it

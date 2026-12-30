@@ -30,7 +30,11 @@ def page(slug: str) -> str:
 
 def test_the_recorded_lift_tables() -> None:
     happo = parse_lifts(page("happo"), EVENING)
-    assert happo == LiftReading(0, 19, datetime(2026, 12, 22, 16, 52, tzinfo=JST))
+    assert happo and (happo.open, happo.total, happo.as_of) == (
+        0,
+        19,
+        datetime(2026, 12, 22, 16, 52, tzinfo=JST),
+    )
     # 14 rows: Sky Four is listed three times (day, sunrise, night), Tomi 2nd twice
     goryu = parse_lifts(page("goryu"), EVENING)
     assert goryu is not None and (goryu.open, goryu.total) == (1, 11)
@@ -132,3 +136,44 @@ def test_surfsnow_first_then_the_resort_and_each_is_named() -> None:
     assert (resort_only.surface, resort_only.surface_source) == ("icy", RESORT_REPORT)
     neither = with_snow(weather(None), {"happo-one": report()}).resorts[0]
     assert (neither.surface, neither.surface_source) == (None, None)
+
+
+def test_named_lifts_share_the_fraction_but_need_a_verified_cycle() -> None:
+    reading = parse_lifts(page("happo"), EVENING)
+    got = with_reported(report(), ReportedSnow(lifts=reading), EVENING)
+    lifts = got.model_dump(by_alias=True)["lifts"]
+    rows = {row["name"]: row for row in lifts["records"]}
+    assert len(rows) == lifts["total"] == 19
+    assert rows["Adam Gondola"]["lineId"] == "7fe0715"
+    assert rows["Kokusai 3"]["lineId"] is None
+    for row in rows.values():
+        assert row["reportedStatus"] == "CLOSED"
+        assert row["status"] == "UNKNOWN" and lifts["validUntil"] is None
+        assert row["source"] == lifts["source"] == RESORT_REPORT
+        assert row["asOf"] == lifts["asOf"]
+
+
+def test_cached_lifts_expire_without_a_new_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hakuba_api.snow.lift_lines import CYCLES
+
+    monkeypatch.setitem(CYCLES, "happo-one", timedelta(minutes=30))
+    reading = parse_lifts(page("happo").replace("CLOSED", "OPEN"), EVENING)
+    assert reading
+    cached = ReportedSnow(lifts=reading)
+    start = reading.as_of
+    assert with_reported(report(), cached, start - timedelta(seconds=1)).lifts is None
+    live = with_reported(report(), cached, start).lifts
+    assert live and live.valid_until and live.valid_until == start + timedelta(minutes=30)
+    states = {r.name: r.status for r in live.records}
+    assert states["Adam Gondola"] == "OPEN" and states["Kokusai 3"] == "UNKNOWN"
+    assert with_reported(report(), cached, live.valid_until).lifts is None
+    monkeypatch.setitem(CYCLES, "happo-one", timedelta(hours=12))
+    assert with_reported(report(), cached, start + timedelta(hours=8)).lifts is None
+
+
+def test_sessions_stay_separate_even_when_the_count_groups_them() -> None:
+    reading = parse_lifts(page("goryu"), EVENING)
+    base = report().model_copy(update={"resort_id": "goryu"})
+    lifts = with_reported(base, ReportedSnow(lifts=reading), EVENING).lifts
+    assert lifts and lifts.total == 11 and len(lifts.records) == 14
+    assert sum(row.reported_status == "OPEN" for row in lifts.records) == 1
