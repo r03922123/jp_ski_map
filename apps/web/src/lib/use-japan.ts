@@ -36,7 +36,11 @@ export function useForecastAhead(): (placeId: string | null) => void {
       last.current = placeId;
       window.clearTimeout(timer.current);
       const id = placeId && japanIdOf(placeId);
-      if (id)
+      if (id) {
+        const own = client
+          .getQueryData(japanResortsQuery.queryKey)
+          ?.find((r) => r.id === id);
+        if (own && !hasTerrain(own)) return;
         timer.current = window.setTimeout(
           () =>
             void client.prefetchQuery({
@@ -45,6 +49,7 @@ export function useForecastAhead(): (placeId: string | null) => void {
             }),
           DWELL_MS,
         );
+      }
     },
     [client],
   );
