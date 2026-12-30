@@ -12,18 +12,22 @@ import { SlopeNotes, slopePins } from "@/components/ResortCard";
 import { ShareLink } from "@/components/ShareLink";
 import { HourStrip, minus, SkiDayStrip } from "@/components/SkiDayStrip";
 import { SnowHistory } from "@/components/SnowHistory";
+import { SourceLabel } from "@/components/SourceLabel";
 import {
   type JapanResort,
   type JapanSnow,
   japanForecastQuery,
   japanProfileQuery,
   type ResortReport,
+  type ResortWeather,
 } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { canSki, depthText, hasTerrain, runsOpenOf } from "@/lib/japan";
 import { pastEstimates, snowRecord, weatherRecord } from "@/lib/japan-snow";
+import { compassPoint } from "@/lib/projection";
 import { liftName, runBands } from "@/lib/ski-stats";
 import { useNow } from "@/lib/use-now";
+import { weatherKindOf } from "@/lib/weather-ui";
 
 const LOOK =
   "inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-200";
@@ -310,6 +314,13 @@ export function JapanResortCard({
               days={days ?? null}
               estimates={pastEstimates(days)}
             />
+            {days?.hours[0] && weather && (
+              <CurrentWeather
+                weather={weather}
+                source={days.hoursSource}
+                at={days.hoursAsOf}
+              />
+            )}
             {days?.days[0] ? (
               <SkiDayStrip day={days.days[0]} />
             ) : (
@@ -414,6 +425,47 @@ function Areas({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** This hour's forecast weather, separate from reported observations, with its own source and time. */
+function CurrentWeather({
+  weather,
+  source,
+  at,
+}: {
+  weather: ResortWeather;
+  source: string | null;
+  at: string | null;
+}) {
+  const { t } = useI18n();
+  const windText =
+    weather.windSpeedMs == null
+      ? "—"
+      : weather.windDirDeg == null
+        ? `${Math.round(weather.windSpeedMs)} m/s`
+        : `${Math.round(weather.windSpeedMs)} m/s (${t.compass[compassPoint(weather.windDirDeg)]})`;
+  return (
+    <section data-current-weather className="flex flex-col gap-1.5">
+      <h3 className="m-0 text-[17px] leading-tight font-bold text-ink">
+        {t.projectionTitle.air}
+      </h3>
+      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <Row label={t.projections.air}>
+          {weather.weatherCode == null
+            ? "—"
+            : t.weatherKind[weatherKindOf(weather.weatherCode)]}
+        </Row>
+        <Row label={t.summitWord}>
+          {weather.summitTempC == null ? "—" : `${minus(weather.summitTempC)}°`}
+        </Row>
+        <Row label={t.baseWord}>
+          {weather.baseTempC == null ? "—" : `${minus(weather.baseTempC)}°`}
+        </Row>
+        <Row label={t.wind}>{windText}</Row>
+      </dl>
+      <SourceLabel source={source} at={at} />
+    </section>
   );
 }
 

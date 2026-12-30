@@ -123,10 +123,10 @@ The link is `?view=table&jp=<id>`.
 
 ## Known limits
 
-- The forecast needs the resort's mapped heights for Open-Meteo. Without them only Weathernews answers, if it lists the resort.
+- The forecast needs the resort's mapped heights for Open-Meteo (486 of 489; `sayama-ski-area`, `takinouecho-sakuragaoka` and `makino-kogen` lack mapped heights). Without them only Weathernews answers, if it lists the resort.
 - Snow surface (SURF&SNOW) and lift-by-lift status aren't read. Reported new snow, how many lifts run, live cameras and trail maps
   have no source here that covers them: each would need one, or a link chosen by hand for each resort.
-- Wind needs a Weathernews report: the 127 resorts it doesn't list have its speed from Open-Meteo, no direction, and no streaks.
+- Where Weathernews doesn't list a resort (or fails), Open-Meteo supplies hourly summit wind speed, wind direction and sky weather codes alongside temperature and snow; each forecast section carries its own provider and time, separate from observations.
 - After a refresh of the catalogue the blocks are built again; a changed file needs a new version (`v1`) in its address.
 - The source's heights are 30 m apart and include trees and buildings: a small hill is smoothed and still not exact, and Sayama's indoor slope is not there.
 - These resorts aren't in the offline pack.

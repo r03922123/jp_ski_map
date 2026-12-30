@@ -321,3 +321,49 @@ def test_showers_in_a_freezing_hour_are_snow_not_rain() -> None:
     rain = from_open_meteo(series, series, D).rain_likely
     # rain by 0.0 degrees, showers while it cooled from there, and showers with no temperature known
     assert [rain[h] for h in sorted(rain)][1:] == [False, True, True, True]
+
+
+def test_open_meteo_supplies_hourly_wind_direction_weather_code_and_strong_wind() -> None:
+    from hakuba_api.snow.ski_day import wmo_to_weather_code
+
+    assert [wmo_to_weather_code(c) for c in (0, 1, 2, 3, 45, 51, 61, 71, 80, 85, 95, 999)] == [
+        100,
+        101,
+        101,
+        200,
+        200,
+        300,
+        300,
+        400,
+        300,
+        400,
+        300,
+        None,
+    ]
+    start = datetime(2026, 12, 22, 7, tzinfo=JST)
+    n = 24
+    data = {
+        "hourly": {
+            "time": [(start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:00") for i in range(n)],
+            "temperature_2m": [-6.0] * n,
+            "snowfall": [0.5] * n,
+            "snow_depth": [0.8] * n,
+            "wind_speed_10m": [16.2] + [4.0] * (n - 1),
+            "wind_direction_10m": [270.0] + [180.0] * (n - 1),
+            "weather_code": [73, 0, 2, 3, 61] + [71] * (n - 5),
+        }
+    }
+    [series] = parse_hourly(data)
+    model = from_open_meteo(series, series, start)
+    result = build_ski_days("aibetsu-family-ski-area", [model], start)
+    assert result.hours_source == OPEN_METEO
+    assert [(h.wind_ms, h.weather_code) for h in result.hours[:5]] == [
+        (16.2, 400),
+        (4.0, 100),
+        (4.0, 101),
+        (4.0, 200),
+        (4.0, 300),
+    ]
+    assert model.wind_from[start] == 270.0
+    assert result.days[0].wind_max_ms == 16.2
+    assert "strong_wind" in result.days[0].flags

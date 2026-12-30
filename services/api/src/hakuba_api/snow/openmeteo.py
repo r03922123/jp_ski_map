@@ -37,6 +37,9 @@ class HourlySeries:
     freezing_level_height: list[float | None] | None = None
     rain: list[float | None] | None = None
     showers: list[float | None] | None = None
+    wind_speed_ms: list[float | None] | None = None
+    wind_direction_deg: list[float | None] | None = None
+    weather_code: list[int | None] | None = None
 
 
 # Strict: a value pydantic would only convert (the text "1.5", true, Infinity) means the
@@ -56,6 +59,9 @@ class _Hourly(BaseModel):
     freezing_level_height: list[float | None] | None = None
     rain: list[float | None] | None = None
     showers: list[float | None] | None = None
+    wind_speed_10m: list[float | None] | None = None
+    wind_direction_10m: list[float | None] | None = None
+    weather_code: list[int | None] | None = None
 
     @field_validator("time")
     @classmethod
@@ -69,7 +75,14 @@ class _Hourly(BaseModel):
         n = len(self.time)
         if not len(self.snowfall) == len(self.snow_depth) == len(self.temperature_2m) == n:
             raise ValueError("hourly series differ in length")
-        for values in (self.freezing_level_height, self.rain, self.showers):
+        for values in (
+            self.freezing_level_height,
+            self.rain,
+            self.showers,
+            self.wind_speed_10m,
+            self.wind_direction_10m,
+            self.weather_code,
+        ):
             if values is not None and len(values) != n:
                 raise ValueError("profile series differ in length")
         return self
@@ -98,6 +111,9 @@ def parse_hourly(data: Any) -> list[HourlySeries]:
             freezing_level_height=loc.hourly.freezing_level_height,
             rain=loc.hourly.rain,
             showers=loc.hourly.showers,
+            wind_speed_ms=loc.hourly.wind_speed_10m,
+            wind_direction_deg=loc.hourly.wind_direction_10m,
+            weather_code=loc.hourly.weather_code,
         )
         for loc in locations
     ]
@@ -125,7 +141,11 @@ def fetch_hourly(points: list[Point]) -> list[HourlySeries]:
         "latitude": ",".join(str(p[0]) for p in points),
         "longitude": ",".join(str(p[1]) for p in points),
         "elevation": ",".join(str(p[2]) for p in points),
-        "hourly": "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers",
+        "hourly": (
+            "snowfall,snow_depth,temperature_2m,freezing_level_height,rain,showers,"
+            "wind_speed_10m,wind_direction_10m,weather_code"
+        ),
+        "wind_speed_unit": "ms",
         "past_days": 3,
         "forecast_days": 4,
         "timezone": "Asia/Tokyo",
