@@ -44,6 +44,15 @@ def surface_of(reported: str | None) -> Surface | None:
     return _SURFACES.get(words) or _SURFACES.get(words.removesuffix(" snow"))
 
 
+class SurfaceReport(ApiModel):
+    """The words and times of one page, before translation or classification."""
+
+    text: str
+    source: str
+    as_of: datetime | None
+    fetched_at: datetime
+
+
 class SnowDepth(ApiModel):
     """One source at a time. "reported": `reported` holds the resort's figure and base and
     summit are None, because no page says which of the two it is. "model": the reverse."""
@@ -141,5 +150,6 @@ class SnowReport(ApiModel):
     temp_c: SummitTemps
     lifts: LiftStatus | None = None  # None: not reported today
     surface: Surface | None = None  # the resort's own report
+    surface_report: SurfaceReport | None = Field(default=None, exclude=True)
     # What is measured, unmixed, for ResortSnow; not on this model's wire
     reported_values: ReportedValues = Field(default_factory=ReportedValues, exclude=True)

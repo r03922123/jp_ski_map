@@ -1,9 +1,8 @@
 "use client";
 
-import { ConditionChip } from "@/components/ConditionChip";
 import { estimatedCm } from "@/components/NewSnow";
 import { SourceLabel } from "@/components/SourceLabel";
-import type { ResortSkiDays, SkiDay, Surface } from "@/lib/api";
+import type { ResortSkiDays, SkiDay } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import {
   estimatesOf,
@@ -58,19 +57,9 @@ export function nightShare(night: number | null, day: number | null): number {
 /**
  * One ski day in two segments, last night's snow and the day's, as wide as their snowfall,
  * each from the lowest forecast to the highest, with what each forecast says under them;
- * then its flags. A part under way gives the hours still to come, then all of it in small. The chip says what the surface is now, from a report.
+ * then its flags. A part under way gives the hours still to come, then all of it in small.
  */
-export function SkiDayStrip({
-  day,
-  surface,
-  surfaceSource,
-  surfaceAt,
-}: {
-  day: SkiDay;
-  surface?: Surface | null;
-  surfaceSource?: string | null;
-  surfaceAt?: string | null;
-}) {
+export function SkiDayStrip({ day }: { day: SkiDay }) {
   const { locale, t } = useI18n();
   const name = new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-GB", {
     timeZone: "UTC",
@@ -110,19 +99,9 @@ export function SkiDayStrip({
   );
   return (
     <section data-ski-day={day.date}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 text-[17px] leading-tight font-bold text-ink">
-          {t.skiDayOf(name)}
-        </h3>
-        <ConditionChip surface={surface} />
-      </div>
-      {surface && (
-        <SourceLabel
-          source={surfaceSource}
-          at={surfaceAt}
-          className="mt-1 text-right"
-        />
-      )}
+      <h3 className="m-0 text-[17px] leading-tight font-bold text-ink">
+        {t.skiDayOf(name)}
+      </h3>
       <div className="my-2 flex gap-1">
         {segments.map(({ key, label, s, share: grow }) => (
           <div

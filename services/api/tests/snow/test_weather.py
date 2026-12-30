@@ -37,7 +37,7 @@ NOW = datetime(2026, 12, 2, 10, 0, tzinfo=JST)
 def test_parse_snow_quality_open_and_closed() -> None:
     open_html = '<tr><td class="bottom">パウダー<br>スノー<h3>雪質</h3></td></tr>'
     closed_html = '<tr><td class="bottom">--<h3>雪質</h3></td></tr>'
-    assert parse_snow_quality(open_html) == "Powder"
+    assert parse_snow_quality(open_html) == "パウダースノー"
     assert parse_snow_quality(closed_html) is None
     assert parse_snow_quality("<html>no table</html>") is None
 
@@ -45,6 +45,7 @@ def test_parse_snow_quality_open_and_closed() -> None:
     en_closed = "<tr><td>--<h3>Snow Quality</h3></td></tr>"
     assert parse_snow_quality_en(en_html) == "Dry Snow"
     assert parse_snow_quality_en(en_closed) is None
+    assert parse_snow_quality_en(en_html.replace("Dry Snow", "Dry<br>Snow")) == "Dry Snow"
 
 
 def test_fetch_snow_quality_prefers_jsg_en_and_falls_back() -> None:
@@ -59,8 +60,49 @@ def test_fetch_snow_quality_prefers_jsg_en_and_falls_back() -> None:
             text='<td class="bottom">圧雪<h3>雪質</h3></td>'
         )
         with httpx.Client() as client:
-            assert fetch_snow_quality("r0142", client, has_jsg_en=True) == "Dry Snow"
-            assert fetch_snow_quality("r0041", client, has_jsg_en=True) == "Groomed"
+            guide = fetch_snow_quality("r0142", client, has_jsg_en=True)
+            local = fetch_snow_quality("r0041", client, has_jsg_en=True)
+            assert guide and (guide.text, guide.source) == (
+                "Dry Snow",
+                "Reported (Japan Ski Guide)",
+            )
+            assert local and (local.text, local.source) == ("圧雪", "Reported (SURF&SNOW)")
+
+
+def test_surface_keeps_the_page_words_and_read_time_through_the_cache() -> None:
+    clear_weather_cache()
+    app.dependency_overrides[get_weather_snow] = lambda: dict
+    app.dependency_overrides[get_now] = lambda: NOW
+    try:
+        with respx.mock() as mock:
+            mock.get("https://japan-skiguide.com/guide/htm/r0041ens.htm").respond(
+                text="<td>Dry Snow<h3>Snow Quality</h3></td>"
+            )
+            mock.get("https://surfsnow.jp/guide/htm/r0142s.htm").respond(
+                text="<td>乾雪<h3>雪質</h3></td>"
+            )
+            mock.route().respond(503)
+            client = TestClient(app)
+            start = datetime.now(JST)
+            first = client.get("/api/weather").json()
+            assert client.get("/api/weather").json() == first
+    finally:
+        app.dependency_overrides.clear()
+        clear_weather_cache()
+
+    rows = {r["resortId"]: r for r in first["resorts"]}
+    for resort, provider, text in [
+        ("goryu", "Japan Ski Guide", "Dry Snow"),
+        ("happo-one", "SURF&SNOW", "乾雪"),
+    ]:
+        row = rows[resort]
+        assert row["surfaceSource"] == f"Reported ({provider})"
+        assert row["snowQuality"] == "Dry Snow" and row["surface"] == "powder"
+        report = row["surfaceReport"]
+        assert report["text"] == text and report["source"] == row["surfaceSource"]
+        assert report["asOf"] is None
+        assert start <= datetime.fromisoformat(report["fetchedAt"]) <= datetime.now(JST)
+    assert rows["cortina"]["surfaceReport"] is None
 
 
 def test_parse_spot_obs_open_and_sentinel() -> None:
@@ -152,7 +194,7 @@ def test_respx_fetchers_handle_success_and_http_error() -> None:
     assert obs is not None and obs.is_open is True
     assert fcst is None
     assert radar is not None
-    assert quality == "New Snow"
+    assert quality and quality.text == "新雪"
 
 
 def test_weather_endpoint_caches_snapshot() -> None:

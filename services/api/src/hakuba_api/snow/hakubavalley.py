@@ -60,6 +60,7 @@ class PageReading:
     surface: str | None  # as published: "Groomed", "Corn Snow Snow", "Icy"
     lifts: LiftReading | None
     new_snow: NewSnowReading | None = None
+    snow_table_at: datetime | None = None
     readable: bool = True  # a dated snow table may legitimately contain no figures
 
 
@@ -116,15 +117,20 @@ def _table(html: str, header: str) -> tuple[datetime, list[list[str]]] | None:
 def _snow_row(
     html: str, now: datetime, filled: str = DEPTH_HEADER
 ) -> tuple[datetime, dict[str, str]] | None:
-    """The snow table's one row with a number under `filled`; None when missing or too old."""
+    """A dated row containing the requested measurement or surface text."""
     table = _table(html, DEPTH_HEADER)
     if table is None or not -MAX_CLOCK_SKEW <= now - table[0] <= MAX_AGE:
         return None
     as_of, (header, *rows) = table
     if filled not in header:
         return None
+    column = header.index(filled)
     for row in rows:
-        if len(row) == len(header) and row[header.index(filled)].isdecimal():
+        if len(row) != len(header):
+            continue
+        cell = row[column]
+        present = bool(cell.strip("-—– ")) if filled == SURFACE_HEADER else cell.isdecimal()
+        if present:
             return as_of, dict(zip(header, row, strict=True)) | {"": row[0]}
     return None
 
@@ -154,8 +160,8 @@ def parse_new_snow(html: str, now: datetime) -> NewSnowReading | None:
 
 def parse_surface(html: str, now: datetime) -> str | None:
     """The page's words for the snow surface, or None."""
-    found = _snow_row(html, now)
-    return (found[1].get(SURFACE_HEADER) or None) if found else None
+    found = _snow_row(html, now, SURFACE_HEADER)
+    return found[1][SURFACE_HEADER] if found else None
 
 
 def parse_lifts(html: str, now: datetime) -> LiftReading | None:
@@ -186,12 +192,14 @@ def fetch_page(slug: str, client: httpx.Client, now: datetime) -> PageReading:
     try:
         r = client.get(DETAIL_URL.format(slug=slug), headers={"User-Agent": USER_AGENT}, timeout=8)
         r.raise_for_status()
+        table = _table(r.text, DEPTH_HEADER)
         return PageReading(
             parse_detail(r.text, now),
             parse_surface(r.text, now),
             parse_lifts(r.text, now),
             parse_new_snow(r.text, now),
-            readable=_table(r.text, DEPTH_HEADER) is not None,
+            snow_table_at=table[0] if table else None,
+            readable=table is not None,
         )
     except (httpx.HTTPError, ValueError):
         return PageReading(None, None, None, readable=False)
