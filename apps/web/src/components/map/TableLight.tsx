@@ -34,7 +34,12 @@ import {
   sunTowards,
   windKnown,
 } from "@/lib/table-light/now";
-import { LATE_MS, pacer, recoveryBudget } from "@/lib/table-light/pace";
+import {
+  backlog,
+  LATE_MS,
+  pacer,
+  recoveryBudget,
+} from "@/lib/table-light/pace";
 import { drawPrint } from "@/lib/table-light/print";
 import {
   createScene,
@@ -257,7 +262,7 @@ export function TableLight({
     ])
       .then(([heights]) => {
         if (stop.signal.aborted) return;
-        undo = run(
+        undo = runTableLight(
           map,
           canvas,
           heights,
@@ -339,7 +344,7 @@ const atRest = (map: MapLibreMap, signal: AbortSignal) =>
     map.triggerRepaint();
   });
 
-function run(
+export function runTableLight(
   map: MapLibreMap,
   canvas: HTMLCanvasElement,
   heights: Heights,
@@ -446,12 +451,15 @@ function run(
     scheduleCheck();
   };
   let pace = pacer(giveWay);
+  const queue = backlog(scene.fence);
+  let behind = false;
+  let owed = false; // a frame not drawn because of that
   /** A page still loading made it late, not the device: back once, and for good if that holds. */
   const lookAgain = (current: number) => {
     let [n, late, was] = [0, 0, 0];
     const watch = (now: number) => {
       if (signal.aborted || generation !== current) return;
-      if (was && now - was > LATE_MS) late++;
+      if (behind || (was && now - was > LATE_MS)) late++;
       was = now;
       if (++n < LOOK_FRAMES) {
         requestAnimationFrame(watch);
@@ -515,6 +523,8 @@ function run(
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (out) return;
+    owed = behind;
+    if (behind) return;
     shine(dt, now - born > REVEAL_MS * 0.7);
     if (!still) {
       const rest = Math.max(0, (now - touched - REST_AFTER_MS) / 2_000);
@@ -552,32 +562,43 @@ function run(
       lamp,
       waves,
     });
+    queue.drawn(now);
     canvas.dataset.lit = t === 1 || still ? "all" : "building";
   };
   let tick = 0;
   let drawn = false; // by the map, since the last tick
   const loop = (now: number) => {
     // a phone that is being turned drops frames, however fast it is
-    if (tick && now - turned > TURN_MS) pace(now - tick);
+    const gpu = queue.look(now);
+    behind = gpu.behind;
+    if (tick && now - turned > TURN_MS && !gpu.waiting)
+      pace(Math.max(now - tick, gpu.ms));
     tick = now;
     // a moving map paints it itself, but not under a finger that rests
-    if (now - last >= FRAME_MS - 4 && !drawn && (!still || map.isMoving()))
+    if (
+      now - last >= FRAME_MS - 4 &&
+      !drawn &&
+      (!still || owed || map.isMoving())
+    )
       paint(now);
     drawn = false;
     const on = still
-      ? map.isMoving()
-      : now - touched < REST_AFTER_MS + 2_500 || shown !== sun.current;
+      ? queue.pending || owed || map.isMoving()
+      : owed || now - touched < REST_AFTER_MS + 2_500 || shown !== sun.current;
     raf = on && !out ? requestAnimationFrame(loop) : 0;
     canvas.dataset.awake = String(raf !== 0);
   };
-  const follow = () => {
-    const now = performance.now();
-    if (still) paint(now);
+  const start = (now: number) => {
     if (raf || out) return;
     if (!still) last = now;
     tick = 0; // the rest before it was no frame
     raf = requestAnimationFrame(loop);
     canvas.dataset.awake = "true";
+  };
+  const follow = () => {
+    const now = performance.now();
+    if (still) paint(now);
+    start(now);
   };
   const wake = () => {
     touched = performance.now();
@@ -586,8 +607,11 @@ function run(
   // a moving map is drawn with it, in the same frame, so that the light stays on the ground
   const moved = () => {
     if (!still && !map.isMoving()) return;
-    paint(performance.now());
+    const now = performance.now();
+    paint(now);
     drawn = true;
+    // A stationary fade can render after the light has gone to sleep.
+    if (still && (queue.pending || owed)) start(now);
   };
   // until MapView has made a new map, and with it a new light
   const lost = () => {

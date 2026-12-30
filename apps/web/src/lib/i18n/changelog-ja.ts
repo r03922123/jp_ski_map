@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.":
+    "**描画の遅い端末で、表示を切り替えても3D テーブルが固まりにくくなりました**。前の画面を描き終えてから、次を描きます。",
   "**Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.":
     "**トラッキング防止のためにページのキャンバスの読み取り結果を変えるブラウザでも、全国のスキー場の3Dテーブルと羊皮紙の斜面が開きます**。テーブルを開けないときは、スキー場のカードに理由を表示します。",
   "**Tonight's snowfall agrees with the hours below it.** Once a night or a day has begun, a resort's card gives the snow still to come and says for which hours, with the whole night in a smaller line. The resort list, the snow bars and the 3D map count only the snow still to come.":
