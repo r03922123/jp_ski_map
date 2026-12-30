@@ -2344,7 +2344,7 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
 
   it("ignores a late off-map answer if Saved was closed while it loaded", async () => {
     let resolveResorts!: (v: api.JapanResort[]) => void;
-    vi.mocked(api.fetchJapanResorts).mockImplementationOnce(
+    vi.spyOn(api.japanResortsQuery, "queryFn").mockImplementationOnce(
       () =>
         new Promise((r) => {
           resolveResorts = r;
