@@ -280,6 +280,7 @@ export const en = {
   reportsFailed: "Couldn't load the snow reports.",
   forecastLoading: "Loading the forecast…",
   forecastFailed: "Couldn't load the forecast.",
+  noForecastHere: "There is no forecast for this resort.",
   mappedLifts: "Lifts",
   fromOpenSkiMap:
     "Heights, runs and lifts as mapped on OpenStreetMap (OpenSkiMap); some may be missing.",

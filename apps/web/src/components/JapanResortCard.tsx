@@ -65,7 +65,11 @@ export function JapanResortCard({
   focusOnOpen?: boolean;
 }) {
   const { locale, t } = useI18n();
-  const forecast = useQuery(japanForecastQuery(resort.id));
+  const canForecast = hasTerrain(resort);
+  const forecast = useQuery({
+    ...japanForecastQuery(resort.id),
+    enabled: canForecast,
+  });
   const report = snow?.resorts.find((r) => r.resortId === resort.id);
   const runsOpen = runsOpenOf(report);
   const depth = depthText(report);
@@ -268,10 +272,17 @@ export function JapanResortCard({
             {t.reportsFailed}
           </p>
         )}
-        {!days && forecast.isError && (
-          <p role="alert" className="m-0 text-sm text-mute">
-            {t.forecastFailed}
+        {!canForecast ? (
+          <p data-no-forecast className="m-0 text-sm text-mute">
+            {t.noForecastHere}
           </p>
+        ) : (
+          !days &&
+          forecast.isError && (
+            <p role="alert" className="m-0 text-sm text-mute">
+              {t.forecastFailed}
+            </p>
+          )
         )}
         {report && report.spots.length > 1 && (
           <Areas resort={resort} report={report} />
@@ -302,6 +313,7 @@ export function JapanResortCard({
             {days?.days[0] ? (
               <SkiDayStrip day={days.days[0]} />
             ) : (
+              canForecast &&
               forecast.isPending && (
                 <output
                   // room for what comes: Open-Meteo can take ten seconds

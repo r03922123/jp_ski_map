@@ -124,6 +124,17 @@ describe("JapanResortCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("says there is no forecast for an indoor slope and never asks for one", () => {
+    show(indoor, japanSnow, false, { full: true });
+    expect(document.querySelector("[data-no-forecast]")).toHaveTextContent(
+      "There is no forecast for this resort.",
+    );
+    expect(screen.queryByText("Couldn't load the forecast.")).toBeNull();
+    expect(screen.queryByText("Loading the forecast…")).toBeNull();
+    const called = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(called.some((u) => u.includes("/forecast"))).toBe(false);
+  });
+
   const slope = {
     resortId: "niseko-united",
     points: [

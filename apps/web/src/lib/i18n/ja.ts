@@ -270,6 +270,7 @@ export const ja: Messages = {
   reportsFailed: "積雪情報を読み込めませんでした。",
   forecastLoading: "予報を読み込んでいます…",
   forecastFailed: "予報を読み込めませんでした。",
+  noForecastHere: "このスキー場の予報はありません。",
   mappedLifts: "リフト",
   fromOpenSkiMap:
     "標高・コース・リフトは OpenStreetMap（OpenSkiMap）の登録内容で、未登録のものもあります。",

@@ -12,6 +12,7 @@ import { type Block, blocksQuery } from "@/lib/block";
 import type { Locale } from "@/lib/i18n";
 import {
   FAR_ZOOM,
+  hasTerrain,
   japanDots,
   japanIdOf,
   prefecturesIn,
@@ -82,14 +83,14 @@ export function useJapan({
   const wanted = on || opened !== null || onTable !== null;
   const resorts = useQuery({ ...japanResortsQuery, enabled: wanted }).data;
   const snow = useQuery({ ...japanSnowQuery, enabled: wanted });
+  const own = resorts?.find((r) => r.id === (opened ?? onTable));
   // with the card, not after it: from a link the card waits for the catalogue
   useQuery({
     ...japanForecastQuery(opened ?? ""),
-    enabled: opened !== null,
+    enabled: opened !== null && (own === undefined || hasTerrain(own)),
     notifyOnChangeProps: [],
   });
   const far = on && view !== null && view.zoom < FAR_ZOOM;
-  const own = resorts?.find((r) => r.id === (opened ?? onTable));
   const codes = [
     ...new Set([
       ...(on ? prefecturesIn(resorts ?? [], view) : []),
