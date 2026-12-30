@@ -171,6 +171,25 @@ def from_weathernews(fcst: WeathernewsFcst, as_of: datetime) -> Hours:
     )
 
 
+# Open-Meteo WMO 4677 codes -> Weathernews-compatible code bands used by the UI
+# (100 clear, 101 partly cloudy, 200 cloudy/fog, 300 rain/storm, 400 snow).
+_WMO_WEATHER_CODE: dict[int, int] = {
+    0: 100,
+    1: 101,
+    2: 101,
+    3: 200,
+    45: 200,
+    48: 200,
+    **dict.fromkeys((51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99), 300),
+    **dict.fromkeys((71, 73, 75, 77, 85, 86), 400),
+}
+
+
+def wmo_to_weather_code(code: int) -> int | None:
+    """Map an Open-Meteo WMO weather code to the UI's weather code bands; unknown -> None."""
+    return _WMO_WEATHER_CODE.get(code)
+
+
 def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -> Hours:
     def known(times: list[datetime], values: list[float | None]) -> dict[datetime, float]:
         return {t: v for t, v in zip(times, values, strict=True) if v is not None}
@@ -187,6 +206,12 @@ def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -
         ends = [base_c[x] for x in (t - HOUR, t) if x in base_c]
         return len(ends) == 2 and max(ends) < FREEZING_C
 
+    weather: dict[datetime, int] = {}
+    if summit.weather_code is not None:
+        for t, code in zip(summit.times, summit.weather_code, strict=True):
+            if code is not None and (mapped := wmo_to_weather_code(code)) is not None:
+                weather[t] = mapped
+
     return Hours(
         source=OPEN_METEO,
         freezing_m=known(base.times, base.freezing_level_height)
@@ -202,6 +227,13 @@ def from_open_meteo(base: HourlySeries, summit: HourlySeries, as_of: datetime) -
         snow_cm={t - HOUR: v for t, v in snow.items()},
         summit_c=known(summit.times, summit.temperature_c),
         base_c=base_c,
+        wind_ms=known(summit.times, summit.wind_speed_ms)
+        if summit.wind_speed_ms is not None
+        else {},
+        wind_from=known(summit.times, summit.wind_direction_deg)
+        if summit.wind_direction_deg is not None
+        else {},
+        weather=weather,
     )
 
 

@@ -48,7 +48,10 @@ describe("a resort outside the valley in Hakuba's records (SPEC-japan-resorts)",
       ...japanForecast,
       hoursSource: "Open-Meteo model estimate",
     } as JapanForecast;
-    expect(weatherRecord(niseko, japanSnow, other)?.baseTempC).toBeNull();
+    expect(weatherRecord(niseko, japanSnow, other)).toMatchObject({
+      baseTempC: null,
+      windDirDeg: null,
+    });
   });
 
   it("lights a resort's lifts by how much of it is open", () => {
@@ -62,5 +65,15 @@ describe("a resort outside the valley in Hakuba's records (SPEC-japan-resorts)",
         light,
       ),
     ).toEqual(["all", "some", "some", "none", "none"]);
+    expect(openLight(japanSnow.resorts[0])).toBe("some");
+    expect(
+      openLight({
+        resortId: "niseko-united",
+        spots: [
+          { spotId: "31603", status: "open", depthCm: 150 },
+          { spotId: "31605", status: "open", depthCm: 270 },
+        ],
+      }),
+    ).toBe("all");
   });
 });

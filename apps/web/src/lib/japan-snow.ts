@@ -77,7 +77,8 @@ export function weatherRecord(
         ? baseTemp.tempC
         : null,
     windSpeedMs: hour?.windMs ?? null,
-    windDirDeg: wind?.fromDeg ?? null,
+    windDirDeg:
+      wind && wind.source === forecast?.hoursSource ? wind.fromDeg : null,
     snowfallNext24HCm: null,
     weatherCode: hour?.weatherCode ?? null,
   };

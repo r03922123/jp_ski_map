@@ -54,19 +54,42 @@ const status = () =>
 describe("JapanResortCard", () => {
   it("gives each area's runs and depth, with the source of the number", () => {
     show(niseko, japanSnow, false, { full: true });
-    expect(status()).toBe("open");
+    expect(status()).toBe("partly_open");
     expect(screen.getByText("150–270")).toBeInTheDocument();
     expect(screen.getByText("Annupuri").closest("li")).toHaveTextContent(
       "AnnupuriSome runs open150 cm",
     );
     expect(document.querySelector("[data-japan-depth]")).toHaveTextContent(
-      "Weathernews",
+      /Checked · Weathernews/,
+    );
+    expect(document.querySelector("[data-japan-depth]")).not.toHaveTextContent(
+      /Updated/,
     );
     expect(screen.getByText("929 m (257–1186 m)")).toBeInTheDocument();
     expect(
       screen.getByText("Chair lift × 20, Gondola × 6"),
     ).toBeInTheDocument();
     expect(screen.getByText("67.8 km")).toBeInTheDocument();
+  });
+
+  it("shows the Weathernews check time on a status-only resort without depth", () => {
+    const statusOnly: JapanSnow = {
+      ...japanSnow,
+      resorts: [
+        {
+          resortId: niseko.id,
+          spots: [
+            { spotId: "31603", status: "open", depthCm: null },
+            { spotId: "31605", status: "open", depthCm: null },
+          ],
+        },
+      ],
+    };
+    show(niseko, statusOnly);
+    expect(status()).toBe("open");
+    expect(document.querySelector("[data-japan-depth]")).toHaveTextContent("—");
+    expect(document.body).toHaveTextContent(/Checked · Weathernews/);
+    expect(document.body).not.toHaveTextContent(/Updated · Weathernews/);
   });
 
   it("a resort nobody reports on is unknown, not closed and not 0 cm", () => {
@@ -177,6 +200,54 @@ describe("JapanResortCard", () => {
     expect(site).toHaveAttribute("href", niseko.website);
     expect(site).toHaveAttribute("target", "_blank");
     expect(document.querySelector("[data-ski-day]")).not.toBeNull();
+    const current = document.querySelector("[data-current-weather]");
+    expect(current).toHaveTextContent("Weather this hour");
+    expect(current).toHaveTextContent("cloudy");
+    expect(current).toHaveTextContent("−13°");
+    expect(current).toHaveTextContent("−8°");
+    expect(current).toHaveTextContent("5 m/s (west)");
+    expect(current).toHaveTextContent(/Forecast · Weathernews/);
+  });
+
+  it("shows Open-Meteo current weather separately from missing observations on an unlisted resort", async () => {
+    const aibetsu = {
+      ...unlisted,
+      id: "aibetsu-family-ski-area",
+      name: { en: "Aibetsu Family Ski Area", ja: "愛別町ファミリースキー場" },
+      baseElevationM: 222,
+      topElevationM: 281,
+    };
+    const modelOnly = {
+      ...japanForecast,
+      resortId: aibetsu.id,
+      hoursSource: "Open-Meteo model estimate",
+      hours: [
+        {
+          ...japanForecast.hours[0],
+          tempC: -6,
+          windMs: 7,
+          weatherCode: 400,
+        },
+      ],
+      wind: {
+        speedMs: 7,
+        fromDeg: 315,
+        source: "Open-Meteo model estimate",
+        asOf: japanForecast.hoursAsOf,
+      },
+      baseTemp: null,
+    };
+    show(aibetsu, japanSnow, false, {
+      full: true,
+      answers: { "/forecast": modelOnly },
+    });
+    const current = await screen.findByText("Weather this hour");
+    const section = current.closest("section");
+    expect(section).toHaveTextContent("snow");
+    expect(section).toHaveTextContent("−6°");
+    expect(section).toHaveTextContent("—");
+    expect(section).toHaveTextContent("7 m/s (north-west)");
+    expect(section).toHaveTextContent(/Model estimate · Open-Meteo/);
   });
 
   it("shares the address of the resort", async () => {

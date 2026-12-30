@@ -24,25 +24,39 @@ export const FAR_ZOOM = 8;
 export const LINES_ZOOM = 10;
 
 export type RunsOpen = NonNullable<ResortReport["spots"][number]["status"]>;
-/** The most open first: a resort of four areas is as open as its most open one. */
-const MOST_OPEN: RunsOpen[] = [
-  "open",
-  "mostly_open",
-  "partly_open",
-  "closed",
-  "before_opening",
-  "season_over",
-];
-/** Null when no area reports: unknown, never "closed". */
-export const runsOpenOf = (
-  report: ResortReport | null | undefined,
-): RunsOpen | null =>
-  MOST_OPEN.find((s) => report?.spots.some((spot) => spot.status === s)) ??
-  null;
+const SKIABLE = new Set<RunsOpen>(["open", "mostly_open", "partly_open"]);
 
 /** Whether you can ski there, for the dot's colour; null when nobody says. */
 export const canSki = (status: RunsOpen | null): boolean | null =>
-  status && MOST_OPEN.indexOf(status) < 3;
+  status && SKIABLE.has(status);
+
+/**
+ * One status for the resort from its reporting areas.
+ * A resort of several areas is "open" only when every area says "open", and
+ * "mostly_open" only when every area says "open" or "mostly_open". If at least
+ * one area is skiable and another is less open or unknown, the resort as a whole
+ * is "partly_open". If no area is skiable and any area is unknown, stay null
+ * rather than calling the resort closed.
+ */
+export function runsOpenOf(
+  report: ResortReport | null | undefined,
+): RunsOpen | null {
+  const spots = report?.spots;
+  if (!spots || spots.length === 0) return null;
+  const known = spots
+    .map((spot) => spot.status)
+    .filter((s): s is RunsOpen => s !== null);
+  if (known.length === 0) return null;
+  const allKnown = known.length === spots.length;
+  if (known.some((s) => SKIABLE.has(s))) {
+    if (allKnown && known.every((s) => s === "open")) return "open";
+    if (allKnown && known.every((s) => s === "open" || s === "mostly_open"))
+      return "mostly_open";
+    return "partly_open";
+  }
+  if (!allKnown) return null;
+  return known.every((s) => s === known[0]) ? known[0] : "closed";
+}
 
 /** The reported depths of a resort's areas, "120" or "120–150"; null when none is reported. */
 export function depthText(

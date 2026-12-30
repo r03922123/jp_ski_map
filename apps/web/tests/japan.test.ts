@@ -23,10 +23,29 @@ const report = (
 });
 
 describe("what a resort reports", () => {
-  it("is as open as its most open area, and unknown when none says", () => {
+  it("combines multiple areas honestly, and is unknown when none says", () => {
+    expect(runsOpenOf(report(["open", 200], ["open", 270]))).toBe("open");
+    expect(runsOpenOf(report(["open", 200], ["mostly_open", 180]))).toBe(
+      "mostly_open",
+    );
+    expect(runsOpenOf(report(["partly_open", 150], ["open", 270]))).toBe(
+      "partly_open",
+    );
+    expect(runsOpenOf(report(["closed", 0], ["open", 270]))).toBe(
+      "partly_open",
+    );
+    expect(runsOpenOf(report(["open", 270], [null, null]))).toBe("partly_open");
     expect(runsOpenOf(report(["closed", 0], ["partly_open", 50]))).toBe(
       "partly_open",
     );
+    expect(runsOpenOf(report(["closed", 0], [null, null]))).toBeNull();
+    expect(runsOpenOf(report(["closed", 0], ["closed", 0]))).toBe("closed");
+    expect(runsOpenOf(report(["closed", 0], ["before_opening", null]))).toBe(
+      "closed",
+    );
+    expect(
+      runsOpenOf(report(["before_opening", null], ["before_opening", null])),
+    ).toBe("before_opening");
     expect(runsOpenOf(report([null, 50]))).toBeNull();
     expect(runsOpenOf(undefined)).toBeNull();
     expect(

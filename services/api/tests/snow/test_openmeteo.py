@@ -77,6 +77,29 @@ def test_whole_numbers_are_valid(openmeteo: respx.MockRouter) -> None:
     )
 
 
+def test_wind_and_weather_code_are_requested_in_ms_and_parsed(
+    openmeteo: respx.MockRouter,
+) -> None:
+    hourly = {
+        **HOURLY,
+        "wind_speed_10m": [6.5, None],
+        "wind_direction_10m": [270, 315.5],
+        "weather_code": [73, None],
+    }
+    route = openmeteo.get(OPEN_METEO_URL).respond(json={"hourly": hourly})
+
+    [series] = fetch_hourly([POINT])
+
+    req = route.calls.last.request
+    assert "wind_speed_10m" in req.url.params["hourly"]
+    assert "wind_direction_10m" in req.url.params["hourly"]
+    assert "weather_code" in req.url.params["hourly"]
+    assert req.url.params["wind_speed_unit"] == "ms"
+    assert series.wind_speed_ms == [6.5, None]
+    assert series.wind_direction_deg == [270.0, 315.5]
+    assert series.weather_code == [73, None]
+
+
 @pytest.mark.parametrize(
     "content",
     [

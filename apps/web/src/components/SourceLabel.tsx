@@ -45,11 +45,11 @@ export function SourceLabel({
   if (!from) return null;
   const at = publishedAt ?? checkedAt;
   const kind = {
-    reported: publishedAt
-      ? t.kindUpdated
-      : checkedAt
+    reported: !at
+      ? t.kindReported
+      : from.checkedOnly || !publishedAt
         ? t.kindChecked
-        : t.kindReported,
+        : t.kindUpdated,
     model: t.kindModel,
     forecast: t.kindForecast,
   }[from.kind];

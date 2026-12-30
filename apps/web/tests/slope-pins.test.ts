@@ -95,6 +95,10 @@ it("widths follow the snowfall, but neither part gets too thin to read", () => {
 describe("sources", () => {
   it("calls Open-Meteo a model even where the API says forecast", () => {
     expect(readSource("Open-Meteo forecast")?.kind).toBe("model");
+    expect(readSource("Reported depth (Weathernews)")?.checkedOnly).toBe(true);
+    expect(
+      readSource("Reported by the resort (hakubavalley.com)")?.checkedOnly,
+    ).toBeUndefined();
     expect(readSource("No depth data")).toBeNull();
     expect(readSource("Someone new")).toBeNull();
   });

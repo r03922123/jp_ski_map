@@ -1,12 +1,20 @@
 /** What the API's source names say about a number: who gave it, and as what. */
 type SourceKind = "reported" | "model" | "forecast";
 
-const SOURCES: Record<string, { kind: SourceKind; provider: string }> = {
+const SOURCES: Record<
+  string,
+  { kind: SourceKind; provider: string; checkedOnly?: true }
+> = {
   "Reported by the resort (hakubavalley.com)": {
     kind: "reported",
     provider: "hakubavalley.com",
   },
-  "Reported depth (Weathernews)": { kind: "reported", provider: "Weathernews" },
+  // Weathernews prints no report time of its own; its `asOf` is our retrieval slot.
+  "Reported depth (Weathernews)": {
+    kind: "reported",
+    provider: "Weathernews",
+    checkedOnly: true,
+  },
   "Reported (Japan Ski Guide)": {
     kind: "reported",
     provider: "Japan Ski Guide",

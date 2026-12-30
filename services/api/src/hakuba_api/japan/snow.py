@@ -96,7 +96,7 @@ class JapanForecast(ResortSkiDays):
     past_days: list[PastSnow] = []  # oldest first; empty while the model hasn't answered
     past_source: str | None = None
     past_as_of: datetime | None = None
-    wind: SummitWind | None = None  # this hour's; None where Weathernews doesn't list the resort
+    wind: SummitWind | None = None  # this hour's; Weathernews first, then Open-Meteo model
     base_temp: BaseTemp | None = None  # this hour's
     # a provider was too slow for this answer and is still being asked: ask again in a moment
     waiting: bool = False
