@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Saved ski resorts that have left the map** now say so when you tap "See … on the map", instead of closing Saved with nothing shown.
+- **A slow 3D map can switch to the flat map sooner** when the camera stops. A brief loading pause still gets a second check.
+- **Pressing Back works right away** if a 3D map fails to load while the Saved list is open: Safari no longer leaves an extra step behind.
+- **The resort list's three-day bars all come from one forecast.** When a forecast failed for some resorts, neighbouring rows could be on different forecasts; now every row uses the one that covers the list best, and a day it lacks shows —.
 - **Shuttle times come back** after the phone loses its signal: the app asks again by itself, and a failed load has a **Try again** button.
 - **The 3D table freezes far less on slow graphics** when you change what it shows. It waits for the last picture to be finished before it draws the next.
 - **Every resort's 3D table and parchment slopes open in browsers that protect against tracking** by changing what a page reads back from a canvas. When a table can't open, the resort's card says why.
@@ -21,7 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A trip's total starts when you leave for the bus**, not at the time typed in. A row warns when the walk leaves under three minutes to spare.
 - **The next bus is on the screen when a trip opens** on a phone: the options are now one row that swipes sideways.
 - **Change layers on the 3D table with one tap**, without closing the one that is open.
-- **Twelve ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Gokase Highland in Kumamoto.
+- **Eleven ski resorts on a border** are in the prefecture of their address. Karuizawa Prince was in Gunma and Mizuho Highland in Hiroshima.
 - **The parchment map says what its numbers are**, and its zoom buttons no longer lie under a resort's card.
 - **Tags in the trip lists** are on one row each. "Easiest", which was on all the others, is gone.
 - **The hints in the search, From and To boxes** are back, the stop to get on at is no longer cut, and a line chosen under the parchment brings the map back into view.
@@ -42,6 +46,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
+- **Google Maps from a resort's or a hotel's card**: "Nearby restaurants" and "Directions" open Google Maps at that place. On a phone, a resort has them in its full report.
 - **A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.
 - **Resorts outside Hakuba have a full report**: the slope with its 0 °C line, new snow of the past days and the days to come, the forecast hour by hour, and Save and Share. New snow there is a weather model's estimate and says so, for nobody reports it.
 - **Their 3D tables have the layers of Hakuba's**: weather, new snow, runs open and sunlight by the hour, with a line on the resort now, and wind where its direction is known.

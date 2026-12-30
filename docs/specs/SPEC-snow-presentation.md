@@ -96,8 +96,9 @@ their day once it has passed, and countdowns become the saved clock times, marke
   differ by half (on 2026-12-29 Goryu's daytime was 30 cm to one of them), and too few reports are scored to say which
   is nearer ([scorecard](SPEC-model-registry.md)). So the resort's page gives a night or a day from the lowest to the
   highest, "13–30 cm", with each forecast's own number under it.
-- The three bars in a list are from one forecast, the one that covers the most of the three days. Before 2026-12-29 they
-  added a night of one to a day of the other.
+- The three bars are from one forecast: on a resort's page the one that covers the most of its three days, in the resort
+  list the one that covers the most days across all its rows. So no two rows compare two forecasts. A day it lacks is
+  "—", even where another forecast has it: the resort's page still gives that one, under its own name.
 - `asOf` is per segment: in an outage the last model run is served for up to six hours, under its own time.
 - `sun` is worked out, not forecast: where the sun stands over the valley at that hour, from north and from the
   horizon (`services/api/src/hakuba_api/snow/ski_day.py`). The table's sunlight reads it ([SPEC-hakuba-table](SPEC-hakuba-table.md)).

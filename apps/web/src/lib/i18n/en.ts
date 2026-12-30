@@ -282,6 +282,7 @@ export const en = {
   lookOnOfficialSite:
     "Look for lift status, cameras and a trail map on the official site",
   openInGoogleMaps: "Google Maps",
+  nearbyRestaurants: "Nearby restaurants",
   // open this season, at an hour when nobody tells us whether a lift runs
   inSeason: "In season",
 
@@ -566,6 +567,7 @@ export const en = {
   terrainCredit: "Terrain",
   openTheMap: "Open the map",
   seeOnMap: (name: string) => `See ${name} on the map`,
+  resortOffMap: (name: string) => `${name} is no longer on the map.`,
   cardFailed: "The card couldn't be drawn. Check your connection.",
   startWord: "Start",
   fromHere: "From here",

@@ -150,6 +150,29 @@ describe("In-destination UI surfaces (T1–T2)", () => {
     expect(line(container)).not.toMatch(/cm|°/);
   });
 
+  // SPEC-web-app v1.53
+  it("a hotel's place card leads to Google Maps; a resort's or a stop's does not", () => {
+    const hotel = {
+      id: "osm:node/6312753047",
+      name: "Hotel Hakuba",
+      kind: "lodging",
+      coord: { lat: 36.69711, lng: 137.85393 },
+    } as const;
+    const { container, rerender } = render(
+      placeCard({ place: hotel, resort: null }),
+    );
+    const row = () => container.querySelector("[data-google-maps]");
+    expect(row()?.querySelectorAll("a")).toHaveLength(2);
+    expect(row()).not.toHaveClass("max-md:hidden");
+    // as the start its card stays on the map: a phone has no third row for it
+    rerender(placeCard({ place: hotel, resort: null, onStart: undefined }));
+    expect(row()).toHaveClass("max-md:hidden");
+    rerender(placeCard({ place: { ...hotel, kind: "stop" }, resort: null }));
+    expect(row()).toBeNull();
+    rerender(placeCard());
+    expect(row()).toBeNull();
+  });
+
   it("toggles EN ⇄ 日本語 and persists choice to localStorage", () => {
     render(
       <I18nProvider>
