@@ -263,7 +263,7 @@ describe("JapanResortCard", () => {
 });
 
 it("states that adult prices are unverified outside the approved catalogue", () => {
-  show(niseko, japanSnow);
+  show(unlisted, japanSnow);
   expect(
     screen.getByText("Adult tickets · price unverified"),
   ).toBeInTheDocument();

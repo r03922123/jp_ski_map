@@ -33,6 +33,7 @@ export function AdultTickets({ id, now }: { id: string; now: Date }) {
   const label =
     period &&
     {
+      peak: ["Peak", "繁忙期"],
       early: ["Early season", "初滑り"],
       regular: ["Regular", "通常期"],
       spring: ["Spring", "春スキー"],

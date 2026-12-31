@@ -4,7 +4,7 @@ import { adultTickets } from "@/lib/adult-tickets";
 const at = (id: string, date = "2026-12-31") =>
   adultTickets(id, new Date(`${date}T12:00:00+09:00`));
 it("leaves unsupported rates unknown, including the partner without its own source", () => {
-  for (const id of ["cortina", "jp:niseko-united", "missing", "constructor"])
+  for (const id of ["cortina", "jp:unlisted", "missing", "constructor"])
     expect(at(id)).toBeNull();
   expect(at("norikura")?.joint).toBe("cortina");
   expect(at("norikura")?.half).toBeUndefined();
@@ -73,4 +73,16 @@ it("switches joint window and Goryu night fares at midnight JST", () => {
   }
   for (const id of ["jigatake", "iwatake"])
     expect(at(id, "2027-03-15")).toBeNull();
+});
+it("separates all mountain peak from Moiwa and leaves gaps unknown", () => {
+  const united = "jp:niseko-united",
+    moiwa = "jp:niseko-moiwa-ski-resort";
+  expect(at(united)?.day).toBe(13500);
+  expect(at(united, "2027-03-01")?.day).toBe(12600);
+  expect(at(united, "2026-11-28")?.buy).toBeUndefined();
+  expect(at(united, "2026-11-28")?.day).toBe(8800);
+  expect(at(moiwa)?.day).toBe(13000);
+  expect(at(moiwa, "2027-03-01")).toBeNull();
+  expect(at(moiwa, "2027-03-02")).toBeNull();
+  expect(at(moiwa, "2027-03-03")?.day).toBe(8400);
 });
