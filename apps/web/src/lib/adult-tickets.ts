@@ -15,7 +15,7 @@ type Fare = {
   night?: number;
   nightSource?: string;
   dates?: string;
-  period?: "early" | "regular" | "spring";
+  period?: "peak" | "early" | "regular" | "spring";
   notes?: [string, string];
   online?: [string, string];
 };
@@ -38,6 +38,53 @@ const norikura = "https://www.hakunori.com/ticket/?id=lift";
 // March 14 (our review cutoff, not an assertion about the resort's season).
 export function adultTickets(id: string, now: Date): Fare | null {
   const date = nowInHakuba(now).slice(0, 10);
+  if (id === "jp:niseko-united" || id === "jp:niseko-moiwa-ski-resort") {
+    if (date < "2026-11-28" || date > "2027-04-04") return null;
+    if (id === "jp:niseko-united") {
+      const early = date < "2026-12-12",
+        peak = date >= "2026-12-24" && date < "2027-03-01",
+        spring = date > "2027-03-22";
+      return {
+        source: "https://www.niseko.ne.jp/en/lift/",
+        buy: early ? undefined : "https://www.niseko.ne.jp/en/online-liftpass/",
+        period: early ? "early" : peak ? "peak" : spring ? "spring" : "regular",
+        dates: early
+          ? "11/28–12/11"
+          : peak
+            ? "12/24–2/28"
+            : spring
+              ? "3/23–4/4"
+              : date < "2027"
+                ? "12/12–12/23"
+                : "3/1–3/22",
+        day: early || spring ? 8800 : peak ? 13500 : 12600,
+        notes: early
+          ? ["All Mountain · no online sales", "全山共通・オンライン販売なし"]
+          : spring
+            ? ["All Mountain", "全山共通"]
+            : [
+                "All Mountain · includes night skiing when operating",
+                "全山共通・ナイター営業時は利用可",
+              ],
+      };
+    }
+    if (date === "2027-03-01" || date === "2027-03-02") return null;
+    const early = date < "2026-12-19",
+      spring = date >= "2027-03-03";
+    const hours = early ? "¥9,600" : spring ? "¥7,800" : "¥12,000";
+    const web = early ? "¥9,300" : spring ? "¥7,500" : "¥11,700";
+    return {
+      source: "https://niseko-moiwa.jp/lift-pass/",
+      period: early ? "early" : spring ? "spring" : "regular",
+      dates: early ? "11/28–12/18" : spring ? "3/3–4/4" : "12/19–2/28",
+      day: early ? 10400 : spring ? 8400 : 13000,
+      notes: [
+        `Moiwa only · ages 19–64 · no deposit · 4 consecutive hours ${hours}`,
+        `モイワ限定・19〜64歳・保証金なし・連続4時間 ${hours}`,
+      ],
+      online: [`Advance day ${web}`, `前売1日券 ${web}`],
+    };
+  }
   if (date < "2026-12-01" || date > "2027-05-05") return null;
   const reviewDue = date > "2027-03-14";
   switch (id) {
@@ -87,7 +134,10 @@ export function adultTickets(id: string, now: Date): Fare | null {
           };
     case "goryu":
     case "hakuba47": {
-      if (reviewDue) return null;
+      // The joint window rate runs from March 15 to season close.
+      // Review again before April, without claiming a closing date.
+      if (date > "2027-03-31") return null;
+      const spring = date >= "2027-03-15";
       const early = date <= "2026-12-15";
       const goryu = id === "goryu";
       return {
@@ -96,24 +146,31 @@ export function adultTickets(id: string, now: Date): Fare | null {
           ? "https://www.hakubagoryu.jp/ski/pricing/lift-tickets/"
           : "https://hakuba47.co.jp/ja/lift-tickets/",
         joint: goryu ? "hakuba47" : "goryu",
-        ...(early
-          ? { period: "early" as const, dates: "≤12/15", day: 9000 }
-          : {
-              period: "regular" as const,
-              dates: "12/16–3/14",
-              day: 10000,
-              excludingDeposit: 9500,
-              half: 8500,
-              online: [
-                "New ¥9,500 incl. deposit · existing IC reload ¥8,200",
-                "新規 ¥9,500（保証金込）・ICチャージ ¥8,200",
-              ] as [string, string],
-            }),
+        ...(spring
+          ? { period: "spring" as const, dates: "3/15–", day: 9000 }
+          : early
+            ? { period: "early" as const, dates: "≤12/15", day: 9000 }
+            : {
+                period: "regular" as const,
+                dates: "12/16–3/14",
+                day: 10000,
+                excludingDeposit: 9500,
+                half: 8500,
+                online:
+                  date >= "2027-03-10"
+                    ? undefined
+                    : ([
+                        "New ¥9,500 incl. deposit · existing IC reload ¥8,200",
+                        "新規 ¥9,500（保証金込）・ICチャージ ¥8,200",
+                      ] as [string, string]),
+              }),
         notes: [
           "Ages 23–64 · window day valid on purchase date",
           "23〜64歳・窓口1日券は購入当日のみ",
         ],
-        ...(goryu && !early && date < "2027-03-08" && { night: 6500 }),
+        ...(goryu &&
+          !early &&
+          !spring && { night: date < "2027-03-08" ? 6500 : 2500 }),
       };
     }
     case "happo-one": {

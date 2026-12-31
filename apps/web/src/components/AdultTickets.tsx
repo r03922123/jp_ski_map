@@ -33,6 +33,7 @@ export function AdultTickets({ id, now }: { id: string; now: Date }) {
   const label =
     period &&
     {
+      peak: ["Peak", "繁忙期"],
       early: ["Early season", "初滑り"],
       regular: ["Regular", "通常期"],
       spring: ["Spring", "春スキー"],
@@ -71,9 +72,13 @@ export function AdultTickets({ id, now }: { id: string; now: Date }) {
             {ja ? "ナイター" : "Night"} · {yen(night)} ·{" "}
             {fare.nightSource
               ? "12/29–2/28"
-              : ja
-                ? "とおみ・いいもり 18:00–21:30"
-                : "Toomi & Iimori 18:00–21:30"}
+              : night === 2500
+                ? ja
+                  ? "3/8〜春ナイター"
+                  : "Spring from 3/8"
+                : ja
+                  ? "とおみ・いいもり 18:00–21:30"
+                  : "Toomi & Iimori 18:00–21:30"}
             <br />
             {ja ? "当日の営業は要確認" : "Check operation on the day"}
           </div>
