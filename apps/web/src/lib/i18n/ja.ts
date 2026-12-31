@@ -994,4 +994,47 @@ export const ja: Messages = {
   webMcpBrowserTools: (n: number) => `ブラウザ WebMCP ツール（${n}件）`,
   webMcpBadgeReadOnly: "読み取り専用",
   webMcpBadgeMapControl: "地図操作 · 元に戻せる",
+
+  // Guided Chrome WebMCP Tour
+  webMcpTourOpen: "ガイドツアー · 4ステップ",
+  webMcpTourClose: "ツアーを閉じる",
+  webMcpTourLabel: "Chrome WebMCP ガイドツアー",
+  webMcpTourAgentLabel: "利用する Chrome アシスタントを選択",
+  webMcpTourAgentGemini: "Chrome の Gemini",
+  webMcpTourAgentChatGpt: "ChatGPT 拡張機能",
+  webMcpTourStepCounter: (step: number, total: number) =>
+    `ステップ ${step} / ${total}`,
+  webMcpTourPrev: "戻る",
+  webMcpTourNext: "次へ",
+  webMcpTourDone: "ライブ地図を開く",
+  webMcpTourCopyPrompt: "プロンプトをコピー",
+  webMcpTourCopiedPrompt: "コピー済み",
+  webMcpTourStep1Title: "1. Chrome で白馬スキーマップを開く",
+  webMcpTourStep1Ready:
+    "このブラウザではすでに WebMCP が有効です。フラグ設定やサーバー URL の入力は不要です。",
+  webMcpTourStep1Flag:
+    "Chrome 149以降でこのサイトを開いてください（古いビルドでは chrome://flags/#enable-webmcp-testing を有効化）。",
+  webMcpTourStep2Title: "2. 「マイホテル」を端末内に保存（任意）",
+  webMcpTourStep2Desc:
+    "地図で宿泊先を検索して「マイホテルに設定」を押すと、AI アシスタントが get_map_context でローカル参照でき、サーバーへ個人情報を送信しません。",
+  webMcpTourStep2Saved: (name: string) => `保存済みマイホテル: ${name}`,
+  webMcpTourStep2None: "このブラウザにはまだマイホテルが未保存です",
+  webMcpTourStep3Title: "3. Chrome の AI アシスタントに質問する",
+  webMcpTourStep3Gemini:
+    "白馬スキーマップを開いたまま Chrome 右上の Gemini アイコンをクリックし、次の質問を貼り付けてください：",
+  webMcpTourStep3ChatGpt:
+    "白馬スキーマップを開いたまま ChatGPT Chrome 拡張機能のサイドパネル（サイトツール有効）を開き、次の質問を貼り付けてください：",
+  webMcpTourPrompt1Label: "新雪＋始発シャトル",
+  webMcpTourPrompt1:
+    "今日いちばん公式発表の新雪が多い白馬のスキー場はどこ？マイホテルから朝8時以降の最速シャトルを調べて地図に表示して。",
+  webMcpTourPrompt2Label: "ナイター絞り込み",
+  webMcpTourPrompt2:
+    "マイホテルからナイター営業がある白馬のスキー場を近い順に並べて、一番近いスキー場を地図で開いて。",
+  webMcpTourPrompt3Label: "3D 新雪レイヤー",
+  webMcpTourPrompt3:
+    "3Dテーブルに切り替えて新雪レイヤーを表示し、八方尾根を開いて。",
+  webMcpTourStep4Title: "4. 地図の連動を確認・いつでも「元に戻す」",
+  webMcpTourStep4Desc:
+    "AI がツールを実行すると地図下部に「エージェントの操作履歴」ピルが表示されます。タップして出典（公式発表かモデル予測か）や地図の変更差分を確認でき、ワンタップで元に戻せます。",
+  webMcpTourPreviewSummary: "八方尾根への最速シャトルを表示中",
 };

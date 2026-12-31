@@ -25,6 +25,7 @@ Unlike the remote `/mcp` server (`services/mcp/`), which answers headless chat c
 | `apps/web/src/lib/webmcp/use-webmcp.ts` | React hook registering all 8 tools once per `MapShell` mount via a ref bridge (no registry thrash on re-renders). |
 | `apps/web/src/components/AgentActivityHud.tsx` | Zero-footprint when idle; floating status pill + expandable Trace Drawer + one-click Undo whenever a browser agent calls a tool. |
 | `apps/web/src/components/WebMcpConnectSection.tsx` | Browser Agent status detector, Gemini/ChatGPT/Claude setup guide, 8-tool schema inspector, and live client-side tool tester on `apps/web/src/app/connect/page.tsx`. |
+| `apps/web/src/components/WebMcpTour.tsx` | Interactive 4-step guided web tour (Gemini in Chrome / ChatGPT extension switcher, live WebMCP & `My hotel` check, copyable prompts, and Agent Activity HUD preview). |
 
 ## Tools
 

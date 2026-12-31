@@ -902,6 +902,49 @@ export const en = {
   webMcpBrowserTools: (n: number) => `Browser WebMCP tools (${n})`,
   webMcpBadgeReadOnly: "Read-only",
   webMcpBadgeMapControl: "Live map · Undoable",
+
+  // Guided Chrome WebMCP Tour
+  webMcpTourOpen: "Guided tour · 4 steps",
+  webMcpTourClose: "Close guided tour",
+  webMcpTourLabel: "Chrome WebMCP guided tour",
+  webMcpTourAgentLabel: "Choose your Chrome assistant",
+  webMcpTourAgentGemini: "Gemini in Chrome",
+  webMcpTourAgentChatGpt: "ChatGPT extension",
+  webMcpTourStepCounter: (step: number, total: number) =>
+    `Step ${step} of ${total}`,
+  webMcpTourPrev: "Back",
+  webMcpTourNext: "Next step",
+  webMcpTourDone: "Open live map",
+  webMcpTourCopyPrompt: "Copy prompt",
+  webMcpTourCopiedPrompt: "Copied",
+  webMcpTourStep1Title: "1. Open Hakuba Ski Map in Chrome",
+  webMcpTourStep1Ready:
+    "WebMCP is already active in this browser — no flags or server URLs needed.",
+  webMcpTourStep1Flag:
+    "Open this site in Chrome 149+ (or enable chrome://flags/#enable-webmcp-testing if using an older build).",
+  webMcpTourStep2Title: "2. Save “My hotel” locally (optional)",
+  webMcpTourStep2Desc:
+    "Search your hotel on the map and tap “Set as My hotel”. Your browser assistant can read it locally via get_map_context without ever sending your hotel to a server.",
+  webMcpTourStep2Saved: (name: string) => `My hotel saved: ${name}`,
+  webMcpTourStep2None: "No My hotel saved in this browser yet",
+  webMcpTourStep3Title: "3. Ask your Chrome assistant",
+  webMcpTourStep3Gemini:
+    "Click the Gemini icon in Chrome’s top-right toolbar while on Hakuba Ski Map, then paste one of these prompts:",
+  webMcpTourStep3ChatGpt:
+    "Open the ChatGPT Chrome extension side panel (with Site tools enabled) while on Hakuba Ski Map, then paste one of these prompts:",
+  webMcpTourPrompt1Label: "Powder + earliest shuttle",
+  webMcpTourPrompt1:
+    "Which Hakuba resort has the most reported new snow today, and what is the earliest shuttle from my hotel after 8 am? Show it on the map.",
+  webMcpTourPrompt2Label: "Night skiing filter",
+  webMcpTourPrompt2:
+    "Rank Hakuba resorts with night skiing from my hotel and switch the map to show the closest one.",
+  webMcpTourPrompt3Label: "3D snow layer",
+  webMcpTourPrompt3:
+    "Switch to the 3D table with the new snow layer on and open Happo-One.",
+  webMcpTourStep4Title: "4. Watch the live map & Undo anytime",
+  webMcpTourStep4Desc:
+    "Every tool call appears in a floating Agent Activity pill at the bottom of the map. Tap it to inspect sources (official resort reports vs Open-Meteo model estimates), map diffs, or tap Undo to revert immediately.",
+  webMcpTourPreviewSummary: "Showing earliest shuttle to Happo-One",
 };
 
 export type Messages = typeof en;
