@@ -3,6 +3,8 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  "**Niseko United shows missing area reports as unknown.** A single open area can no longer make the entire resort appear fully open.":
+    "**ニセコ全山で情報のないエリアは「営業状況は不明」と表示します。** 1エリアだけが全面滑走可と報告しても、全山が全面滑走可とは表示しません。",
   '**Hakuba snow-surface chips are stricter and classify Japanese reports directly**: broad terms such as "Dry Snow" / 「乾雪」 and "Hard Pack" now show their exact reported words without a "Powder" chip, while verified Japanese terms such as 「粉雪」 and 「圧雪」 classify directly from the report text.':
     "**白馬の雪質ラベルをより正確にしました**: 「Dry Snow」「乾雪」「Hard Pack」のような幅の広い表現には「粉雪」のチップを付けず原文をそのまま表示し、「粉雪」「圧雪」など確認済みの日本語表現は原文から直接分類します。",
   "**Hourly wind, sky conditions and a \"Weather this hour\" forecast for resorts across Japan**: Open-Meteo now supplies summit wind speed, wind direction and sky weather codes for resorts not listed by Weathernews (and as fallback), and every resort's full report shows this hour's forecast weather separately from reported observations with its own source and time.":
