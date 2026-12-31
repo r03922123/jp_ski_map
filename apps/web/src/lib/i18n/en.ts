@@ -861,6 +861,47 @@ export const en = {
   changelogUnreleased: "Latest",
   changelogKinds: {} as Record<string, string>,
   pickEndpoint: "Pick an endpoint on the map",
+
+  // Browser Agent (WebMCP) & Activity HUD
+  agentHudLabel: "Browser AI agent activity",
+  agentTraceTitle: "Agent activity",
+  agentTraceSubtitle: (n: number) =>
+    `${n} tool ${n === 1 ? "call" : "calls"} in this tab · browser-only`,
+  agentUndo: "Undo",
+  agentClearTrace: "Clear agent trace",
+  agentRunning: "Running…",
+  agentWorking: (action: string) => `Working · ${action}…`,
+  agentStepsCount: (n: number) => `${n} ${n === 1 ? "step" : "steps"}`,
+  agentCopyMapLink: "Copy map link",
+  agentInspectPayload: "Inspect JSON",
+  agentHidePayload: "Hide JSON",
+  agentLocalPrivacyNote:
+    "Tools run in your browser tab with your own AI assistant. My hotel and saved places stay on this device.",
+  webMcpTitle: "Ask inside Chrome (WebMCP)",
+  webMcpSubtitle:
+    "Open Hakuba Ski Map in Chrome and ask your browser AI assistant directly. It can read your saved My hotel, check snow & shuttles, and update the live map with one-click Undo.",
+  webMcpReady: (api: string) => `Ready · ${api}`,
+  webMcpStandby: "Browser flag needed",
+  webMcpGeminiTitle: "Gemini in Chrome",
+  webMcpGeminiDesc:
+    "Open Hakuba Ski Map in Chrome and open the Gemini side panel. Ask for today's snow, shuttles from My hotel, or a resort view — Gemini discovers the page's WebMCP tools automatically.",
+  webMcpChatGptTitle: "ChatGPT Chrome extension",
+  webMcpChatGptDesc:
+    "With ChatGPT's Site tools (WebMCP) enabled in Chrome or the ChatGPT desktop app, ChatGPT can call Hakuba Ski Map's page tools and control the map in place.",
+  webMcpClaudeTitle: "Claude in Chrome & Claude chat",
+  webMcpClaudeDesc:
+    "Claude chat uses the remote /mcp connector below from any device; in Chrome, Claude in Chrome can read the map and open any shareable route link.",
+  webMcpFlagTitle: "Enable WebMCP in Chrome",
+  webMcpFlagDesc:
+    "This browser hasn't exposed document.modelContext yet. In Chrome 149+, enable the flag and relaunch:",
+  webMcpTryToolsTitle: "Test browser tools live",
+  webMcpPresetSnow: "Check Hakuba snow",
+  webMcpPresetSearch: "Search Hotel Hakuba",
+  webMcpPresetMap: "Build Happo bus link",
+  webMcpOpenResultOnMap: "Open on live map",
+  webMcpBrowserTools: (n: number) => `Browser WebMCP tools (${n})`,
+  webMcpBadgeReadOnly: "Read-only",
+  webMcpBadgeMapControl: "Live map · Undoable",
 };
 
 export type Messages = typeof en;

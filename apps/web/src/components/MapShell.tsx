@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AgentActivityHud } from "@/components/AgentActivityHud";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BusPanel } from "@/components/BusPanel";
 import { GoogleMapsLinks } from "@/components/GoogleMapsLinks";
@@ -104,12 +105,14 @@ import {
   useRoutes,
 } from "@/lib/use-routes";
 import {
+  originIdOf,
   pinPlace,
   selectedResortOf,
   type TripEvent,
   useTrip,
 } from "@/lib/use-trip";
 import { useViewUrl } from "@/lib/use-view-url";
+import { createMapShellController, useWebMcp } from "@/lib/webmcp";
 
 /** Whose forecast says what the sky does in the chosen hour: the valley's largest. */
 const SUN_RESORT = "happo-one";
@@ -1013,6 +1016,62 @@ export function MapShell() {
       in3D ? PANEL_MOVES_MS : 0,
     );
   };
+  const webMcpController = useMemo(
+    () => createMapShellController(() => webMcpHandlesRef.current),
+    [],
+  );
+  const webMcpHandlesRef = useRef<
+    Parameters<typeof createMapShellController>[0] extends () => infer H
+      ? H
+      : never
+  >(null as never);
+  webMcpHandlesRef.current = {
+    origin,
+    originName,
+    originId: originIdOf(trip),
+    mode,
+    selectedResortId,
+    japanResortId: japanOpen ?? japanArea,
+    destinationPoint: trip.point
+      ? {
+          coord: trip.point.coord,
+          name: trip.point.name,
+          id: trip.point.id ?? null,
+        }
+      : null,
+    rankOptions,
+    mapView,
+    pickedView,
+    area,
+    projection,
+    layers,
+    departAt,
+    freeOnly,
+    resorts: resorts.data ?? [],
+    edit,
+    setRankOptions,
+    setPickedView,
+    setArea,
+    setJapanArea,
+    setJapanOpen,
+    setProjection,
+    changeLayers,
+    setDepartAt,
+    setFreeOnly,
+    setFlyTo,
+    setExplorePlace,
+    setSavedOpen,
+    setRouteSetup,
+    setShowNight,
+    setFolded,
+    openResortCard: (id) => card.openResort(id, true),
+    openJapanCard: (id) => card.openJapan(id, true),
+    dropPin: (coord, name, id) => card.dropPin(coord, name, id),
+    closeCard: () => card.close(),
+    frameValley,
+  };
+  useWebMcp({ ...webMcpController, enabled: linkRead });
+
   const headerRoom = `${immersed ? 0 : tripHeaderHeight}px`;
   return (
     <main
@@ -1808,6 +1867,7 @@ export function MapShell() {
       <OfflineBanner />
       {card.view}
       <StampMoment />
+      <AgentActivityHud />
     </main>
   );
 }

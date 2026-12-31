@@ -953,4 +953,45 @@ export const ja: Messages = {
     Documentation: "ドキュメント",
   },
   pickEndpoint: "地図で地点を選ぶ",
+
+  // Browser Agent (WebMCP) & Activity HUD
+  agentHudLabel: "ブラウザAIエージェントの動作状況",
+  agentTraceTitle: "エージェントの操作履歴",
+  agentTraceSubtitle: (n: number) =>
+    `このタブで${n}件のツールを実行 · ブラウザ内完結`,
+  agentUndo: "元に戻す",
+  agentClearTrace: "履歴をクリア",
+  agentRunning: "実行中…",
+  agentWorking: (action: string) => `実行中 · ${action}…`,
+  agentStepsCount: (n: number) => `${n}ステップ`,
+  agentCopyMapLink: "地図リンクをコピー",
+  agentInspectPayload: "JSONを表示",
+  agentHidePayload: "JSONを隠す",
+  agentLocalPrivacyNote:
+    "ツールはご自身のAIアシスタントからこのタブ内で実行されます。「マイホテル」や保存地点は端末内に留まります。",
+  webMcpTitle: "Chrome内のAIでそのまま質問（WebMCP）",
+  webMcpSubtitle:
+    "Chromeで白馬スキーマップを開いたままブラウザAIに質問できます。保存済みのマイホテルを参照して積雪やシャトルを調べ、地図の操作もワンタップで元に戻せます。",
+  webMcpReady: (api: string) => `利用可能 · ${api}`,
+  webMcpStandby: "Chromeフラグが必要",
+  webMcpGeminiTitle: "Chrome の Gemini",
+  webMcpGeminiDesc:
+    "Chromeで白馬スキーマップを開いてGeminiサイドパネルを起動すると、ページのWebMCPツールを自動検出し、雪況検索から地図のルート表示まで連動します。",
+  webMcpChatGptTitle: "ChatGPT Chrome拡張機能",
+  webMcpChatGptDesc:
+    "Chrome拡張機能またはChatGPTデスクトップアプリのサイトツール（WebMCP）対応環境から、ページのツールを呼び出して地図を操作できます。",
+  webMcpClaudeTitle: "Claude in Chrome / Claudeチャット",
+  webMcpClaudeDesc:
+    "Claudeチャットからは下のリモート /mcp コネクタを全端末で利用できます。Claude in Chromeではページ表示と共有ルートリンクをそのまま活用できます。",
+  webMcpFlagTitle: "ChromeでWebMCPを有効にする",
+  webMcpFlagDesc:
+    "このブラウザではまだ document.modelContext が有効になっていません。Chrome 149以降で次のフラグを有効にして再起動してください：",
+  webMcpTryToolsTitle: "ブラウザツールを今すぐ試す",
+  webMcpPresetSnow: "白馬の積雪を確認",
+  webMcpPresetSearch: "ホテル白馬を検索",
+  webMcpPresetMap: "八方行きバスリンクを作成",
+  webMcpOpenResultOnMap: "地図で開く",
+  webMcpBrowserTools: (n: number) => `ブラウザ WebMCP ツール（${n}件）`,
+  webMcpBadgeReadOnly: "読み取り専用",
+  webMcpBadgeMapControl: "地図操作 · 元に戻せる",
 };
