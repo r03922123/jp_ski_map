@@ -44,3 +44,26 @@ it("states the identity and reload requirements in both languages", () => {
   expect(offer?.[0]).toMatch(/My Number.*xID.*eligible.*IC/);
   expect(offer?.[1]).toMatch(/マイナンバーカード.*xID.*対象.*IC/);
 });
+
+it("switches joint window and Goryu night fares at midnight JST", () => {
+  const before = new Date("2027-03-07T14:59:59Z");
+  expect(adultTickets("goryu", before)?.night).toBe(6500);
+  expect(adultTickets("goryu", new Date("2027-03-07T15:00:00Z"))?.night).toBe(
+    2500,
+  );
+  for (const id of ["goryu", "hakuba47"]) {
+    expect(adultTickets(id, new Date("2027-03-14T14:59:59Z"))?.day).toBe(10000);
+    const spring = adultTickets(id, new Date("2027-03-14T15:00:00Z"));
+    expect(spring).toMatchObject({
+      day: 9000,
+      deposit: 500,
+      period: "spring",
+      joint: id === "goryu" ? "hakuba47" : "goryu",
+    });
+    expect(spring?.online).toBeUndefined();
+    expect(spring?.night).toBeUndefined();
+    expect(at(id, "2027-05-06")).toBeNull();
+  }
+  for (const id of ["jigatake", "iwatake"])
+    expect(at(id, "2027-03-15")).toBeNull();
+});

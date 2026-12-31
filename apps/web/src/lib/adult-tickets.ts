@@ -87,7 +87,10 @@ export function adultTickets(id: string, now: Date): Fare | null {
           };
     case "goryu":
     case "hakuba47": {
-      if (reviewDue) return null;
+      // The joint window rate runs from March 15 to season close.
+      // Review again before April, without claiming a closing date.
+      if (date > "2027-03-31") return null;
+      const spring = date >= "2027-03-15";
       const early = date <= "2026-12-15";
       const goryu = id === "goryu";
       return {
@@ -96,24 +99,31 @@ export function adultTickets(id: string, now: Date): Fare | null {
           ? "https://www.hakubagoryu.jp/ski/pricing/lift-tickets/"
           : "https://hakuba47.co.jp/ja/lift-tickets/",
         joint: goryu ? "hakuba47" : "goryu",
-        ...(early
-          ? { period: "early" as const, dates: "≤12/15", day: 9000 }
-          : {
-              period: "regular" as const,
-              dates: "12/16–3/14",
-              day: 10000,
-              excludingDeposit: 9500,
-              half: 8500,
-              online: [
-                "New ¥9,500 incl. deposit · existing IC reload ¥8,200",
-                "新規 ¥9,500（保証金込）・ICチャージ ¥8,200",
-              ] as [string, string],
-            }),
+        ...(spring
+          ? { period: "spring" as const, dates: "3/15–", day: 9000 }
+          : early
+            ? { period: "early" as const, dates: "≤12/15", day: 9000 }
+            : {
+                period: "regular" as const,
+                dates: "12/16–3/14",
+                day: 10000,
+                excludingDeposit: 9500,
+                half: 8500,
+                online:
+                  date >= "2027-03-10"
+                    ? undefined
+                    : ([
+                        "New ¥9,500 incl. deposit · existing IC reload ¥8,200",
+                        "新規 ¥9,500（保証金込）・ICチャージ ¥8,200",
+                      ] as [string, string]),
+              }),
         notes: [
           "Ages 23–64 · window day valid on purchase date",
           "23〜64歳・窓口1日券は購入当日のみ",
         ],
-        ...(goryu && !early && date < "2027-03-08" && { night: 6500 }),
+        ...(goryu &&
+          !early &&
+          !spring && { night: date < "2027-03-08" ? 6500 : 2500 }),
       };
     }
     case "happo-one": {
