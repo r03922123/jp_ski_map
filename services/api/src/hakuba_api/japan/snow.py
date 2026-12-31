@@ -63,7 +63,7 @@ class SpotRow:
 
 class SpotSnow(ApiModel):
     spot_id: str
-    status: Status | None  # None: Weathernews says it doesn't know
+    status: Status | None  # None: unknown or missing area
     depth_cm: int | None  # None: not reported, never 0
 
 
@@ -155,18 +155,23 @@ def _read_list(slot: datetime) -> JapanSnow:
         rows = {row.id: row for row in parse_spot_list(r.json())}
     except (httpx.HTTPError, ValueError) as e:
         raise UpstreamError("weathernews", str(e)) from e
-    reports = [
-        ResortReport(
-            resort_id=resort.id,
-            spots=[
-                SpotSnow(spot_id=row.id, status=row.status, depth_cm=row.depth_cm)
-                for s in resort.spots
-                if (row := rows.get(s.id)) is not None
-            ],
-        )
-        for resort in load_japan_resorts()
-    ]
-    return JapanSnow(source=WEATHERNEWS_REPORT, as_of=slot, resorts=[r for r in reports if r.spots])
+    reports: list[ResortReport] = []
+    for resort in load_japan_resorts():
+        if not any(s.id in rows for s in resort.spots):
+            continue
+        # Keep gaps visible so one open area cannot stand in for the whole resort.
+        spots: list[SpotSnow] = []
+        for spot in resort.spots:
+            row = rows.get(spot.id)
+            spots.append(
+                SpotSnow(
+                    spot_id=spot.id,
+                    status=row.status if row else None,
+                    depth_cm=row.depth_cm if row else None,
+                )
+            )
+        reports.append(ResortReport(resort_id=resort.id, spots=spots))
+    return JapanSnow(source=WEATHERNEWS_REPORT, as_of=slot, resorts=reports)
 
 
 def reported(now: datetime) -> JapanSnow:

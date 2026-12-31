@@ -1282,3 +1282,9 @@ with the supplier before the dish goes on the public menu.
 - An existing connection is like a bookmark. A signed-out directory search showed what a new visitor can actually find.
 - Explore Hakuba keeps help near the map without covering a route. A visitor must open the guide to see the card.
 - Opening the tour loads the video on demand. A browser test watches for early downloads and checks the playback clock so a broken video cannot pass as a working button.
+
+## 2026-12-31 · tidy: Missing reports at Niseko United
+
+- Count the areas in the catalogue. Like taking attendance, three missing replies matter even if the only reply is positive.
+- Keep unknown status and depth as null. A missing row tells us neither that the area closed nor that it has zero snow.
+- Fill gaps when the API joins the feed to the catalogue. Every view gets the same evidence without extra requests. Resorts with no replies stay out of the response so they still show no report.
