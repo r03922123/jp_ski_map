@@ -2,6 +2,10 @@
 
 One entry per merged PR: the few "whys" worth remembering, in plain words. Newest on top.
 
+## 2026-12-31 · Hakuba spring fares
+
+Review the joint pass before the night change. Its day rate runs another week. Keep editorial reminders independent of the last supported display date.
+
 ## 2026-12-31 · tidy: Show only confirmed lift lines
 
 - **Keep the fraction on the label.** A score of 1/11 cannot tell us which line to light.

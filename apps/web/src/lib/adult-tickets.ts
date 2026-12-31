@@ -4,6 +4,7 @@ import { nowInHakuba } from "@/lib/depart-at";
 // ranking amount is recorded only when the catalogue documents it.
 export const checked = "2026-12-31";
 type Fare = {
+  reviewBy?: string;
   source: string;
   buy?: string;
   joint?: "goryu" | "hakuba47" | "cortina";
@@ -39,13 +40,14 @@ const norikura = "https://www.hakunori.com/ticket/?id=lift";
 export function adultTickets(id: string, now: Date): Fare | null {
   const date = nowInHakuba(now).slice(0, 10);
   if (date < "2026-12-01" || date > "2027-05-05") return null;
-  const reviewDue = date > "2027-03-14";
+  const undatedDisplayThrough = "2027-03-14";
   switch (id) {
     case "jigatake":
-      return reviewDue
+      return date > undatedDisplayThrough
         ? null
         : {
             source: "https://www.jiigatake.com/",
+            reviewBy: "2027-03-14",
             day: 5500,
             notes: [
               "Weekday rate ¥4,900 · check exclusions",
@@ -87,11 +89,12 @@ export function adultTickets(id: string, now: Date): Fare | null {
           };
     case "goryu":
     case "hakuba47": {
-      if (reviewDue) return null;
+      if (date > "2027-03-14") return null;
       const early = date <= "2026-12-15";
       const goryu = id === "goryu";
       return {
         ...joint,
+        reviewBy: "2027-03-07",
         source: goryu
           ? "https://www.hakubagoryu.jp/ski/pricing/lift-tickets/"
           : "https://hakuba47.co.jp/ja/lift-tickets/",
@@ -133,11 +136,12 @@ export function adultTickets(id: string, now: Date): Fare | null {
       };
     }
     case "iwatake":
-      return reviewDue
+      return date > undatedDisplayThrough
         ? null
         : {
             source:
               "https://iwatake-mountain-resort.com/2026/10/25/2026-2027%e6%97%a9%e5%89%b2%e3%83%aa%e3%83%95%e3%83%88%e5%88%b8%e3%80%80%e8%b2%a9%e5%a3%b2%e4%b8%ad%ef%bc%81",
+            reviewBy: "2027-03-14",
             day: 7500,
             deposit: 1000,
             buy: "https://ticket.nippon-ski.com/ja/iwatake-xid-1.html",
