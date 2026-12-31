@@ -1,16 +1,6 @@
-type Report = {
+export type Report = {
   at: string;
   rows: ReadonlyArray<readonly [string, "open" | "closed" | "partial"]>;
-};
-// Manual course table check (not the separately timed lift table).
-// East and North follow the matching lift corridors. White Ribbon is on the village side.
-export const iwatake: Report = {
-  at: "2026-12-31T07:40:00+09:00",
-  rows: [
-    ["a25a3073c745e03b0b5d57080387cb841f64a311", "open"],
-    ["afb14021b14d0edd4950e4d826c2dbd0315b1245", "open"],
-    ["f4638309de35ede07853f253055d3e5bd82dc0a5", "closed"],
-  ],
 };
 export function confirmed(ids: string[], report: Report, now: number) {
   const age = now - Date.parse(report.at);

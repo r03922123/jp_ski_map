@@ -1,15 +1,17 @@
 import { runColor, type SkiLineFeature } from "@/components/map/SkiLinesLayer";
-import { confirmed, iwatake } from "@/lib/course-report";
+import { confirmed, type Report } from "@/lib/course-report";
 import { useI18n } from "@/lib/i18n";
 import { type Band, bands, runGroups } from "@/lib/run-groups";
 import { trailMaps } from "@/lib/trail-maps";
 
 export function MappedRuns({
+  report,
   now,
   lines,
   selected,
   onPick,
 }: {
+  report?: Report | null;
   now: number;
   lines: SkiLineFeature[];
   selected?: Band;
@@ -19,9 +21,10 @@ export function MappedRuns({
   const groups = runGroups(lines);
   const total = Object.values(groups).flat().length;
   const pilot = lines[0]?.properties.resortId === "iwatake";
-  const live = pilot
-    ? confirmed(Object.values(groups).flat(), iwatake, now)
-    : null;
+  const live =
+    pilot && report
+      ? confirmed(Object.values(groups).flat(), report, now)
+      : null;
   if (!total)
     return (
       <p className="m-0 text-sm">
@@ -45,20 +48,23 @@ export function MappedRuns({
             : "Individual opening status unknown"}
         {pilot && (
           <a
-            className="inline-flex min-h-11 items-center underline"
+            className="ml-1 inline-flex min-h-11 items-center underline"
             href={trailMaps.iwatake}
             target="_blank"
             rel="noopener noreferrer"
           >
             {ja ? "公式コース状況" : "Official course status"}{" "}
-            {live && `${iwatake.at.slice(0, 16).replace("T", " ")} JST`} ↗
+            {live &&
+              report &&
+              `${report.at.slice(0, 16).replace("T", " ")} JST`}{" "}
+            ↗
           </a>
         )}
       </span>
       <div className="mt-1 flex flex-wrap gap-1">
         {bands.map(([band, d, en, jp]) => {
           const ids = groups[band];
-          const status = live && confirmed(ids, iwatake, now);
+          const status = live && report && confirmed(ids, report, now);
           const count = status?.open.length ?? 0;
           const unknown = status?.unknown ?? ids.length;
           return (

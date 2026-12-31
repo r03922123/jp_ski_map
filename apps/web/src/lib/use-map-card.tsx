@@ -27,7 +27,7 @@ import {
   type WeatherSnapshot,
 } from "@/lib/api";
 import { useBackToClose } from "@/lib/back-close";
-import { confirmed, iwatake } from "@/lib/course-report";
+import { confirmed, type Report } from "@/lib/course-report";
 import { frameOf, JAPAN_PREFIX } from "@/lib/japan";
 import type { CameraWishes } from "@/lib/map-camera";
 import { spotsOf } from "@/lib/region";
@@ -84,11 +84,13 @@ type Shown = { card: Picked; lines: SkiLineFeature[]; onMap: CardOnMap };
 export function shownCard(
   picked: Picked | null,
   {
+    report,
     now = 0,
     lines = [],
     japan,
     piloting,
   }: {
+    report?: Report | null;
     now?: number;
     lines?: SkiLineFeature[];
     /** the resorts outside the valley, once they have loaded */
@@ -117,7 +119,7 @@ export function shownCard(
     // a link may name a resort that isn't in the catalogue
     if (japan && !resort) return null;
     const own = lines.filter((f) => f.properties.resortId === picked.resortId);
-    const selected = selectedRuns(picked, own, now);
+    const selected = selectedRuns(picked, own, now, report);
     return {
       card: picked,
       lines: own,
@@ -168,7 +170,8 @@ export function shownCard(
             kind: "resort",
             id,
             frame,
-            ...(picked.kind === "resort" && selectedRuns(picked, own, now)),
+            ...(picked.kind === "resort" &&
+              selectedRuns(picked, own, now, report)),
           },
   };
 }
@@ -177,6 +180,7 @@ function selectedRuns(
   card: Extract<Picked, { kind: "japan" | "resort" }>,
   own: SkiLineFeature[],
   now: number,
+  report?: Report | null,
 ) {
   if (!card.band) return;
   const groups = runGroups(own);
@@ -184,7 +188,8 @@ function selectedRuns(
   const live =
     card.kind === "resort" &&
     card.resortId === "iwatake" &&
-    confirmed(Object.values(groups).flat(), iwatake, now);
+    report &&
+    confirmed(Object.values(groups).flat(), report, now);
   const runIds = live ? ids.filter((id) => live.open.includes(id)) : ids;
   if (!runIds.length) return;
   const matches = own.filter(
@@ -283,7 +288,19 @@ export function useMapCard({
   const now = useNow(
     picked?.kind === "resort" && picked.resortId === "iwatake" ? 15000 : null,
   ).getTime();
+  const { data: report } = useQuery<Report | null>({
+    queryKey: ["iwatake-courses"],
+    enabled: picked?.kind === "resort" && picked.resortId === "iwatake",
+    refetchInterval: 900000,
+    staleTime: 900000,
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch("/reports/iwatake");
+      return response.ok ? response.json() : null;
+    },
+  });
   const shown = shownCard(picked, {
+    report,
     now,
     lines:
       picked?.kind === "japan" ||
@@ -300,6 +317,7 @@ export function useMapCard({
     const mappedRuns =
       card.kind === "resort" || card.kind === "japan" ? (
         <MappedRuns
+          report={report}
           now={now}
           lines={lines}
           selected={card.band}

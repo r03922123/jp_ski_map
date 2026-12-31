@@ -2,7 +2,7 @@
 
 Nine of ten Hakuba operators confirm an adult day price for today.
 Iwatake reports three courses we can match with confidence, but this morning’s report has expired.
-No nationwide fare has approved evidence yet.
+Niseko United and Moiwa have separate verified fares.
 
 ## Hakuba · 2026–27
 
@@ -25,17 +25,20 @@ Goryu and Hakuba47 include a refundable 500 deposit. Both Japanese rate tables l
 
 ## Course report pilot
 
-Read the [Iwatake course table](https://iwatake-mountain-resort.com/course_lift/) separately from the lift table. On Dec 31 at 07:40 JST East and North were marked open and White Ribbon closed. Their mapped lengths were 361, 781 and 967 m versus published 330, 700 and 1,100 m. East and North follow the corresponding lift corridors. White Ribbon matches the village side. Leave the other 30 unknown, including the partially open Back Bowl. Never extend a report from lift hours.
+Read the [Iwatake course table](https://iwatake-mountain-resort.com/winter/course_lift) separately from the lift table. On Dec 31 at 07:40 JST East and North were marked open and White Ribbon closed. Their mapped lengths were 361, 781 and 967 m versus published 330, 700 and 1,100 m. East and North follow the corresponding lift corridors. White Ribbon matches the village side. Leave the other 30 unknown, including the partially open Back Bowl. Never extend a report from lift hours.
 
-For manual refresh, check the course timestamp, names, geometry and explicit marks. Update the timestamp and rows together in [the snapshot](../apps/web/src/lib/course-report.ts). Use a partial mark for restrictions and omit unmatched rows. The 90-minute limit follows the snow report warning threshold. Without a timely refresh the official link and mapped filters remain available. Kashimayari and Jigatake also have dated tables. Happo-One’s approved trail guide lacks a dated individual report.
+While the Iwatake card is open, query the read-only web route every 15 minutes. The shared cache lasts 15 minutes. The [parser](../apps/web/src/lib/iwatake.ts) matches exact names and area IDs. A change in the official markup needs a new fixture check. The 90-minute limit follows the snow report warning threshold. Without a timely report the official link and mapped filters remain available. Kashimayari and Jigatake also have dated tables. Happo-One’s approved trail guide lacks a dated individual report.
 
 ## Nationwide evidence inventory
 
-Classify every distinct [catalogue](../data/japan_resorts.json) ID with the jp prefix. A missing website means missing URL. All other entries need source approval. No approved fares have expired. No day, half-day, night, web or purchase coverage is verified. Start with [Niseko United](https://www.niseko.ne.jp/) and [Niseko Moiwa](https://niseko-moiwa.jp/) if approved. Keep area and combined passes separate.
+Of 488 distinct [catalogue](../data/japan_resorts.json) IDs, 2 have approved day prices, 1 a web discount and 1 a verified purchase destination. No separately priced half-day or night tickets were confirmed. No approved fares have expired. The table below counts the 486 outstanding entries.
+
+- [Niseko United](https://www.niseko.ne.jp/en/lift/) covers four areas. Its peak day costs 13,500. Early-season online sales are excluded. Stop quoting after April 4 because the last rate table lacks a clear period label.
+- [Moiwa](https://niseko-moiwa.jp/lift-pass/) covers one area. The regular day costs 13,000 or 11,700 online. March 1 and 2 have no stated period. The shop requested browser verification, so link only to the official rate page.
 
 | Prefecture | Approval needed | Missing URL |
 |---|---:|---:|
-| Hokkaido | 93 | 27 |
+| Hokkaido | 91 | 27 |
 | Aomori | 15 | 0 |
 | Iwate | 13 | 4 |
 | Miyagi | 10 | 0 |
@@ -67,4 +70,4 @@ Classify every distinct [catalogue](../data/japan_resorts.json) ID with the jp p
 | Ehime | 3 | 0 |
 | Saga | 0 | 1 |
 | Oita | 1 | 0 |
-| Total | 421 | 67 |
+| Total | 419 | 67 |
