@@ -50,3 +50,9 @@ it("uses only the dated course table and rejects changed or conflicting markup",
   expect(parseIwatake(html.replace("area8", "lift1"))).toBeNull();
   expect(parseIwatake(html.replace("◯", "×"))).toBeNull();
 });
+
+it("retains a fresh partial-only report without confirming any runs", () => {
+  expect(
+    confirmed(["x", "y"], { ...sample, rows: [["x", "partial"]] }, time),
+  ).toEqual({ open: [], unknown: 2 });
+});

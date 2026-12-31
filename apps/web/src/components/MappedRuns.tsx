@@ -89,7 +89,7 @@ export function MappedRuns({
             )
           );
         })}
-        {selected && (
+        {(selected || live) && (
           <button
             type="button"
             className="min-h-11 px-2 font-bold underline"

@@ -38,7 +38,10 @@ export function parseIwatake(html: string): Report | null {
         cells.at(-2)?.trim() === "<td>"
       )
         rows.push([course[2], "open"]);
-      else if (state.includes('class="course_state mid"'))
+      else if (
+        state.includes('class="course_state mid"') ||
+        state.includes('class="course_state ok">◯')
+      )
         rows.push([course[2], "partial"]);
     }
   }
