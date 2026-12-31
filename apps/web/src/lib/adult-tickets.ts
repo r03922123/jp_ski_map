@@ -142,8 +142,8 @@ export function adultTickets(id: string, now: Date): Fare | null {
             deposit: 1000,
             buy: "https://ticket.nippon-ski.com/ja/iwatake-xid-1.html",
             online: [
-              "Advance · My Number card ¥6,500 · other listed sites ¥6,800",
-              "前売 マイナ割 ¥6,500・他サイト ¥6,800",
+              "Advance · My Number card linked to xID ¥6,500 · other listed sites ¥6,800",
+              "前売 マイナ割（xID連携）¥6,500・他サイト ¥6,800",
             ],
           };
     case "tsugaike": {
@@ -156,8 +156,8 @@ export function adultTickets(id: string, now: Date): Fare | null {
         dates: early ? "≤12/11" : spring ? "3/23–5/5" : "12/12–3/22",
         half: early || spring ? undefined : 7800,
         online: [
-          "My Number card ¥7,000 · IC reload ¥6,800. Nagano ¥6,900 / ¥6,700.",
-          "マイナ割 ¥7,000・ICチャージ ¥6,800。長野県内 ¥6,900 / ¥6,700。",
+          "Link My Number card to xID · new / eligible used IC reload ¥7,000 / ¥6,800 · Nagano ¥6,900 / ¥6,700. Up to 3 per account per order.",
+          "マイナンバーカードとxIDの連携必須。新規 / 対象の使用済みICチャージ ¥7,000 / ¥6,800。長野県内 ¥6,900 / ¥6,700。1アカウント1会計3枚まで。",
         ],
       };
     }

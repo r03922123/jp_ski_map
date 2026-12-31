@@ -38,3 +38,9 @@ it("uses posted window amounts even when the operator includes the deposit", () 
   expect(at("kashimayari")?.day).toBe(6200);
   expect(at("kashimayari")?.deposit).toBe(1000);
 });
+
+it("states the identity and reload requirements in both languages", () => {
+  const offer = at("tsugaike")?.online;
+  expect(offer?.[0]).toMatch(/My Number.*xID.*eligible.*IC/);
+  expect(offer?.[1]).toMatch(/マイナンバーカード.*xID.*対象.*IC/);
+});
