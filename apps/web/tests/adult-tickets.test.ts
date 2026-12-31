@@ -62,7 +62,14 @@ it("switches joint window and Goryu night fares at midnight JST", () => {
     });
     expect(spring?.online).toBeUndefined();
     expect(spring?.night).toBeUndefined();
-    expect(at(id, "2027-05-06")).toBeNull();
+    expect(
+      adultTickets(id, new Date("2027-03-09T14:59:59Z"))?.online,
+    ).toBeDefined();
+    expect(
+      adultTickets(id, new Date("2027-03-09T15:00:00Z"))?.online,
+    ).toBeUndefined();
+    expect(adultTickets(id, new Date("2027-03-31T14:59:59Z"))?.day).toBe(9000);
+    expect(adultTickets(id, new Date("2027-03-31T15:00:00Z"))).toBeNull();
   }
   for (const id of ["jigatake", "iwatake"])
     expect(at(id, "2027-03-15")).toBeNull();
