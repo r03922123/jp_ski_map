@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { WebMcpTour } from "@/components/WebMcpTour";
 import { useI18n } from "@/lib/i18n";
 import { detectWebMcpSupport, type WebMcpSupport } from "@/lib/webmcp/protocol";
 import { createWebMcpTools } from "@/lib/webmcp/tools";
@@ -150,6 +151,7 @@ export function WebMcpConnectSection() {
       </div>
 
       <p className="mt-2 text-sm text-slate-700">{t.webMcpSubtitle}</p>
+      <WebMcpTour support={support} />
 
       <div className="mt-4 grid gap-2.5 text-xs">
         <div className="rounded-2xl bg-sky-50/70 p-3 text-slate-800">

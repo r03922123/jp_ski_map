@@ -248,6 +248,23 @@ test("/connect shows WebMCP Ready status, all 8 browser tools, and live tool stu
   );
   await expect(section).toContainText("Browser WebMCP tools (8)");
 
+  // Walk through the 4-step Chrome WebMCP guided tour
+  await section.locator("[data-webmcp-tour-toggle]").click();
+  const tour = section.locator("[data-webmcp-tour-panel]");
+  await expect(tour).toBeVisible();
+  await expect(tour).toContainText("Step 1 of 4");
+  await tour.getByRole("button", { name: "Next step" }).click();
+  await expect(tour).toContainText("Step 2 of 4");
+  await tour.getByRole("button", { name: "Next step" }).click();
+  await expect(tour).toContainText("Step 3 of 4");
+  await tour.getByRole("button", { name: "ChatGPT extension" }).click();
+  await expect(tour).toContainText("ChatGPT Chrome extension side panel");
+  await tour.getByRole("button", { name: "Next step" }).click();
+  await expect(tour).toContainText("Step 4 of 4");
+  await expect(
+    tour.getByRole("link", { name: "Open live map" }),
+  ).toHaveAttribute("href", "/");
+
   // Run the live deep-link builder preset with zero LLM cost
   await section.getByRole("button", { name: "Build Happo bus link" }).click();
   const output = page.locator("[data-webmcp-test-output]");
