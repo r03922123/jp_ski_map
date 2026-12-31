@@ -1,12 +1,16 @@
 import { runColor, type SkiLineFeature } from "@/components/map/SkiLinesLayer";
+import { confirmed, iwatake } from "@/lib/course-report";
 import { useI18n } from "@/lib/i18n";
 import { type Band, bands, runGroups } from "@/lib/run-groups";
+import { trailMaps } from "@/lib/trail-maps";
 
 export function MappedRuns({
+  now,
   lines,
   selected,
   onPick,
 }: {
+  now: number;
   lines: SkiLineFeature[];
   selected?: Band;
   onPick: (band?: Band) => void;
@@ -14,6 +18,10 @@ export function MappedRuns({
   const ja = useI18n().locale === "ja";
   const groups = runGroups(lines);
   const total = Object.values(groups).flat().length;
+  const pilot = lines[0]?.properties.resortId === "iwatake";
+  const live = pilot
+    ? confirmed(Object.values(groups).flat(), iwatake, now)
+    : null;
   if (!total)
     return (
       <p className="m-0 text-sm">
@@ -28,13 +36,35 @@ export function MappedRuns({
       <span>
         {" "}
         ·{" "}
-        {ja ? "コース別の営業状況は不明" : "Individual opening status unknown"}
+        {live
+          ? ja
+            ? "滑走可確認済み / 地図上"
+            : "Confirmed open / mapped"
+          : ja
+            ? "コース別の営業状況は不明"
+            : "Individual opening status unknown"}
+        {pilot && (
+          <a
+            className="inline-flex min-h-11 items-center underline"
+            href={trailMaps.iwatake}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {ja ? "公式コース状況" : "Official course status"}{" "}
+            {live && `${iwatake.at.slice(0, 16).replace("T", " ")} JST`} ↗
+          </a>
+        )}
       </span>
       <div className="mt-1 flex flex-wrap gap-1">
-        {bands.map(
-          ([band, d, en, jp]) =>
+        {bands.map(([band, d, en, jp]) => {
+          const ids = groups[band];
+          const status = live && confirmed(ids, iwatake, now);
+          const count = status?.open.length ?? 0;
+          const unknown = status?.unknown ?? ids.length;
+          return (
             groups[band].length > 0 && (
               <button
+                disabled={!!live && !count}
                 key={band}
                 type="button"
                 aria-pressed={selected === band}
@@ -45,10 +75,14 @@ export function MappedRuns({
                   className="size-3 rounded-full"
                   style={{ backgroundColor: runColor(d) }}
                 />
-                {ja ? jp : en} {groups[band].length}
+                {ja ? jp : en}{" "}
+                {live
+                  ? `${count}/${ids.length} · ${ja ? "不明" : "unknown"} ${unknown}`
+                  : ids.length}
               </button>
-            ),
-        )}
+            )
+          );
+        })}
         {selected && (
           <button
             type="button"
