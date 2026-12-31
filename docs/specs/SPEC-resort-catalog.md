@@ -74,3 +74,5 @@ How ADR-0003 applies in five cases (settled 2026-11-06). Rules 1–3 settle case
 Keep the ADR-0003 ranking field unchanged. Show the operator’s posted adult day amount, deposit terms, joint coverage, verified time limits, half-day and night options, web conditions, source, date and purchase destination. A ticket is no evidence of live operation. Select the current period in Japan. Keep unsupported and expired offers unknown.
 
 The manual snapshot in `apps/web/src/lib/adult-tickets.ts` covers nine Hakuba resorts. Recheck Jigatake and Iwatake by March 14 because their pages lack closing dates. Jigatake’s former price path returned 404, so use the approved resort homepage. Cortina is under maintenance. Norikura’s advance shop had no products. The nationwide catalogue has no approved adult fares.
+
+See the [seasonal evidence audit](../resort-evidence.md) for the joint spring window price, earlier night transition, manual trail report pilot and nationwide coverage.

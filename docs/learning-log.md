@@ -1300,3 +1300,9 @@ with the supplier before the dish goes on the public menu.
 - Count a trail ID once, like a road crossing several map tiles. Keep every segment when fitting the view or the trail may be cut off.
 - A resort can be open with some trails closed. The map shows difficulty and leaves individual opening status unknown until there is a dated report for each run.
 - Store the filter on the open card. Changing resorts drops it automatically, so the previous mountain’s selection cannot hide the new one.
+
+## 2026-12-31 · tidy: Course evidence and spring fares
+
+- A review cutoff works like a calendar reminder. Separate it from the operator’s dates so a reminder cannot erase a published spring rate.
+- The course and lift tables have independent clocks. A later lift update cannot renew an old trail report.
+- A shop can load successfully with no products. Verify the actual offer before linking to checkout.
