@@ -6,6 +6,7 @@ import { GoogleMapsLinks } from "@/components/GoogleMapsLinks";
 import { HotelButton } from "@/components/HotelButton";
 import { JapanResortCard, type NoTable } from "@/components/JapanResortCard";
 import { LiveCamCard } from "@/components/LiveCamCard";
+import { MappedRuns } from "@/components/MappedRuns";
 import { type BusStopPick, lineColors } from "@/components/map/BusLinesLayer";
 import type { SkiLine, SkiLineFeature } from "@/components/map/SkiLinesLayer";
 import { ResortCard } from "@/components/ResortCard";
@@ -30,6 +31,7 @@ import { frameOf, JAPAN_PREFIX } from "@/lib/japan";
 import type { CameraWishes } from "@/lib/map-camera";
 import { spotsOf } from "@/lib/region";
 import { routeBounds } from "@/lib/route-geo";
+import { type Band, runGroups } from "@/lib/run-groups";
 import type { PlaceInput } from "@/lib/saved-places";
 import { resortSummary } from "@/lib/ski-stats";
 import type { ResortSnow } from "@/lib/snow-contract";
@@ -49,9 +51,9 @@ export type Picked =
   // several runs or lifts under one tap (SPEC-ski-runs v1.6)
   | { kind: "lines"; lines: SkiLine[] }
   // fromCard: opened from the run or lift card's resort name, which unmounts with it
-  | { kind: "resort"; resortId: string; fromCard: boolean }
+  | { kind: "resort"; band?: Band; resortId: string; fromCard: boolean }
   // one outside Hakuba Valley (SPEC-japan-resorts)
-  | { kind: "japan"; resortId: string; fromCard: boolean }
+  | { kind: "japan"; band?: Band; resortId: string; fromCard: boolean }
   | { kind: "cam"; resortId: string }
   // a stop on the bus layer (SPEC-bus-schedules v1.5)
   | { kind: "busStop"; stop: BusStopPick };
@@ -65,8 +67,8 @@ export type CardOnMap =
   | { kind: "pin"; at: Coord }
   | { kind: "line"; id: string; ring: Coord | null; frame: SkiFrame | null }
   | { kind: "lines"; frame: null }
-  | { kind: "resort"; id: string; frame: SkiFrame | null }
-  | { kind: "japan"; id: string; frame: SkiFrame | null };
+  | { kind: "resort"; runIds?: string[]; id: string; frame: SkiFrame | null }
+  | { kind: "japan"; runIds?: string[]; id: string; frame: SkiFrame | null };
 
 type SkiFrame = NonNullable<CameraWishes["ski"]>;
 
@@ -110,9 +112,11 @@ export function shownCard(
     const resort = japan?.find((r) => r.id === picked.resortId);
     // a link may name a resort that isn't in the catalogue
     if (japan && !resort) return null;
+    const own = lines.filter((f) => f.properties.resortId === picked.resortId);
+    const selected = selectedRuns(picked, own);
     return {
       card: picked,
-      lines: [],
+      lines: own,
       onMap: {
         kind: "japan",
         id: picked.resortId,
@@ -124,6 +128,7 @@ export function shownCard(
               north: true,
             }
           : null,
+        ...selected,
       },
     };
   }
@@ -155,7 +160,38 @@ export function shownCard(
     onMap:
       picked.kind === "line"
         ? { kind: "line", id, ring: picked.ring, frame }
-        : { kind: "resort", id, frame },
+        : {
+            kind: "resort",
+            id,
+            frame,
+            ...(picked.kind === "resort" && selectedRuns(picked, own)),
+          },
+  };
+}
+
+function selectedRuns(
+  card: Extract<Picked, { kind: "japan" | "resort" }>,
+  own: SkiLineFeature[],
+) {
+  if (!card.band) return;
+  const runIds = runGroups(own)[card.band];
+  if (!runIds.length) return;
+  const matches = own.filter(
+    (f) => f.properties.kind === "run" && runIds.includes(f.properties.id),
+  );
+  return {
+    runIds,
+    frame: {
+      key: [card.kind, card.resortId, card.band].join(":"),
+      bounds: routeBounds(
+        matches.flatMap((f) =>
+          f.geometry.type === "LineString"
+            ? f.geometry.coordinates
+            : f.geometry.coordinates[0],
+        ),
+      ),
+      spots: matches.flatMap(spotsOf),
+    },
   };
 }
 
@@ -172,6 +208,7 @@ const asPlace = (resort: Resort): PlaceInput => ({
  * and the card to render. A pin card's buttons edit the trip, so the caller draws it.
  */
 export function useMapCard({
+  mode,
   resorts,
   weather,
   snowByResort,
@@ -183,6 +220,7 @@ export function useMapCard({
   onJapanTable,
   whyNoTable,
 }: {
+  mode: string;
   resorts: Resort[] | undefined;
   weather?: WeatherSnapshot | null;
   snowByResort?: Map<string, ResortSnow>;
@@ -203,6 +241,12 @@ export function useMapCard({
   const japanResort = (id: string) => japan.resorts?.find((r) => r.id === id);
   const isJapan = (id: string) => japanResort(id) !== undefined;
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [previousMode, setPreviousMode] = useState(mode);
+  if (previousMode !== mode) {
+    setPreviousMode(mode);
+    if ((picked?.kind === "resort" || picked?.kind === "japan") && picked.band)
+      setPicked({ ...picked, band: undefined });
+  }
   // the resort page: half the screen, or all of it (Back returns to the half)
   const [full, setFull] = useState(false);
   const onResort = picked?.kind === "resort";
@@ -226,7 +270,8 @@ export function useMapCard({
   });
   const shown = shownCard(picked, {
     lines:
-      picked?.kind === "line" && isJapan(picked.line.resortId)
+      picked?.kind === "japan" ||
+      (picked?.kind === "line" && isJapan(picked.line.resortId))
         ? japan.lines
         : skiLines.data?.features,
     japan: japan.resorts,
@@ -236,6 +281,17 @@ export function useMapCard({
   const resortOf = (id: string) => resorts?.find((r) => r.id === id);
 
   function view({ card, lines }: Shown): ReactNode {
+    const mappedRuns =
+      card.kind === "resort" || card.kind === "japan" ? (
+        <MappedRuns
+          lines={lines}
+          selected={card.band}
+          onPick={(band) => {
+            setPicked({ ...card, band });
+            setFull(false);
+          }}
+        />
+      ) : null;
     switch (card.kind) {
       case "pin":
         return pinCard(card.pin, close);
@@ -314,6 +370,7 @@ export function useMapCard({
               profile={profiles.data?.find((p) => p.resortId === resort.id)}
               skiDays={skiDays.data?.find((d) => d.resortId === resort.id)}
               loading={profiles.isLoading || skiDays.isLoading}
+              mappedRuns={mappedRuns}
               full={full}
               onFullChange={setFull}
               hotel={<HotelButton place={asPlace(resort)} />}
@@ -358,6 +415,7 @@ export function useMapCard({
               snowFailed={japan.snow.isError && !japan.snow.data}
               onTable={onJapanTable}
               noTable={whyNoTable(resort.id)}
+              mappedRuns={mappedRuns}
               full={full}
               onFullChange={setFull}
               save={

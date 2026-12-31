@@ -241,7 +241,18 @@ vi.mock("@/lib/api", async (importOriginal) => {
     },
     japanLinesQuery: (code: string) => ({
       queryKey: ["japan-lines", code],
-      queryFn: async () => ({ features: [] }),
+      queryFn: async () => ({
+        features: [
+          {
+            ...skylineRun,
+            properties: {
+              ...skylineRun.properties,
+              resortId: niseko.id,
+              difficulty: "easy",
+            },
+          },
+        ],
+      }),
     }),
     japanForecastQuery: (id: string) => ({
       queryKey: ["japan-forecast", id],
@@ -2068,6 +2079,19 @@ describe("MapShell, the resorts outside the valley (SPEC-japan-resorts)", () => 
     await waitFor(() => expect(map().japan?.dots).toHaveLength(2));
     expect(onMap()).toBeNull();
     expect(query().get("jp")).toBeNull();
+  });
+
+  it("frames a difficulty on loaded nationwide terrain and resets on leaving 3D", async () => {
+    renderShell("?view=table&jp=niseko-united");
+    await waitFor(() => expect(map().elsewhere?.id).toBe(niseko.id));
+    fireEvent.click(await screen.findByRole("button", { name: "Green 1" }));
+    expect(onMap()).toMatchObject({
+      frame: { key: "japan:niseko-united:green" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Flat map" }));
+    expect(
+      await screen.findByRole("button", { name: "Green 1" }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
 
   it("its card puts it on the 3D table, and the way back is the flat map", async () => {

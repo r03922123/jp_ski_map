@@ -49,6 +49,7 @@ export function JapanResortCard({
   onClose,
   onTable,
   noTable = null,
+  mappedRuns,
   save,
   full = false,
   onFullChange,
@@ -62,6 +63,7 @@ export function JapanResortCard({
   /** shows the resort on the 3D table; absent while it is there */
   onTable?: () => void;
   noTable?: NoTable | null;
+  mappedRuns?: ReactNode;
   save?: ReactNode;
   /** the whole report, as on a Hakuba resort's page, or its half */
   full?: boolean;
@@ -243,6 +245,7 @@ export function JapanResortCard({
               </button>
             )}
           </div>
+          {mappedRuns}
           {full && slope && (
             <SlopeNotes snow={record} slope={slope} weather={weather} />
           )}

@@ -558,6 +558,8 @@ function OneMap({
   // A dropped pin's card must not open under the trip card on top or the sheet (v1.9).
   // Google eases the camera to a dropped pin (BC-A1); ours centres it in the clear part
   // of the map, once per pin.
+  const runIds =
+    card?.kind === "resort" || card?.kind === "japan" ? card.runIds : undefined;
   const pin = card?.kind === "pin" ? card.at : null;
 
   // Follow camera. Keyed on its values: usePilot hands over a new object every render,
@@ -588,7 +590,7 @@ function OneMap({
     // the region stays framed while its resort's card is open and after; a run's card in it
     // frames the run, and a dropped pin is centred, until they close
     ski:
-      region && card?.kind !== "line" && card?.kind !== "pin"
+      region && !runIds && card?.kind !== "line" && card?.kind !== "pin"
         ? {
             // framed again when a card comes or goes, which changes the clear part
             key: `region:${region.resortId}/${region.spots.length}/${card !== null}/${mapWidth}/${table}`,
@@ -886,7 +888,8 @@ function OneMap({
         {/* these go under the lodging pins, which must be on the map first */}
         {pinsReady && (
           <SkiLinesLayer
-            visible={showSkiLines && !elsewhere}
+            runIds={card?.kind === "resort" ? runIds : undefined}
+            visible={(showSkiLines || !!runIds) && !elsewhere}
             selectedId={card?.kind === "line" ? card.id : null}
             selectedResortId={
               card?.kind === "resort" && !(table && region) ? card.id : null
@@ -901,7 +904,8 @@ function OneMap({
           <>
             <SkiLinesLayer
               japan={japan.lines}
-              visible={showSkiLines}
+              runIds={card?.kind === "japan" ? runIds : undefined}
+              visible={showSkiLines || !!runIds}
               selectedId={card?.kind === "line" ? card.id : null}
               selectedResortId={card?.kind === "japan" ? card.id : null}
             />
@@ -938,7 +942,8 @@ function OneMap({
         {elsewhere && pinsReady && (
           <SkiLinesLayer
             japan={elsewhere.lines}
-            visible={showSkiLines}
+            runIds={card?.kind === "japan" ? runIds : undefined}
+            visible={showSkiLines || !!runIds}
             selectedId={card?.kind === "line" ? card.id : null}
             regionId={elsewhere.id}
           />

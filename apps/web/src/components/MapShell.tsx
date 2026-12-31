@@ -554,6 +554,7 @@ export function MapShell() {
     setFolded(planning);
   };
   const card = useMapCard({
+    mode: `${mapView}/${in3D}`,
     japan,
     resorts: resorts.data,
     weather: weatherShown,
@@ -1586,7 +1587,9 @@ export function MapShell() {
         placingStop={placingStop || mapEndpoint !== null}
         // its block is framed once it is there, not the bare ground before it
         card={
-          card.onMap?.kind === "japan" && in3D
+          card.onMap?.kind === "japan" &&
+          in3D &&
+          (!card.onMap.runIds || japanTable?.id !== card.onMap.id)
             ? { ...card.onMap, frame: null }
             : card.onMap
         }
