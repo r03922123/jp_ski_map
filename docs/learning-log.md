@@ -1283,6 +1283,12 @@ with the supplier before the dish goes on the public menu.
 - Explore Hakuba keeps help near the map without covering a route. A visitor must open the guide to see the card.
 - Opening the tour loads the video on demand. A browser test watches for early downloads and checks the playback clock so a broken video cannot pass as a working button.
 
+## 2026-12-31 · tidy: Adult lift ticket prices
+
+- Keep the checkout amount and the ranking amount separate. A refundable deposit is like a locker coin. You need it at the counter and get it back later.
+- Use Japan’s calendar for each fare. A traveller’s phone can still show yesterday when the price changes at the resort.
+- A shared ticket says where you can ski. It does not prove what the other resort sells. Norikura names Cortina on its pass while Cortina’s own price remains unknown.
+
 ## 2026-12-31 · tidy: Missing reports at Niseko United
 
 - Count the areas in the catalogue. Like taking attendance, three missing replies matter even if the only reply is positive.

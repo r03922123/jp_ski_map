@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { CornerUpRight, Video } from "lucide-react";
 import type { ReactNode } from "react";
+import { AdultTickets } from "@/components/AdultTickets";
 import { ConditionChip } from "@/components/ConditionChip";
 import type { SlopePin } from "@/components/ElevationProfile";
 import { ForecastProfile } from "@/components/ForecastProfile";
@@ -274,6 +275,7 @@ export function ResortCard({
           {full && slope && (
             <SlopeNotes snow={snow} slope={slope} weather={weather} />
           )}
+          {resortId && <AdultTickets id={resortId} now={now} />}
         </div>
         {full && (
           <>

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { MountainSnow, Scroll } from "lucide-react";
 import type { ReactNode } from "react";
+import { AdultTickets } from "@/components/AdultTickets";
 import { ForecastProfile } from "@/components/ForecastProfile";
 import { HeroStat } from "@/components/HeroStat";
 import { MapCard } from "@/components/MapCard";
@@ -246,6 +247,7 @@ export function JapanResortCard({
           {full && slope && (
             <SlopeNotes snow={record} slope={slope} weather={weather} />
           )}
+          <AdultTickets id={`jp:${resort.id}`} now={now} />
         </div>
         {hasTerrain(resort) ? (
           <p className="m-0 flex flex-wrap gap-2">

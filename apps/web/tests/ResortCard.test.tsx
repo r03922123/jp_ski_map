@@ -505,3 +505,29 @@ describe("ResortCard", () => {
     expect(onFullChange).toHaveBeenCalledWith(true);
   });
 });
+
+it("shows current adult tickets with evidence and a separate purchase destination", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-31T08:00:00+09:00"));
+    render(
+      <ResortCard
+        {...props}
+        resortId="happo-one"
+        summary={summary}
+        failed={false}
+      />,
+    );
+    expect(screen.getByText(/Adult day.*9,800/)).toBeInTheDocument();
+    expect(screen.getByText(/Official rates/).closest("a")).toHaveAttribute(
+      "href",
+      "https://www.happo-one.jp/ticket/",
+    );
+    expect(screen.getByText(/Buy tickets/).closest("a")).toHaveAttribute(
+      "href",
+      "https://www.happo-one.jp/ticket/onlineticket",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
