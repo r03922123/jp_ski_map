@@ -79,7 +79,9 @@ def test_one_request_serves_the_country_for_the_half_hour() -> None:
                 "resortId": "niseko-united",
                 "spots": [
                     {"spotId": "31603", "status": "mostly_open", "depthCm": 150},
+                    {"spotId": "31604", "status": None, "depthCm": None},
                     {"spotId": "31605", "status": "open", "depthCm": 270},
+                    {"spotId": "31618", "status": None, "depthCm": None},
                 ],
             }
         ],
