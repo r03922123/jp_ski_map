@@ -140,3 +140,9 @@ The link is `?view=table&jp=<id>`.
 
 - Ask first: trips or buses outside Hakuba, another snow source, a refresh on a schedule.
 - Never: add these resorts to `data/resorts.json`, or copy Weathernews' texts.
+
+### Fare evidence review, 2026-12-31
+
+[All 488 distinct IDs by prefecture](../resort-fare-review.csv) have no approved fare source. 421 need source approval and 67 lack a URL. No current rate or conflicting term can be assessed before source review. For each of adult day, half-day, night, online and purchase destinations there are 0 verified, 488 missing and 0 previously published records expired. No shop was tested. Reconcile this snapshot against the catalogue after a refresh.
+
+First manual review candidates pending approval, based on exact catalogue links, are [Niseko United](https://www.niseko.ne.jp/) for its combined pass and [Shiga Kogen](https://www.shigakogen.gr.jp/) for 13 entries sharing a website. Confirm the named areas and ticket scope individually. A combined pass does not establish an area rate. Limit the first batch to five IDs.

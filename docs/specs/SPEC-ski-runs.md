@@ -265,3 +265,9 @@ map is a Produced Work (ODbL §4.5.b), so the map needs the credit only.
 ### Resort card difficulty filters (2026-12-31)
 
 Both card families count distinct mapped run IDs within the resort, including areas. Keep official counts and reported resort status separate. Without dated individual reports, mark run status unknown. Select a difficulty to frame its geometry and dim other trails. Reset with Show all runs, closing, switching resort or changing map mode.
+
+### Individual report evidence review, 2026-12-31
+
+No pilot qualified. The [Happo-One operator homepage](https://www.happo-one.jp/en/) was inaccessible through the review proxy. Request manual review of that single starting page to locate a dated course bulletin and map. The approved lift and snow feeds cannot establish individual course status. No permitted course refresh method, validity schedule or dated course states were verified. No crawling was enabled.
+
+Zero mapped IDs matched and zero fresh reports accepted. All 217 Hakuba and 4,468 other mapped runs retain unknown opening status. Before matching, obtain the operator map, stable course identifiers and dated open and closed examples. Record splits, shared segments, unnamed trails and ambiguous matches separately. Keep the mapped controls until evidence qualifies.
