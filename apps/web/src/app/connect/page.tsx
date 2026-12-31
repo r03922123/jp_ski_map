@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ClaudeHint } from "@/components/ClaudeHint";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { WebMcpConnectSection } from "@/components/WebMcpConnectSection";
 import { useI18n } from "@/lib/i18n";
 
 type RegisteredTool = {
@@ -90,6 +91,7 @@ export default function ConnectPage() {
         <div className="mt-5">
           <ClaudeHint />
         </div>
+        <WebMcpConnectSection />
         <section className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
           <h2 className="font-bold">{t.connectManualSetup}</h2>
           <p className="mt-2 text-sm text-slate-700">{t.connectManualDesc}</p>

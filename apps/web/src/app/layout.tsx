@@ -27,6 +27,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const webMcpOriginTrialToken =
+    process.env.NEXT_PUBLIC_WEBMCP_ORIGIN_TRIAL_TOKEN;
   return (
     // Browsers tag <html> before React hydrates (Chrome on iOS adds
     // __gcrremoteframetoken): ignore attribute differences on this element only.
@@ -36,6 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        {webMcpOriginTrialToken && (
+          <meta httpEquiv="origin-trial" content={webMcpOriginTrialToken} />
+        )}
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: our own constant; it has to run when no chunk does
           dangerouslySetInnerHTML={{ __html: BOOT_WATCHDOG }}
