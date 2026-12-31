@@ -122,12 +122,14 @@ const width = (at10: Width, at16: Width): ExpressionSpecification => [
  * line of a resort whose card is open (v1.4).
  */
 export function SkiLinesLayer({
+  runIds,
   visible = true,
   selectedId = null,
   selectedResortId = null,
   regionId = null,
   japan,
 }: {
+  runIds?: string[];
   visible?: boolean;
   selectedId?: string | null;
   selectedResortId?: string | null;
@@ -158,6 +160,16 @@ export function SkiLinesLayer({
             ]) as ExpressionSpecification,
       }
     : {};
+  const match: ExpressionSpecification | undefined = runIds
+    ? [
+        "all",
+        ["==", ["get", "kind"], "run"],
+        ["in", ["get", "id"], ["literal", runIds]],
+      ]
+    : undefined;
+  const runOpacity = match
+    ? { "line-opacity": ["case", match, 1, 0.16] as ExpressionSpecification }
+    : faded;
   // a black run on the dark table is told by its white edge
   const edge = (px: number, dark: number): Width =>
     regionId
@@ -181,9 +193,10 @@ export function SkiLinesLayer({
         beforeId={LODGING_LAYER}
         minzoom={MINZOOM}
         filter={
-          selectedResortId
+          match ??
+          (selectedResortId
             ? ["==", ["get", "resortId"], selectedResortId]
-            : ["==", ["get", "id"], selectedId ?? ""]
+            : ["==", ["get", "id"], selectedId ?? ""])
         }
         layout={{ visibility, "line-cap": "round", "line-join": "round" }}
         paint={{
@@ -202,7 +215,7 @@ export function SkiLinesLayer({
         paint={{
           "line-color": "#ffffff",
           "line-width": width(edge(2.5 * bold, 3.3 * bold), edge(8, 9.5)),
-          ...faded,
+          ...runOpacity,
         }}
       />
       <Layer
@@ -215,7 +228,7 @@ export function SkiLinesLayer({
         paint={{
           "line-color": RUN_COLOR_BY_DIFFICULTY,
           "line-width": width(1.5 * bold, 5),
-          ...faded,
+          ...runOpacity,
         }}
       />
       <Layer

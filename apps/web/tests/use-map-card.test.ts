@@ -186,3 +186,47 @@ describe("a resort outside the valley", () => {
     expect(shownCard(card, { japan: [], piloting: false })).toBeNull();
   });
 });
+
+import { runGroups } from "@/lib/run-groups";
+
+it("counts distinct mapped runs, keeping ungraded and freeride apart", () => {
+  const groups = runGroups([
+    skyline,
+    skyline,
+    lift,
+    area,
+    feature({ id: "x", difficulty: "extreme" }, [
+      [1, 2],
+      [2, 3],
+    ]),
+    feature({ id: "u", difficulty: null }, [
+      [1, 2],
+      [2, 3],
+    ]),
+  ]);
+  expect(groups.green).toEqual(["r1", "a1"]);
+  expect(groups.freeride).toEqual(["x"]);
+  expect(groups.unknown).toEqual(["u"]);
+  expect(runGroups([lift]).green).toEqual([]);
+});
+
+it("frames only matching geometry, including the polygon, on both maps", () => {
+  for (const kind of ["resort", "japan"] as const) {
+    const result = show({
+      kind,
+      resortId: "happo-one",
+      fromCard: false,
+      band: "green",
+    });
+    expect(result?.onMap).toMatchObject({
+      runIds: ["r1", "a1"],
+      frame: {
+        key: `${kind}:happo-one:green`,
+        bounds: [
+          [137.8, 36.7],
+          [137.82, 36.72],
+        ],
+      },
+    });
+  }
+});

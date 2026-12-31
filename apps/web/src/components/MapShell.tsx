@@ -554,6 +554,7 @@ export function MapShell() {
     setFolded(planning);
   };
   const card = useMapCard({
+    mode: `${mapView}/${in3D}`,
     japan,
     resorts: resorts.data,
     weather: weatherShown,

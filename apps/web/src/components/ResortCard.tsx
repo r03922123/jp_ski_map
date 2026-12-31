@@ -53,6 +53,7 @@ export function ResortCard({
   loading = false,
   full = false,
   onFullChange,
+  mappedRuns,
   save,
   hotel,
   mapsLinks,
@@ -80,6 +81,7 @@ export function ResortCard({
   loading?: boolean;
   full?: boolean;
   onFullChange?: (full: boolean) => void;
+  mappedRuns?: ReactNode;
   save?: ReactNode;
   /** My hotel, for someone who stays at the resort */
   hotel?: ReactNode;
@@ -271,6 +273,7 @@ export function ResortCard({
               {mapsLinks}
             </div>
           )}
+          {mappedRuns}
           {full && slope && (
             <SlopeNotes snow={snow} slope={slope} weather={weather} />
           )}

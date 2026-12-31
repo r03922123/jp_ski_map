@@ -261,3 +261,7 @@ map is a Produced Work (ODbL §4.5.b), so the map needs the credit only.
 
 - Whether the lodging pins (purple, hundreds at zoom 13–14) need thinning once runs share the map: check on the
   phone screenshot; if they hide the runs, that is its own task.
+
+### Resort card difficulty filters (2026-12-31)
+
+Both card families count distinct mapped run IDs within the resort, including areas. Keep official counts and reported resort status separate. Without dated individual reports, mark run status unknown. Select a difficulty to frame its geometry and dim other trails. Reset with Show all runs, closing, switching resort or changing map mode.
