@@ -68,3 +68,9 @@ How ADR-0003 applies in five cases (settled 2026-11-06). Rules 1–3 settle case
 - Which stats can be found reliably for the small resorts (Jigatake, Sanosaka)? Missing values are left `null`. The ranking module must handle `null`.
 - Do Hakuba47, Happo-One, Iwatake, Norikura and Cortina run night skiing in 2026–27? Their own pages still don't say (re-checked 2026-11-06), so `nightSkiing` stays `null` and the night-skiing filter leaves them out. Re-check in December ([follow-up 2](../ARCHITECTURE.md#follow-ups)).
 - What is Cortina's 2026–27 day-ticket price? What `dayTicketJpy` means is settled in [ADR-0003](../adr/0003-day-ticket-price.md), and the other 9 resorts have a value. Cortina's own site shows a maintenance page (checked 2026-11-06), so its `dayTicketJpy` stays `null`, and the web keeps the price sort hidden until it has one. Re-check in December.
+
+### Adult prices on resort cards (owner request, 2026-12-31)
+
+Keep the ADR-0003 ranking field unchanged. Show the operator’s posted adult day amount, deposit terms, joint coverage, verified time limits, half-day and night options, web conditions, source, date and purchase destination. A ticket is no evidence of live operation. Select the current period in Japan. Keep unsupported and expired offers unknown.
+
+The manual snapshot in `apps/web/src/lib/adult-tickets.ts` covers nine Hakuba resorts. Recheck Jigatake and Iwatake by March 14 because their pages lack closing dates. Jigatake’s former price path returned 404, so use the approved resort homepage. Cortina is under maintenance. Norikura’s advance shop had no products. The nationwide catalogue has no approved adult fares.
