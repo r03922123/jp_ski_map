@@ -74,3 +74,22 @@ How ADR-0003 applies in five cases (settled 2026-11-06). Rules 1–3 settle case
 Keep the ADR-0003 ranking field unchanged. Show the operator’s posted adult day amount, deposit terms, joint coverage, verified time limits, half-day and night options, web conditions, source, date and purchase destination. A ticket is no evidence of live operation. Select the current period in Japan. Keep unsupported and expired offers unknown.
 
 The manual snapshot in `apps/web/src/lib/adult-tickets.ts` covers nine Hakuba resorts. Recheck Jigatake and Iwatake by March 14 because their pages lack closing dates. Jigatake’s former price path returned 404, so use the approved resort homepage. Cortina is under maintenance. Norikura’s advance shop had no products. The nationwide catalogue has no approved adult fares.
+
+#### Spring review, 2026-12-31
+
+Reviewed 10 records for 2026–27 against the December 31 snapshot at 645ae6c5. The proxy refused all ten rate checks (CONNECT 403), so zero were independently reverified. Retain nine previously verified day prices and seven purchase destinations. Product availability remains unchecked. Unknown ages, sale dates, deposits and eligibility stay unknown. Dates below are inclusive JST use periods. Amounts are yen. Review dates are editorial deadlines. Changing one cannot extend any offer.
+
+| Operator and rate source | Adult window and coverage | Refundable deposit | Sale and online terms | Purchase | Gap and next review |
+|---|---|---|---|---|---|
+| [Cortina](https://www.hgp.co.jp/cortina/ski/) | Unknown | ? | ? | ? | Prior maintenance, retry Jan 1. Norikura cannot establish Cortina's own fare |
+| [Jigatake](https://www.jiigatake.com/) | 5500 standard, 4900 weekday subject to exclusions | ? | ? | ? | No end date or shop verified, review Mar 14 |
+| [Iwatake](https://iwatake-mountain-resort.com/2026/10/25/2026-2027%e6%97%a9%e5%89%b2%e3%83%aa%e3%83%95%e3%83%88%e5%88%b8%e3%80%80%e8%b2%a9%e5%a3%b2%e4%b8%ad%ef%bc%81) | 7500 standard from advance notice | +1000 | Advance 6500 with My Number and xID, 6800 elsewhere. Sale end unknown | [xID](https://ticket.nippon-ski.com/ja/iwatake-xid-1.html) | No closing date, review Mar 14 |
+| [Goryu](https://www.hakubagoryu.jp/ski/pricing/lift-tickets/) | 23–64 joint with 47, 9000 through Dec 15 then 10000 through Mar 14 | 500 included | Same-day window. Regular web 9500 new or 8200 reload | [Joint](https://goryu47.com/online-liftpass.html) | Review Mar 7 before night 6500 expires. Spring and conflicting web dates withheld |
+| [Hakuba47](https://hakuba47.co.jp/ja/lift-tickets/) | 23–64 joint with Goryu, same periods and amounts | 500 included | Same-day window. Same regular web terms | [Joint](https://goryu47.com/online-liftpass.html) | Review Mar 7 together, no inferred night ticket |
+| [Norikura](https://www.hakunori.com/ticket/?id=lift) | Dec 12–18 5500, Dec 19–Mar 14 joint with Cortina 6500 excluding Cortina nights, Mar 15–Apr 4 5500, Wakaguri only from Mar 22 | ? | ? | Previously empty | Retry Jan 1 |
+| [Kashimayari](https://www.kashimayari.net/snow/tickets/) | University age up, Dec 12–Mar 22 6200 | +1000 | Nagano 4700 with address photo ID | [Shop](https://www.asoview.com/channel/tickets/pRH8SJjLMr/) | Review by Mar 22 for later rates |
+| [Sanosaka](https://sanosaka.jp/lift/) | Dec 18–Mar 22 5700 | ? | Advance 5300 | [Shop](https://www.asoview.com/channel/tickets/fjihv71LY4/) | Review [night](https://sanosaka.jp/nightski/) 3800 by Feb 28 |
+| [Happo-One](https://www.happo-one.jp/ticket/) | 18–64 Dec 1–18 6400, Dec 19–Mar 22 9800, Mar 23–May 5 6400 | ? | IC reload 6200 or 9500 regular | [Shop](https://www.happo-one.jp/ticket/onlineticket) | Review spring by Mar 22 |
+| [Tsugaike](https://www.tsugaike.gr.jp/snow/price) | 8000 through Dec 11, Dec 12–Mar 22 9800, Mar 23–May 5 8000 | ? | My Number and xID, new/reload 7000/6800, Nagano 6900/6700, max three per account per order | [Shop](https://tsugaike.nippon-ski.com/ja/lift-ticket.html) | Review spring by Mar 22 |
+
+Stop showing Jigatake and Iwatake after March 14 unless new evidence supports a period. This is a conservative display limit. Goryu and Hakuba47 have a published regular end date. In both cases show unknown from March 15.
