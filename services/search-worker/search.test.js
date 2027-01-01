@@ -22,3 +22,15 @@ test("shipped vectors match the shipped ids", () => {
   assert.equal(bin.length, ids.length * 1024);
   assert.equal(new Set(ids).size, ids.length);
 });
+
+test("excludes all-zero place vectors even when minScore <= 0", () => {
+  const withZero = Int8Array.from([127, 0, 0, 0, 0, 127]);
+  assert.deepEqual(
+    search([2, 0], ["match", "zero", "ortho"], withZero, 5, 0).map((h) => h.id),
+    ["match", "ortho"],
+  );
+  assert.deepEqual(
+    search([2, 0], ["match", "zero", "ortho"], withZero, 5, -1).map((h) => h.id),
+    ["match", "ortho"],
+  );
+});

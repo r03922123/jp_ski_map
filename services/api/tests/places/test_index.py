@@ -317,3 +317,39 @@ def test_a_reading_never_counts_as_an_exact_name() -> None:
     entries_no_boost = [entries[1], entry("Norikura Lodge", "lodging", far)]
     assert names(rank(entries, "norikura", HAPPO, 5))[0] == "Hakuba Norikura Onsen Snow Resort"
     assert names(rank(entries_no_boost, "norikura lodge", HAPPO, 5))[0] == "Norikura Lodge"
+
+
+def test_rank_reflects_in_place_middle_entry_replacement() -> None:
+    entries = [
+        entry("Alpha Lodge", "lodging"),
+        entry("Old Middle Hotel", "lodging"),
+        entry("Omega Lodge", "lodging"),
+    ]
+    assert names(rank(entries, "Old Middle", HAPPO, 5)) == ["Old Middle Hotel"]
+
+    entries[1] = entry("New Middle Hotel", "lodging")
+    assert rank(entries, "Old Middle", HAPPO, 5) == []
+    assert names(rank(entries, "New Middle", HAPPO, 5)) == ["New Middle Hotel"]
+
+
+def test_rank_does_not_return_stale_data_across_freed_list_id_reuse() -> None:
+    first = entry("Alpha Lodge", "lodging")
+    last = entry("Omega Lodge", "lodging")
+    fresh = entry("Fresh Chalet", "lodging")
+    entries_a = [first, entry("Stale Chalet", "lodging"), last]
+    assert names(rank(entries_a, "Stale Chalet", HAPPO, 5)) == ["Stale Chalet"]
+
+    del entries_a
+    entries_b = [first, fresh, last]
+    assert rank(entries_b, "Stale Chalet", HAPPO, 5) == []
+    assert names(rank(entries_b, "Fresh Chalet", HAPPO, 5)) == ["Fresh Chalet"]
+
+
+def test_rank_reflects_in_place_alias_mutation() -> None:
+    hotel = entry("Powder Inn", "lodging", aliases=["Old Alias"])
+    entries = [hotel]
+    assert names(rank(entries, "Old Alias", HAPPO, 5)) == ["Powder Inn"]
+
+    hotel.aliases[0] = "New Alias"
+    assert rank(entries, "Old Alias", HAPPO, 5) == []
+    assert names(rank(entries, "New Alias", HAPPO, 5)) == ["Powder Inn"]
