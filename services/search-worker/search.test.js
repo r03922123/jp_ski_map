@@ -34,3 +34,16 @@ test("excludes all-zero place vectors even when minScore <= 0", () => {
     ["match", "ortho"],
   );
 });
+
+test("refilling an all-zero row in the same Int8Array makes it searchable", () => {
+  const buf = Int8Array.from([127, 0, 0, 0]);
+  assert.deepEqual(
+    search([1, 0], ["a", "b"], buf, 5, 0).map((h) => h.id),
+    ["a"],
+  );
+  buf[2] = 127;
+  assert.deepEqual(
+    search([1, 0], ["a", "b"], buf, 5, 0).map((h) => h.id),
+    ["a", "b"],
+  );
+});

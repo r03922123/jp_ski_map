@@ -6,6 +6,7 @@ function getInvNorms(rows, count, dim) {
   let cached = invNormCache.get(rows);
   if (cached && cached.dim === dim && cached.invNorms.length === count) return cached.invNorms;
   const invNorms = new Float64Array(count);
+  let hasZero = false;
   for (let i = 0, at = 0; i < count; i++, at += dim) {
     let sq = 0;
     let j = 0;
@@ -25,9 +26,14 @@ function getInvNorms(rows, count, dim) {
       const r = rows[at + j];
       sq += r * r;
     }
-    invNorms[i] = sq > 0 ? 1 / Math.sqrt(sq) : Number.NaN;
+    if (sq > 0) {
+      invNorms[i] = 1 / Math.sqrt(sq);
+    } else {
+      invNorms[i] = Number.NaN;
+      hasZero = true;
+    }
   }
-  invNormCache.set(rows, { dim, invNorms });
+  if (!hasZero) invNormCache.set(rows, { dim, invNorms });
   return invNorms;
 }
 
