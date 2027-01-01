@@ -102,6 +102,27 @@ def test_the_contract_is_served() -> None:
     assert (got["notCheckedAfterS"], got["unchangedAfterS"]) == (12 * 3600, 72 * 3600)
 
 
+def test_contract_caches_gzips_and_refreshes_when_cleared(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hakuba_api.main import _contract_json  # pyright: ignore[reportPrivateUsage]
+
+    contract.current_contract.cache_clear()
+    first = client.get("/api/contract", headers={"Accept-Encoding": "gzip"})
+    assert first.status_code == 200
+    assert first.headers["cache-control"] == "public, max-age=3600"
+    assert first.headers.get("content-encoding") == "gzip"
+    first_bytes = _contract_json()
+    assert _contract_json() is first_bytes
+
+    try:
+        monkeypatch.setattr(contract, "CONTRACT_VERSION", contract.CONTRACT_VERSION + 1)
+        contract.current_contract.cache_clear()
+        refreshed = client.get("/api/contract")
+        assert refreshed.status_code == 200
+        assert refreshed.json()["contractVersion"] == contract.CONTRACT_VERSION
+    finally:
+        contract.current_contract.cache_clear()
+
+
 def test_the_build_id_is_the_stamp_the_deploy_wrote(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

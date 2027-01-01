@@ -24,7 +24,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Vercel hands a build the cache of another deployment, and Turbopack took an old globals.css
   // from it (2026-12-29, a preview of PR 336): white words on white, with every check green
-  experimental: { turbopackFileSystemCacheForBuild: false },
+  experimental: {
+    turbopackFileSystemCacheForBuild: false,
+    optimizePackageImports: ["lucide-react", "@base-ui/react"],
+  },
   // the share cards' terrain and fonts, read by name at run time (src/lib/share/render.ts)
   outputFileTracingIncludes: { "/card/*": ["./src/assets/card/*"] },
   // that page reads one text file, and took the whole folder of maps into its function

@@ -1,6 +1,8 @@
+import contextvars
 import logging
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Annotated
 
@@ -57,6 +59,8 @@ _fetching = threading.Lock()
 # retried inside the slot: the next one in line answers, and the values stay put.
 _reported_cache = TtlCache[datetime, dict[str, ReportedSnow]]("snow:reported", max_size=4)
 _fetching_reported = threading.Lock()
+# Shared 2-worker pool so cold requests fetch reported snow and Open-Meteo in parallel.
+_snow_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="snow-fetch")
 
 
 def clear_cache() -> None:
@@ -144,8 +148,10 @@ def snow_by_resort_endpoint(
     fetch: Annotated[HourlyFetcher, Depends(get_hourly_fetcher)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> list[ResortSnow]:
-    snow = resort_snow_list(fetch, now)
-    set_cache_headers(response, get_snow(fetch, now), now)
+    reports = get_snow(fetch, now)
+    by_id = {r.id: r for r in load_resorts()}
+    snow = [resort_snow(rep, by_id[rep.resort_id]) for rep in reports]
+    set_cache_headers(response, reports, now)
     return snow
 
 
@@ -156,23 +162,56 @@ def snow_for_resort_endpoint(
     fetch: Annotated[HourlyFetcher, Depends(get_hourly_fetcher)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> ResortSnow:
-    match = next((s for s in resort_snow_list(fetch, now) if s.resort_id == resort_id), None)
-    if match is None:
+    reports = get_snow(fetch, now)
+    by_id = {r.id: r for r in load_resorts()}
+    rep = next((r for r in reports if r.resort_id == resort_id), None)
+    if rep is None:
         raise HTTPException(404, f"unknown resort: {resort_id}")
-    set_cache_headers(response, get_snow(fetch, now), now)
-    return match
+    set_cache_headers(response, reports, now)
+    return resort_snow(rep, by_id[rep.resort_id])
+
+
+def _fetch_reported_and_model(
+    fetch: HourlyFetcher, now: datetime
+) -> tuple[dict[str, ReportedSnow], list[SnowReport] | None, UpstreamError | None]:
+    """Fetch reported snow and Open-Meteo model in parallel when either misses cache."""
+    slot = slot_of(now)
+    key = f"{now:%Y-%m-%dT%H}|{id(fetch)}"
+    rep_cached = _reported_cache.get(slot)
+    mod_cached = _cache.get(key)
+    if rep_cached is not None and mod_cached is not None:
+        return rep_cached, mod_cached, None
+
+    rep_fut = (
+        _snow_pool.submit(contextvars.copy_context().run, reported_snow, now)
+        if rep_cached is None
+        else None
+    )
+    mod_err: UpstreamError | None = None
+    model: list[SnowReport] | None = mod_cached
+    if mod_cached is None:
+        try:
+            model = model_reports(fetch, now)
+        except UpstreamError as e:
+            mod_err = e
+        except BaseException:
+            if rep_fut is not None:
+                rep_fut.cancel()
+            raise
+    reported = rep_fut.result() if rep_fut is not None else rep_cached
+    assert reported is not None
+    return reported, model, mod_err
 
 
 def ski_days(fetch: HourlyFetcher, now: datetime) -> list[ResortSkiDays]:
     """Every resort's ski days, Weathernews' forecast ahead of the Open-Meteo model."""
-    reported = reported_snow(now)
-    try:
-        model_reports(fetch, now)
-        model = _model_hours.get(id(fetch), {})
-    except UpstreamError:
+    reported, _model, mod_err = _fetch_reported_and_model(fetch, now)
+    if mod_err is not None:
         if not any(r.forecast for r in reported.values()):
-            raise
-        model = {}
+            raise mod_err
+        model: dict[str, Hours] = {}
+    else:
+        model = _model_hours.get(id(fetch), {})
     hour = now.astimezone(JST).replace(minute=0, second=0, microsecond=0)
     days: list[ResortSkiDays] = []
     for r in load_resorts():
@@ -197,6 +236,8 @@ def ski_days_endpoint(
 
 def reported_snow(now: datetime) -> dict[str, ReportedSnow]:
     slot = slot_of(now)
+    if (cached := _reported_cache.get(slot)) is not None:
+        return cached
     with _fetching_reported:
         if (cached := _reported_cache.get(slot)) is None:
             # read as of the slot, so two Vercel instances give the same times
@@ -221,12 +262,11 @@ def get_snow(fetch: HourlyFetcher, now: datetime) -> list[SnowReport]:
     Reported depth and the Weathernews forecast win; the Open-Meteo model fills in per
     resort. With the model down, what is reported is still served.
     """
-    reported = reported_snow(now)
-    try:
-        model = model_reports(fetch, now)
-    except UpstreamError:
+    reported, model, mod_err = _fetch_reported_and_model(fetch, now)
+    if mod_err is not None or model is None:
         if not any(r.depth or r.forecast for r in reported.values()):
-            raise
+            assert mod_err is not None
+            raise mod_err
         model = [_no_model(r.id, now) for r in load_resorts()]
     hour = now.astimezone(JST)
     return [with_reported(m, reported.get(m.resort_id), hour) for m in model]
@@ -282,6 +322,7 @@ def get_snow_by_resort() -> dict[str, SnowReport]:
 
 
 @router.get("/snow/history")
-def snow_history(now: Annotated[datetime, Depends(get_now)]) -> list[DailySnow]:
+def snow_history(response: Response, now: Annotated[datetime, Depends(get_now)]) -> list[DailySnow]:
     """Five preceding Hakuba dates. Only measured figures, with their original timestamp."""
+    response.headers["Cache-Control"] = cache_control("http:snow", 1800)
     return past_reports(now)

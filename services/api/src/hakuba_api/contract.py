@@ -206,6 +206,7 @@ class Contract(ApiModel):
     unchanged_after_s: int  # since valueChangedAt; text only
 
 
+@cache
 def current_contract() -> Contract:
     return Contract(
         contract_version=CONTRACT_VERSION,

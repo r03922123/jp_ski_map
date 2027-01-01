@@ -113,6 +113,17 @@ def test_clients_have_separate_budgets_and_forged_hops_dont_help(tight: Limits) 
     assert client.get("/api/resorts", headers={"X-Forwarded-For": "203.0.113.8"}).status_code == 200
 
 
+def test_multiple_forwarded_for_headers_are_joined_in_order(tight: Limits) -> None:
+    for i in range(3):
+        hdrs = [("X-Forwarded-For", f"9.9.9.{i}"), ("X-Forwarded-For", "203.0.113.7")]
+        assert client.get("/api/resorts", headers=hdrs).status_code == 200
+
+    forged = [("X-Forwarded-For", "1.1.1.1"), ("X-Forwarded-For", "203.0.113.7")]
+    assert client.get("/api/resorts", headers=forged).status_code == 429
+    other = [("X-Forwarded-For", "1.1.1.1"), ("X-Forwarded-For", "203.0.113.9")]
+    assert client.get("/api/resorts", headers=other).status_code == 200
+
+
 def test_health_is_never_limited_and_unknown_clients_are_not_lumped_together(
     tight: Limits,
 ) -> None:
