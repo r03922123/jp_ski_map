@@ -114,7 +114,13 @@ their day once it has passed, and countdowns become the saved clock times, marke
 - `ResortSnow.newSnowAsOf`: the time of the new-snow number, which can be from another source than the depth.
 - `ResortSnow.lifts` (`/api/snow/resorts`): `{open, total, asOf, source}` or `null`. Counted from the lift table on the
   resort's hakubavalley.com page, the page the depth comes from. Only an update from today counts. A lift listed twice
-  (day and night) is one lift, open if either row is. An unknown status, or a table cut short, gives `null`.
+  (day and night) is one lift, open if either row is. `HOLD` and `STAND BY` (seen 2027-01-01) count in `total`, not in
+  `open`: such a lift isn't running, and its record keeps the page's word and has status `UNKNOWN`, never `CLOSED`. Any
+  other status, or a table cut short, gives `null`.
+- `weatherCode`: 100 to 400 in hundreds, plus the codes of Weathernews' short-range forecast that they don't cover.
+  Clear: 500, 550 (extreme heat). Partly cloudy: 600 (thin clouds). Rain: 650 (light), 850 (heavy rain or storm). Snow:
+  430 (sleet), 950 (heavy snow). From [Weathernews' own table](https://wxtech.weathernews.com/products/data/api/en/table/wxcode-forecast/),
+  read 2027-01-01; `weatherKindOf` in `apps/web/src/lib/weather-ui.ts` holds them.
 - In `/api/weather`, `surfaceReport` carries the selected page's original `text`, `source`, publication time
   `asOf` (nullable) and read time `fetchedAt`. Prefer Japan Ski Guide where configured, then SURF&SNOW,
   then the resort's own snow table. Only an absent report allows fallback. Keep Japanese words intact.

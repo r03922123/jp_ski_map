@@ -116,6 +116,8 @@ describe("the air over a resort", () => {
     expect(airOver(wx({ weatherCode: 400 })).falls).toBe("snow");
     expect(airOver(wx({ weatherCode: 300 })).falls).toBe("rain");
     expect(airOver(wx({ weatherCode: 200 })).falls).toBeNull();
+    expect(airOver(wx({ weatherCode: 950 })).falls).toBe("snow");
+    expect(airOver(wx({ weatherCode: 850 })).falls).toBe("rain");
   });
   it("shares the cloud out over the resorts that have a report", () => {
     const codes = (...all: (number | null)[]) =>
@@ -124,6 +126,7 @@ describe("the air over a resort", () => {
     expect(codes(null)).toBe(0);
     expect(codes(100, 200)).toBe(0.5);
     expect(codes(400, 200, null)).toBe(1);
+    expect(codes(500, 950)).toBe(0.5);
   });
 });
 
@@ -153,6 +156,14 @@ describe("the valley in one line", () => {
       lifts: { open: 8, total: 24, resorts: 2 },
       newSnow: { cm: 3, reported: false },
     });
+  });
+  it("says snow on a morning of heavy snow (codes of 2027-01-01)", () => {
+    const codes = [400, 950, 950, 950, 950, 950, 950, 950, 950, 400];
+    const { kind } = valleyNow(
+      codes.map((weatherCode) => wx({ weatherCode })),
+      [],
+    );
+    expect(kind).toBe("snow");
   });
   it("never lets a model's bigger number stand for what resorts reported", () => {
     const newSnowSource = "Reported by the resort (hakubavalley.com)";

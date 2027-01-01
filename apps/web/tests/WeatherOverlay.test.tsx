@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { WeatherOverlay } from "@/components/map/WeatherOverlay";
 import type { Resort, ResortSnow, WeatherSnapshot } from "@/lib/api";
-import { snowQualityLabel } from "@/lib/weather-ui";
+import { snowQualityLabel, weatherKindOf } from "@/lib/weather-ui";
 import { modelSnow, reportedSnow } from "./fixtures/snow";
 
 vi.mock("react-map-gl/maplibre", () => ({
@@ -55,6 +55,23 @@ const WEATHER: WeatherSnapshot = {
 };
 
 describe("WeatherOverlay & weather-ui", () => {
+  // all eleven codes of Weathernews' short-range forecast table
+  it.each([
+    [100, "clear"],
+    [200, "cloudy"],
+    [300, "rain"],
+    [400, "snow"],
+    [430, "snow"],
+    [500, "clear"],
+    [550, "clear"],
+    [600, "partly-cloudy"],
+    [650, "rain"],
+    [850, "rain"],
+    [950, "snow"],
+  ])("reads Weathernews code %i as %s", (code, kind) => {
+    expect(weatherKindOf(code)).toBe(kind);
+  });
+
   it("renders nothing when weather is null", () => {
     const { container } = render(
       <WeatherOverlay resorts={RESORTS} weather={null} />,

@@ -8,7 +8,7 @@ The pages give an update time but no verified interval for the next report. Reso
 
 Read the ten English detail pages below on 2026-12-30 at 14:25 JST against main `608820fd`.
 Each lift table has `lift name`, `current status` and `remarks`. The status cell reads
-`OPEN` or `CLOSED` in this sample. Its own `p.detail_date` has an ID starting with
+`OPEN` or `CLOSED` in this sample; `HOLD` and `STAND BY` came up on 2027-01-01. Its own `p.detail_date` has an ID starting with
 `y-updateDateLift-`. For example, Happo-One's `y-updateDateLift-229` said
 `2026/12/29 08:07 Update`. Even though Adam Gondola said `OPEN`, its status was unknown on the 30th.
 

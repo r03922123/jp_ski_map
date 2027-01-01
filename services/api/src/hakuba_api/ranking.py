@@ -115,7 +115,7 @@ def _depth(snow: SnowReport, now: datetime) -> float | None:
         return None
     if now - depth.as_of > DEPTH_RANKS_FOR:
         return None
-    if depth.reported == 0 and (lifts is None or lifts.open):
+    if depth.reported == 0 and (lifts is None or not lifts.closed):
         return None  # no snow at all is believed only of a resort that says it is closed
     return depth.reported
 

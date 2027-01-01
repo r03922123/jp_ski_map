@@ -48,7 +48,8 @@ An unknown value is `null`, shown as "—", never 0.
   while today's field is empty, and are never ranked.
 - A depth of 0 is served only while the resort's lift report says it is closed. New snow of 0 is served when the
   resort published a 0 today; a blank is no report.
-- `status` comes from today's lift report: `closed` when it lists every lift as closed. That is also what it says after
+- `status` comes from today's lift report: `closed` when it lists every lift as closed, `null` when none runs but one is
+  on `HOLD` or `STAND BY`. `closed` is also what it says after
   the last lift of the day, so read it with its `asOf`.
 - Weathernews gives its depth no time: `asOf` is `null`. The older flat `asOf` still holds our reading time there.
 - A model estimate needs its `spread` (value ± spread). One wider than `MAX_SPREAD` is left out: 50 cm of depth, 10 cm of

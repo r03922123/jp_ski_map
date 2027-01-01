@@ -1177,11 +1177,7 @@ export interface components {
             name: string;
             /** Lineid */
             lineId: string | null;
-            /**
-             * Reportedstatus
-             * @enum {string}
-             */
-            reportedStatus: "OPEN" | "CLOSED";
+            reportedStatus: components["schemas"]["LiftWord"];
             /**
              * Status
              * @enum {string}
@@ -1216,6 +1212,8 @@ export interface components {
             /** Validuntil */
             validUntil?: string | null;
         };
+        /** @enum {string} */
+        LiftWord: "OPEN" | "CLOSED" | "HOLD" | "STAND BY";
         /** LineDirection */
         LineDirection: {
             /** Id */

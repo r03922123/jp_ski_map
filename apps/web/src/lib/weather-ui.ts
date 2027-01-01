@@ -1,4 +1,4 @@
-/** Helpers for Weathernews WX codes, and English snow quality. */
+/** Helpers for weather codes, and English snow quality. */
 
 export type WeatherKind =
   | "clear"
@@ -7,8 +7,25 @@ export type WeatherKind =
   | "rain"
   | "snow";
 
+/**
+ * The codes of Weathernews' short-range forecast (SRF) that its hundreds don't explain: 500 clear,
+ * 550 extreme heat, 600 thin clouds, 650 light rain, 850 heavy rain or storm, 950 heavy snow.
+ * 100, 200, 300, 400 and 430 (sleet, shown as snow) are the rest of that table:
+ * https://wxtech.weathernews.com/products/data/api/en/table/wxcode-forecast/
+ * Open-Meteo's codes are mapped to 100-400 by the API (services/api ski_day.py).
+ */
+const SRF: Record<number, WeatherKind> = {
+  500: "clear",
+  550: "clear",
+  600: "partly-cloudy",
+  650: "rain",
+  850: "rain",
+  950: "snow",
+};
+
 export function weatherKindOf(code: number | null | undefined): WeatherKind {
   if (code == null) return "cloudy";
+  if (code in SRF) return SRF[code];
   if (code >= 400 && code < 500) return "snow";
   if (code >= 300 && code < 400) return "rain";
   if (code >= 200 && code < 300) return "cloudy";

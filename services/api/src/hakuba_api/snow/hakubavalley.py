@@ -5,14 +5,15 @@ One server-rendered page per resort. Its snow table has one row: the measuring p
 weather, the depth and today's snowfall as the resort itself publishes them, under the time of
 its last update. The page says where the snow was measured ("黒菱", "Top(1450)", "山麓") or
 nothing at all; it never says "base depth" or "summit depth", so neither do we. A second
-table lists every lift as OPEN or CLOSED, under its own update time. Fixtures recorded
-2026-12-22 and 2026-12-26 (tests/fixtures/hakubavalley).
+table lists every lift as OPEN, CLOSED, HOLD or STAND BY, under its own update time. Fixtures
+recorded 2026-12-22 and 2026-12-26 (tests/fixtures/hakubavalley).
 """
 
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
+from typing import Literal, get_args
 
 import httpx
 
@@ -28,6 +29,11 @@ MAX_NEW_SNOW_CM = 300  # in a day; above it a sentinel, not snow
 # A resort that stopped updating (season over, page forgotten) no longer reports today's snow
 MAX_AGE = timedelta(hours=72)
 MAX_CLOCK_SKEW = timedelta(hours=1)
+
+# HOLD and STAND BY are not running, and not closed for the day either (seen 2027-01-01 at
+# Happo-One, Norikura and Cortina; the page has no legend for them)
+type LiftWord = Literal["OPEN", "CLOSED", "HOLD", "STAND BY"]
+_LIFT_WORDS: dict[str, LiftWord] = {w: w for w in get_args(LiftWord.__value__)}
 
 _UPDATED = re.compile(r"detail_date[^>]*>\s*(\d{4}/\d{2}/\d{2} \d{2}:\d{2})\s*Update")
 
@@ -50,7 +56,12 @@ class LiftReading:
     open: int
     total: int
     as_of: datetime
-    rows: tuple[tuple[str, bool], ...] = ()
+    rows: tuple[tuple[str, LiftWord], ...] = ()
+
+    @property
+    def closed(self) -> bool:
+        """Every lift is CLOSED. None running with one on HOLD or STAND BY isn't that."""
+        return not self.open and all(word == "CLOSED" for _, word in self.rows)
 
 
 @dataclass(frozen=True)
@@ -169,7 +180,7 @@ def parse_lifts(html: str, now: datetime) -> LiftReading | None:
     """How many lifts run, from today's update only: yesterday's lifts say nothing now.
 
     A lift can have several rows, "Toomi Sky Four Lift" and "Toomi Sky Four Lift（Night Ski）";
-    it is one lift, and open if any of them is.
+    it is one lift, and open if any of them is. One on HOLD or STAND BY counts in the total only.
     """
     table = _table(html, LIFT_HEADER)
     if table is None:
@@ -178,20 +189,23 @@ def parse_lifts(html: str, now: datetime) -> LiftReading | None:
     if as_of.date() != now.astimezone(JST).date():
         return None
     is_open: dict[str, bool] = {}
+    named: list[tuple[str, LiftWord]] = []
     for row in rows:
-        if len(row) < 2 or row[1] not in ("OPEN", "CLOSED"):
+        word = _LIFT_WORDS.get(row[1]) if len(row) > 1 else None
+        if word is None:
             return None  # a status we don't know: no count beats a wrong one
         name = row[0].split("（")[0].strip()
         if not name:
             continue
-        is_open[name] = is_open.get(name, False) or row[1] == "OPEN"
+        is_open[name] = is_open.get(name, False) or word == "OPEN"
+        named.append((row[0], word))
     if not is_open:
         return None
     return LiftReading(
         open=sum(is_open.values()),
         total=len(is_open),
         as_of=as_of,
-        rows=tuple((row[0], row[1] == "OPEN") for row in rows if row[0].split("（")[0].strip()),
+        rows=tuple(named),
     )
 
 
