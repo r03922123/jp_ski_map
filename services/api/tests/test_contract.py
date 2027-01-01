@@ -113,12 +113,14 @@ def test_contract_caches_gzips_and_refreshes_when_cleared(monkeypatch: pytest.Mo
     first_bytes = _contract_json()
     assert _contract_json() is first_bytes
 
-    monkeypatch.setattr(contract, "CONTRACT_VERSION", contract.CONTRACT_VERSION + 1)
-    contract.current_contract.cache_clear()
-    refreshed = client.get("/api/contract")
-    assert refreshed.status_code == 200
-    assert refreshed.json()["contractVersion"] == contract.CONTRACT_VERSION
-    contract.current_contract.cache_clear()
+    try:
+        monkeypatch.setattr(contract, "CONTRACT_VERSION", contract.CONTRACT_VERSION + 1)
+        contract.current_contract.cache_clear()
+        refreshed = client.get("/api/contract")
+        assert refreshed.status_code == 200
+        assert refreshed.json()["contractVersion"] == contract.CONTRACT_VERSION
+    finally:
+        contract.current_contract.cache_clear()
 
 
 def test_the_build_id_is_the_stamp_the_deploy_wrote(

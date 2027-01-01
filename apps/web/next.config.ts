@@ -66,24 +66,6 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
-        source: "/map/style.json",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=3600, stale-while-revalidate=86400",
-          },
-        ],
-      },
-      {
-        source: "/maplibre/maplibre-gl-worker.mjs",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=86400, stale-while-revalidate=604800",
-          },
-        ],
-      },
     ];
   },
   // The browser only ever talks to /api; upstream services stay behind the FastAPI service.
