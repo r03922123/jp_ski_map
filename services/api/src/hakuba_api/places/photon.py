@@ -3,7 +3,7 @@ from typing import Annotated, Any
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from hakuba_api.common import USER_AGENT, Coord, TtlCache, UpstreamError, in_hakuba
+from hakuba_api.common import HTTP_CLIENT, USER_AGENT, Coord, TtlCache, UpstreamError, in_hakuba
 from hakuba_api.places.lodging import LODGING_KINDS, Place, PlaceKind
 from hakuba_api.ratelimit import spend_upstream
 from hakuba_api.timing import timed
@@ -84,7 +84,7 @@ def _get_features(url: str, params: dict[str, Any], timeout_s: float) -> list[_F
     spend_upstream("photon")
     try:
         with timed("photon"):
-            response = httpx.get(
+            response = HTTP_CLIENT.get(
                 url, params=params, headers={"User-Agent": USER_AGENT}, timeout=timeout_s
             )
         response.raise_for_status()

@@ -198,3 +198,12 @@ class UpstreamBusyError(UpstreamError):
 
     def __init__(self, source: str) -> None:
         super().__init__(source, "over our request budget")
+
+
+# Shared pooled HTTP client for upstream calls (Photon, Open-Meteo, Valhalla, Terrain):
+# reuses TCP/TLS connections on warm serverless instances instead of handshaking per request.
+import httpx as _httpx  # noqa: E402
+
+HTTP_CLIENT = _httpx.Client(
+    limits=_httpx.Limits(max_connections=32, max_keepalive_connections=16, keepalive_expiry=60),
+)
