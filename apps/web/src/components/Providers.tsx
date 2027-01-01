@@ -10,7 +10,12 @@ export function Providers({ children }: { children: ReactNode }) {
       new QueryClient({
         // ask even when offline: the service worker and the answers kept on the device
         // reply (the default waits for a connection, so the panel spun instead)
-        defaultOptions: { queries: { networkMode: "offlineFirst" } },
+        defaultOptions: {
+          queries: {
+            networkMode: "offlineFirst",
+            gcTime: 10 * 60_000,
+          },
+        },
       }),
   );
   return (

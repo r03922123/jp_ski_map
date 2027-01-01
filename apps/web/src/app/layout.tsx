@@ -38,6 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        <link
+          rel="preconnect"
+          href="https://tiles.openfreemap.org"
+          crossOrigin="anonymous"
+        />
+        <link rel="dns-prefetch" href="https://tiles.openfreemap.org" />
         {webMcpOriginTrialToken && (
           <meta httpEquiv="origin-trial" content={webMcpOriginTrialToken} />
         )}

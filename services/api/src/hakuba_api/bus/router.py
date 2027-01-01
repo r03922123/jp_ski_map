@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from datetime import datetime
+from functools import lru_cache
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -51,15 +52,18 @@ TYPE_WORDS = {
     "ペンション",
     "ロッジ",
 }
+_TOKEN_RE = re.compile(r"[a-z0-9]+|[^\x00-\x7f\s・/()（）]+")
+_NON_ASCII_WORDS = tuple(w for w in (*PLACE_WORDS, *TYPE_WORDS) if not w.isascii())
 
 
+@lru_cache(maxsize=512)
 def _tokens(text: str, keep_place: bool = False) -> tuple[str, ...]:
     text = unicodedata.normalize("NFKC", text).lower()
-    parts = re.findall(r"[a-z0-9]+|[^\x00-\x7f\s・/()（）]+", text)
+    parts = _TOKEN_RE.findall(text)
     out: list[str] = []
     for part in parts:
-        for word in (*PLACE_WORDS, *TYPE_WORDS):  # split glued Japanese like 白馬東急ホテル
-            if not word.isascii():
+        for word in _NON_ASCII_WORDS:  # split glued Japanese like 白馬東急ホテル
+            if word in part:
                 part = part.replace(word, f" {word} ")
         out += part.split()
     return tuple(t for t in out if keep_place or t not in PLACE_WORDS)

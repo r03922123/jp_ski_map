@@ -2,9 +2,13 @@
 // places' vectors, built by ml/search `export_vectors`, ship with the Worker.
 import ids from "./vectors/ids.json";
 import buffer from "./vectors/vectors.bin";
+import { cacheKey, createQueryCache } from "./cache.js";
 import { search } from "./search.js";
 
 const rows = new Int8Array(buffer);
+const queryCache = createQueryCache(256);
+// SEARCH_KEY sits in the request path, so shared caches must not store responses publicly.
+const SEARCH_HEADERS = { "Cache-Control": "private, max-age=300" };
 
 export default {
   async fetch(request, env) {
@@ -19,7 +23,16 @@ export default {
     const k = Number(url.searchParams.get("k") ?? 8);
     if (!q || q.length > 200 || !Number.isInteger(k) || k < 1 || k > 20)
       return new Response("Bad request", { status: 400 });
+
+    const keyForQuery = cacheKey(q, k, env.MIN_SCORE);
+    const cached = queryCache.get(keyForQuery);
+    if (cached !== undefined) {
+      return Response.json(cached, { headers: SEARCH_HEADERS });
+    }
+
     const { data } = await env.AI.run("@cf/baai/bge-m3", { text: [q] });
-    return Response.json(search(data[0], ids, rows, k, Number(env.MIN_SCORE)));
+    const hits = search(data[0], ids, rows, k, Number(env.MIN_SCORE));
+    queryCache.set(keyForQuery, hits);
+    return Response.json(hits, { headers: SEARCH_HEADERS });
   },
 };
