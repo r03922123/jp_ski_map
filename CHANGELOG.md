@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **Heavy snow shows as snow.** An hour of heavy snow was called "cloudy", with no snow falling on the map. Clear skies, thin clouds, light rain and heavy rain that Weathernews gives a code of their own are right now too.
+- **One lift on hold no longer hides a resort's whole lift report.** A lift the resort lists as HOLD or STAND BY counts among its lifts, not among those running, and the others show as reported.
 - **Niseko United shows missing area reports as unknown.** A single open area can no longer make the entire resort appear fully open.
 - **Hakuba snow-surface chips are stricter and classify Japanese reports directly**: broad terms such as "Dry Snow" / 「乾雪」 and "Hard Pack" now show their exact reported words without a "Powder" chip, while verified Japanese terms such as 「粉雪」 and 「圧雪」 classify directly from the report text.
 - **Niseko United's opening status and Weathernews timestamps**: multi-area resorts now say "All runs open" only when every area reports all runs open (and "Some runs open" when areas differ), and Weathernews times are labelled "Checked" rather than "Updated" because the feed gives no resort update time.

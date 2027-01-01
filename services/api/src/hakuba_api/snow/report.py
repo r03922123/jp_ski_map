@@ -170,15 +170,17 @@ def with_reported(report: SnowReport, reported: ReportedSnow | None, now: dateti
         else:
             counts = Counter(name for name, _ in lifts.rows)
             records: list[LiftRecord] = []
-            for name, running in lifts.rows:
+            for name, word in lifts.rows:
                 line = LINES.get((report.resort_id, name)) if counts[name] == 1 else None
-                state: Literal["OPEN", "CLOSED"] = "OPEN" if running else "CLOSED"
                 records.append(
                     LiftRecord(
                         name=name,
                         line_id=line,
-                        reported_status=state,
-                        status=state if until and line else "UNKNOWN",
+                        reported_status=word,
+                        # HOLD and STAND BY light no line: neither running nor closed
+                        status=word
+                        if until and line and (word == "OPEN" or word == "CLOSED")
+                        else "UNKNOWN",
                         as_of=at,
                         source=RESORT_REPORT,
                     )
@@ -215,8 +217,10 @@ def _reported_values(r: ReportedSnow, now: datetime) -> ReportedValues:
     if (lifts := r.lifts) is not None:
         count = LiftCount(open=lifts.open, total=lifts.total)
         values.lifts = read("lifts", count, lifts.as_of)
-        status = OpenStatus.OPEN if lifts.open else OpenStatus.CLOSED
-        values.status = read("status", status, lifts.as_of)
+        # None runs but one is on HOLD or STAND BY: neither word is true
+        if lifts.open or lifts.closed:
+            status = OpenStatus.OPEN if lifts.open else OpenStatus.CLOSED
+            values.status = read("status", status, lifts.as_of)
     if r.new_snow is not None:
         # A 0 here is a number the resort published today; the parser reads a blank as no report
         values.new_snow = read("newSnow", r.new_snow.cm, r.new_snow.as_of)

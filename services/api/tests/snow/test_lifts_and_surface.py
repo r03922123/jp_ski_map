@@ -52,6 +52,48 @@ def test_a_lift_is_open_when_any_of_its_rows_is() -> None:
     assert got is not None and (got.open, got.total) == (2, 11)
 
 
+@pytest.mark.parametrize("word", ["HOLD", "STAND BY"])
+def test_a_lift_on_hold_keeps_the_report_and_is_not_running(word: str) -> None:
+    """As on 2027-01-01: HOLD at Happo-One and Norikura, STAND BY at Cortina."""
+    html = (
+        page("happo")
+        .replace("<td>Adam Gondola</td><td>CLOSED</td>", "<td>Adam Gondola</td><td>OPEN</td>")
+        .replace("<td>Grat Quad</td><td>CLOSED</td>", f"<td>Grat Quad</td><td>{word}</td>")
+    )
+    assert html.count(word) == 1
+    got = parse_lifts(html, EVENING)
+    assert got is not None and (got.open, got.total) == (1, 19)
+    lifts = with_reported(report(), ReportedSnow(lifts=got), EVENING).lifts
+    assert lifts is not None
+    said = {r.name: (r.reported_status, r.status) for r in lifts.records}
+    assert said["Grat Quad"] == (word, "UNKNOWN")
+    assert said["Adam Gondola"][0] == "OPEN" and said["Panorama"][0] == "CLOSED"
+
+
+def test_a_lift_on_hold_lights_no_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hakuba_api.snow.lift_lines import CYCLES
+
+    monkeypatch.setitem(CYCLES, "happo-one", timedelta(hours=12))
+    html = page("happo").replace(
+        "<td>Grat Quad</td><td>CLOSED</td>", "<td>Grat Quad</td><td>HOLD</td>"
+    )
+    lifts = with_reported(report(), ReportedSnow(lifts=parse_lifts(html, EVENING)), EVENING).lifts
+    assert lifts is not None
+    states = {r.name: r.status for r in lifts.records}
+    assert (states["Grat Quad"], states["Adam Gondola"]) == ("UNKNOWN", "CLOSED")
+
+
+def test_waiting_lifts_are_not_a_closed_resort() -> None:
+    """Before the first lift runs, a resort that has them on STAND BY isn't closed."""
+    shut, waiting = page("happo"), page("happo").replace("CLOSED", "STAND BY", 3)
+    for html, status in ((shut, "closed"), (waiting, None)):
+        reading = parse_lifts(html, EVENING)
+        assert reading is not None and reading.open == 0
+        got = with_reported(report(), ReportedSnow(lifts=reading, fetched_at=EVENING), EVENING)
+        assert got.lifts is not None and got.lifts.closed == (status == "closed")
+        assert got.reported_values.status.value == status
+
+
 def test_no_update_time_is_no_count() -> None:
     assert parse_lifts(page("iwatake"), EVENING) is None
 

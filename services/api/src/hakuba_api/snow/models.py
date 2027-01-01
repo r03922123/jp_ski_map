@@ -6,6 +6,7 @@ from pydantic import ConfigDict, Field
 
 from hakuba_api.common import ApiModel
 from hakuba_api.contract import ModelEstimate, Reported, Served
+from hakuba_api.snow.hakubavalley import LiftWord
 
 # One word for the snow surface, from what a resort or SURF&SNOW reports.
 #
@@ -116,7 +117,7 @@ class SummitTemps(ApiModel):
 class LiftRecord(ApiModel):
     name: str
     line_id: str | None
-    reported_status: Literal["OPEN", "CLOSED"]
+    reported_status: LiftWord
     status: Literal["OPEN", "CLOSED", "UNKNOWN"]
     as_of: datetime
     source: str
@@ -131,6 +132,11 @@ class LiftStatus(ApiModel):
     source: str
     records: list[LiftRecord] = Field(default_factory=list[LiftRecord])
     valid_until: datetime | None = None
+
+    @property
+    def closed(self) -> bool:
+        """Every lift is CLOSED. None running with one on HOLD or STAND BY isn't that."""
+        return not self.open and all(r.reported_status == "CLOSED" for r in self.records)
 
 
 class LiftCount(ApiModel):

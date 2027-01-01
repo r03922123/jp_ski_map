@@ -3,6 +3,10 @@
  * isn't here, or whose English has changed since, shows in English.
  */
 export const changelogJa: Record<string, string> = {
+  '**Heavy snow shows as snow.** An hour of heavy snow was called "cloudy", with no snow falling on the map. Clear skies, thin clouds, light rain and heavy rain that Weathernews gives a code of their own are right now too.':
+    "**大雪を「雪」と表示します。** これまで大雪の時間帯が「曇り」と表示され、地図にも雪が降りませんでした。ウェザーニュースが専用のコードで伝える快晴・うすぐもり・小雨・大雨も正しく表示します。",
+  "**One lift on hold no longer hides a resort's whole lift report.** A lift the resort lists as HOLD or STAND BY counts among its lifts, not among those running, and the others show as reported.":
+    "**待機中のリフトが1本あっても、スキー場のリフト情報が消えなくなりました。** スキー場が HOLD や STAND BY と伝えるリフトは、全体の本数には含め、運行中には数えません。ほかのリフトは発表どおりに表示します。",
   "**Niseko United shows missing area reports as unknown.** A single open area can no longer make the entire resort appear fully open.":
     "**ニセコ全山で情報のないエリアは「営業状況は不明」と表示します。** 1エリアだけが全面滑走可と報告しても、全山が全面滑走可とは表示しません。",
   '**Hakuba snow-surface chips are stricter and classify Japanese reports directly**: broad terms such as "Dry Snow" / 「乾雪」 and "Hard Pack" now show their exact reported words without a "Powder" chip, while verified Japanese terms such as 「粉雪」 and 「圧雪」 classify directly from the report text.':
