@@ -12,7 +12,7 @@ from pydantic import (
     model_validator,
 )
 
-from hakuba_api.common import JST, USER_AGENT, UpstreamError
+from hakuba_api.common import HTTP_CLIENT, JST, USER_AGENT, UpstreamError
 from hakuba_api.ratelimit import spend_upstream
 from hakuba_api.timing import timed
 
@@ -121,7 +121,7 @@ def parse_hourly(data: Any) -> list[HourlySeries]:
 
 def _ask(params: dict[str, str | int]) -> httpx.Response:
     headers = {"User-Agent": USER_AGENT}
-    return httpx.get(OPEN_METEO_URL, params=params, headers=headers, timeout=TIMEOUT)
+    return HTTP_CLIENT.get(OPEN_METEO_URL, params=params, headers=headers, timeout=TIMEOUT)
 
 
 def _get(params: dict[str, str | int]) -> httpx.Response:

@@ -76,8 +76,25 @@ router = APIRouter(prefix="/api")
 STATIC_CACHE = cache_control("http:catalog", 3600, browser=True)
 
 
+_resorts_json_cache: tuple[int, bytes] | None = None
+
+
+def _resorts_json() -> bytes:
+    global _resorts_json_cache
+    resorts = load_resorts()
+    key = id(resorts)
+    if _resorts_json_cache is not None and _resorts_json_cache[0] == key:
+        return _resorts_json_cache[1]
+    data = _resorts_adapter.dump_json(resorts, by_alias=True)
+    _resorts_json_cache = (key, data)
+    return data
+
+
 @router.get("/resorts", response_model=list[Resort], response_model_by_alias=True)
-def list_resorts(response: Response) -> list[Resort]:
+def list_resorts() -> Response:
     # the catalogue changes with a deploy, not during a visit
-    response.headers["Cache-Control"] = STATIC_CACHE
-    return load_resorts()
+    return Response(
+        content=_resorts_json(),
+        media_type="application/json",
+        headers={"Cache-Control": STATIC_CACHE},
+    )

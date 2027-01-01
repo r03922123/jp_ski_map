@@ -4,6 +4,8 @@ import ids from "./vectors/ids.json";
 import buffer from "./vectors/vectors.bin";
 import { search } from "./search.js";
 
+const rows = new Int8Array(buffer);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -18,6 +20,6 @@ export default {
     if (!q || q.length > 200 || !Number.isInteger(k) || k < 1 || k > 20)
       return new Response("Bad request", { status: 400 });
     const { data } = await env.AI.run("@cf/baai/bge-m3", { text: [q] });
-    return Response.json(search(data[0], ids, new Int8Array(buffer), k, Number(env.MIN_SCORE)));
+    return Response.json(search(data[0], ids, rows, k, Number(env.MIN_SCORE)));
   },
 };

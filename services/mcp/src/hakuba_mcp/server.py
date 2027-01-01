@@ -143,10 +143,16 @@ def _failure(path: str, r: httpx.Response) -> ToolError:
     return ToolFailure(code, message, retry_after_s=wait if code in UPSTREAM else None)
 
 
+# Shared pooled client so multi-tool agent loops reuse TCP/TLS connections to the API.
+_http = httpx.Client(
+    limits=httpx.Limits(max_connections=16, max_keepalive_connections=8, keepalive_expiry=60),
+)
+
+
 def _call(path: str, query: dict[str, Any], limit_s: float) -> Any:
     timeout = httpx.Timeout(limit_s, connect=min(CONNECT_TIMEOUT_S, limit_s))
     try:
-        r = httpx.get(f"{API_URL}{path}", params=query, timeout=timeout)
+        r = _http.get(f"{API_URL}{path}", params=query, timeout=timeout)
     except httpx.TimeoutException as e:
         raise ToolFailure(
             ErrorCode.UPSTREAM_TIMEOUT, f"Hakuba API did not answer in time ({type(e).__name__})"

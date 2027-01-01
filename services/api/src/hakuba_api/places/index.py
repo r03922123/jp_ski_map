@@ -140,44 +140,90 @@ def tokenize(text: str) -> list[str]:
 
 def _edits(a: str, b: str, cap: int = MAX_EDITS) -> int:
     """Levenshtein distance, capped (returns cap + 1 once exceeded)."""
-    if abs(len(a) - len(b)) > cap:
+    la, lb = len(a), len(b)
+    diff = la - lb
+    if diff > cap or diff < -cap:
         return cap + 1
-    prev = list(range(len(b) + 1))
+    if a == b:
+        return 0
+    if cap == 1:
+        # Fast O(L) check using C-level slice comparison (zero allocations).
+        if diff == 0:
+            for i in range(la):
+                if a[i] != b[i]:
+                    return 1 if a[i + 1 :] == b[i + 1 :] else 2
+            return 0
+        if diff == 1:
+            for i in range(lb):
+                if a[i] != b[i]:
+                    return 1 if a[i + 1 :] == b[i:] else 2
+            return 1
+        # diff == -1
+        for i in range(la):
+            if a[i] != b[i]:
+                return 1 if a[i:] == b[i + 1 :] else 2
+        return 1
+    prev = list(range(lb + 1))
     for i, ca in enumerate(a, 1):
         cur = [i]
+        row_min = i
         for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
-        if min(cur) > cap:
+            v = prev[j - 1] if ca == cb else min(prev[j], cur[j - 1], prev[j - 1]) + 1
+            cur.append(v)
+            if v < row_min:
+                row_min = v
+        if row_min > cap:
             return cap + 1
         prev = cur
     return prev[-1]
 
 
-def _token_match(q: str, tokens: list[str], by_sound: bool = False) -> float | None:
+def _token_match(
+    q: str,
+    tokens: Sequence[str],
+    by_sound: bool = False,
+    *,
+    q_sound_key: str | None = None,
+    token_sound_keys: frozenset[str] | None = None,
+) -> float | None:
     """How well one query token matches some name token: 1 prefix (or, against a reading,
     the same sound), <1 fuzzy, None no."""
-    if any(t.startswith(q) for t in tokens):
-        return 1.0
+    for t in tokens:
+        if t.startswith(q):
+            return 1.0
     if by_sound and q not in GENERIC and len(q) >= MIN_FUZZY_LEN:
-        key = sound_key(q)
-        if len(key) >= MIN_SOUND_KEY and any(
-            sound_key(t) == key for t in tokens if t not in GENERIC
-        ):
-            return SOUND_MATCH
+        key = q_sound_key if q_sound_key is not None else sound_key(q)
+        if len(key) >= MIN_SOUND_KEY:
+            if token_sound_keys is not None:
+                if key in token_sound_keys:
+                    return SOUND_MATCH
+            elif any(sound_key(t) == key for t in tokens if t not in GENERIC):
+                return SOUND_MATCH
     if len(q) >= MIN_FUZZY_LEN:
         # one typo in a short word, two in a long one: "ridge" must not become "lodge"
         cap = MAX_EDITS if len(q) >= LONG_WORD else 1
-        best = min((_edits(q, t, cap) for t in tokens), default=cap + 1)
+        best = cap + 1
+        for t in tokens:
+            d = _edits(q, t, cap)
+            if d < best:
+                best = d
+                if best == 1:
+                    break
         if best <= cap:
             return 1 - best / (len(q) + 1)
     return None
 
 
-def distinctive(tokens: list[str]) -> list[str]:
+def distinctive(tokens: Sequence[str]) -> list[str]:
     return [t for t in tokens if t not in GENERIC]
 
 
-def asks_for_resort(tokens: list[str]) -> bool:
+_RESORT_ALIAS_NORMS: tuple[str, ...] = tuple(
+    normalize(n) for aliases in RESORT_ALIASES.values() for n in aliases
+)
+
+
+def asks_for_resort(tokens: Sequence[str]) -> bool:
     """Whether the words name an area or a resort and nothing else, also half typed: "goryu",
     "gory", "八方". Two characters are enough in Japanese, three in Latin letters."""
     words = distinctive(tokens)
@@ -186,8 +232,7 @@ def asks_for_resort(tokens: list[str]) -> bool:
     word = words[0]
     if word.isascii():
         return len(word) >= 3 and any(area.startswith(word) for area in RESORT_AREAS)
-    names = [normalize(n) for aliases in RESORT_ALIASES.values() for n in aliases]
-    return len(word) >= 2 and any(n.startswith(word) for n in names)
+    return len(word) >= 2 and any(n.startswith(word) for n in _RESORT_ALIAS_NORMS)
 
 
 def only_lodging_words(query: str) -> bool:
@@ -232,76 +277,208 @@ def fits_lodging_words(query: str, kind: str, names: list[str]) -> bool:
     return False
 
 
-def _score_name(q: str, name: str, by_sound: bool = False) -> float | None:
-    """Score a normalised query against one normalised name, or None. `by_sound` is for
-    readings of Japanese names, where "grace" and "guresu" are the same word."""
+def _score_tokens(
+    q: str,
+    q_tokens: Sequence[str],
+    required: Sequence[str],
+    optional: Sequence[str],
+    q_sound_keys: Mapping[str, str],
+    name: str,
+    tokens: Sequence[str],
+    by_sound: bool = False,
+    token_sound_keys: frozenset[str] | None = None,
+) -> float | None:
     if not q or not name:
         return None
     if q == name:
         return 100
     if name.startswith(q):
         return 90
-    tokens = tokenize(name)
-    q_tokens = tokenize(q)
     if not q_tokens:
         return None
     coverage = min(5, 5 * len(q_tokens) / max(len(tokens), 1))
     if len(q_tokens) == 1:
-        m = _token_match(q_tokens[0], tokens, by_sound)
+        qt = q_tokens[0]
+        m = _token_match(
+            qt,
+            tokens,
+            by_sound,
+            q_sound_key=q_sound_keys.get(qt) if by_sound else None,
+            token_sound_keys=token_sound_keys,
+        )
         if m is not None and m >= SOUND_MATCH:
             return 80 + coverage - (SOLO_SOUND_PENALTY if m < 1.0 else 0)
         if q in name:
             return 70 + coverage
         return 40 + 20 * m + coverage if m is not None else None
     # every distinctive word must match; a missing generic word only costs a little
-    required = distinctive(q_tokens) or q_tokens
-    matches = [_token_match(t, tokens, by_sound) for t in required]
-    if any(m is None for m in matches):
-        return None
-    missing = sum(
-        1 for t in q_tokens if t not in required and _token_match(t, tokens, by_sound) is None
-    )
+    matches: list[float] = []
+    for t in required:
+        m = _token_match(
+            t,
+            tokens,
+            by_sound,
+            q_sound_key=q_sound_keys.get(t) if by_sound else None,
+            token_sound_keys=token_sound_keys,
+        )
+        if m is None:
+            return None
+        matches.append(m)
+    missing = 0
+    for t in optional:
+        if (
+            _token_match(
+                t,
+                tokens,
+                by_sound,
+                q_sound_key=q_sound_keys.get(t) if by_sound else None,
+                token_sound_keys=token_sound_keys,
+            )
+            is None
+        ):
+            missing += 1
     penalty = MISSING_GENERIC_PENALTY * missing
-    penalty += SOUND_PENALTY * sum(1 for m in matches if m is not None and m < 1.0)
-    if all(m is not None and m >= SOUND_MATCH for m in matches):
+    penalty += SOUND_PENALTY * sum(1 for m in matches if m < 1.0)
+    if all(m >= SOUND_MATCH for m in matches):
         return 75 + coverage - penalty
-    found = [m for m in matches if m is not None]
-    return 40 + 15 * (sum(found) / len(found)) + coverage - penalty
+    return 40 + 15 * (sum(matches) / len(matches)) + coverage - penalty
 
 
-def _span(q: str, name: str) -> tuple[int, int] | None:
-    norm = normalize(name)
-    if len(norm) != len(name):  # NFKC changed lengths; a span would be misaligned
+def _span(
+    q: str, name: str, norm: str | None = None, first_token: str | None = None
+) -> tuple[int, int] | None:
+    n = normalize(name) if norm is None else norm
+    if len(n) != len(name):  # NFKC changed lengths; a span would be misaligned
         return None
-    i = norm.find(q)
+    i = n.find(q)
     if i < 0:
-        first = tokenize(q)[0] if tokenize(q) else q
-        i = norm.find(first)
+        first = first_token if first_token is not None else (tokenize(q)[0] if tokenize(q) else q)
+        i = n.find(first)
         return (i, i + len(first)) if i >= 0 else None
     return (i, i + len(q))
 
 
+@dataclass(frozen=True, slots=True)
+class _PreparedEntry:
+    entry: Entry
+    norm_name: str
+    names: tuple[tuple[str, tuple[str, ...]], ...]
+    readings: tuple[tuple[str, tuple[str, ...], frozenset[str]], ...]
+    lodging_tokens: frozenset[str]
+    stop_distinctive: tuple[frozenset[str], ...]
+    kana_lodging: frozenset[str]
+
+
+def _prepare_entry(e: Entry) -> _PreparedEntry:
+    raw_names = [e.name, *(([e.name_ja]) if e.name_ja else []), *e.aliases]
+    norm_names: list[tuple[str, tuple[str, ...]]] = []
+    lodging_toks: set[str] = set()
+    stop_dist: list[frozenset[str]] = []
+    kana_lodg: set[str] = set()
+    for raw in raw_names:
+        norm = normalize(raw)
+        toks = tuple(tokenize(norm))
+        norm_names.append((norm, toks))
+        if e.kind != "lodging":
+            ltoks = tokenize(norm.replace("&", " ")) if "&" in norm else toks
+            lodging_toks.update(t for t in ltoks if t in LODGING_WORDS)
+            if e.kind == "stop":
+                stop_dist.append(frozenset(distinctive(ltoks)))
+            for kana, word in KANA_LODGING_WORDS.items():
+                if kana in norm:
+                    kana_lodg.add(word)
+    pre_readings: list[tuple[str, tuple[str, ...], frozenset[str]]] = []
+    for r in e.readings:
+        rtoks = tuple(tokenize(r))
+        skeys = frozenset(sound_key(t) for t in rtoks if t not in GENERIC)
+        pre_readings.append((r, rtoks, skeys))
+    return _PreparedEntry(
+        entry=e,
+        norm_name=norm_names[0][0],
+        names=tuple(norm_names),
+        readings=tuple(pre_readings),
+        lodging_tokens=frozenset(lodging_toks),
+        stop_distinctive=tuple(stop_dist),
+        kana_lodging=frozenset(kana_lodg),
+    )
+
+
+_PREPARED_CACHE: dict[int, tuple[int, Entry | None, Entry | None, list[_PreparedEntry]]] = {}
+
+
+def _get_prepared(entries: list[Entry]) -> list[_PreparedEntry]:
+    n = len(entries)
+    if n == 0:
+        return []
+    key = id(entries)
+    first, last = entries[0], entries[-1]
+    cached = _PREPARED_CACHE.get(key)
+    if cached is not None and cached[0] == n and cached[1] is first and cached[2] is last:
+        return cached[3]
+    prepared = [_prepare_entry(e) for e in entries]
+    if len(_PREPARED_CACHE) > 32:
+        _PREPARED_CACHE.clear()
+    _PREPARED_CACHE[key] = (n, first, last, prepared)
+    return prepared
+
+
 def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]:
     q = normalize(query)
+    if not q:
+        return []
+    q_tokens = tuple(tokenize(q))
     # Only area/generic words ("iwatake", "gory"): the user means the well-known place,
     # so resorts come before nearer lodges and stops, like Google's prominence ranking.
-    boost_resorts = asks_for_resort(tokenize(q))
+    boost_resorts = asks_for_resort(q_tokens)
+    q_distinctive = tuple(distinctive(q_tokens))
+    required = q_distinctive or q_tokens
+    optional = tuple(t for t in q_tokens if t not in required)
+    q_sound_keys = {
+        t: sound_key(t) for t in q_tokens if t not in GENERIC and len(t) >= MIN_FUZZY_LEN
+    }
+    wanted_lodging = frozenset(KANA_LODGING_WORDS.get(t, t) for t in q_tokens) & LODGING_WORDS
+    q_distinctive_set = frozenset(q_distinctive)
+    first_token = q_tokens[0] if q_tokens else q
+
     hits: list[Hit] = []
-    for e in entries:
-        names = [e.name, *(([e.name_ja]) if e.name_ja else []), *e.aliases]
-        if not fits_lodging_words(q, e.kind, names):
+    for pe in _get_prepared(entries):
+        e = pe.entry
+        if (
+            wanted_lodging
+            and e.kind != "lodging"
+            and not (wanted_lodging & pe.lodging_tokens)
+            and not (wanted_lodging & pe.kana_lodging)
+            and not (
+                e.kind == "stop" and q_distinctive_set and q_distinctive_set in pe.stop_distinctive
+            )
+        ):
             continue
-        scores = [s for n in names if (s := _score_name(q, normalize(n))) is not None]
+        best_score: float | None = None
+        for norm, toks in pe.names:
+            s = _score_tokens(q, q_tokens, required, optional, q_sound_keys, norm, toks)
+            if s is not None and (best_score is None or s > best_score):
+                best_score = s
         # a reading approximates the name (unknown kanji dropped): never an exact/prefix hit
-        scores += [
-            min(s, READING_MAX) - READING_PENALTY
-            for r in e.readings
-            if (s := _score_name(q, r, by_sound=True)) is not None
-        ]
-        if not scores:
+        for r, rtoks, skeys in pe.readings:
+            s = _score_tokens(
+                q,
+                q_tokens,
+                required,
+                optional,
+                q_sound_keys,
+                r,
+                rtoks,
+                by_sound=True,
+                token_sound_keys=skeys,
+            )
+            if s is not None:
+                rs = min(s, READING_MAX) - READING_PENALTY
+                if best_score is None or rs > best_score:
+                    best_score = rs
+        if best_score is None:
             continue
-        score = max(scores) + (RESORT_PROMINENCE if boost_resorts and e.kind == "resort" else 0)
-        hits.append(Hit(e, score, _span(q, e.name), km(near, e.coord)))
+        score = best_score + (RESORT_PROMINENCE if boost_resorts and e.kind == "resort" else 0)
+        hits.append(Hit(e, score, _span(q, e.name, pe.norm_name, first_token), km(near, e.coord)))
     hits.sort(key=lambda h: (-h.score, h.distance_km, KIND_ORDER[h.entry.kind]))
     return hits[:limit]
 

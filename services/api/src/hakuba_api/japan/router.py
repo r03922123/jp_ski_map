@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import TypeAdapter
 
 from hakuba_api.cache_keys import cache_control
 from hakuba_api.catalog import STATIC_CACHE
@@ -30,21 +31,54 @@ def _until_slot_ends(now: datetime) -> str:
     return cache_control("http:snow", max(INCOMPLETE_S, int(left.total_seconds())))
 
 
+_japan_resorts_adapter = TypeAdapter(list[JapanResort])
+_japan_resorts_json_cache: tuple[int, bytes, frozenset[str]] | None = None
+_japan_lines_json_cache: dict[str, tuple[int, bytes]] = {}
+
+
+def _japan_resorts_state() -> tuple[bytes, frozenset[str]]:
+    global _japan_resorts_json_cache
+    resorts = load_japan_resorts()
+    key = id(resorts)
+    if _japan_resorts_json_cache is not None and _japan_resorts_json_cache[0] == key:
+        return _japan_resorts_json_cache[1], _japan_resorts_json_cache[2]
+    data = _japan_resorts_adapter.dump_json(resorts, by_alias=True)
+    prefs = frozenset(r.prefecture.code for r in resorts)
+    _japan_resorts_json_cache = (key, data, prefs)
+    return data, prefs
+
+
 @router.get("/resorts", response_model=list[JapanResort], response_model_by_alias=True)
-def japan_resorts(response: Response) -> list[JapanResort]:
+def japan_resorts() -> Response:
     """Every operating ski resort in Japan outside Hakuba Valley (SPEC-japan-resorts)."""
-    response.headers["Cache-Control"] = STATIC_CACHE
-    return load_japan_resorts()
+    data, _ = _japan_resorts_state()
+    return Response(
+        content=data,
+        media_type="application/json",
+        headers={"Cache-Control": STATIC_CACHE},
+    )
 
 
 @router.get("/ski-lines/{prefecture}", response_model=SkiLines, response_model_by_alias=True)
-def japan_ski_lines(prefecture: str, response: Response) -> SkiLines:
+def japan_ski_lines(prefecture: str) -> Response:
     """The runs and lifts of one prefecture (`JP-01`), as GeoJSON. By prefecture, because the
     whole country in one answer is 4.4 MB and Vercel cuts off at 4.5."""
-    if prefecture not in {r.prefecture.code for r in load_japan_resorts()}:
+    _, prefs = _japan_resorts_state()
+    if prefecture not in prefs:
         raise HTTPException(404, "no resort in this prefecture")
-    response.headers["Cache-Control"] = STATIC_CACHE
-    return load_japan_lines(prefecture)
+    lines = load_japan_lines(prefecture)
+    key = id(lines)
+    cached = _japan_lines_json_cache.get(prefecture)
+    if cached is not None and cached[0] == key:
+        data = cached[1]
+    else:
+        data = lines.model_dump_json(by_alias=True).encode()
+        _japan_lines_json_cache[prefecture] = (key, data)
+    return Response(
+        content=data,
+        media_type="application/json",
+        headers={"Cache-Control": STATIC_CACHE},
+    )
 
 
 @router.get("/snow", response_model=snow.JapanSnow, response_model_by_alias=True)
