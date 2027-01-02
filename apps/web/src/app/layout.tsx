@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/Providers";
+import { SiteVisits } from "@/components/SiteVisits";
 import { BOOT_WATCHDOG } from "@/lib/boot-watchdog";
 import "./globals.css";
 
@@ -48,6 +49,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="h-full min-h-dvh">
         <Providers>{children}</Providers>
+        {/* only there does Vercel serve the script: a local or CI build has nothing to load */}
+        {process.env.VERCEL_ENV === "production" && <SiteVisits />}
       </body>
     </html>
   );

@@ -16,7 +16,7 @@ server URL. It ends in `/mcp`. Select Streamable HTTP and no authentication.
 
 - [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) users can add a custom connector in Settings → Connectors.
 - [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) users with access can create an app in Plugins → + → Add custom MCP server on the web.
-- Enable Hakuba in a chat and ask “From Hotel Hakuba, which shuttle goes to Happo-One tomorrow at 8 am Japan time?”
+- Enable Hakuba in a chat and ask “From JR Hakuba Station, which shuttle goes to Happo-One tomorrow at 8 am Japan time?”
 
 Your app must support custom remote MCP servers. Account or workspace restrictions
 may apply. The service receives the tool inputs your assistant sends, including
