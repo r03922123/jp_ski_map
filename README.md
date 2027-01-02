@@ -4,7 +4,7 @@
 This phone-first trip planner connects multilingual place search, shuttle timetables
 and walking routes across the ten ski resorts of Hakuba Valley, Japan.
 
-[Live demo](https://jp-ski-map.vercel.app/) · [Walk to Happo-One](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=walk&resort=happo-one) · [Find a shuttle](https://jp-ski-map.vercel.app/?from=36.69711,137.85393&mode=bus)
+[Live demo](https://jp-ski-map.vercel.app/) · [Walk to Happo-One](https://jp-ski-map.vercel.app/?from=36.69568,137.86327&mode=walk&resort=happo-one) · [Find a shuttle](https://jp-ski-map.vercel.app/?from=36.69568,137.86327&mode=bus)
 
 **[Add Hakuba Ski Map in Claude](https://claude.ai/directory/hakuba-ski-map).**
 Sign in to Claude, add the connector and select **Try in chat**. On the map,
@@ -19,12 +19,12 @@ and rental availability.
 
 Open **Map layers**, select **Bus lines** and tap a stop. Pick a shuttle code to
 follow one line. Stop pins still show the whole network. For a winter example, set **Leave after**
-to 08:00 JST on January 12, 2027. Check the [operator timetable](https://www.hakubavalley.com/en/access_en/shuttlebus_en/)
+to 08:00 JST on January 20, 2027. Check the [operator timetable](https://www.hakubavalley.com/en/access_en/shuttlebus_en/)
 before travel. Outside the season, the app can show the next service date.
 
-<img src="docs/screenshots/winter-journey.png" width="760" alt="Hotel Hakuba to Hakuba47 with three shuttle options, walking times and a selected route">
+<img src="docs/screenshots/winter-journey.png" width="360" alt="JR Hakuba Station to Hakuba47 on shuttle V2, with the route on the map and the time at each stop">
 
-Production screenshot, December 2026. Map data © OpenStreetMap contributors.
+Production screenshot, January 2027. Map data © OpenStreetMap contributors.
 Timetables from Hakuba Valley Promotion Board. [Sources and attribution](DATA-LICENSES.md).
 
 ## Three decisions backed by experiments

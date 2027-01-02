@@ -53,6 +53,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Offline storage is bounded**: the newest 60 bus and ranking answers, and the app files of two builds. A page never opened says it isn't saved, instead of showing the map at its address.
 
 ### Added
+- **The site counts its visits** with Vercel Web Analytics, which sets no cookies. Your start, destination and searches are removed before a visit is sent. The privacy page says what is counted.
 - **Hourly wind, sky conditions and a "Weather this hour" forecast for resorts across Japan**: Open-Meteo now supplies summit wind speed, wind direction and sky weather codes for resorts not listed by Weathernews (and as fallback), and every resort's full report shows this hour's forecast weather separately from reported observations with its own source and time.
 - **Google Maps from a resort's or a hotel's card**: "Nearby restaurants" and "Directions" open Google Maps at that place. On a phone, a resort has them in its full report.
 - **A resort outside Hakuba leads to its own site**, where we know one, for lift status, cameras and a trail map, which nobody we read has. The link is on its card's full report and on its parchment sheet.

@@ -1009,3 +1009,14 @@ food. These links open it.
 - A place goes by its coordinate, since one name can fit two hotels. A resort's is its first access point, as in Go here.
   Directions names no origin, so Google starts from where the user is.
 - Google learns the place only when someone taps. The links send no referrer.
+
+## v1.54: Visits are counted (2027-01-02, the owner's request)
+
+The owner promotes the map on Instagram and Threads and could not see which one brings people. The production site counts
+visits with Vercel Web Analytics (`@vercel/analytics`), on the free plan: 50,000 events a month, and collection pauses
+beyond that.
+
+- `SiteVisits` sends the page alone. The address also holds the start, the destination and the search, so the query is
+  removed in the browser before anything is sent.
+- Only a production build on Vercel loads the script. Browsers driven by our own tests send nothing.
+- `/privacy` says what is counted.

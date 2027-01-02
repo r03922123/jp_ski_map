@@ -8,7 +8,10 @@ export default function ConnectorPrivacy() {
           Hakuba Ski Map · Connector guide
         </Link>
         <h1 className="text-3xl font-bold">Connector privacy policy</h1>
-        <p>Published by jie-hong-lin · December 19, 2026</p>
+        <p>
+          Published by jie-hong-lin · December 19, 2026 · Updated January 2,
+          2027
+        </p>
         <p>
           This policy covers the public Hakuba Ski Map connector. It works
           without a Hakuba account. Your chat provider controls your
@@ -53,6 +56,13 @@ export default function ConnectorPrivacy() {
           URLs and diagnostics, including search inputs. Their own retention
           policies apply. Your chat provider may keep the tool results with your
           chat.
+        </p>
+        <h2 className="pt-3 text-xl font-semibold">Visits to the map site</h2>
+        <p>
+          The map site counts visits with Vercel Web Analytics, which sets no
+          cookies. Each page view carries the page, the site you came from, your
+          country, region and city, and your device and browser type. Your
+          start, destination and searches are removed from the address first.
         </p>
         <h2 className="pt-3 text-xl font-semibold">Questions and requests</h2>
         <p>
