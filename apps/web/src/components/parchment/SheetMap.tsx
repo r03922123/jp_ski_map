@@ -513,9 +513,15 @@ export function SheetMap({
       <p className="pm-depth-key" data-depth-key>
         <span>{words.depthKey}</span>
         <span>
-          {t.lifts} <b style={{ color: "#006341" }}>━ {t.liftLight.all}</b> ·{" "}
-          <span style={{ color: "#766b60" }}>┄ {t.liftLight.none}</span> · ━{" "}
-          {t.liftLight.unknown}
+          {t.lifts}{" "}
+          <b style={{ color: "var(--lift-running, #006341)" }}>
+            ━ {t.liftLight.all}
+          </b>{" "}
+          ·{" "}
+          <span style={{ color: "var(--lift-stopped, #766b60)" }}>
+            ┄ {t.liftLight.none}
+          </span>{" "}
+          · ━ {t.liftLight.unknown}
         </span>
         {[...snowByResort.values()].map(
           (s) =>

@@ -131,3 +131,13 @@ iPhone, 390 × 844, in CI's own iPhone check) and `pipeline/tests/test_parchment
 During movement and at rest, keep the rendered resort name and depth at least six pixels
 inside the sheet horizontally. Use the actual label width, which varies by language, font
 and report. The point itself stays at its projected position.
+
+## Experimental night atlas
+
+`/indie` opens the same sheet directly with a dark limestone wash over the existing
+GLO-30 hachures. Cyan traces shuttle lines and timetable dots. Violet marks lifts
+with unknown status. Reported running lifts have a green halo and stopped lifts
+use a dashed peach line. The schedule dots never imply GPS tracking. The same
+freshness, attribution, keyboard navigation and reduced-motion rules apply.
+The palette is scoped to this route. See the [desktop](../screenshots/indie-1440.jpg)
+and [phone](../screenshots/indie-390.jpg) views using the fixed-day test fixture.

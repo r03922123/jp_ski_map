@@ -1,0 +1,113 @@
+.night-atlas {
+  --ice: #66faff;
+  --iris: #ceabff;
+}
+
+.night-atlas .pm-page {
+  background: radial-gradient(ellipse at top left, #354347, #10191f 75%);
+  color: #e1dfcf;
+}
+
+.night-atlas .pm-side,
+.night-atlas .pm-blank {
+  background: var(--paper);
+  color: #392b20;
+  padding: 1rem;
+  border-radius: 4px;
+}
+.night-atlas .pm-side {
+  align-self: start;
+}
+.night-atlas .pm-sheet {
+  background:
+    radial-gradient(ellipse at 18% 35%, #9faeac42, transparent 52%),
+    radial-gradient(ellipse at 75% 82%, #85969b38, transparent 45%), #11212a;
+}
+.night-atlas .pm-border {
+  border-color: #b6b39e;
+  box-shadow:
+    inset 0 0 60px #010a13,
+    inset 0 0 0 4px #93978b80;
+}
+.night-atlas [data-ink-ground] {
+  stroke: #c8d1cb;
+}
+.night-atlas [data-ink-resort] > g > path {
+  stroke: #b9ced1;
+}
+.night-atlas [data-ink-resort] > g[stroke] > path {
+  stroke: #c9e7f8;
+}
+.night-atlas [data-ink-lift] {
+  stroke: var(--iris);
+}
+.night-atlas [data-lift-state="all"] {
+  stroke: white;
+}
+.night-atlas [data-lift-state="all"] > path[opacity] {
+  stroke: #40ffac;
+}
+.night-atlas [data-lift-state="none"] {
+  stroke: #ffa68e;
+}
+.night-atlas [data-ink-station] {
+  fill: var(--iris);
+}
+.night-atlas [data-parchment-line],
+.night-atlas [data-chosen-line] path:last-of-type,
+.night-atlas [data-trip-ride] {
+  stroke: var(--ice);
+}
+.night-atlas [data-chosen-line] path:first-child {
+  stroke: #154458;
+}
+.night-atlas [data-ink-stop] {
+  stroke: var(--ice);
+}
+.night-atlas .pm-bus {
+  background: white;
+  border-color: var(--ice);
+  box-shadow:
+    0 0 5px 2px var(--ice),
+    0 0 14px 5px #638eff;
+}
+.night-atlas .pm-bus > span {
+  background: #092534;
+  color: var(--ice);
+}
+.night-atlas .pm-name:not([data-name="ride"], [data-name="wait"]) {
+  color: #eee4ca;
+  text-shadow:
+    0 1px 3px #040f18,
+    0 0 4px #040f18;
+}
+.night-atlas .pm-label[aria-pressed="true"] {
+  background: #322555;
+  border-color: var(--iris);
+  box-shadow: 0 0 10px #c29cff99;
+}
+.night-atlas .pm-compass,
+.night-atlas .pm-key svg {
+  filter: invert(1) grayscale(1);
+}
+
+.night-atlas .pm-zoom,
+.night-atlas .pm-levels {
+  color: #38281c;
+}
+.night-atlas .pm-depth-key {
+  --lift-running: #65ffc4;
+  --lift-stopped: #ffa68e;
+}
+.night-atlas .pm-key,
+.night-atlas .pm-footer {
+  color: #d2d7d5;
+}
+.night-atlas [data-ink-lift][data-lift-state="unknown"],
+.night-atlas [data-chosen-line] {
+  filter: drop-shadow(0 0 1px #a48dff);
+}
+.night-atlas [data-trip-ride],
+.night-atlas g:has(> [data-parchment-line]) {
+  filter: drop-shadow(0 0 1px #32deff);
+}
