@@ -33,8 +33,9 @@ their day once it has passed, and countdowns become the saved clock times, marke
   "Snowfall forecast", apart from it.
 - One report has one time, and a resort shows the same one on its map label (tooltip and accessible name), its row and
   its page. The sources under a list give the span from the oldest to the newest.
-- "Lifts running" counts the lifts in the resort's daily status (Happo-One 19). "Total lifts on the mountain" is the
-  catalogue's count (23). They never share a label.
+- "Lifts running" and the mountain facts' "Lifts" row use the same total from the resort's daily status, with its
+  source and update time. Without a lift report, running is unknown and "Total lifts on the mountain" shows the
+  catalogue inventory or, if unavailable, OpenSkiMap's breakdown.
 - A depth reported at one point is drawn with that point's name (黒菱). Its height isn't published, so its pin sits
   at mid-slope, is labelled with the name, and never says "base" or "summit".
 - A row names its source beside its time ("hakubavalley.com 07:44"). A map label's source is in its accessible name and
