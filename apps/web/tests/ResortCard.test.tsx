@@ -309,6 +309,39 @@ describe("ResortCard", () => {
     );
   });
 
+  it.each([
+    { resort: "Iwatake", open: 3, total: 10, gondolas: 1, chairLifts: 8 },
+    { resort: "Jigatake", open: 4, total: 6, gondolas: 0, chairLifts: 4 },
+  ])("uses the daily lift total throughout the $resort card", ({
+    resort,
+    open,
+    total,
+    gondolas,
+    chairLifts,
+  }) => {
+    const root = page({
+      name: { en: resort, ja: resort },
+      stats: { gondolas, chairLifts } as Resort["stats"],
+      snow: reportedSnow({
+        lifts: {
+          open,
+          total,
+          asOf: at,
+          source: "Reported by the resort (hakubavalley.com)",
+        },
+      }),
+    });
+    expect(text(root, "[data-lift-status] h3")).toBe(
+      `Lifts running${open} / ${total}`,
+    );
+    expect(text(root, "[data-resort-lifts]")).toBe(String(total));
+    const source = root.querySelector(
+      "[data-lift-status] [data-source-kind=reported]",
+    );
+    expect(source).toHaveTextContent("hakubavalley.com");
+    expect(source?.querySelector("time")).toHaveAttribute("datetime", at);
+  });
+
   it("counts lifts, with yellow for some, and says when there is no report", () => {
     const some = page();
     expect(text(some, "[data-lift-status=some] h3")).toBe(

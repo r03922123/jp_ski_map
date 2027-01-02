@@ -368,13 +368,17 @@ export function ResortCard({
                       </span>
                     </Row>
                   )}
-                  <Row label={t.liftsOnMountain}>
+                  <Row label={lifts ? t.lifts : t.liftsOnMountain}>
                     <span data-resort-lifts>
-                      {catalogLifts ??
+                      {lifts?.total ??
+                        catalogLifts ??
                         (summary?.liftsByType.length
                           ? liftsText(summary.liftsByType)
                           : "—")}
                     </span>
+                    {lifts && (
+                      <SourceLabel source={lifts.source} at={lifts.asOf} />
+                    )}
                   </Row>
                 </dl>
               )}
