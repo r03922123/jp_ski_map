@@ -37,6 +37,10 @@ test("night rides have a dark casing and matching samples", async ({
   await page.goto("/indie?from=cortina&to=jigatake");
   const rides = page.locator("[data-trip-ride]");
   await expect(rides).toHaveCount(2);
+  await expect(page.locator(".pm-sample").first()).toHaveCSS(
+    "background-color",
+    "rgb(9, 37, 52)",
+  );
   await expect(
     page.locator("g:has(> [data-trip-ride]) > path").first(),
   ).toHaveCSS("stroke", "rgb(9, 37, 52)");

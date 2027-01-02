@@ -121,3 +121,7 @@
 .night-atlas :is([data-trip-ride], .pm-sample path)[stroke="#3b2a18"] {
   stroke: var(--iris);
 }
+.night-atlas .pm-sample {
+  background: #092534;
+  border-radius: 3px;
+}
