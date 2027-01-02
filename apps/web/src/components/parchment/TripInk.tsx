@@ -36,7 +36,13 @@ export const TripInk = memo(function TripInk({
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       {drawn.map(({ i, d }) => (
-        <path key={i} d={d} stroke={PAPER} strokeWidth={8 * px} />
+        <path
+          data-trip-casing=""
+          key={i}
+          d={d}
+          stroke={PAPER}
+          strokeWidth={8 * px}
+        />
       ))}
       {drawn.map(({ i, d }) => (
         <path key={i} data-trip-ride={i} d={d} {...rideInk(i, px)} />

@@ -32,11 +32,8 @@
 .night-atlas [data-ink-ground] {
   stroke: #c8d1cb;
 }
-.night-atlas [data-ink-resort] > g > path {
+.night-atlas [data-ink-resort] > g:not([stroke]) > path {
   stroke: #b9ced1;
-}
-.night-atlas [data-ink-resort] > g[stroke] > path {
-  stroke: #c9e7f8;
 }
 .night-atlas [data-ink-lift] {
   stroke: var(--iris);
@@ -87,7 +84,7 @@
   box-shadow: 0 0 10px #c29cff99;
 }
 .night-atlas .pm-compass,
-.night-atlas .pm-key svg {
+.night-atlas .pm-key li:not([data-key="ink"]) svg {
   filter: invert(1) grayscale(1);
 }
 
@@ -110,4 +107,17 @@
 .night-atlas [data-trip-ride],
 .night-atlas g:has(> [data-parchment-line]) {
   filter: drop-shadow(0 0 1px #32deff);
+}
+
+.night-atlas [data-key="ink"] svg {
+  background: #ded6be;
+}
+.night-atlas [data-trip-casing] {
+  stroke: #092534;
+}
+.night-atlas .pm-sample path {
+  stroke: var(--ice);
+}
+.night-atlas :is([data-trip-ride], .pm-sample path)[stroke="#3b2a18"] {
+  stroke: var(--iris);
 }
