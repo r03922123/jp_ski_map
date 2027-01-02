@@ -359,8 +359,7 @@ def _span(
 
 
 @dataclass(frozen=True, slots=True)
-class _PreparedEntry:
-    entry: Entry
+class _PreparedText:
     norm_name: str
     names: tuple[tuple[str, tuple[str, ...]], ...]
     readings: tuple[tuple[str, tuple[str, ...], frozenset[str]], ...]
@@ -369,8 +368,15 @@ class _PreparedEntry:
     kana_lodging: frozenset[str]
 
 
-def _prepare_entry(e: Entry) -> _PreparedEntry:
-    raw_names = [e.name, *(([e.name_ja]) if e.name_ja else []), *e.aliases]
+@lru_cache(maxsize=8_192)
+def _prepare_text(
+    kind: Kind,
+    name: str,
+    name_ja: str | None,
+    aliases: tuple[str, ...],
+    readings: tuple[str, ...],
+) -> _PreparedText:
+    raw_names = (name, *((name_ja,) if name_ja else ()), *aliases)
     norm_names: list[tuple[str, tuple[str, ...]]] = []
     lodging_toks: set[str] = set()
     stop_dist: list[frozenset[str]] = []
@@ -379,21 +385,20 @@ def _prepare_entry(e: Entry) -> _PreparedEntry:
         norm = normalize(raw)
         toks = tuple(tokenize(norm))
         norm_names.append((norm, toks))
-        if e.kind != "lodging":
+        if kind != "lodging":
             ltoks = tokenize(norm.replace("&", " ")) if "&" in norm else toks
             lodging_toks.update(t for t in ltoks if t in LODGING_WORDS)
-            if e.kind == "stop":
+            if kind == "stop":
                 stop_dist.append(frozenset(distinctive(ltoks)))
             for kana, word in KANA_LODGING_WORDS.items():
                 if kana in norm:
                     kana_lodg.add(word)
     pre_readings: list[tuple[str, tuple[str, ...], frozenset[str]]] = []
-    for r in e.readings:
+    for r in readings:
         rtoks = tuple(tokenize(r))
         skeys = frozenset(sound_key(t) for t in rtoks if t not in GENERIC)
         pre_readings.append((r, rtoks, skeys))
-    return _PreparedEntry(
-        entry=e,
+    return _PreparedText(
         norm_name=norm_names[0][0],
         names=tuple(norm_names),
         readings=tuple(pre_readings),
@@ -401,25 +406,6 @@ def _prepare_entry(e: Entry) -> _PreparedEntry:
         stop_distinctive=tuple(stop_dist),
         kana_lodging=frozenset(kana_lodg),
     )
-
-
-_PREPARED_CACHE: dict[int, tuple[int, Entry | None, Entry | None, list[_PreparedEntry]]] = {}
-
-
-def _get_prepared(entries: list[Entry]) -> list[_PreparedEntry]:
-    n = len(entries)
-    if n == 0:
-        return []
-    key = id(entries)
-    first, last = entries[0], entries[-1]
-    cached = _PREPARED_CACHE.get(key)
-    if cached is not None and cached[0] == n and cached[1] is first and cached[2] is last:
-        return cached[3]
-    prepared = [_prepare_entry(e) for e in entries]
-    if len(_PREPARED_CACHE) > 32:
-        _PREPARED_CACHE.clear()
-    _PREPARED_CACHE[key] = (n, first, last, prepared)
-    return prepared
 
 
 def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]:
@@ -441,25 +427,25 @@ def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]
     first_token = q_tokens[0] if q_tokens else q
 
     hits: list[Hit] = []
-    for pe in _get_prepared(entries):
-        e = pe.entry
+    for e in entries:
+        pt = _prepare_text(e.kind, e.name, e.name_ja, tuple(e.aliases), e.readings)
         if (
             wanted_lodging
             and e.kind != "lodging"
-            and not (wanted_lodging & pe.lodging_tokens)
-            and not (wanted_lodging & pe.kana_lodging)
+            and not (wanted_lodging & pt.lodging_tokens)
+            and not (wanted_lodging & pt.kana_lodging)
             and not (
-                e.kind == "stop" and q_distinctive_set and q_distinctive_set in pe.stop_distinctive
+                e.kind == "stop" and q_distinctive_set and q_distinctive_set in pt.stop_distinctive
             )
         ):
             continue
         best_score: float | None = None
-        for norm, toks in pe.names:
+        for norm, toks in pt.names:
             s = _score_tokens(q, q_tokens, required, optional, q_sound_keys, norm, toks)
             if s is not None and (best_score is None or s > best_score):
                 best_score = s
         # a reading approximates the name (unknown kanji dropped): never an exact/prefix hit
-        for r, rtoks, skeys in pe.readings:
+        for r, rtoks, skeys in pt.readings:
             s = _score_tokens(
                 q,
                 q_tokens,
@@ -478,7 +464,7 @@ def rank(entries: list[Entry], query: str, near: Coord, limit: int) -> list[Hit]
         if best_score is None:
             continue
         score = best_score + (RESORT_PROMINENCE if boost_resorts and e.kind == "resort" else 0)
-        hits.append(Hit(e, score, _span(q, e.name, pe.norm_name, first_token), km(near, e.coord)))
+        hits.append(Hit(e, score, _span(q, e.name, pt.norm_name, first_token), km(near, e.coord)))
     hits.sort(key=lambda h: (-h.score, h.distance_km, KIND_ORDER[h.entry.kind]))
     return hits[:limit]
 
